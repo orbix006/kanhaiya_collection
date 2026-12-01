@@ -252,7 +252,15 @@ export type Database = {
           created_at?: string
           updated_at?: string
         }
-        Relationships: any[]
+        Relationships: [
+          {
+            foreignKeyName: "categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       products: {
         Row: {
@@ -263,6 +271,7 @@ export type Database = {
           description: string | null
           category_id: string
           subcategory_id: string | null
+          sub_subcategory_id: string | null
           sku: string
           batch_no: string
           hsn_code: string | null
@@ -282,6 +291,7 @@ export type Database = {
           description?: string | null
           category_id?: string
           subcategory_id?: string | null
+          sub_subcategory_id?: string | null
           sku?: string
           batch_no?: string
           hsn_code?: string | null
@@ -301,6 +311,7 @@ export type Database = {
           description?: string | null
           category_id?: string
           subcategory_id?: string | null
+          sub_subcategory_id?: string | null
           sku?: string
           batch_no?: string
           hsn_code?: string | null
@@ -312,7 +323,29 @@ export type Database = {
           created_at?: string
           updated_at?: string
         }
-        Relationships: any[]
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_subcategory_id_fkey"
+            columns: ["subcategory_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_sub_subcategory_id_fkey"
+            columns: ["sub_subcategory_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       product_images: {
         Row: {
@@ -345,7 +378,15 @@ export type Database = {
           is_primary?: boolean
           created_at?: string
         }
-        Relationships: any[]
+        Relationships: [
+          {
+            foreignKeyName: "product_images_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       inventory_movements: {
         Row: {
