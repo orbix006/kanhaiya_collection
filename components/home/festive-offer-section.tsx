@@ -78,17 +78,17 @@ export function FestiveOfferSection({
     return (
       <section
         aria-label="Festive Offers"
-        className="relative py-14 sm:py-20 bg-gradient-to-b from-[#FFFDF7] via-[#FDF8EE] to-[#FFFDF7] border-b border-[#E8DCC8]/60 transition-colors"
+        className="relative py-10 sm:py-20 bg-gradient-to-b from-[#FFFDF7] via-[#FDF8EE] to-[#FFFDF7] border-b border-[#E8DCC8]/60 transition-colors"
       >
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-3xl border border-[#E8DCC8] bg-[#FFFDF7]/95 p-6 sm:p-8 lg:p-10 shadow-[0_6px_28px_rgba(200,137,26,0.06)]">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-10 gap-4 pb-5 border-b border-[#E8DCC8]/60">
+          <div className="rounded-3xl border border-[#E8DCC8] bg-[#FFFDF7]/95 p-4 sm:p-8 lg:p-10 shadow-[0_6px_28px_rgba(200,137,26,0.06)]">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 sm:mb-10 gap-4 pb-5 border-b border-[#E8DCC8]/60">
               <div>
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F8F1E3] border border-[#E8DCC8] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#C8891A] mb-2.5 font-sans">
                   <Flame className="h-3.5 w-3.5 text-[#C8891A]" />
                   <span>Auspicious Celebrations</span>
                 </div>
-                <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-[#3B2416]">
+                <h2 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-[#3B2416]">
                   {offer.title || "Festive Offerings"}
                 </h2>
                 {offer.subtitle && (
@@ -159,13 +159,13 @@ export function FestiveOfferSection({
   return (
     <section
       aria-label="Festive Discount Campaigns"
-      className="relative py-14 sm:py-20 bg-gradient-to-b from-[#FFFDF7] via-[#FDF8EE] to-[#FFFDF7] border-b border-[#E8DCC8]/60 transition-colors select-none"
+      className="relative py-10 sm:py-20 bg-gradient-to-b from-[#FFFDF7] via-[#FDF8EE] to-[#FFFDF7] border-b border-[#E8DCC8]/60 transition-colors select-none"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
         {/* Subtle Indian Festive Banner Frame */}
-        <div className="rounded-3xl border border-[#E8DCC8] bg-[#FFFDF7]/95 p-6 sm:p-8 lg:p-10 shadow-[0_6px_28px_rgba(200,137,26,0.06)] space-y-8">
+        <div className="rounded-3xl border border-[#E8DCC8] bg-[#FFFDF7]/95 p-4 sm:p-8 lg:p-10 shadow-[0_6px_28px_rgba(200,137,26,0.06)] space-y-6 sm:space-y-8">
           {/* Header Bar */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#E8DCC8]/60">
             <div>
@@ -178,7 +178,7 @@ export function FestiveOfferSection({
                   </span>
                 )}
               </div>
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-[#3B2416]">
+              <h2 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-[#3B2416]">
                 {currentCampaign.name}
               </h2>
               {currentCampaign.description && (

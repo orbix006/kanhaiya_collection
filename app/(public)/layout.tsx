@@ -87,9 +87,9 @@ export default async function PublicLayout({
 
   return (
     <LocationProvider>
-      <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <div className="flex min-h-screen flex-col bg-background text-foreground w-full max-w-full overflow-x-clip">
         <Header user={user} profile={profile} categories={categories} />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 min-w-0 w-full">{children}</main>
         {/* Dedicated Visual Brand Section Immediately Before Footer */}
         <BrandStatement />
         <Footer />

@@ -11,6 +11,7 @@ import {
 import { NotificationsDropdown } from "./notifications-dropdown";
 import { ProfileDropdown } from "./profile-dropdown";
 import { GlobalSearchModal } from "./global-search-modal";
+import { BackButton } from "@/components/ui/back-button";
 
 interface TopBarProps {
   userEmail?: string;
@@ -61,17 +62,23 @@ export function AdminTopBar({
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 sm:h-20 w-full items-center justify-between border-b border-border/70 bg-background/95 backdrop-blur px-4 sm:px-6 lg:px-8 shadow-2xs font-sans">
-        {/* Left: Mobile hamburger + Breadcrumbs / Title */}
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+      <header className="sticky top-0 z-30 flex h-16 sm:h-20 w-full items-center justify-between gap-2 border-b border-border/70 bg-background/95 backdrop-blur px-3 sm:px-6 lg:px-8 shadow-2xs font-sans">
+        {/* Left: Mobile hamburger + Back + Breadcrumbs / Title */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={onOpenMobileMenu}
-            className="lg:hidden flex h-10 w-10 items-center justify-center rounded-xl border border-border/70 text-foreground hover:bg-muted transition-colors shrink-0"
+            className="lg:hidden flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border border-border/70 text-foreground hover:bg-muted transition-colors shrink-0"
             aria-label="Open navigation sidebar"
           >
             <Menu className="h-5 w-5" />
           </button>
+
+          <BackButton
+            fallbackHref={pathname === "/admin" ? "/" : "/admin"}
+            label={pathname === "/admin" ? "Store" : "Back"}
+            compactMobile
+          />
 
           {/* Breadcrumbs & Title */}
           <div className="flex flex-col min-w-0">

@@ -4,7 +4,8 @@ import { useActionState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { resetPasswordAction } from "../actions";
-import { Store, Loader2, CheckCircle2, ArrowRight } from "lucide-react";
+import { Loader2, CheckCircle2, ArrowRight } from "lucide-react";
+import { BackButton } from "@/components/ui/back-button";
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -14,11 +15,19 @@ function ResetPasswordForm() {
   const [state, formAction, isPending] = useActionState(resetPasswordAction, null);
 
   return (
-    <div className="w-full max-w-md p-6 sm:p-8 space-y-6 bg-card border border-border rounded-2xl shadow-xl font-sans">
+    <div className="w-full max-w-md p-5 sm:p-8 space-y-5 sm:space-y-6 bg-card border border-border rounded-2xl shadow-xl font-sans">
+      <div className="flex items-center justify-between">
+        <BackButton fallbackHref="/login" label="Back" />
+      </div>
+
       <div className="flex flex-col items-center text-center space-y-2">
-        <Link href="/" className="flex items-center gap-2 font-bold text-2xl tracking-tight text-foreground">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Store className="h-6 w-6" />
+        <Link href="/" className="flex items-center gap-2.5 font-bold text-xl sm:text-2xl tracking-tight text-foreground">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white border border-border p-1 overflow-hidden shrink-0 shadow-2xs">
+            <img
+              src="/logo.png"
+              alt="Kanhaiya Collection Logo"
+              className="h-full w-full object-contain"
+            />
           </div>
           <span>Kanhaiya Collection</span>
         </Link>

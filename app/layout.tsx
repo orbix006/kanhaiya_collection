@@ -1,6 +1,12 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { VisitorTracker } from "@/components/analytics/visitor-tracker";
 import "./globals.css";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL || "https://kanhaiyacollection.com";
@@ -14,10 +20,7 @@ export const metadata: Metadata = {
   description:
     "Curated Sanatana Dharma-inspired e-commerce for pure idols, authentic puja essentials, temple brassware, and handcrafted spiritual living.",
   icons: {
-    icon: [
-      { url: "/favicon.png", type: "image/png" },
-      { url: "/favicon.ico" },
-    ],
+    icon: [{ url: "/favicon.png", type: "image/png" }],
     apple: "/logo.png",
     shortcut: "/favicon.png",
   },

@@ -85,7 +85,7 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
       const url = settings.logo_url.trim();
       const isValid = url.startsWith("/") || /^https?:\/\//i.test(url);
       if (!isValid) {
-        setValidationError("Logo URL must be an absolute URL (https://) or local path (/logo.svg).");
+        setValidationError("Logo URL must be an absolute URL (https://) or local path (/logo.png).");
         return false;
       }
     }
@@ -216,7 +216,7 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
 
             <FormField
               label="Brand Logo URL"
-              helperText="Upload image or provide relative SVG asset path (e.g. /logo.svg)."
+              helperText="Upload image or provide relative logo asset path (e.g. /logo.png)."
             >
               <ImageUploader
                 bucket="media"

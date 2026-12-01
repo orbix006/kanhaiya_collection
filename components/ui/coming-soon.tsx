@@ -40,27 +40,13 @@ export function ComingSoon({
       </div>
 
       <div className="relative z-10 mx-auto max-w-2xl text-center flex flex-col items-center">
-        {/* Sacred Flame / Devotional Emblem */}
-        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#F8F1E3] to-[#E8DCC8] shadow-md ring-1 ring-[#C8891A]/30">
-          <svg
-            className="h-8 w-8 text-[#C8891A]"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path
-              d="M12 2c.5 2 2.5 3.5 2.5 5.5A2.5 2.5 0 0 1 12 10a2.5 2.5 0 0 1-2.5-2.5C9.5 5.5 11.5 4 12 2z"
-              className="diya-flame"
-            />
-            <path
-              d="M4 14c0 3.866 3.582 7 8 7s8-3.134 8-7H4z"
-              className="diya-base"
-            />
-            <path d="M4 14h16" />
-          </svg>
+        {/* Official Brand Logo */}
+        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-white border border-[#E8DCC8] shadow-md p-1.5 overflow-hidden">
+          <img
+            src="/logo.png"
+            alt="Kanhaiya Collection Logo"
+            className="h-full w-full object-contain"
+          />
         </div>
 
         {/* Eyebrow */}
@@ -70,7 +56,7 @@ export function ComingSoon({
         </div>
 
         {/* Main Heading */}
-        <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-[#3B2416] leading-tight">
+        <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-[#3B2416] leading-tight">
           {pageTitle || "Coming Soon"}
         </h1>
 

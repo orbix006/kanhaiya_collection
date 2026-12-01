@@ -130,6 +130,16 @@
   "festive_campaigns": [],
   "contactSubmissions": [
     {
+      "id": "sub-1796147996468",
+      "name": "nina",
+      "email": "neon@gmail.com",
+      "phone": "7890765432",
+      "message": "seawe hhjgbvghbvnbvmbvb",
+      "status": "new",
+      "created_at": "2026-12-01T17:59:56.468Z",
+      "updated_at": "2026-12-01T17:59:56.468Z"
+    },
+    {
       "id": "sub-1",
       "name": "Sunil Narang",
       "email": "sunil.narang@example.com",

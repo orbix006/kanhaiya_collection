@@ -6,9 +6,19 @@ import { isSupabaseConfigured } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
+  const tokenHash = searchParams.get("token_hash");
+  const type = searchParams.get("type");
   const next = searchParams.get("next") ?? "/";
+  const oauthError =
+    searchParams.get("error_description") || searchParams.get("error");
 
-  if (code && isSupabaseConfigured()) {
+  if (oauthError) {
+    return NextResponse.redirect(
+      `${origin}/login?error=${encodeURIComponent(oauthError)}`
+    );
+  }
+
+  if ((code || (tokenHash && type)) && isSupabaseConfigured()) {
     const cookieStore = await cookies();
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -30,9 +40,72 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
-      const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+    let authError: unknown = null;
+
+    if (code) {
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      authError = error;
+    } else if (tokenHash && type) {
+      const { error } = await supabase.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: type as "signup" | "email" | "recovery" | "invite" | "magiclink" | "email_change",
+      });
+      authError = error;
+    }
+
+    if (!authError) {
+      // Sync user_metadata fields (such as phone and full_name) to public.profiles under verified user session
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user?.id) {
+          const metaPhone =
+            typeof user.user_metadata?.phone === "string"
+              ? user.user_metadata.phone.trim()
+              : "";
+          const metaFullName =
+            typeof user.user_metadata?.full_name === "string"
+              ? user.user_metadata.full_name.trim()
+              : "";
+
+          if (metaPhone || metaFullName) {
+            await supabase
+              .from("profiles")
+              .upsert(
+                {
+                  id: user.id,
+                  email: user.email || "",
+                  ...(metaFullName ? { full_name: metaFullName } : {}),
+                  ...(metaPhone ? { phone: metaPhone } : {}),
+                  updated_at: new Date().toISOString(),
+                },
+                { onConflict: "id" }
+              );
+          }
+        }
+      } catch {
+        // Non-fatal fallback; loginAction also reconciles missing profile fields
+      }
+
+      // For explicit email-verification callbacks, ensure user signs in cleanly after verification
+      if (type === "signup") {
+        try {
+          await supabase.auth.signOut();
+        } catch {
+          // Non-fatal if session sign-out fails
+        }
+      }
+
+      const defaultNext =
+        type === "signup"
+          ? "/login?message=Your+email+has+been+verified+successfully.+You+can+now+log+in."
+          : "/";
+      const candidateNext = searchParams.has("next") ? next : defaultNext;
+      const safeNext =
+        candidateNext.startsWith("/") && !candidateNext.startsWith("//")
+          ? candidateNext
+          : defaultNext;
       const forwardedHost = request.headers.get("x-forwarded-host");
       const isLocalEnv = process.env.NODE_ENV === "development";
 

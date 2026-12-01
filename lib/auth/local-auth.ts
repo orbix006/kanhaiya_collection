@@ -8,6 +8,7 @@ export interface LocalUser {
   id: string;
   full_name: string;
   email: string;
+  phone?: string;
   password_hash: string;
   salt: string;
   role: "admin" | "user";
@@ -84,16 +85,24 @@ export function findLocalUserById(id: string): LocalUser | null {
 export async function registerLocalUser({
   fullName,
   email,
+  phone,
   password,
 }: {
   fullName: string;
   email: string;
+  phone?: string;
   password: string;
 }): Promise<{ user?: LocalUser; error?: string }> {
   const normalized = email.trim().toLowerCase();
+  const normalizedPhone = (phone || "").trim();
   const existing = findLocalUserByEmail(normalized);
   if (existing) {
     return { error: "An account with this email address already exists. Please log in instead." };
+  }
+
+  const users = getLocalUsers();
+  if (normalizedPhone && users.some((u) => (u.phone || "").trim() === normalizedPhone)) {
+    return { error: "An account with this phone number already exists. Please use a different number or log in." };
   }
 
   const { hash, salt } = hashPassword(password);
@@ -105,6 +114,7 @@ export async function registerLocalUser({
     id: `usr_${crypto.randomUUID().replace(/-/g, "")}`,
     full_name: fullName.trim(),
     email: normalized,
+    ...(normalizedPhone ? { phone: normalizedPhone } : {}),
     password_hash: hash,
     salt,
     role: "user",
@@ -112,7 +122,7 @@ export async function registerLocalUser({
     updated_at: now,
   };
 
-  const users = getLocalUsers();
+  users.push(newUser);
   users.push(newUser);
   saveLocalUsers(users);
 

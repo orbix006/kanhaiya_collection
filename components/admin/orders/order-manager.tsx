@@ -782,7 +782,7 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
               </div>
             </div>
           ) : (
-            <table className="w-full text-left text-xs table-fixed">
+            <table className="w-full min-w-[760px] text-left text-xs table-fixed">
               <thead className="bg-muted/40 border-b border-border/80 text-muted-foreground font-bold uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="py-3.5 px-3 w-[15%]">Order Number</th>

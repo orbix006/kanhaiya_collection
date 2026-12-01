@@ -76,23 +76,23 @@ export function BannerCarousel({ banners }: BannerCarouselProps) {
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent sm:bg-gradient-to-r sm:from-black/80 sm:via-black/40 sm:to-transparent" />
 
               {/* Banner Caption & Action Overlay */}
-              <div className="absolute inset-0 flex flex-col justify-end sm:justify-center p-6 sm:p-10 md:p-14 text-white z-20 max-w-2xl">
-                <div className="inline-flex items-center gap-1.5 w-fit px-3 py-1 rounded-full bg-primary/80 backdrop-blur-md text-primary-foreground text-xs font-semibold mb-3 tracking-wide shadow-xs">
-                  <Sparkles className="h-3.5 w-3.5" />
+              <div className="absolute inset-0 flex flex-col justify-end sm:justify-center p-4 sm:p-10 md:p-14 text-white z-20 max-w-2xl">
+                <div className="inline-flex items-center gap-1.5 w-fit px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-primary/80 backdrop-blur-md text-primary-foreground text-[10px] sm:text-xs font-semibold mb-2 sm:mb-3 tracking-wide shadow-xs">
+                  <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   <span>Featured Collection</span>
                 </div>
 
                 {banner.title && (
-                  <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight sm:leading-tight mb-4 text-white drop-shadow-sm">
+                  <h2 className="text-lg sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight mb-2 sm:mb-4 text-white drop-shadow-sm">
                     {banner.title}
                   </h2>
                 )}
 
                 {banner.link_url && (
-                  <div className="mt-2">
+                  <div className="mt-1 sm:mt-2">
                     <Link
                       href={banner.link_url}
-                      className="inline-flex items-center justify-center rounded-xl bg-white text-neutral-950 px-5 py-2.5 sm:px-6 sm:py-3 text-sm font-bold shadow-lg hover:bg-neutral-100 hover:scale-105 active:scale-95 transition-all duration-200"
+                      className="inline-flex items-center justify-center rounded-xl bg-white text-neutral-950 px-4 py-2 sm:px-6 sm:py-3 text-xs sm:text-sm font-bold shadow-lg hover:bg-neutral-100 hover:scale-105 active:scale-95 transition-all duration-200"
                     >
                       Shop Collection
                     </Link>

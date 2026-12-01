@@ -292,29 +292,29 @@ export function Header({ user, profile, categories = [] }: HeaderProps) {
       {/* Announcement Strip */}
       <AnnouncementRibbon />
 
-      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         {/* Main Desktop & Tablet Header Bar */}
-        <div className="flex h-20 items-center justify-between gap-3 sm:gap-6">
+        <div className="flex h-16 sm:h-20 items-center justify-between gap-2 sm:gap-6">
           {/* MOBILE LEFT: Menu Toggle */}
-          <div className="flex md:hidden items-center">
+          <div className="flex md:hidden items-center shrink-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-              className="p-2 -ml-2 rounded-xl text-[#3B2416] hover:bg-[#F8F1E3] transition-colors cursor-pointer"
+              className="p-1.5 sm:p-2 -ml-1 rounded-xl text-[#3B2416] hover:bg-[#F8F1E3] transition-colors cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
 
           {/* LEFT: Logo / Brand Mark */}
-          <div className="flex items-center shrink-0 md:w-[22%] lg:w-[24%]">
+          <div className="flex items-center min-w-0 flex-1 md:flex-initial md:shrink-0 md:w-[22%] lg:w-[24%]">
             <Link
               href="/"
-              className="group flex items-center gap-2.5 transition-opacity hover:opacity-95"
+              className="group flex items-center gap-2 sm:gap-2.5 min-w-0 transition-opacity hover:opacity-95"
               aria-label="Kanhaiya Collection Home"
             >
-              <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-white border border-[#E8DCC8] shadow-xs transition-transform group-hover:scale-105 p-1 shrink-0 overflow-hidden">
+              <div className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-white border border-[#E8DCC8] shadow-xs transition-transform group-hover:scale-105 p-1 shrink-0 overflow-hidden">
                 <img
                   src="/logo.png"
                   alt="Kanhaiya Collection Logo"
@@ -322,8 +322,8 @@ export function Header({ user, profile, categories = [] }: HeaderProps) {
                 />
               </div>
 
-              <div className="flex flex-col">
-                <span className="font-serif text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-[#3B2416] group-hover:text-[#C8891A] transition-colors leading-none">
+              <div className="flex flex-col min-w-0">
+                <span className="font-serif text-[15px] sm:text-xl lg:text-2xl font-bold tracking-tight text-[#3B2416] group-hover:text-[#C8891A] transition-colors leading-none truncate">
                   Kanhaiya Collection
                 </span>
                 <span className="text-[9px] uppercase tracking-widest text-[#806B57] font-medium hidden sm:block mt-1">
@@ -511,15 +511,15 @@ export function Header({ user, profile, categories = [] }: HeaderProps) {
           </div>
 
           {/* RIGHT: [ Location ] [ Cart ] [ Login / Account ] */}
-          <div className="flex items-center justify-end gap-1.5 sm:gap-3 shrink-0">
+          <div className="flex items-center justify-end gap-1 sm:gap-3 shrink-0">
             {/* Mobile Search Toggle Button */}
             <button
               type="button"
               onClick={() => setMobileSearchOpen(!mobileSearchOpen)}
               aria-label="Toggle search"
-              className="md:hidden p-2 rounded-full text-[#7C6753] hover:text-[#3B2416] hover:bg-[#F8F1E3] transition-colors"
+              className="md:hidden flex h-8 w-8 items-center justify-center rounded-full text-[#7C6753] hover:text-[#3B2416] hover:bg-[#F8F1E3] transition-colors"
             >
-              <Search className="h-5 w-5" />
+              <Search className="h-4 w-4" />
             </button>
 
             {/* LOCATION ICON & DISPLAY */}
@@ -528,9 +528,9 @@ export function Header({ user, profile, categories = [] }: HeaderProps) {
               onClick={() => openModal(false)}
               aria-label="Location selector"
               title={location ? `Location: ${location}` : "Select your location"}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-full border border-[#E8DCC8] bg-white hover:bg-[#FFFDF7] hover:border-[#C8891A]/50 transition-all text-[#3B2416] shadow-2xs"
+              className="flex items-center justify-center gap-1.5 h-8 w-8 sm:h-10 sm:w-auto sm:px-3 rounded-full border border-[#E8DCC8] bg-white hover:bg-[#FFFDF7] hover:border-[#C8891A]/50 transition-all text-[#3B2416] shadow-2xs"
             >
-              <MapPin className="h-4 w-4 text-[#C8891A] shrink-0" />
+              <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#C8891A] shrink-0" />
               {shortLocation ? (
                 <span className="hidden lg:inline text-xs font-semibold max-w-[100px] truncate text-[#3B2416]">
                   {shortLocation}
@@ -542,11 +542,11 @@ export function Header({ user, profile, categories = [] }: HeaderProps) {
             <Link
               href="/cart"
               aria-label={`Shopping bag with ${mounted ? cartCount : 0} items`}
-              className="relative flex items-center justify-center h-9 w-9 sm:h-10 sm:w-10 rounded-full border border-[#E8DCC8] bg-white text-[#3B2416] hover:bg-[#FFFDF7] hover:border-[#C8891A] hover:text-[#C8891A] transition-all shadow-2xs"
+              className="relative flex items-center justify-center h-8 w-8 sm:h-10 sm:w-10 rounded-full border border-[#E8DCC8] bg-white text-[#3B2416] hover:bg-[#FFFDF7] hover:border-[#C8891A] hover:text-[#C8891A] transition-all shadow-2xs"
             >
-              <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
+              <ShoppingBag className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
               {mounted && cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] sm:h-5 sm:min-w-[20px] items-center justify-center rounded-full bg-[#C8891A] px-1 text-[10px] sm:text-[11px] font-bold text-white shadow-xs">
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] sm:h-5 sm:min-w-[20px] items-center justify-center rounded-full bg-[#C8891A] px-1 text-[9px] sm:text-[11px] font-bold text-white shadow-xs">
                   {cartCount > 99 ? "99+" : cartCount}
                 </span>
               )}
@@ -558,7 +558,7 @@ export function Header({ user, profile, categories = [] }: HeaderProps) {
                 type="button"
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
                 aria-label="Account menu"
-                className="flex items-center justify-center h-9 w-9 sm:h-10 sm:w-10 rounded-full border border-[#E8DCC8] bg-white text-[#3B2416] hover:bg-[#FFFDF7] hover:border-[#C8891A] hover:text-[#C8891A] transition-all shadow-2xs"
+                className="flex items-center justify-center h-8 w-8 sm:h-10 sm:w-10 rounded-full border border-[#E8DCC8] bg-white text-[#3B2416] hover:bg-[#FFFDF7] hover:border-[#C8891A] hover:text-[#C8891A] transition-all shadow-2xs"
               >
                 {currentUser && avatarUrl ? (
                   <div className="relative h-7 w-7 sm:h-8 sm:w-8 rounded-full overflow-hidden">

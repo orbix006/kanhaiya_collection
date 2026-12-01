@@ -101,27 +101,13 @@ export function AdminSidebar({
           className="flex items-center gap-2.5 font-bold text-base tracking-tight text-foreground group"
           title="Kanhaiya Collection Management"
         >
-          {/* Sacred Diya Brand Emblem */}
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#F8F1E3] to-[#E8DCC8] dark:from-[#241A12] dark:to-[#1A130D] ring-1 ring-[#C8891A]/30 shrink-0 group-hover:scale-105 transition-transform shadow-2xs">
-            <svg
-              className="h-5 w-5 text-[#C8891A]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path
-                d="M12 2c.5 2 2.5 3.5 2.5 5.5A2.5 2.5 0 0 1 12 10a2.5 2.5 0 0 1-2.5-2.5C9.5 5.5 11.5 4 12 2z"
-                className="diya-flame"
-              />
-              <path
-                d="M4 14c0 3.866 3.582 7 8 7s8-3.134 8-7H4z"
-                className="diya-base"
-              />
-              <path d="M4 14h16" />
-            </svg>
+          {/* Official Brand Logo */}
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white ring-1 ring-[#C8891A]/30 shrink-0 group-hover:scale-105 transition-transform shadow-2xs p-1 overflow-hidden">
+            <img
+              src="/logo.png"
+              alt="Kanhaiya Collection Logo"
+              className="h-full w-full object-contain"
+            />
           </div>
 
           {!isCollapsed && (

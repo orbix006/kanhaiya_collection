@@ -20,7 +20,7 @@ export function AdminShell({ children, userEmail, profile }: AdminShellProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground font-sans">
+    <div className="flex min-h-screen bg-background text-foreground font-sans w-full max-w-full overflow-x-clip">
       {/* Desktop Sidebar */}
       <div
         className={`hidden lg:block shrink-0 transition-all duration-200 ${
@@ -62,13 +62,13 @@ export function AdminShell({ children, userEmail, profile }: AdminShellProps) {
       )}
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col min-w-0">
+      <div className="flex flex-1 flex-col min-w-0 w-full">
         <AdminTopBar
           userEmail={userEmail}
           profile={profile}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
         />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-3 sm:p-6 lg:p-8 max-w-7xl w-full min-w-0 mx-auto">
           {children}
         </main>
       </div>
