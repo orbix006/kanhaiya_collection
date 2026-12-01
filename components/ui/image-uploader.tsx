@@ -62,9 +62,9 @@ export function ImageUploader({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Sync when currentImageUrl changes externally
-  const prevImageUrlRef = useRef(currentImageUrl);
-  if (!multiple && currentImageUrl !== prevImageUrlRef.current && !isUploading) {
-    prevImageUrlRef.current = currentImageUrl;
+  const [prevImageUrl, setPrevImageUrl] = useState(currentImageUrl);
+  if (!multiple && currentImageUrl !== prevImageUrl && !isUploading) {
+    setPrevImageUrl(currentImageUrl);
     setSinglePreview(currentImageUrl || null);
   }
 
