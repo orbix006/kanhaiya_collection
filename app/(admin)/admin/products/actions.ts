@@ -326,12 +326,8 @@ export async function saveProductAction(payload: ProductSavePayload) {
       is_active: Boolean(payload.is_active),
     };
 
-    if (safeSubcategoryId) {
-      productRecord.subcategory_id = safeSubcategoryId;
-    }
-    if (safeSubSubcategoryId) {
-      productRecord.sub_subcategory_id = safeSubSubcategoryId;
-    }
+    productRecord.subcategory_id = safeSubcategoryId || null;
+    productRecord.sub_subcategory_id = safeSubSubcategoryId || null;
     if (payload.sku?.trim()) {
       productRecord.sku = payload.sku.trim();
     }
@@ -562,6 +558,9 @@ export async function saveProductAction(payload: ProductSavePayload) {
       product: {
         ...payload,
         id: targetProductId,
+        category_id: safeCategoryId,
+        subcategory_id: safeSubcategoryId || null,
+        sub_subcategory_id: safeSubSubcategoryId || null,
         name,
         slug,
         brand: payload.brand || "Kanhaiya Collection",

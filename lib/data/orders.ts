@@ -48,6 +48,128 @@ function initDemoOrdersIfEmpty(): OrderDetails[] {
 }
 
 /**
+ * Standardizes any address object or JSONB snapshot (from database, checkout, or stored procedure)
+ * into a complete, clean AddressSnapshot.
+ * Resolves full_name, phone, address_line1 / line1 / street / house_no, address_line2 / line2 / locality,
+ * landmark, city, state, postal_code, and country without undefined or blank labels.
+ */
+export function normalizeAddressSnapshot(
+  raw: any,
+  fallbackType: "shipping" | "billing" = "shipping"
+): AddressSnapshot {
+  if (!raw) {
+    return {
+      full_name: "",
+      phone: "",
+      address_line1: "",
+      address_line2: null,
+      landmark: null,
+      city: "",
+      state: "",
+      postal_code: "",
+      country: "India",
+      type: fallbackType,
+    };
+  }
+
+  let data = raw;
+  if (typeof raw === "string") {
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = { address_line1: raw };
+    }
+  }
+
+  const fullName =
+    data.full_name ||
+    data.fullName ||
+    data.name ||
+    data.recipient_name ||
+    "";
+
+  const phone =
+    data.phone ||
+    data.mobile ||
+    data.phoneNumber ||
+    data.phone_number ||
+    data.contact ||
+    "";
+
+  const line1 =
+    data.address_line1 ||
+    data.line1 ||
+    data.street ||
+    data.house_no ||
+    data.building ||
+    data.flat ||
+    data.address ||
+    "";
+
+  const line2 =
+    data.address_line2 ||
+    data.line2 ||
+    data.locality ||
+    data.area ||
+    data.apartment ||
+    null;
+
+  const landmark =
+    data.landmark ||
+    data.land_mark ||
+    null;
+
+  const city =
+    data.city ||
+    data.district ||
+    data.town ||
+    "";
+
+  const state =
+    data.state ||
+    data.province ||
+    data.region ||
+    "";
+
+  const postalCode =
+    data.postal_code ||
+    data.postalCode ||
+    data.pincode ||
+    data.pin_code ||
+    data.pin ||
+    data.zip ||
+    data.zip_code ||
+    "";
+
+  const country =
+    data.country ||
+    data.country_code ||
+    "India";
+
+  const cleanLine1 = String(line1 || "").trim();
+  const cleanLine2 = line2 ? String(line2).trim() : null;
+  const cleanLandmark = landmark ? String(landmark).trim() : null;
+
+  return {
+    full_name: String(fullName || "").trim(),
+    phone: String(phone || "").trim(),
+    address_line1: cleanLine1,
+    address_line2: cleanLine2,
+    landmark: cleanLandmark,
+    line1: cleanLine1,
+    line2: cleanLine2,
+    street: cleanLine1,
+    locality: cleanLine2,
+    area: cleanLine2,
+    city: String(city || "").trim(),
+    state: String(state || "").trim(),
+    postal_code: String(postalCode || "").trim(),
+    country: String(country || "India").trim() || "India",
+    type: data.type || fallbackType,
+  };
+}
+
+/**
  * Returns all orders for a specific user ordered by newest first
  */
 export async function getUserOrders(userId: string): Promise<OrderDetails[]> {
@@ -65,41 +187,42 @@ export async function getUserOrders(userId: string): Promise<OrderDetails[]> {
 
   const supabase = await createClient();
 
-  const { data: orders, error } = await supabase
+  const { data: orders, error } = await (supabase as any)
     .from("orders")
     .select(`
       id,
       user_id,
       order_number,
+      order_name,
       status,
       payment_status,
       payment_method,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
       subtotal,
-      discount,
+      discount_total,
+      coupon_discount,
       shipping_fee,
-      tax,
+      tax_total,
       total,
       shipping_address,
-      billing_address,
-      placed_at,
+      notes,
+      created_at,
       updated_at,
       order_items (
         id,
         order_id,
         product_id,
-        variant_id,
         product_name,
-        variant_name,
+        sku,
+        hsn_code,
+        image_url,
         unit_price,
+        list_price,
         quantity,
-        subtotal
+        line_total
       )
     `)
     .eq("user_id", userId)
-    .order("placed_at", { ascending: false });
+    .order("created_at", { ascending: false });
 
   if (error || !orders) {
     console.error("[getUserOrders] Query error:", error?.message);
@@ -113,28 +236,29 @@ export async function getUserOrders(userId: string): Promise<OrderDetails[]> {
     status: o.status as OrderStatus,
     payment_status: o.payment_status as PaymentStatus,
     payment_method: o.payment_method,
-    razorpay_order_id: o.razorpay_order_id,
-    razorpay_payment_id: o.razorpay_payment_id,
-    razorpay_signature: o.razorpay_signature,
-    subtotal: Number(o.subtotal),
-    discount: Number(o.discount),
-    shipping_fee: Number(o.shipping_fee),
-    tax: Number(o.tax),
-    total: Number(o.total),
-    shipping_address: o.shipping_address as unknown as AddressSnapshot,
-    billing_address: o.billing_address as unknown as AddressSnapshot | null,
-    placed_at: o.placed_at,
-    updated_at: o.updated_at,
+    razorpay_order_id: o.razorpay_order_id || null,
+    razorpay_payment_id: o.razorpay_payment_id || null,
+    razorpay_signature: o.razorpay_signature || null,
+    subtotal: Number(o.subtotal || 0),
+    discount: Number(o.discount_total ?? o.discount ?? 0),
+    shipping_fee: Number(o.shipping_fee || 0),
+    tax: Number(o.tax_total ?? o.tax ?? 0),
+    total: Number(o.total || 0),
+    shipping_address: normalizeAddressSnapshot(o.shipping_address, "shipping"),
+    billing_address: normalizeAddressSnapshot((o as any).billing_address || o.shipping_address, "billing"),
+    placed_at: o.created_at || o.placed_at || new Date().toISOString(),
+    updated_at: o.updated_at || o.created_at || new Date().toISOString(),
     items: (o.order_items || []).map((it: any) => ({
       id: it.id,
       order_id: it.order_id,
-      product_id: it.product_id,
-      variant_id: it.variant_id,
+      product_id: it.product_id || null,
+      variant_id: it.variant_id || null,
       product_name: it.product_name,
-      variant_name: it.variant_name,
-      unit_price: Number(it.unit_price),
-      quantity: Number(it.quantity),
-      subtotal: Number(it.subtotal),
+      variant_name: it.variant_name || null,
+      unit_price: Number(it.unit_price ?? it.list_price ?? 0),
+      quantity: Number(it.quantity || 1),
+      subtotal: Number(it.line_total ?? it.subtotal ?? (Number(it.unit_price || 0) * Number(it.quantity || 1))),
+      image_url: it.image_url || null,
     })),
     can_cancel: o.status === "pending",
   }));
@@ -160,37 +284,38 @@ export async function getOrderById(
 
   const supabase = await createClient();
 
-  const { data: order, error } = await supabase
+  const { data: order, error } = await (supabase as any)
     .from("orders")
     .select(`
       id,
       user_id,
       order_number,
+      order_name,
       status,
       payment_status,
       payment_method,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
       subtotal,
-      discount,
+      discount_total,
+      coupon_discount,
       shipping_fee,
-      tax,
+      tax_total,
       total,
       shipping_address,
-      billing_address,
-      placed_at,
+      notes,
+      created_at,
       updated_at,
       order_items (
         id,
         order_id,
         product_id,
-        variant_id,
         product_name,
-        variant_name,
+        sku,
+        hsn_code,
+        image_url,
         unit_price,
+        list_price,
         quantity,
-        subtotal
+        line_total
       )
     `)
     .eq("id", orderId)
@@ -207,29 +332,30 @@ export async function getOrderById(
     order_number: order.order_number,
     status: order.status as OrderStatus,
     payment_status: order.payment_status as PaymentStatus,
-    payment_method: order.payment_method,
+    payment_method: order.payment_method || "cod",
     razorpay_order_id: (order as any).razorpay_order_id || null,
     razorpay_payment_id: (order as any).razorpay_payment_id || null,
     razorpay_signature: (order as any).razorpay_signature || null,
-    subtotal: Number(order.subtotal),
-    discount: Number((order as any).discount_total || (order as any).discount || 0),
+    subtotal: Number(order.subtotal || 0),
+    discount: Number((order as any).discount_total ?? (order as any).discount ?? 0),
     shipping_fee: Number(order.shipping_fee || 0),
-    tax: Number((order as any).tax_total || (order as any).tax || 0),
-    total: Number(order.total),
-    shipping_address: order.shipping_address as unknown as AddressSnapshot,
-    billing_address: ((order as any).billing_address || order.shipping_address) as unknown as AddressSnapshot | null,
-    placed_at: (order as any).created_at || (order as any).placed_at,
-    updated_at: order.updated_at,
+    tax: Number((order as any).tax_total ?? (order as any).tax ?? 0),
+    total: Number(order.total || 0),
+    shipping_address: normalizeAddressSnapshot(order.shipping_address, "shipping"),
+    billing_address: normalizeAddressSnapshot((order as any).billing_address || order.shipping_address, "billing"),
+    placed_at: (order as any).created_at || (order as any).placed_at || new Date().toISOString(),
+    updated_at: order.updated_at || (order as any).created_at || new Date().toISOString(),
     items: ((order as any).order_items || []).map((it: any) => ({
       id: it.id,
       order_id: it.order_id,
-      product_id: it.product_id,
-      variant_id: it.variant_id,
+      product_id: it.product_id || null,
+      variant_id: it.variant_id || null,
       product_name: it.product_name,
-      variant_name: it.variant_name,
-      unit_price: Number(it.unit_price),
-      quantity: Number(it.quantity),
-      subtotal: Number(it.subtotal),
+      variant_name: it.variant_name || null,
+      unit_price: Number(it.unit_price ?? it.list_price ?? 0),
+      quantity: Number(it.quantity || 1),
+      subtotal: Number(it.line_total ?? it.subtotal ?? (Number(it.unit_price || 0) * Number(it.quantity || 1))),
+      image_url: it.image_url || null,
     })),
     can_cancel: order.status === "pending",
   };
@@ -311,42 +437,85 @@ export async function getAdminOrders(
 
   const supabase = await createClient();
 
-  let query = supabase
-    .from("orders")
-    .select(`
+  const baseSelectWithFk = `
+    id,
+    user_id,
+    order_number,
+    order_name,
+    customer_name,
+    customer_email,
+    customer_phone,
+    status,
+    payment_status,
+    payment_method,
+    is_read,
+    subtotal,
+    discount_total,
+    coupon_discount,
+    shipping_fee,
+    tax_total,
+    total,
+    shipping_address,
+    notes,
+    created_at,
+    updated_at,
+    profiles:profiles!orders_user_id_fkey(id, full_name, avatar_url, phone),
+    order_items (
       id,
-      user_id,
-      order_number,
-      status,
-      payment_status,
-      payment_method,
-      is_read,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      subtotal,
-      discount,
-      shipping_fee,
-      tax,
-      total,
-      shipping_address,
-      billing_address,
-      placed_at,
-      updated_at,
-      profiles:profiles(id, full_name, avatar_url, phone),
-      order_items (
-        id,
-        order_id,
-        product_id,
-        variant_id,
-        product_name,
-        variant_name,
-        unit_price,
-        quantity,
-        subtotal
-      )
-    `)
-    .order("placed_at", { ascending: false });
+      order_id,
+      product_id,
+      product_name,
+      sku,
+      hsn_code,
+      image_url,
+      unit_price,
+      list_price,
+      quantity,
+      line_total
+    )
+  `;
+
+  const fallbackSelectWithoutProfile = `
+    id,
+    user_id,
+    order_number,
+    order_name,
+    customer_name,
+    customer_email,
+    customer_phone,
+    status,
+    payment_status,
+    payment_method,
+    is_read,
+    subtotal,
+    discount_total,
+    coupon_discount,
+    shipping_fee,
+    tax_total,
+    total,
+    shipping_address,
+    notes,
+    created_at,
+    updated_at,
+    order_items (
+      id,
+      order_id,
+      product_id,
+      product_name,
+      sku,
+      hsn_code,
+      image_url,
+      unit_price,
+      list_price,
+      quantity,
+      line_total
+    )
+  `;
+
+  let query = (supabase as any)
+    .from("orders")
+    .select(baseSelectWithFk)
+    .order("created_at", { ascending: false });
 
   if (filterParams?.status && filterParams.status !== "all") {
     query = query.eq("status", filterParams.status as any);
@@ -360,7 +529,61 @@ export async function getAdminOrders(
     query = query.eq("payment_method", filterParams.paymentMethod);
   }
 
-  const { data: dbOrders, error } = await query;
+  const primaryRes = await query;
+  let dbOrders: any[] | null = primaryRes.data;
+  let error: any = primaryRes.error;
+
+  // Handle relationship ambiguity fallback if constraint name differs or PostgREST version differs
+  if (error && (error.message.includes("relationship") || error.message.includes("embed") || error.message.includes("fkey"))) {
+    console.warn("[getAdminOrders] Retrying with user_id relationship identifier:", error.message);
+    const retrySelect = baseSelectWithFk.replace(
+      "profiles:profiles!orders_user_id_fkey",
+      "profiles:profiles!user_id"
+    );
+    let retryQuery = (supabase as any)
+      .from("orders")
+      .select(retrySelect)
+      .order("created_at", { ascending: false });
+
+    if (filterParams?.status && filterParams.status !== "all") {
+      retryQuery = retryQuery.eq("status", filterParams.status as any);
+    }
+    if (filterParams?.paymentStatus && filterParams.paymentStatus !== "all") {
+      retryQuery = retryQuery.eq("payment_status", filterParams.paymentStatus);
+    }
+    if (filterParams?.paymentMethod && filterParams.paymentMethod !== "all") {
+      retryQuery = retryQuery.eq("payment_method", filterParams.paymentMethod);
+    }
+
+    const retryRes = await retryQuery;
+    if (!retryRes.error && retryRes.data) {
+      dbOrders = retryRes.data;
+      error = null;
+    } else {
+      // Direct query using customer fields directly from orders table
+      console.warn("[getAdminOrders] Retrying with direct customer fields without profile embed:", retryRes.error?.message);
+      let fallbackQuery = (supabase as any)
+        .from("orders")
+        .select(fallbackSelectWithoutProfile)
+        .order("created_at", { ascending: false });
+
+      if (filterParams?.status && filterParams.status !== "all") {
+        fallbackQuery = fallbackQuery.eq("status", filterParams.status as any);
+      }
+      if (filterParams?.paymentStatus && filterParams.paymentStatus !== "all") {
+        fallbackQuery = fallbackQuery.eq("payment_status", filterParams.paymentStatus);
+      }
+      if (filterParams?.paymentMethod && filterParams.paymentMethod !== "all") {
+        fallbackQuery = fallbackQuery.eq("payment_method", filterParams.paymentMethod);
+      }
+
+      const fallbackRes = await fallbackQuery;
+      if (!fallbackRes.error && fallbackRes.data) {
+        dbOrders = fallbackRes.data;
+        error = null;
+      }
+    }
+  }
 
   if (error || !dbOrders) {
     console.error("[getAdminOrders] Error fetching orders:", error?.message);
@@ -380,47 +603,63 @@ export async function getAdminOrders(
 
   let mapped: OrderDetails[] = dbOrders.map((o: any) => {
     const rawProfile = Array.isArray(o.profiles) ? o.profiles[0] : o.profiles;
+    const customerName =
+      rawProfile?.full_name ||
+      o.customer_name ||
+      (o.shipping_address as any)?.full_name ||
+      "Customer";
+    const customerEmail =
+      o.customer_email ||
+      rawProfile?.email ||
+      (o.shipping_address as any)?.email ||
+      null;
+    const customerPhone =
+      rawProfile?.phone ||
+      o.customer_phone ||
+      (o.shipping_address as any)?.phone ||
+      null;
+
     return {
       id: o.id,
-      user_id: o.user_id,
+      user_id: o.user_id || "",
       order_number: o.order_number,
       status: o.status as OrderStatus,
       payment_status: o.payment_status as PaymentStatus,
-      payment_method: o.payment_method,
-      razorpay_order_id: o.razorpay_order_id,
-      razorpay_payment_id: o.razorpay_payment_id,
-      razorpay_signature: o.razorpay_signature,
-      subtotal: Number(o.subtotal),
-      discount: Number(o.discount),
-      shipping_fee: Number(o.shipping_fee),
-      tax: Number(o.tax),
-      total: Number(o.total),
+      payment_method: o.payment_method || "cod",
+      razorpay_order_id: o.razorpay_order_id || null,
+      razorpay_payment_id: o.razorpay_payment_id || null,
+      razorpay_signature: o.razorpay_signature || null,
+      subtotal: Number(o.subtotal || 0),
+      discount: Number(o.discount_total ?? o.discount ?? 0),
+      shipping_fee: Number(o.shipping_fee || 0),
+      tax: Number(o.tax_total ?? o.tax ?? 0),
+      total: Number(o.total || 0),
       is_read: Boolean(o.is_read),
-      shipping_address: o.shipping_address as unknown as AddressSnapshot,
-      billing_address: o.billing_address as unknown as AddressSnapshot | null,
-      placed_at: o.placed_at,
-      updated_at: o.updated_at,
-      customer: rawProfile
-        ? {
-            id: rawProfile.id,
-            full_name: rawProfile.full_name,
-            email: null,
-            phone: rawProfile.phone,
-            avatar_url: rawProfile.avatar_url,
-          }
-        : null,
+      shipping_address: normalizeAddressSnapshot(o.shipping_address, "shipping"),
+      billing_address: normalizeAddressSnapshot((o as any).billing_address || o.shipping_address, "billing"),
+      placed_at: o.created_at || o.placed_at || new Date().toISOString(),
+      updated_at: o.updated_at || o.created_at || new Date().toISOString(),
+      customer: {
+        id: rawProfile?.id || o.user_id || "guest",
+        full_name: customerName,
+        email: customerEmail,
+        phone: customerPhone,
+        avatar_url: rawProfile?.avatar_url || null,
+      },
       items: (o.order_items || []).map((it: any) => ({
         id: it.id,
         order_id: it.order_id,
-        product_id: it.product_id,
-        variant_id: it.variant_id,
+        product_id: it.product_id || null,
+        variant_id: it.variant_id || null,
         product_name: it.product_name,
-        variant_name: it.variant_name,
-        unit_price: Number(it.unit_price),
-        quantity: Number(it.quantity),
-        subtotal: Number(it.subtotal),
+        variant_name: it.variant_name || null,
+        unit_price: Number(it.unit_price ?? it.list_price ?? 0),
+        quantity: Number(it.quantity || 1),
+        subtotal: Number(it.line_total ?? it.subtotal ?? (Number(it.unit_price || 0) * Number(it.quantity || 1))),
+        image_url: it.image_url || null,
       })),
       can_cancel: o.status === "pending",
+      notes: o.notes || null,
     };
   });
 
@@ -550,42 +789,116 @@ export async function getAdminOrderById(orderId: string): Promise<OrderDetails |
 
   const supabase = await createClient();
 
-  const { data: order, error } = await supabase
-    .from("orders")
-    .select(`
+  const singleSelectWithFk = `
+    id,
+    user_id,
+    order_number,
+    order_name,
+    customer_name,
+    customer_email,
+    customer_phone,
+    status,
+    payment_status,
+    payment_method,
+    subtotal,
+    discount_total,
+    coupon_discount,
+    shipping_fee,
+    tax_total,
+    total,
+    shipping_address,
+    notes,
+    created_at,
+    updated_at,
+    profiles:profiles!orders_user_id_fkey(id, full_name, avatar_url, phone),
+    order_items (
       id,
-      user_id,
-      order_number,
-      status,
-      payment_status,
-      payment_method,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      subtotal,
-      discount,
-      shipping_fee,
-      tax,
-      total,
-      shipping_address,
-      billing_address,
-      placed_at,
-      updated_at,
-      profiles:profiles(id, full_name, avatar_url, phone),
-      order_items (
-        id,
-        order_id,
-        product_id,
-        variant_id,
-        product_name,
-        variant_name,
-        unit_price,
-        quantity,
-        subtotal
-      )
-    `)
+      order_id,
+      product_id,
+      product_name,
+      sku,
+      hsn_code,
+      image_url,
+      unit_price,
+      list_price,
+      quantity,
+      line_total
+    )
+  `;
+
+  const primarySingleRes = await (supabase as any)
+    .from("orders")
+    .select(singleSelectWithFk)
     .or(`id.eq.${orderId},order_number.eq.${orderId}`)
     .maybeSingle();
+
+  let order: any = primarySingleRes.data;
+  let error: any = primarySingleRes.error;
+
+  if (error && (error.message.includes("relationship") || error.message.includes("embed") || error.message.includes("fkey"))) {
+    console.warn("[getAdminOrderById] Retrying with user_id relationship identifier:", error.message);
+    const retrySelect = singleSelectWithFk.replace(
+      "profiles:profiles!orders_user_id_fkey",
+      "profiles:profiles!user_id"
+    );
+    const retryRes = await (supabase as any)
+      .from("orders")
+      .select(retrySelect)
+      .or(`id.eq.${orderId},order_number.eq.${orderId}`)
+      .maybeSingle();
+
+    if (!retryRes.error && retryRes.data) {
+      order = retryRes.data;
+      error = null;
+    } else {
+      console.warn("[getAdminOrderById] Retrying with direct customer fields without profile embed:", retryRes.error?.message);
+      const fallbackSelect = `
+        id,
+        user_id,
+        order_number,
+        order_name,
+        customer_name,
+        customer_email,
+        customer_phone,
+        status,
+        payment_status,
+        payment_method,
+        subtotal,
+        discount_total,
+        coupon_discount,
+        shipping_fee,
+        tax_total,
+        total,
+        shipping_address,
+        notes,
+        created_at,
+        updated_at,
+        order_items (
+          id,
+          order_id,
+          product_id,
+          product_name,
+          sku,
+          hsn_code,
+          image_url,
+          unit_price,
+          list_price,
+          quantity,
+          line_total
+        )
+      `;
+      const fallbackRes = await (supabase as any)
+        .from("orders")
+        .select(fallbackSelect)
+        .or(`id.eq.${orderId},order_number.eq.${orderId}`)
+        .maybeSingle();
+
+      if (!fallbackRes.error && fallbackRes.data) {
+        order = fallbackRes.data;
+        error = null;
+      }
+    }
+  }
 
   if (error || !order) {
     return null;
@@ -595,46 +908,62 @@ export async function getAdminOrderById(orderId: string): Promise<OrderDetails |
     ? order.profiles[0]
     : order.profiles;
 
+  const customerName =
+    rawProfile?.full_name ||
+    order.customer_name ||
+    (order.shipping_address as any)?.full_name ||
+    "Customer";
+  const customerEmail =
+    order.customer_email ||
+    rawProfile?.email ||
+    (order.shipping_address as any)?.email ||
+    null;
+  const customerPhone =
+    rawProfile?.phone ||
+    order.customer_phone ||
+    (order.shipping_address as any)?.phone ||
+    null;
+
   return {
     id: order.id,
     user_id: order.user_id || "",
     order_number: order.order_number,
     status: order.status as OrderStatus,
     payment_status: order.payment_status as PaymentStatus,
-    payment_method: order.payment_method,
+    payment_method: order.payment_method || "cod",
     razorpay_order_id: (order as any).razorpay_order_id || null,
     razorpay_payment_id: (order as any).razorpay_payment_id || null,
     razorpay_signature: (order as any).razorpay_signature || null,
-    subtotal: Number(order.subtotal),
-    discount: Number((order as any).discount_total || (order as any).discount || 0),
+    subtotal: Number(order.subtotal || 0),
+    discount: Number((order as any).discount_total ?? (order as any).discount ?? 0),
     shipping_fee: Number(order.shipping_fee || 0),
-    tax: Number((order as any).tax_total || (order as any).tax || 0),
-    total: Number(order.total),
-    shipping_address: order.shipping_address as unknown as AddressSnapshot,
-    billing_address: ((order as any).billing_address || order.shipping_address) as unknown as AddressSnapshot | null,
-    placed_at: (order as any).created_at || (order as any).placed_at,
-    updated_at: order.updated_at,
-    customer: rawProfile
-      ? {
-          id: rawProfile.id,
-          full_name: rawProfile.full_name,
-          email: null,
-          phone: rawProfile.phone,
-          avatar_url: rawProfile.avatar_url,
-        }
-      : null,
+    tax: Number((order as any).tax_total ?? (order as any).tax ?? 0),
+    total: Number(order.total || 0),
+    shipping_address: normalizeAddressSnapshot(order.shipping_address, "shipping"),
+    billing_address: normalizeAddressSnapshot((order as any).billing_address || order.shipping_address, "billing"),
+    placed_at: (order as any).created_at || (order as any).placed_at || new Date().toISOString(),
+    updated_at: order.updated_at || (order as any).created_at || new Date().toISOString(),
+    customer: {
+      id: rawProfile?.id || order.user_id || "guest",
+      full_name: customerName,
+      email: customerEmail,
+      phone: customerPhone,
+      avatar_url: rawProfile?.avatar_url || null,
+    },
     items: ((order as any).order_items || []).map((it: any) => ({
       id: it.id,
       order_id: it.order_id,
-      product_id: it.product_id,
-      variant_id: it.variant_id,
+      product_id: it.product_id || null,
+      variant_id: it.variant_id || null,
       product_name: it.product_name,
-      variant_name: it.variant_name,
-      unit_price: Number(it.unit_price),
-      quantity: Number(it.quantity),
-      subtotal: Number(it.subtotal),
+      variant_name: it.variant_name || null,
+      unit_price: Number(it.unit_price ?? it.list_price ?? 0),
+      quantity: Number(it.quantity || 1),
+      subtotal: Number(it.line_total ?? it.subtotal ?? (Number(it.unit_price || 0) * Number(it.quantity || 1))),
+      image_url: it.image_url || null,
     })),
     can_cancel: order.status === "pending",
+    notes: order.notes || null,
   };
 }
 
@@ -686,37 +1015,38 @@ export async function trackPublicOrder(
   }
 
   const supabase = await createClient();
-  const { data: order, error } = await supabase
+  const { data: order, error } = await (supabase as any)
     .from("orders")
     .select(`
       id,
       user_id,
       order_number,
+      order_name,
       status,
       payment_status,
       payment_method,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
       subtotal,
-      discount,
+      discount_total,
+      coupon_discount,
       shipping_fee,
-      tax,
+      tax_total,
       total,
       shipping_address,
-      billing_address,
-      placed_at,
+      notes,
+      created_at,
       updated_at,
       order_items (
         id,
         order_id,
         product_id,
-        variant_id,
         product_name,
-        variant_name,
+        sku,
+        hsn_code,
+        image_url,
         unit_price,
+        list_price,
         quantity,
-        subtotal
+        line_total
       )
     `)
     .ilike("order_number", cleanOrderNumber)
@@ -727,7 +1057,7 @@ export async function trackPublicOrder(
   }
 
   const shippingAddr = order.shipping_address as any;
-  const billingAddr = order.billing_address as any;
+  const billingAddr = (order.billing_address || order.shipping_address) as any;
   const phone = (shippingAddr?.phone || billingAddr?.phone || "").replace(/[\s\-\(\)\+]/g, "");
   const shippingEmail = (shippingAddr?.email || billingAddr?.email || "").trim().toLowerCase();
   const phoneMatches = phone && (phone.endsWith(cleanContact) || cleanContact.endsWith(phone));
@@ -767,8 +1097,8 @@ export async function trackPublicOrder(
     shipping_fee: Number(order.shipping_fee || 0),
     tax: Number((order as any).tax_total || (order as any).tax || 0),
     total: Number(order.total),
-    shipping_address: order.shipping_address as unknown as AddressSnapshot,
-    billing_address: ((order as any).billing_address || order.shipping_address) as unknown as AddressSnapshot | null,
+    shipping_address: normalizeAddressSnapshot(order.shipping_address, "shipping"),
+    billing_address: normalizeAddressSnapshot((order as any).billing_address || order.shipping_address, "billing"),
     placed_at: (order as any).created_at || (order as any).placed_at,
     updated_at: order.updated_at,
     items: ((order as any).order_items || []).map((it: any) => ({

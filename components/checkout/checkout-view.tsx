@@ -817,7 +817,8 @@ export function CheckoutView({
                 </>
               ) : paymentMethod === "cod" ? (
                 <>
-                  <span>Place Cash on Delivery Order</span>
+                  <span className="hidden min-[400px]:inline">Place Cash on Delivery Order</span>
+                  <span className="min-[400px]:hidden">Place COD Order</span>
                   <ChevronRight className="h-4 w-4" />
                 </>
               ) : (

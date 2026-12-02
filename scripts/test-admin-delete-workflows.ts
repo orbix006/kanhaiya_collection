@@ -47,7 +47,11 @@ async function runDeleteTestSuite() {
 
   const unreferencedId = newProdRes.product!.id;
   const delUnreferencedRes = await deleteProductAction(unreferencedId);
+<<<<<<< HEAD
   assert(delUnreferencedRes.success === true && delUnreferencedRes.deleted === true, 'Allows permanent deletion for unreferenced product');
+=======
+  assert(delUnreferencedRes.success === true && !(delUnreferencedRes as any).archived, 'Allows permanent deletion for unreferenced product');
+>>>>>>> 7880b2d (Updated website)
 
   const storeAfterProdDel = loadMockStore();
   const prodExistsAfterDel = storeAfterProdDel.products.some(p => p.id === unreferencedId);
@@ -91,9 +95,15 @@ async function runDeleteTestSuite() {
   } as any);
   saveMockStore(storeWithOrder);
 
+<<<<<<< HEAD
   // Archive ordered product via archiveProductAction so historical orders and catalog record stay intact
   const delOrderedRes = await archiveProductAction(orderedProdId, true);
   assert(delOrderedRes.success === true, 'Safely archives product when referenced in historical orders');
+=======
+  // Attempt delete of ordered product -> can trigger safe archival when forceArchive passed
+  const delOrderedRes = await deleteProductAction(orderedProdId, { forceArchive: true });
+  assert(delOrderedRes.success === true && (delOrderedRes as any).archived === true, 'Safely archives product when referenced in historical orders');
+>>>>>>> 7880b2d (Updated website)
 
   const storeAfterArchive = loadMockStore();
   const archivedProd = storeAfterArchive.products.find(p => p.id === orderedProdId);

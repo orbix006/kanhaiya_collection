@@ -4,6 +4,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 
 interface ProductCardItem {
   id: string;
@@ -12,6 +13,9 @@ interface ProductCardItem {
   base_price: number;
   compare_at_price?: number | null;
   image_url: string | null;
+  stock_quantity?: number;
+  stock?: number;
+  is_active?: boolean;
 }
 
 interface ProductCardProps<T extends ProductCardItem> {
@@ -58,6 +62,10 @@ export function ProductCard<T extends ProductCardItem>({
       )
       : null;
 
+  const rawStock = (product as any).stock_quantity ?? (product as any).stock;
+  const effectiveStock = rawStock !== undefined ? Number(rawStock) : undefined;
+  const isOutOfStock = effectiveStock !== undefined && effectiveStock <= 0;
+
   const displayImageUrl =
     product.image_url ||
     (product as any).images?.find((img: any) => img.is_primary)?.image_url ||
@@ -87,13 +95,16 @@ export function ProductCard<T extends ProductCardItem>({
   };
 
   return (
-    <Link
-      href={`/shop/product/${product.slug}`}
-      onClick={handleClick}
+    <div
       className={`group relative flex flex-col rounded-2xl bg-[#FFFDF7] border border-[#E8DCC8] overflow-hidden transition-all duration-300 hover:shadow-[0_8px_24px_rgba(59,36,22,0.08)] hover:border-[#C8891A]/50 hover:-translate-y-1 ${className}`}
     >
       {/* Product Image Area */}
-      <div className="relative aspect-square w-full overflow-hidden bg-[#F8F1E3] flex items-center justify-center">
+      <Link
+        href={`/shop/product/${product.slug}`}
+        onClick={handleClick}
+        className="relative aspect-square w-full overflow-hidden bg-[#F8F1E3] flex items-center justify-center block"
+        tabIndex={-1}
+      >
         {displayImageUrl ? (
           <Image
             src={displayImageUrl}
@@ -120,43 +131,55 @@ export function ProductCard<T extends ProductCardItem>({
 
         {/* Subtle Discount Badge */}
         {discountPercent ? (
-          <div className="absolute top-3 left-3 rounded-full bg-[#FFFDF7]/95 backdrop-blur-xs px-2.5 py-1 text-[10px] font-semibold tracking-wider text-[#C8891A] border border-[#E8DCC8] shadow-2xs font-sans">
+          <div className="absolute top-2 left-2 min-[380px]:top-3 min-[380px]:left-3 rounded-full bg-[#FFFDF7]/95 backdrop-blur-xs px-2 min-[380px]:px-2.5 py-0.5 min-[380px]:py-1 text-[9px] min-[380px]:text-[10px] font-semibold tracking-wider text-[#C8891A] border border-[#E8DCC8] shadow-2xs font-sans pointer-events-none">
             SAVE {discountPercent}%
           </div>
         ) : null}
 
         {/* Quick View Corner Icon */}
-        <div className="absolute top-3 right-3 h-8 w-8 rounded-full bg-[#FFFDF7]/90 backdrop-blur-xs border border-[#E8DCC8] flex items-center justify-center text-[#806B57] opacity-0 group-hover:opacity-100 group-hover:text-[#C8891A] transition-all shadow-2xs">
-          <ArrowUpRight className="h-4 w-4" />
+        <div className="absolute top-2 right-2 min-[380px]:top-3 min-[380px]:right-3 h-7 w-7 min-[380px]:h-8 min-[380px]:w-8 rounded-full bg-[#FFFDF7]/90 backdrop-blur-xs border border-[#E8DCC8] flex items-center justify-center text-[#806B57] opacity-0 group-hover:opacity-100 group-hover:text-[#C8891A] transition-all shadow-2xs pointer-events-none">
+          <ArrowUpRight className="h-3.5 w-3.5 min-[380px]:h-4 min-[380px]:w-4" />
         </div>
-      </div>
+      </Link>
 
       {/* Product Content Details */}
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
+      <div className="flex flex-1 flex-col p-2.5 min-[380px]:p-3.5 sm:p-5">
         {/* Category Tag */}
         {categoryName ? (
-          <span className="text-[11px] font-medium uppercase tracking-widest text-[#C8891A] font-sans mb-1 line-clamp-1">
+          <span className="text-[10px] min-[380px]:text-[11px] font-medium uppercase tracking-widest text-[#C8891A] font-sans mb-0.5 min-[380px]:mb-1 line-clamp-1">
             {categoryName}
           </span>
         ) : null}
 
         {/* Product Title */}
-        <h3 className="font-serif text-base sm:text-lg font-medium text-[#3B2416] transition-colors group-hover:text-[#C8891A] line-clamp-2 leading-snug">
-          {product.name}
+        <h3 className="font-serif text-xs min-[380px]:text-sm sm:text-base lg:text-lg font-medium text-[#3B2416] transition-colors group-hover:text-[#C8891A] line-clamp-2 leading-snug">
+          <Link href={`/shop/product/${product.slug}`} onClick={handleClick}>
+            {product.name}
+          </Link>
         </h3>
 
-        {/* Price & Status Row */}
-        <div className="mt-auto pt-3 flex items-baseline gap-2">
-          <span className="font-sans text-base sm:text-lg font-semibold text-[#3B2416]">
-            {formattedPrice}
-          </span>
-          {formattedComparePrice ? (
-            <span className="font-sans text-xs text-[#806B57]/70 line-through">
-              {formattedComparePrice}
+        {/* Price & Add to Cart Row */}
+        <div className="mt-auto pt-2 min-[380px]:pt-3 flex items-center justify-between gap-1.5 min-[380px]:gap-2">
+          <div className="flex flex-wrap items-baseline gap-1 min-[380px]:gap-1.5">
+            <span className="font-sans text-xs min-[380px]:text-sm sm:text-base lg:text-lg font-semibold text-[#3B2416]">
+              {formattedPrice}
             </span>
-          ) : null}
+            {formattedComparePrice ? (
+              <span className="font-sans text-[10px] min-[380px]:text-xs text-[#806B57]/70 line-through">
+                {formattedComparePrice}
+              </span>
+            ) : null}
+          </div>
+
+          <AddToCartButton
+            productId={product.id}
+            productName={product.name}
+            productSlug={product.slug}
+            stockQuantity={effectiveStock}
+            isOutOfStock={isOutOfStock}
+          />
         </div>
       </div>
-    </Link>
+    </div>
   );
 }

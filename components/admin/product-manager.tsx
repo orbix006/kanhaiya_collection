@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Plus,
   Search,
@@ -37,6 +38,7 @@ import type { ProductDetail } from "@/lib/data/products";
 interface ProductManagerProps {
   initialProducts: ProductDetail[];
   categories: Category[];
+  loadError?: string | null;
 }
 
 type FilterTab = "all" | "active" | "archived" | "top_seller" | "low_stock";
@@ -69,7 +71,9 @@ function ProductThumbnail({ src, alt }: { src: string | null | undefined; alt: s
 export function ProductManager({
   initialProducts,
   categories: initialCategories,
+  loadError,
 }: ProductManagerProps) {
+  const router = useRouter();
   const [products, setProducts] = useState<ProductDetail[]>(initialProducts);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
@@ -148,11 +152,14 @@ export function ProductManager({
       )
         return false;
 
-      // Category filter (includes nested child categories)
+      // Category filter (includes nested child categories across all levels)
       if (selectedCategory !== "all") {
         const descendantIds = getDescendantCategoryIds(selectedCategory, categories);
         const matchIds = [selectedCategory, ...descendantIds];
-        if (!p.category_id || !matchIds.includes(p.category_id)) return false;
+        const inCat = p.category_id && matchIds.includes(p.category_id);
+        const inSub = (p as any).subcategory_id && matchIds.includes((p as any).subcategory_id);
+        const inSubSub = (p as any).sub_subcategory_id && matchIds.includes((p as any).sub_subcategory_id);
+        if (!inCat && !inSub && !inSubSub) return false;
       }
 
       return true;
@@ -186,22 +193,29 @@ export function ProductManager({
     setTogglingId(prod.id);
     setNotification(null);
 
-    // 1. Persist archive state in mock store (validates primary image rule if unarchiving)
-    const localRes = archiveProductInStore(prod.id, shouldArchive);
-    if (!localRes.success) {
+    // 1. Persist archive state in mock store (if present)
+    try {
+      archiveProductInStore(prod.id, shouldArchive);
+    } catch { }
+
+    // 2. Server action for Supabase persistence and cache revalidation
+    try {
+      const res = await archiveProductAction(prod.id, shouldArchive);
+      if (res?.error) {
+        setTogglingId(null);
+        setNotification({
+          type: "error",
+          message: res.error,
+        });
+        return;
+      }
+    } catch (err: any) {
       setTogglingId(null);
       setNotification({
         type: "error",
-        message: localRes.error || "Failed to update product status.",
+        message: err.message || "Failed to update product status.",
       });
       return;
-    }
-
-    // 2. Server action for cache revalidation
-    try {
-      await archiveProductAction(prod.id, shouldArchive);
-    } catch {
-      // offline fallback
     }
 
     setTogglingId(null);
@@ -214,11 +228,12 @@ export function ProductManager({
         ? `Product "${prod.name}" archived.`
         : `Product "${prod.name}" restored to active catalog.`,
     });
+    router.refresh();
   };
 
   // Handler: Save Success (Insert or Update)
   const handleSaveSuccess = (savedPayload: any) => {
-    const normalizedSaved = {
+    const normalizedSaved: ProductDetail = {
       ...savedPayload,
       base_price:
         savedPayload.base_price !== undefined && savedPayload.base_price !== null && !isNaN(Number(savedPayload.base_price))
@@ -239,33 +254,30 @@ export function ProductManager({
         savedPayload.images?.[0]?.image_url ||
         savedPayload.images?.[0]?.url ||
         null,
+      category:
+        savedPayload.category ||
+        categories.find((c) => c.id === savedPayload.category_id) ||
+        null,
     };
 
-    const store = loadMockStore();
-    if (store.products && store.products.length > 0) {
-      setProducts(store.products as unknown as ProductDetail[]);
-    } else {
-      setProducts((prev) => {
-        const exists = prev.some((p) => p.id === normalizedSaved.id);
-        if (exists) {
-          return prev.map((p) => (p.id === normalizedSaved.id ? { ...p, ...normalizedSaved } : p));
-        }
-        return [normalizedSaved, ...prev];
-      });
-    }
+    setProducts((prev) => {
+      const exists = prev.some((p) => p.id === normalizedSaved.id);
+      if (exists) {
+        return prev.map((p) => (p.id === normalizedSaved.id ? { ...p, ...normalizedSaved } : p));
+      }
+      return [normalizedSaved, ...prev];
+    });
 
     setNotification({
       type: "success",
       message: `Product "${savedPayload.name}" saved successfully.`,
     });
+    router.refresh();
   };
 
   // Handler: Delete/Archive Success from Delete Modal
   const handleDeleteSuccess = (deletedId: string, actionType: "archive" | "delete") => {
-    const store = loadMockStore();
-    if (store.products) {
-      setProducts(store.products as unknown as ProductDetail[]);
-    } else if (actionType === "delete") {
+    if (actionType === "delete") {
       setProducts((prev) => prev.filter((p) => p.id !== deletedId));
     } else {
       setProducts((prev) =>
@@ -280,6 +292,7 @@ export function ProductManager({
           ? "Product permanently removed from store catalog."
           : "Product archived successfully.",
     });
+    router.refresh();
   };
 
   // Data table columns aligned with Phase 3 specifications
@@ -547,6 +560,17 @@ export function ProductManager({
         </div>
       )}
 
+      {/* Database Loading Error Alert */}
+      {loadError && (
+        <div className="flex items-center gap-2.5 p-4 rounded-2xl border border-destructive/40 bg-destructive/10 text-destructive text-xs font-semibold">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <div>
+            <div className="font-bold">Database Loading Issue Detected</div>
+            <div className="text-[11px] opacity-90">{loadError}</div>
+          </div>
+        </div>
+      )}
+
       {/* Metric Cards Banner */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
         <div className="p-4 rounded-2xl border border-border/80 bg-card shadow-xs">
@@ -659,11 +683,11 @@ export function ProductManager({
         </div>
 
         {/* Category Filter & Add Product Button */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="h-8.5 rounded-xl border border-border bg-card px-2.5 text-xs text-foreground font-medium focus:border-primary focus:outline-hidden"
+            className="h-8.5 rounded-xl border border-border bg-card px-2.5 text-xs text-foreground font-medium focus:border-primary focus:outline-hidden max-w-[160px] min-[400px]:max-w-[200px] sm:max-w-xs flex-1 truncate"
           >
             <option value="all">All Categories</option>
             {categories.map((c) => (
@@ -676,7 +700,7 @@ export function ProductManager({
           <button
             type="button"
             onClick={handleCreateProduct}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold shadow-xs hover:bg-primary/90 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold shadow-xs hover:bg-primary/90 transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="h-4 w-4" />
             <span>Add Product</span>

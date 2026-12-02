@@ -53,6 +53,8 @@ export interface ProductRatingSummary {
 export interface ProductDetail {
   id: string;
   category_id: string | null;
+  subcategory_id?: string | null;
+  sub_subcategory_id?: string | null;
   name: string;
   slug: string;
   description: string | null;
@@ -299,7 +301,9 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
       .eq("is_active", true);
 
     // 1. Filter by category (including descendant categories across 3 levels)
-    if (matchingCategories.length > 0) {
+    if (categorySlug && matchingCategories.length === 0) {
+      dbQuery = dbQuery.eq("id", "00000000-0000-0000-0000-000000000000");
+    } else if (matchingCategories.length > 0) {
       const targetCategoryIds = Array.from(
         new Set(
           matchingCategories.flatMap((cat) => [
@@ -412,6 +416,8 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
           image_url: primaryImg,
           is_featured_top_seller: Boolean(p.is_featured_top_seller),
           category_id: p.category_id,
+          subcategory_id: p.subcategory_id || null,
+          sub_subcategory_id: p.sub_subcategory_id || null,
         };
       });
 
@@ -438,7 +444,9 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
     const allProds = await getAllProducts();
     let filtered = allProds.filter((p) => p.is_active);
 
-    if (matchingCategories.length > 0) {
+    if (categorySlug && matchingCategories.length === 0) {
+      filtered = [];
+    } else if (matchingCategories.length > 0) {
       const targetCategoryIds = new Set(
         matchingCategories.flatMap((cat) => [
           cat.id,
@@ -603,6 +611,8 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
       return {
         id: prod.id,
         category_id: prod.category_id,
+        subcategory_id: prod.subcategory_id || null,
+        sub_subcategory_id: prod.sub_subcategory_id || null,
         name: prod.name,
         slug: prod.slug,
         description: prod.description,
@@ -641,6 +651,8 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
       return {
         id: p.id,
         category_id: p.category_id,
+        subcategory_id: p.subcategory_id || null,
+        sub_subcategory_id: p.sub_subcategory_id || null,
         name: p.name,
         slug: p.slug,
         description: p.description,

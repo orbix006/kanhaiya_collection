@@ -74,16 +74,24 @@
 }
 
 html,
+<<<<<<< HEAD
 body {
   max-width: 100%;
   overflow-x: clip;
 }
 
+=======
+>>>>>>> 7880b2d (Updated website)
 body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   font-weight: 400;
+<<<<<<< HEAD
+=======
+  overflow-x: hidden;
+  max-width: 100%;
+>>>>>>> 7880b2d (Updated website)
 }
 
 /* Editorial display font hierarchy */

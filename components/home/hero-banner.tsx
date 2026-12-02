@@ -63,8 +63,13 @@ export function HeroBanner({ banners }: HeroBannerProps) {
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
+<<<<<<< HEAD
       {/* Banner Viewport: Proportional on Mobile, Immersive Slider on Desktop */}
       <div className="relative w-full h-[240px] sm:h-[460px] md:h-[580px] lg:h-[75vh] lg:min-h-[540px] lg:max-h-[760px] overflow-hidden">
+=======
+      {/* Banner Viewport: Large, Immersive E-Commerce Campaign Slider (Responsive mobile height, 70vh on desktop) */}
+      <div className="relative w-full h-[260px] min-[380px]:h-[300px] sm:h-[420px] md:h-[540px] lg:h-[70vh] lg:min-h-[500px] lg:max-h-[720px] overflow-hidden">
+>>>>>>> 7880b2d (Updated website)
         {activeBanners.map((banner, index) => {
           const isActive = index === currentIndex;
           const mobileSrc = banner.mobile_image_url || banner.image_url;
@@ -110,29 +115,42 @@ export function HeroBanner({ banners }: HeroBannerProps) {
                 )}
 
                 {/* Subtle Cinematic Vignette Overlay (Leaves 85% of image completely clear) */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent sm:bg-gradient-to-r sm:from-black/70 sm:via-black/30 sm:to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent sm:bg-gradient-to-r sm:from-black/75 sm:via-black/30 sm:to-transparent" />
 
                 {/* Concise Campaign Announcement & CTA Overlay */}
+<<<<<<< HEAD
                 <div className="absolute inset-0 z-20 container mx-auto max-w-7xl px-4 sm:px-10 lg:px-14 flex items-end sm:items-center pb-8 sm:pb-0">
                   <div className="max-w-xl text-left text-white space-y-1.5 sm:space-y-3.5">
                     {/* Campaign Title */}
                     {banner.title && (
                       <h2 className="font-serif text-xl sm:text-4xl lg:text-6xl font-medium tracking-tight text-[#FFFDF7] leading-[1.12] drop-shadow-md">
+=======
+                <div className="absolute inset-0 z-20 container mx-auto max-w-7xl px-4 min-[380px]:px-6 sm:px-10 lg:px-14 flex items-end sm:items-center pb-8 min-[380px]:pb-10 sm:pb-0">
+                  <div className="max-w-xl text-left text-white space-y-1.5 min-[380px]:space-y-2.5 sm:space-y-3.5">
+                    {/* Campaign Title */}
+                    {banner.title && (
+                      <h2 className="font-serif text-xl min-[380px]:text-2xl sm:text-4xl lg:text-6xl font-medium tracking-tight text-[#FFFDF7] leading-[1.1] drop-shadow-md">
+>>>>>>> 7880b2d (Updated website)
                         {banner.title}
                       </h2>
                     )}
 
                     {/* Concise Subtitle */}
                     {banner.subtitle && (
-                      <p className="font-sans text-xs sm:text-base lg:text-lg text-[#F8F1E3]/90 font-normal leading-relaxed max-w-lg drop-shadow-xs line-clamp-2">
+                      <p className="font-sans text-[11px] min-[380px]:text-xs sm:text-base lg:text-lg text-[#F8F1E3]/90 font-normal leading-relaxed max-w-lg drop-shadow-xs line-clamp-2">
                         {banner.subtitle}
                       </p>
                     )}
 
                     {/* Prominent Campaign CTA */}
                     {banner.cta_text && (
+<<<<<<< HEAD
                       <div className="pt-1 sm:pt-4">
                         <span className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-7 py-2 sm:py-3 rounded-full bg-[#C8891A] text-white font-sans text-xs sm:text-sm font-semibold hover:bg-[#B37814] transition-all shadow-[0_4px_18px_rgba(200,137,26,0.4)] group-hover:scale-105">
+=======
+                      <div className="pt-1 min-[380px]:pt-2 sm:pt-4">
+                        <span className="inline-flex items-center gap-1.5 sm:gap-2 px-4 min-[380px]:px-5 sm:px-7 py-1.5 min-[380px]:py-2 sm:py-3 rounded-full bg-[#C8891A] text-white font-sans text-xs sm:text-sm font-semibold hover:bg-[#B37814] transition-all shadow-[0_4px_18px_rgba(200,137,26,0.4)] group-hover:scale-105">
+>>>>>>> 7880b2d (Updated website)
                           <span>{banner.cta_text}</span>
                           <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         </span>
@@ -145,9 +163,13 @@ export function HeroBanner({ banners }: HeroBannerProps) {
           );
         })}
 
-        {/* Carousel Prev & Next Controls: [ ← ] [ → ] */}
+        {/* Carousel Prev & Next Controls: [ ← ] [ → ] (hidden on narrow screens to prevent touch interference) */}
         {activeBanners.length > 1 && (
+<<<<<<< HEAD
           <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 z-30 pointer-events-none container mx-auto max-w-7xl px-2 sm:px-6 flex items-center justify-between">
+=======
+          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 z-30 pointer-events-none container mx-auto max-w-7xl px-2 sm:px-6 hidden min-[480px]:flex items-center justify-between">
+>>>>>>> 7880b2d (Updated website)
             <button
               type="button"
               onClick={handlePrev}
@@ -169,7 +191,7 @@ export function HeroBanner({ banners }: HeroBannerProps) {
 
         {/* Minimal Indicators: ● ○ ○ */}
         {activeBanners.length > 1 && (
-          <div className="absolute bottom-5 inset-x-0 z-30 flex items-center justify-center gap-2 pointer-events-auto">
+          <div className="absolute bottom-2.5 min-[380px]:bottom-3 sm:bottom-5 inset-x-0 z-30 flex items-center justify-center gap-1.5 sm:gap-2 pointer-events-auto">
             {activeBanners.map((_, idx) => (
               <button
                 key={idx}
@@ -178,8 +200,8 @@ export function HeroBanner({ banners }: HeroBannerProps) {
                 aria-label={`Go to promotional banner ${idx + 1}`}
                 className={`transition-all duration-300 rounded-full ${
                   idx === currentIndex
-                    ? "w-7 h-2 bg-[#C8891A] shadow-xs"
-                    : "w-2 h-2 bg-white/50 hover:bg-white/80"
+                    ? "w-5 min-[380px]:w-7 h-1.5 sm:h-2 bg-[#C8891A] shadow-xs"
+                    : "w-1.5 sm:w-2 h-1.5 sm:h-2 bg-white/50 hover:bg-white/80"
                 }`}
               />
             ))}

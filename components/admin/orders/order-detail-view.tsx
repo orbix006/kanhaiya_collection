@@ -25,6 +25,7 @@ import {
   Printer,
   Sparkles,
   Info,
+  Trash2,
 } from "lucide-react";
 import type {
   OrderDetails,
@@ -39,6 +40,7 @@ import {
 import {
   updateOrderStatusAction,
   updateOrderPaymentStatusAction,
+  deleteOrderAction,
 } from "@/app/(admin)/admin/orders/actions";
 
 
@@ -174,6 +176,35 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
 
   // Payment Status State
   const [isChangingPayment, setIsChangingPayment] = useState(false);
+
+  // Delete Order State
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
+  const handleExecuteDelete = async () => {
+    setIsDeleting(true);
+    setStatusActionMessage(null);
+    try {
+      const res = await deleteOrderAction(order.id);
+      if (res.success) {
+        router.push("/admin/orders");
+      } else {
+        setStatusActionMessage({
+          type: "error",
+          text: res.error || "Failed to delete order.",
+        });
+        setDeleteConfirmOpen(false);
+      }
+    } catch (err: any) {
+      setStatusActionMessage({
+        type: "error",
+        text: err.message || "An unexpected error occurred while deleting the order.",
+      });
+      setDeleteConfirmOpen(false);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   // Synchronize state when initialOrder prop updates
   useEffect(() => {
@@ -441,15 +472,30 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
           </p>
         </div>
 
-        {/* Current Status Pill & Print Button */}
+        {/* Current Status Pill, Print Button & Delete Button */}
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl border border-border bg-card hover:bg-muted text-xs font-bold text-foreground transition-all shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl border border-border bg-card hover:bg-muted text-xs font-bold text-foreground transition-all shadow-2xs cursor-pointer"
           >
             <Printer className="h-4 w-4 text-primary" />
             <span>Print Invoice</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isDeleting}
+            onClick={() => setDeleteConfirmOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300 transition-all shadow-2xs cursor-pointer"
+            title="Permanently Delete Trial/Test Order"
+          >
+            {isDeleting ? (
+              <Loader2 className="h-4 w-4 animate-spin text-rose-600" />
+            ) : (
+              <Trash2 className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+            )}
+            <span>Delete Order</span>
           </button>
 
           <div
@@ -612,18 +658,27 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
                   <span className="text-muted-foreground font-medium uppercase text-[10px] tracking-wider">
                     Destination Location
                   </span>
-                  <span className="text-foreground font-medium print:text-black">
-                    {order.shipping_address.address_line1}
-                  </span>
+                  {order.shipping_address.address_line1 && (
+                    <span className="text-foreground font-medium print:text-black">
+                      {order.shipping_address.address_line1}
+                    </span>
+                  )}
                   {order.shipping_address.address_line2 && (
                     <span className="text-muted-foreground">
                       {order.shipping_address.address_line2}
                     </span>
                   )}
-                  <span className="text-foreground font-bold print:text-black">
-                    {order.shipping_address.city}, {order.shipping_address.state} —{" "}
-                    {order.shipping_address.postal_code}
-                  </span>
+                  {order.shipping_address.landmark && (
+                    <span className="text-muted-foreground text-[11px]">
+                      Landmark: {order.shipping_address.landmark}
+                    </span>
+                  )}
+                  {(order.shipping_address.city || order.shipping_address.state || order.shipping_address.postal_code) && (
+                    <span className="text-foreground font-bold print:text-black">
+                      {[order.shipping_address.city, order.shipping_address.state].filter(Boolean).join(", ")}
+                      {order.shipping_address.postal_code ? ` — ${order.shipping_address.postal_code}` : ""}
+                    </span>
+                  )}
                   <span className="text-muted-foreground">
                     {order.shipping_address.country || "India"}
                   </span>
@@ -647,23 +702,39 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
 
             {order.billing_address ? (
               <div className="text-xs flex flex-col space-y-1">
-                <span className="font-bold text-foreground text-sm print:text-black">
-                  {order.billing_address.full_name}
-                </span>
-                <span className="text-muted-foreground font-mono">
-                  Phone: {order.billing_address.phone}
-                </span>
-                <span className="text-foreground mt-1 print:text-black">
-                  {order.billing_address.address_line1}
-                </span>
+                {order.billing_address.full_name && (
+                  <span className="font-bold text-foreground text-sm print:text-black">
+                    {order.billing_address.full_name}
+                  </span>
+                )}
+                {order.billing_address.phone && (
+                  <span className="text-muted-foreground font-mono">
+                    Phone: {order.billing_address.phone}
+                  </span>
+                )}
+                {order.billing_address.address_line1 && (
+                  <span className="text-foreground mt-1 print:text-black">
+                    {order.billing_address.address_line1}
+                  </span>
+                )}
                 {order.billing_address.address_line2 && (
                   <span className="text-muted-foreground">
                     {order.billing_address.address_line2}
                   </span>
                 )}
-                <span className="text-foreground font-semibold print:text-black">
-                  {order.billing_address.city}, {order.billing_address.state} —{" "}
-                  {order.billing_address.postal_code}
+                {order.billing_address.landmark && (
+                  <span className="text-muted-foreground text-[11px]">
+                    Landmark: {order.billing_address.landmark}
+                  </span>
+                )}
+                {(order.billing_address.city || order.billing_address.state || order.billing_address.postal_code) && (
+                  <span className="text-foreground font-semibold print:text-black">
+                    {[order.billing_address.city, order.billing_address.state].filter(Boolean).join(", ")}
+                    {order.billing_address.postal_code ? ` — ${order.billing_address.postal_code}` : ""}
+                  </span>
+                )}
+                <span className="text-muted-foreground">
+                  {order.billing_address.country || "India"}
                 </span>
               </div>
             ) : (
@@ -953,6 +1024,59 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
                 }`}
               >
                 Confirm Transition
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE ORDER CONFIRMATION MODAL */}
+      {deleteConfirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-md bg-card border border-rose-300 dark:border-rose-900 rounded-3xl p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-3 text-rose-600">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-100 dark:bg-rose-950/60 shrink-0">
+                <Trash2 className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+              </div>
+              <h3 className="text-base font-bold text-foreground">
+                Permanently Delete Order #{order.order_number}?
+              </h3>
+            </div>
+
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Are you sure you want to permanently delete order <strong className="text-foreground">#{order.order_number}</strong>?
+              This will remove the order record, line items, and payment ledgers. Products, customer accounts, and store inventory will remain unaffected.
+              <span className="block mt-1 font-semibold text-rose-600 dark:text-rose-400">
+                This action cannot be undone.
+              </span>
+            </p>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setDeleteConfirmOpen(false)}
+                className="px-4 py-2 rounded-xl border border-border text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleExecuteDelete}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-sm cursor-pointer disabled:opacity-50"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Deleting...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Yes, Permanently Delete</span>
+                  </>
+                )}
               </button>
             </div>
           </div>

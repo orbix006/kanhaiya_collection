@@ -361,7 +361,7 @@ export function CartView({ initialCart }: CartViewProps) {
                   </Link>
 
                   {/* Details */}
-                  <div className="flex-1 flex flex-col justify-between">
+                  <div className="flex-1 min-w-0 flex flex-col justify-between">
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <Link

@@ -9,7 +9,6 @@ import {
   Minus,
   CheckCircle2,
   AlertCircle,
-  Clock,
   ShieldCheck,
   Truck,
   RotateCcw,
@@ -58,7 +57,6 @@ export function ProductPurchasePanel({
     : product.stock_quantity;
 
   const isOutOfStock = currentStock <= 0;
-  const isLowStock = currentStock > 0 && currentStock <= 5;
   const maxAllowedQuantity = Math.max(1, Math.min(currentStock, 10));
 
   const handleVariantSelect = (variant: ProductVariant) => {
@@ -160,7 +158,7 @@ export function ProductPurchasePanel({
           </span>
         )}
 
-        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight leading-tight">
+        <h1 className="text-xl min-[380px]:text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight leading-tight">
           {product.name}
         </h1>
 
@@ -199,17 +197,12 @@ export function ProductPurchasePanel({
         {isOutOfStock ? (
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs font-bold">
             <AlertCircle className="h-4 w-4" />
-            <span>Currently Out of Stock</span>
-          </div>
-        ) : isLowStock ? (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-bold animate-pulse">
-            <Clock className="h-4 w-4" />
-            <span>Only {currentStock} left in stock — order soon!</span>
+            <span>Out of Stock</span>
           </div>
         ) : (
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
             <CheckCircle2 className="h-4 w-4" />
-            <span>In Stock ({currentStock} available)</span>
+            <span>In Stock</span>
           </div>
         )}
       </div>
@@ -319,7 +312,8 @@ export function ProductPurchasePanel({
             ) : (
               <>
                 <ShoppingBag className="h-4 w-4" />
-                <span>Add to Shopping Bag</span>
+                <span className="hidden min-[420px]:inline">Add to Shopping Bag</span>
+                <span className="min-[420px]:hidden">Add to Bag</span>
               </>
             )}
           </button>

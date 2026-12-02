@@ -41,6 +41,8 @@ export interface ProductItem {
   image_url: string | null;
   is_featured_top_seller?: boolean;
   category_id?: string | null;
+  subcategory_id?: string | null;
+  sub_subcategory_id?: string | null;
   category_slug?: string | null;
 }
 

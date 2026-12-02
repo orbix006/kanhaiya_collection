@@ -14,11 +14,17 @@ export interface AddressSnapshot {
   phone: string;
   address_line1: string;
   address_line2?: string | null;
+  landmark?: string | null;
   city: string;
   state: string;
   postal_code: string;
   country: string;
   type?: "shipping" | "billing";
+  line1?: string;
+  line2?: string | null;
+  street?: string | null;
+  locality?: string | null;
+  area?: string | null;
 }
 
 export interface OrderItemSnapshot {

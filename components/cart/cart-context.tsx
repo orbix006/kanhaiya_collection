@@ -1,0 +1,336 @@
+"use client";
+
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+} from "react";
+import {
+  addToCartAction,
+  updateCartQuantityAction,
+  removeCartItemAction,
+  getCartAction,
+} from "@/app/(public)/cart/actions";
+
+interface CartContextType {
+  cartCount: number;
+  itemsMap: Record<string, number>;
+  getItemQuantity: (productId: string) => number;
+  incrementItem: (
+    productId: string,
+    productName?: string,
+    maxStock?: number
+  ) => Promise<boolean>;
+  decrementItem: (productId: string, productName?: string) => Promise<boolean>;
+  isBusy: (productId: string) => boolean;
+  refreshCart: () => Promise<void>;
+}
+
+const CartContext = createContext<CartContextType | null>(null);
+
+interface CartProviderProps {
+  children: React.ReactNode;
+  initialItems?: Record<string, number>;
+  initialCount?: number;
+}
+
+export function CartProvider({
+  children,
+  initialItems = {},
+  initialCount = 0,
+}: CartProviderProps) {
+  const [itemsMap, setItemsMap] = useState<Record<string, number>>(initialItems);
+  const [cartCount, setCartCount] = useState<number>(initialCount);
+  const [busyMap, setBusyMap] = useState<Record<string, boolean>>({});
+
+  // Ref to track latest itemsMap inside async handlers without stale closures
+  const itemsMapRef = useRef(itemsMap);
+  itemsMapRef.current = itemsMap;
+
+  const busyMapRef = useRef(busyMap);
+  busyMapRef.current = busyMap;
+
+  // Refresh cart from server
+  const refreshCart = useCallback(async () => {
+    try {
+      const res = await getCartAction();
+      if (res?.success && res.cart) {
+        const newMap: Record<string, number> = {};
+        if (Array.isArray(res.cart.items)) {
+          res.cart.items.forEach((item) => {
+            if (item.product_id) {
+              newMap[item.product_id] = item.quantity;
+            }
+          });
+        }
+        setItemsMap(newMap);
+        if (typeof res.cart.item_count === "number") {
+          setCartCount(res.cart.item_count);
+        }
+      }
+    } catch {
+      // Non-fatal
+    }
+  }, []);
+
+  // Listen to external cart updates (e.g. from CartView or ProductPurchasePanel)
+  useEffect(() => {
+    const onCartUpdated = (e: Event) => {
+      const customEvent = e as CustomEvent<{ count?: number; skipRefresh?: boolean }>;
+      if (typeof customEvent.detail?.count === "number") {
+        setCartCount(customEvent.detail.count);
+      }
+      if (!customEvent.detail?.skipRefresh) {
+        refreshCart();
+      }
+    };
+
+    window.addEventListener("cart:updated", onCartUpdated);
+    return () => {
+      window.removeEventListener("cart:updated", onCartUpdated);
+    };
+  }, [refreshCart]);
+
+  const getItemQuantity = useCallback((productId: string): number => {
+    return itemsMap[productId] || 0;
+  }, [itemsMap]);
+
+  const isBusy = useCallback((productId: string): boolean => {
+    return Boolean(busyMap[productId]);
+  }, [busyMap]);
+
+  // Dispatch toast helper
+  const showToast = (type: "success" | "error", message: string, productName?: string) => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("cart:toast", {
+          detail: { type, message, productName },
+        })
+      );
+    }
+  };
+
+  // Dispatch cart:updated event helper
+  const dispatchCartEvent = (newCount: number) => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("cart:updated", {
+          detail: { count: newCount, skipRefresh: true },
+        })
+      );
+    }
+  };
+
+  const incrementItem = useCallback(
+    async (
+      productId: string,
+      productName?: string,
+      maxStock?: number
+    ): Promise<boolean> => {
+      if (busyMapRef.current[productId]) return false;
+
+      const currentQty = itemsMapRef.current[productId] || 0;
+
+      // Client-side stock ceiling validation
+      if (maxStock !== undefined && currentQty >= maxStock) {
+        showToast(
+          "error",
+          `Cannot add more. Only ${maxStock} items available in stock.`,
+          productName
+        );
+        return false;
+      }
+
+      const nextQty = currentQty + 1;
+
+      // Lock product
+      setBusyMap((prev) => ({ ...prev, [productId]: true }));
+
+      // Optimistic state update
+      setItemsMap((prev) => ({ ...prev, [productId]: nextQty }));
+      setCartCount((prev) => prev + 1);
+
+      try {
+        let res;
+        if (currentQty === 0) {
+          // Item wasn't in cart: add it
+          res = await addToCartAction({
+            productId,
+            quantity: 1,
+          });
+        } else {
+          // Item already in cart: update quantity
+          res = await updateCartQuantityAction({
+            cartItemId: productId,
+            quantity: nextQty,
+          });
+        }
+
+        if (res?.error) {
+          // Revert optimistic update
+          setItemsMap((prev) => {
+            const copy = { ...prev };
+            if (currentQty === 0) {
+              delete copy[productId];
+            } else {
+              copy[productId] = currentQty;
+            }
+            return copy;
+          });
+          setCartCount((prev) => Math.max(0, prev - 1));
+          showToast("error", res.error, productName);
+          return false;
+        }
+
+        if (res?.success) {
+          const finalCount =
+            typeof res.newCartCount === "number" ? res.newCartCount : undefined;
+          if (finalCount !== undefined) {
+            setCartCount(finalCount);
+            dispatchCartEvent(finalCount);
+          }
+
+          if (currentQty === 0) {
+            showToast("success", "Product added to cart successfully!", productName);
+          }
+          return true;
+        }
+
+        return false;
+      } catch {
+        // Revert on exception
+        setItemsMap((prev) => {
+          const copy = { ...prev };
+          if (currentQty === 0) {
+            delete copy[productId];
+          } else {
+            copy[productId] = currentQty;
+          }
+          return copy;
+        });
+        setCartCount((prev) => Math.max(0, prev - 1));
+        showToast("error", "Failed to update cart. Please try again.", productName);
+        return false;
+      } finally {
+        setBusyMap((prev) => {
+          const copy = { ...prev };
+          delete copy[productId];
+          return copy;
+        });
+      }
+    },
+    []
+  );
+
+  const decrementItem = useCallback(
+    async (productId: string, productName?: string): Promise<boolean> => {
+      if (busyMapRef.current[productId]) return false;
+
+      const currentQty = itemsMapRef.current[productId] || 0;
+      if (currentQty <= 0) return false;
+
+      const nextQty = currentQty - 1;
+
+      // Lock product
+      setBusyMap((prev) => ({ ...prev, [productId]: true }));
+
+      // Optimistic state update
+      setItemsMap((prev) => {
+        const copy = { ...prev };
+        if (nextQty <= 0) {
+          delete copy[productId];
+        } else {
+          copy[productId] = nextQty;
+        }
+        return copy;
+      });
+      setCartCount((prev) => Math.max(0, prev - 1));
+
+      try {
+        let res;
+        if (nextQty <= 0) {
+          // Remove completely
+          res = await removeCartItemAction(productId);
+        } else {
+          // Decrement quantity
+          res = await updateCartQuantityAction({
+            cartItemId: productId,
+            quantity: nextQty,
+          });
+        }
+
+        if (res?.error) {
+          // Revert optimistic update
+          setItemsMap((prev) => ({ ...prev, [productId]: currentQty }));
+          setCartCount((prev) => prev + 1);
+          showToast("error", res.error, productName);
+          return false;
+        }
+
+        if (res?.success) {
+          const finalCount =
+            typeof res.newCartCount === "number" ? res.newCartCount : undefined;
+          if (finalCount !== undefined) {
+            setCartCount(finalCount);
+            dispatchCartEvent(finalCount);
+          }
+
+          if (nextQty <= 0) {
+            showToast("success", "Item removed from cart", productName);
+          }
+          return true;
+        }
+
+        return false;
+      } catch {
+        // Revert on exception
+        setItemsMap((prev) => ({ ...prev, [productId]: currentQty }));
+        setCartCount((prev) => prev + 1);
+        showToast("error", "Failed to update cart. Please try again.", productName);
+        return false;
+      } finally {
+        setBusyMap((prev) => {
+          const copy = { ...prev };
+          delete copy[productId];
+          return copy;
+        });
+      }
+    },
+    []
+  );
+
+  return (
+    <CartContext.Provider
+      value={{
+        cartCount,
+        itemsMap,
+        getItemQuantity,
+        incrementItem,
+        decrementItem,
+        isBusy,
+        refreshCart,
+      }}
+    >
+      {children}
+    </CartContext.Provider>
+  );
+}
+
+export function useCart() {
+  const context = useContext(CartContext);
+  if (!context) {
+    return {
+      cartCount: 0,
+      itemsMap: {},
+      getItemQuantity: () => 0,
+      incrementItem: async () => false,
+      decrementItem: async () => false,
+      isBusy: () => false,
+      refreshCart: async () => {},
+    };
+  }
+  return context;
+}

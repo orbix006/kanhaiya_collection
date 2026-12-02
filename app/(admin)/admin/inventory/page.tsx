@@ -48,7 +48,19 @@ export default async function AdminInventoryPage() {
         const { data: dbProducts } = await supabase
           .from("products")
           .select(`
-            *,
+            id,
+            category_id,
+            subcategory_id,
+            sub_subcategory_id,
+            name,
+            slug,
+            description,
+            sku,
+            price,
+            stock,
+            is_active,
+            batch_no,
+            created_at,
             category:categories!products_category_id_fkey(name),
             images:product_images(url, is_primary, sort_order)
           `)
