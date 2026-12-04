@@ -107,22 +107,10 @@ export default async function PublicLayout({
 
   return (
     <LocationProvider>
-<<<<<<< HEAD
-      <div className="flex min-h-screen flex-col bg-background text-foreground w-full max-w-full overflow-x-clip">
-        <Header user={user} profile={profile} categories={categories} />
-        <main className="flex-1 min-w-0 w-full">{children}</main>
-        {/* Dedicated Visual Brand Section Immediately Before Footer */}
-        <BrandStatement />
-        <Footer />
-        <LocationModal />
-        {/* Floating WhatsApp CTA */}
-        <WhatsAppStickyButton />
-      </div>
-=======
       <CartProvider initialItems={initialCartItems} initialCount={initialCartCount}>
-        <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <div className="flex min-h-screen flex-col bg-background text-foreground w-full max-w-full overflow-x-clip">
           <Header user={user} profile={profile} categories={categories} />
-          <main className="flex-1">{children}</main>
+          <main className="flex-1 min-w-0 w-full">{children}</main>
           {/* Dedicated Visual Brand Section Immediately Before Footer */}
           <BrandStatement />
           <Footer />
@@ -133,7 +121,6 @@ export default async function PublicLayout({
           <CartToast />
         </div>
       </CartProvider>
->>>>>>> 7880b2d (Updated website)
     </LocationProvider>
   );
 }

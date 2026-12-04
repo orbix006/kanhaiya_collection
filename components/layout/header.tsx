@@ -544,23 +544,13 @@ export function Header({ user, profile, categories = [] }: HeaderProps) {
             {/* CART ICON WITH LIVE BADGE COUNT */}
             <Link
               href="/cart"
-<<<<<<< HEAD
-              aria-label={`Shopping bag with ${mounted ? cartCount : 0} items`}
+              aria-label={`Shopping bag with ${mounted ? displayCartCount : 0} items`}
               className="relative flex items-center justify-center h-8 w-8 sm:h-10 sm:w-10 rounded-full border border-[#E8DCC8] bg-white text-[#3B2416] hover:bg-[#FFFDF7] hover:border-[#C8891A] hover:text-[#C8891A] transition-all shadow-2xs"
             >
               <ShoppingBag className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
-              {mounted && cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] sm:h-5 sm:min-w-[20px] items-center justify-center rounded-full bg-[#C8891A] px-1 text-[9px] sm:text-[11px] font-bold text-white shadow-xs">
-                  {cartCount > 99 ? "99+" : cartCount}
-=======
-              aria-label={`Shopping bag with ${mounted ? displayCartCount : 0} items`}
-              className="relative flex items-center justify-center h-9 w-9 sm:h-10 sm:w-10 rounded-full border border-[#E8DCC8] bg-white text-[#3B2416] hover:bg-[#FFFDF7] hover:border-[#C8891A] hover:text-[#C8891A] transition-all shadow-2xs"
-            >
-              <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
               {mounted && displayCartCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] sm:h-5 sm:min-w-[20px] items-center justify-center rounded-full bg-[#C8891A] px-1 text-[10px] sm:text-[11px] font-bold text-white shadow-xs">
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] sm:h-5 sm:min-w-[20px] items-center justify-center rounded-full bg-[#C8891A] px-1 text-[9px] sm:text-[11px] font-bold text-white shadow-xs">
                   {displayCartCount > 99 ? "99+" : displayCartCount}
->>>>>>> 7880b2d (Updated website)
                 </span>
               )}
             </Link>
