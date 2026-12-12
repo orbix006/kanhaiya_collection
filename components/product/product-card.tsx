@@ -40,9 +40,11 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
       }).format(effectiveComparePrice)
     : null;
 
-  const stockQty = Number(product.stock_quantity ?? (product as any).stock ?? 0);
-  const isLowStock = stockQty > 0 && stockQty <= 5;
-  const isOutOfStock = stockQty <= 0;
+  const isInStock = Boolean(
+    (product as any).in_stock ??
+      Number(product.stock_quantity ?? (product as any).stock ?? 0) > 0
+  );
+  const isOutOfStock = !isInStock;
 
   const displayImageUrl =
     product.image_url ||
@@ -96,15 +98,14 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           )}
         </div>
 
-        {/* Stock status badge */}
-        {isLowStock && (
-          <span className="absolute bottom-3 left-3 rounded-md bg-amber-100 text-amber-900 dark:bg-amber-950/80 dark:text-amber-200 px-2 py-0.5 text-[10px] font-medium backdrop-blur-xs border border-amber-300/50">
-            Only {stockQty} left
-          </span>
-        )}
-        {isOutOfStock && (
+        {/* Stock status badge (strictly In Stock / Out of Stock — never expose counts) */}
+        {isOutOfStock ? (
           <span className="absolute bottom-3 left-3 rounded-md bg-neutral-900/80 text-white px-2 py-0.5 text-[10px] font-medium backdrop-blur-xs">
             Out of Stock
+          </span>
+        ) : (
+          <span className="absolute bottom-3 left-3 rounded-md bg-emerald-100 text-emerald-900 dark:bg-emerald-950/80 dark:text-emerald-200 px-2 py-0.5 text-[10px] font-medium backdrop-blur-xs border border-emerald-300/50">
+            In Stock
           </span>
         )}
 

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { isUserAdmin } from "@/lib/auth/role-check";
 import {
   type OrderStatus,
@@ -10,6 +11,7 @@ import {
   canTransitionPaymentStatus,
   getDemoOrdersStore,
 } from "@/lib/data/orders";
+import { isOrderCancellableByCustomer } from "@/lib/data/order-types";
 
 function safeRevalidate(path: string, type?: "layout" | "page") {
   try {
@@ -20,11 +22,57 @@ function safeRevalidate(path: string, type?: "layout" | "page") {
   }
 }
 
+function revalidateOrderPaths(orderId: string, orderNumber?: string) {
+  safeRevalidate("/admin/orders");
+  safeRevalidate(`/admin/orders/${orderId}`);
+  if (orderNumber) safeRevalidate(`/admin/orders/${orderNumber}`);
+  safeRevalidate("/admin");
+  safeRevalidate("/account/orders");
+  safeRevalidate(`/account/orders/${orderId}`);
+  safeRevalidate("/my-account/orders");
+  safeRevalidate(`/my-account/orders/${orderId}`);
+  safeRevalidate("/shop");
+}
+
+function mapUiStatusToDbStatus(
+  status: OrderStatus
+): "in_progress" | "delivered" | "cancelled" | null {
+  switch (status) {
+    case "in_progress":
+    case "confirmed":
+    case "processing":
+    case "shipped":
+      return "in_progress";
+    case "delivered":
+      return "delivered";
+    case "cancelled":
+      return "cancelled";
+    default:
+      return null;
+  }
+}
+
+function resolveCurrentOrderStage(
+  dbStatus: string,
+  historyRows: Array<{ note?: string | null; created_at?: string | null }>
+): OrderStatus {
+  if (dbStatus === "in_progress" && Array.isArray(historyRows)) {
+    const sorted = [...historyRows].sort(
+      (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+    );
+    for (const row of sorted) {
+      const match = (row.note || "").match(/\[stage:(confirmed|processing|shipped|in_progress)\]/i);
+      if (match?.[1]) {
+        return match[1].toLowerCase() as OrderStatus;
+      }
+    }
+    return "in_progress";
+  }
+  return dbStatus as OrderStatus;
+}
+
 /**
- * Updates an order status with strict business transitions.
- * Guarantees transition into 'confirmed' is ONLY allowed from 'pending',
- * preventing re-confirmation side effects on stock and sold counts.
- * Terminal states ('cancelled', 'refunded') cannot transition further.
+ * Updates an order status with strict admin authorization via public.admin_update_order RPC.
  */
 export async function updateOrderStatusAction(
   orderId: string,
@@ -41,7 +89,6 @@ export async function updateOrderStatusAction(
     process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co";
 
   if (!isConfigured) {
-    // Demo store mode
     const store = getDemoOrdersStore();
     let targetOrder: any = null;
     for (const list of store.values()) {
@@ -60,18 +107,15 @@ export async function updateOrderStatusAction(
 
     if (!canTransitionOrderStatus(currentStatus, newStatus)) {
       return {
-        error: `Invalid status transition from '${currentStatus}' to '${newStatus}'. Transition into 'confirmed' is only allowed once from 'pending' to prevent duplicate stock deduction.`,
+        error: `Invalid status transition from '${currentStatus}' to '${newStatus}'.`,
       };
     }
 
     targetOrder.status = newStatus;
     targetOrder.updated_at = new Date().toISOString();
-    targetOrder.can_cancel = newStatus === "pending";
+    targetOrder.can_cancel = isOrderCancellableByCustomer(targetOrder);
 
-    safeRevalidate("/admin/orders");
-    safeRevalidate(`/admin/orders/${orderId}`);
-    safeRevalidate("/admin");
-    safeRevalidate("/account/orders");
+    revalidateOrderPaths(targetOrder.id || orderId, targetOrder.order_number);
 
     return {
       success: true,
@@ -90,7 +134,7 @@ export async function updateOrderStatusAction(
   }
 
   // 2. Verify acting user is an administrator
-  const { data: profile, error: profileErr } = await supabase
+  const { data: profile } = await supabase
     .from("profiles")
     .select("role")
     .eq("id", caller.id)
@@ -100,10 +144,10 @@ export async function updateOrderStatusAction(
     return { error: "Forbidden: Administrator privileges required to manage orders." };
   }
 
-  // 3. Fetch current order status from database
+  // 3. Fetch current order status and stage history from database
   const { data: currentOrder, error: fetchErr } = await supabase
     .from("orders")
-    .select("id, order_number, status")
+    .select("id, order_number, status, payment_method, payment_status, order_status_history(note, created_at)")
     .or(`id.eq.${orderId},order_number.eq.${orderId}`)
     .single();
 
@@ -111,43 +155,51 @@ export async function updateOrderStatusAction(
     return { error: "Order not found in database." };
   }
 
-  const currentStatus = currentOrder.status as OrderStatus;
+  const currentUiStatus = resolveCurrentOrderStage(
+    currentOrder.status,
+    Array.isArray((currentOrder as any).order_status_history)
+      ? (currentOrder as any).order_status_history
+      : []
+  );
 
-  // 4. Validate transition: strict business transition rules
-  if (!canTransitionOrderStatus(currentStatus, newStatus)) {
+  // 4. Validate UI/business transition
+  if (!canTransitionOrderStatus(currentUiStatus, newStatus)) {
     return {
-      error: `Invalid transition from '${currentStatus}' to '${newStatus}'. Confirmed status can only be entered once from 'pending' to safeguard stock deduction.`,
+      error: `Invalid transition from '${currentUiStatus}' to '${newStatus}'.`,
     };
   }
 
-  // 5. Update status (triggers schema trg_orders_status_guard)
-  const { error: updateErr } = await (supabase as any)
-    .from("orders")
-    .update({
-      status: newStatus,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", (currentOrder as any).id);
-
-  if (updateErr) {
-    return { error: `Failed to update order status: ${updateErr.message}` };
+  const dbTargetStatus = mapUiStatusToDbStatus(newStatus);
+  if (!dbTargetStatus) {
+    return {
+      error: `Unsupported order status target '${newStatus}'.`,
+    };
   }
 
-  safeRevalidate("/admin/orders");
-  safeRevalidate(`/admin/orders/${currentOrder.id}`);
-  safeRevalidate(`/admin/orders/${currentOrder.order_number}`);
-  safeRevalidate("/admin");
-  safeRevalidate("/account/orders");
-  safeRevalidate("/shop");
+  // 5. Execute authorized update through SECURITY DEFINER public.admin_update_order RPC.
+  // Direct UPDATE on public.orders is revoked for authenticated callers; RPC validates public.is_admin() in DB.
+  const stageNote = `[stage:${newStatus}] Status updated to ${newStatus}`;
+  const { error: rpcErr } = await (supabase.rpc as any)("admin_update_order", {
+    p_order_id: (currentOrder as any).id,
+    p_is_read: true,
+    p_status: dbTargetStatus,
+    p_note: stageNote,
+  });
+
+  if (rpcErr) {
+    return { error: `Failed to update order status: ${rpcErr.message}` };
+  }
+
+  revalidateOrderPaths((currentOrder as any).id, (currentOrder as any).order_number);
 
   return {
     success: true,
-    message: `Order #${currentOrder.order_number} status updated to '${newStatus}'.`,
+    message: `Order #${(currentOrder as any).order_number} status updated to '${newStatus}'.`,
   };
 }
 
 /**
- * Updates an order payment status (e.g. marking COD as paid upon collection, or marking refunded)
+ * Updates an order payment status (e.g. marking COD as paid upon collection, or recording a refund)
  */
 export async function updateOrderPaymentStatusAction(
   orderId: string,
@@ -187,16 +239,16 @@ export async function updateOrderPaymentStatusAction(
 
     targetOrder.payment_status = newPaymentStatus;
     targetOrder.updated_at = new Date().toISOString();
+    targetOrder.can_cancel = isOrderCancellableByCustomer(targetOrder);
 
-    safeRevalidate("/admin/orders");
-    safeRevalidate(`/admin/orders/${orderId}`);
+    revalidateOrderPaths(targetOrder.id || orderId, targetOrder.order_number);
     return {
       success: true,
       message: `[Demo Mode] Payment status updated to '${newPaymentStatus}'.`,
     };
   }
 
-  // 1. Verify acting user is admin
+  // 1. Verify acting user is authenticated admin
   const {
     data: { user: caller },
     error: authError,
@@ -216,10 +268,10 @@ export async function updateOrderPaymentStatusAction(
     return { error: "Forbidden: Administrator privileges required." };
   }
 
-  // 2. Fetch current payment status
+  // 2. Fetch current payment details
   const { data: currentOrder, error: fetchErr } = await supabase
     .from("orders")
-    .select("id, order_number, payment_status")
+    .select("id, order_number, total, payment_method, payment_status")
     .or(`id.eq.${orderId},order_number.eq.${orderId}`)
     .single();
 
@@ -234,23 +286,36 @@ export async function updateOrderPaymentStatusAction(
     };
   }
 
-  // 3. Update payment status
-  const { error: updateErr } = await supabase
-    .from("orders")
-    .update({
-      payment_status: newPaymentStatus,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", currentOrder.id);
+  // 3. Use authorized RPC or admin-gated service role (since authenticated JWT has no direct write grant on orders)
+  if (newPaymentStatus === "refunded") {
+    const { error: refundRpcErr } = await (supabase.rpc as any)("admin_record_refund", {
+      p_order_id: currentOrder.id,
+      p_amount: Number((currentOrder as any).total || 0),
+      p_reason: "Marked refunded by administrator",
+      p_provider_refund_id: null,
+    });
+    if (refundRpcErr) {
+      return { error: `Failed to update payment status: ${refundRpcErr.message}` };
+    }
+  } else {
+    if (!isSupabaseServiceConfigured()) {
+      return { error: "Server service role is not configured to record payment updates." };
+    }
+    const adminDb = createServiceClient();
+    const { error: updateErr } = await (adminDb as any)
+      .from("orders")
+      .update({
+        payment_status: newPaymentStatus,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", currentOrder.id);
 
-  if (updateErr) {
-    return { error: `Failed to update payment status: ${updateErr.message}` };
+    if (updateErr) {
+      return { error: `Failed to update payment status: ${updateErr.message}` };
+    }
   }
 
-  safeRevalidate("/admin/orders");
-  safeRevalidate(`/admin/orders/${currentOrder.id}`);
-  safeRevalidate(`/admin/orders/${currentOrder.order_number}`);
-  safeRevalidate("/account/orders");
+  revalidateOrderPaths(currentOrder.id, currentOrder.order_number);
 
   return {
     success: true,
@@ -260,7 +325,6 @@ export async function updateOrderPaymentStatusAction(
 
 /**
  * Marks an order as read by an administrator without changing its customer-facing order status.
- * Strictly adheres to schema.txt and triggers public.admin_update_order RPC.
  */
 export async function markOrderAsReadAction(orderId: string): Promise<{
   success?: boolean;
@@ -287,9 +351,7 @@ export async function markOrderAsReadAction(orderId: string): Promise<{
         break;
       }
     }
-    safeRevalidate("/admin");
-    safeRevalidate("/admin/orders");
-    safeRevalidate(`/admin/orders/${orderId}`);
+    revalidateOrderPaths(orderId);
     return { success: true, message: "Order marked as read." };
   }
 
@@ -314,7 +376,6 @@ export async function markOrderAsReadAction(orderId: string): Promise<{
   }
 
   // 2. Invoke public.admin_update_order(p_order_id, p_is_read := true)
-  // This explicitly guarantees customer-facing order.status is NOT changed.
   try {
     const { error: rpcErr } = await (supabase.rpc as any)("admin_update_order", {
       p_order_id: orderId,
@@ -324,28 +385,349 @@ export async function markOrderAsReadAction(orderId: string): Promise<{
     });
 
     if (rpcErr) {
-      // Fallback direct table update if RPC failed
-      const { error: updateErr } = await supabase
-        .from("orders")
-        .update({
-          is_read: true,
-          read_at: new Date().toISOString(),
-          read_by: caller.id,
-        })
-        .eq("id", orderId);
-
-      if (updateErr) {
-        return { error: updateErr.message };
-      }
+      return { error: rpcErr.message };
     }
   } catch (err: any) {
     return { error: err.message || "Failed to mark order as read." };
   }
 
-  safeRevalidate("/admin");
-  safeRevalidate("/admin/orders");
-  safeRevalidate(`/admin/orders/${orderId}`);
+  revalidateOrderPaths(orderId);
 
   return { success: true, message: "Order marked as read." };
+}
+
+/**
+ * Safely archives an order from active listings while preserving its row,
+ * GST/tax invoices (invoices_order_id_fkey), and payment ledger.
+ */
+export async function archiveOrderAction(orderId: string): Promise<{
+  success?: boolean;
+  message?: string;
+  error?: string;
+}> {
+  if (!orderId) {
+    return { error: "Missing required order ID." };
+  }
+
+  const supabase = await createClient();
+  const isConfigured =
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co";
+
+  if (!isConfigured) {
+    const store = getDemoOrdersStore();
+    for (const [uid, list] of store.entries()) {
+      const idx = list.findIndex((o) => o.id === orderId || o.order_number === orderId);
+      if (idx >= 0) {
+        const ord = list[idx];
+        ord.is_archived = true;
+        ord.archived_at = new Date().toISOString();
+        store.set(
+          uid,
+          list.filter((_, i) => i !== idx)
+        );
+        revalidateOrderPaths(ord.id || orderId, ord.order_number);
+        return {
+          success: true,
+          message: `Order #${ord.order_number} has been archived. Financial and invoice records remain preserved.`,
+        };
+      }
+    }
+    return { error: `Order #${orderId} was not found.` };
+  }
+
+  const {
+    data: { user: caller },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !caller) {
+    return { error: "Unauthorized: You must be logged in to manage orders." };
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", caller.id)
+    .single();
+
+  if (!isUserAdmin(caller, profile)) {
+    return { error: "Forbidden: Administrator privileges required to archive orders." };
+  }
+
+  const { data: currentOrder, error: fetchErr } = await supabase
+    .from("orders")
+    .select("id, order_number, notes")
+    .or(`id.eq.${orderId},order_number.eq.${orderId}`)
+    .single();
+
+  if (fetchErr || !currentOrder) {
+    return { error: "Order not found in database." };
+  }
+
+  // Prefer DB RPC admin_archive_order when migration is applied
+  const { error: rpcErr } = await (supabase.rpc as any)("admin_archive_order", {
+    p_order_id: currentOrder.id,
+    p_note: "[archived] Order archived by admin (financial records preserved)",
+  });
+
+  if (rpcErr) {
+    const msg = (rpcErr.message || "").toLowerCase();
+    const isMissingMigration =
+      rpcErr.code === "PGRST202" ||
+      rpcErr.code === "42883" ||
+      msg.includes("admin_archive_order") ||
+      msg.includes("archived_at");
+
+    if (!isMissingMigration) {
+      return { error: `Failed to archive order: ${rpcErr.message}` };
+    }
+
+    if (!isSupabaseServiceConfigured()) {
+      return { error: "Server service role is not configured to archive orders." };
+    }
+
+    const adminDb = createServiceClient();
+    const archiveStamp = `[ARCHIVED_AT:${new Date().toISOString()}]`;
+    const existingNotes = ((currentOrder as any).notes || "").trim();
+    const updatedNotes = existingNotes.includes("[ARCHIVED_AT:")
+      ? existingNotes
+      : existingNotes
+        ? `${existingNotes}\n${archiveStamp}`
+        : archiveStamp;
+
+    const { error: fallbackErr } = await (adminDb as any)
+      .from("orders")
+      .update({
+        notes: updatedNotes,
+        is_read: true,
+        read_at: new Date().toISOString(),
+        read_by: caller.id,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", currentOrder.id);
+
+    if (fallbackErr) {
+      return { error: `Failed to archive order: ${fallbackErr.message}` };
+    }
+  }
+
+  revalidateOrderPaths(currentOrder.id, currentOrder.order_number);
+
+  return {
+    success: true,
+    message: `Order #${currentOrder.order_number} has been archived and hidden from active listings while preserving invoice and payment records.`,
+  };
+}
+
+/**
+ * Safely deletes an order ONLY if no tax invoice (invoices_order_id_fkey), captured payment,
+ * or return request references it. Never deletes invoices or cascades financial losses.
+ */
+export async function deleteOrderAction(orderId: string): Promise<{
+  success?: boolean;
+  message?: string;
+  error?: string;
+  requiresArchive?: boolean;
+  invoiceNumber?: string | null;
+}> {
+  if (!orderId) {
+    return { error: "Missing required order ID." };
+  }
+
+  const supabase = await createClient();
+  const isConfigured =
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co";
+
+  if (!isConfigured) {
+    const store = getDemoOrdersStore();
+    for (const [uid, list] of store.entries()) {
+      const ord = list.find((o) => o.id === orderId || o.order_number === orderId);
+      if (ord) {
+        if (ord.has_invoice || ord.payment_status === "paid" || ord.payment_status === "refunded") {
+          return {
+            error: `Cannot permanently delete Order #${ord.order_number} because it has an associated tax invoice or payment record (${ord.invoice_number || "invoices_order_id_fkey"}). Please archive the order instead to preserve financial history.`,
+            requiresArchive: true,
+            invoiceNumber: ord.invoice_number || null,
+          };
+        }
+        store.set(
+          uid,
+          list.filter((o) => o.id !== ord.id)
+        );
+        revalidateOrderPaths(ord.id, ord.order_number);
+        return {
+          success: true,
+          message: `Order #${ord.order_number} deleted permanently.`,
+        };
+      }
+    }
+    return { error: `Order #${orderId} was not found.` };
+  }
+
+  const {
+    data: { user: caller },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !caller) {
+    return { error: "Unauthorized: You must be logged in to manage orders." };
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", caller.id)
+    .single();
+
+  if (!isUserAdmin(caller, profile)) {
+    return { error: "Forbidden: Administrator privileges required to delete orders." };
+  }
+
+  const { data: currentOrder, error: fetchErr } = await supabase
+    .from("orders")
+    .select(
+      "id, order_number, status, payment_status, invoices(id, invoice_number, status), payments(id, kind, status), return_requests(id)"
+    )
+    .or(`id.eq.${orderId},order_number.eq.${orderId}`)
+    .single();
+
+  if (fetchErr || !currentOrder) {
+    return { error: "Order not found in database." };
+  }
+
+  const rawInvoices = Array.isArray((currentOrder as any).invoices)
+    ? (currentOrder as any).invoices
+    : (currentOrder as any).invoices
+      ? [(currentOrder as any).invoices]
+      : [];
+  const rawPayments = Array.isArray((currentOrder as any).payments)
+    ? (currentOrder as any).payments
+    : [];
+  const rawReturns = Array.isArray((currentOrder as any).return_requests)
+    ? (currentOrder as any).return_requests
+    : [];
+
+  if (rawInvoices.length > 0) {
+    const invNum = rawInvoices[0]?.invoice_number || "issued invoice";
+    return {
+      error: `Cannot permanently delete Order #${currentOrder.order_number} because tax invoice ${invNum} references it (invoices_order_id_fkey). Archive the order instead to hide it from active listings while preserving financial records.`,
+      requiresArchive: true,
+      invoiceNumber: rawInvoices[0]?.invoice_number || null,
+    };
+  }
+
+  const hasCapturedPayment = rawPayments.some((p: any) => p.status === "succeeded");
+  if (
+    hasCapturedPayment ||
+    currentOrder.payment_status === "paid" ||
+    currentOrder.payment_status === "partially_refunded" ||
+    currentOrder.payment_status === "refunded"
+  ) {
+    return {
+      error: `Cannot permanently delete Order #${currentOrder.order_number} because it has captured payment or refund records. Please archive the order instead to preserve audit integrity.`,
+      requiresArchive: true,
+    };
+  }
+
+  if (rawReturns.length > 0) {
+    return {
+      error: `Cannot permanently delete Order #${currentOrder.order_number} because return request records reference it. Please archive the order instead.`,
+      requiresArchive: true,
+    };
+  }
+
+  // Prefer DB RPC admin_delete_order when migration is applied
+  const { error: rpcErr } = await (supabase.rpc as any)("admin_delete_order", {
+    p_order_id: currentOrder.id,
+  });
+
+  if (rpcErr) {
+    const msg = rpcErr.message || "";
+    const lower = msg.toLowerCase();
+
+    if (lower.includes("invoices_order_id_fkey") || lower.includes("tax invoice") || lower.includes("captured payment")) {
+      return {
+        error: msg,
+        requiresArchive: true,
+      };
+    }
+
+    const isMissingMigration =
+      rpcErr.code === "PGRST202" ||
+      rpcErr.code === "42883" ||
+      lower.includes("admin_delete_order");
+
+    if (!isMissingMigration) {
+      return { error: `Failed to delete order: ${msg}` };
+    }
+
+    // Controlled fallback for orders verified to have zero invoices and zero captured payments
+    if (!isSupabaseServiceConfigured()) {
+      return { error: "Server service role is not configured to delete orders." };
+    }
+
+    const adminDb = createServiceClient();
+
+    // Reverse stock/coupon reservation cleanly via admin_update_order(..., 'cancelled') if still open
+    if (currentOrder.status !== "cancelled" && currentOrder.status !== "delivered") {
+      const { error: cancelErr } = await (supabase.rpc as any)("admin_update_order", {
+        p_order_id: currentOrder.id,
+        p_is_read: true,
+        p_status: "cancelled",
+        p_note: "Cancelled prior to admin deletion",
+      });
+      if (cancelErr) {
+        return { error: `Failed to release order inventory before deletion: ${cancelErr.message}` };
+      }
+    }
+
+    // Re-check invoice constraint immediately before deleting
+    const { data: invReCheck } = await (adminDb as any)
+      .from("invoices")
+      .select("id, invoice_number")
+      .eq("order_id", currentOrder.id)
+      .limit(1);
+
+    if (invReCheck && invReCheck.length > 0) {
+      return {
+        error: `Cannot permanently delete Order #${currentOrder.order_number} because tax invoice ${invReCheck[0].invoice_number} references it (invoices_order_id_fkey). Please archive the order instead.`,
+        requiresArchive: true,
+        invoiceNumber: invReCheck[0].invoice_number,
+      };
+    }
+
+    await (adminDb as any).from("notification_outbox").delete().eq("order_id", currentOrder.id);
+    await (adminDb as any).from("coupon_redemptions").delete().eq("order_id", currentOrder.id);
+    await (adminDb as any).from("order_status_history").delete().eq("order_id", currentOrder.id);
+    await (adminDb as any).from("order_items").delete().eq("order_id", currentOrder.id);
+    await (adminDb as any).from("payments").delete().eq("order_id", currentOrder.id);
+
+    const { error: deleteErr } = await (adminDb as any)
+      .from("orders")
+      .delete()
+      .eq("id", currentOrder.id);
+
+    if (deleteErr) {
+      if (
+        deleteErr.code === "23503" ||
+        (deleteErr.message || "").toLowerCase().includes("invoices")
+      ) {
+        return {
+          error: `Cannot permanently delete Order #${currentOrder.order_number} because an invoice or financial record references it (invoices_order_id_fkey). Please archive the order instead.`,
+          requiresArchive: true,
+        };
+      }
+      return { error: `Failed to delete order: ${deleteErr.message}` };
+    }
+  }
+
+  revalidateOrderPaths(currentOrder.id, currentOrder.order_number);
+
+  return {
+    success: true,
+    message: `Order #${currentOrder.order_number} (no financial/invoice records) has been permanently deleted.`,
+  };
 }
 

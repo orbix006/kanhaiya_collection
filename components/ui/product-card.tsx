@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { SkeletonImage } from "@/components/ui/skeleton-image";
 
 interface ProductCardItem {
   id: string;
@@ -95,7 +95,7 @@ export function ProductCard<T extends ProductCardItem>({
       {/* Product Image Area */}
       <div className="relative aspect-square w-full overflow-hidden bg-[#F8F1E3] flex items-center justify-center">
         {displayImageUrl ? (
-          <Image
+          <SkeletonImage
             src={displayImageUrl}
             alt={product.name}
             fill

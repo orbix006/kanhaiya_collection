@@ -11,13 +11,11 @@
 export const ADMIN_WHITELIST_EMAILS = [
   "avaatdesigns.info@gmail.com",
   "admin@kanhaiya.local",
-  "you@example.com",
 ] as const;
 
 export const ADMIN_WHITELIST_UIDS = [
   "8ccd5c84-1b51-4bed-a3b7-7727387cbaa2",
   "usr_dev_admin_preview",
-  "usr_4104acb962ff4cdaae6cd0136b9cee47",
 ] as const;
 
 /**
@@ -62,13 +60,12 @@ export interface ProfileLike {
 
 /**
  * Authoritatively evaluates whether a user holds administrator privileges.
- * Comprehensively verifies:
- * 1. Admin Email Whitelist (e.g. avaatdesigns.info@gmail.com, admin@kanhaiya.local, you@example.com)
- * 2. Admin UID Whitelist (e.g. 8ccd5c84-1b51-4bed-a3b7-7727387cbaa2, usr_dev_admin_preview, usr_4104acb962ff4cdaae6cd0136b9cee47)
- * 3. Supabase Auth app_metadata check: role === 'admin' or claims_admin === true
- * 4. Supabase Auth user_metadata check: role === 'admin' or is_admin === true
- * 5. Database Profile Table Field Check: profile?.role === 'admin' or profile?.is_admin === true
- * 6. Direct User Role Attribute: user?.role === 'admin'
+ * Never trusts client-writable user_metadata; relies only on server-controlled claims:
+ * 1. Environment ADMIN_EMAIL or verified owner whitelist
+ * 2. Authoritative UID allowlist
+ * 3. Server-controlled Supabase Auth app_metadata (role === 'admin' / claims_admin === true)
+ * 4. Database Profile Table role (profile?.role === 'admin' or profile?.is_admin === true)
+ * 5. Local session role when explicitly set server-side
  */
 export function isUserAdmin(
   user?: UserLike | null,
@@ -84,7 +81,7 @@ export function isUserAdmin(
   if (user?.id && isAdminUid(user.id)) return true;
   if (profile?.id && isAdminUid(profile.id)) return true;
 
-  // 3. Supabase Auth app_metadata check
+  // 3. Server-controlled Supabase Auth app_metadata check
   if (
     user?.app_metadata?.role === "admin" ||
     user?.app_metadata?.claims_admin === true
@@ -92,15 +89,7 @@ export function isUserAdmin(
     return true;
   }
 
-  // 4. Supabase Auth user_metadata check
-  if (
-    user?.user_metadata?.role === "admin" ||
-    user?.user_metadata?.is_admin === true
-  ) {
-    return true;
-  }
-
-  // 5. Database Profile Table Field Check (role column or is_admin boolean)
+  // 4. Database Profile Table Field Check (role column or is_admin boolean)
   if (
     profile?.role === "admin" ||
     profile?.is_admin === true
@@ -108,7 +97,7 @@ export function isUserAdmin(
     return true;
   }
 
-  // 6. Direct User Role Attribute (e.g. local session or hydrated user object)
+  // 5. Direct User Role Attribute (only for server-verified local sessions)
   if (user?.role === "admin") {
     return true;
   }

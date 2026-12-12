@@ -5,6 +5,8 @@ import { ProductCard } from "@/components/ui/product-card";
 import { AIEmptyState } from "@/components/ui/ai-empty-state";
 import { AlertCircle, RotateCw } from "lucide-react";
 import type { ProductItem } from "@/lib/data/homepage";
+import { ProductCardSkeletonGrid } from "@/components/skeletons/storefront-skeletons";
+import { useDelayedLoading } from "@/components/ui/use-delayed-loading";
 
 interface LiveProductGridProps {
   initialProducts?: ProductItem[];
@@ -24,6 +26,7 @@ export function LiveProductGrid({
   const [products, setProducts] = useState<ProductItem[]>(initialProducts || []);
   const [loading, setLoading] = useState<boolean>(!initialProducts);
   const [error, setError] = useState<string | null>(null);
+  const showDelayedSkeleton = useDelayedLoading(loading, 120);
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
@@ -66,26 +69,12 @@ export function LiveProductGrid({
     }
   }, [fetchProducts, initialProducts]);
 
-  // Loading Skeleton State
+  // Loading Skeleton State (delayed slightly to avoid flashing on fast responses)
   if (loading) {
-    return (
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 sm:gap-6 md:grid-cols-3 xl:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div
-            key={i}
-            className="flex flex-col rounded-3xl border border-[#E8DCC8]/60 bg-white p-3 shadow-2xs animate-pulse"
-          >
-            <div className="aspect-square w-full rounded-2xl bg-[#F8F1E3]/80 mb-3" />
-            <div className="h-4 w-3/4 rounded bg-[#E8DCC8]/50 mb-2" />
-            <div className="h-3 w-1/2 rounded bg-[#E8DCC8]/40 mb-4" />
-            <div className="mt-auto flex items-center justify-between pt-2">
-              <div className="h-4 w-16 rounded bg-[#E8DCC8]/50" />
-              <div className="h-8 w-8 rounded-full bg-[#E8DCC8]/50" />
-            </div>
-          </div>
-        ))}
-      </div>
-    );
+    if (!showDelayedSkeleton) {
+      return <div className="min-h-[360px]" aria-busy="true" aria-label="Loading products..." />;
+    }
+    return <ProductCardSkeletonGrid count={8} />;
   }
 
   // Error State with Clear Retry Action

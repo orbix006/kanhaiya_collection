@@ -65,6 +65,18 @@ export const COUNTRY_CALLING_OPTIONS: CountryCallingOption[] = [
 
 export const DEFAULT_COUNTRY_ISO = "IN";
 
+export function resolveCountryIso(countryNameOrIso?: string | null): string {
+  const normalized = (countryNameOrIso || "").trim().toLowerCase();
+  if (!normalized) return DEFAULT_COUNTRY_ISO;
+
+  const match = COUNTRY_CALLING_OPTIONS.find(
+    (c) =>
+      c.iso.toLowerCase() === normalized ||
+      c.name.toLowerCase() === normalized
+  );
+  return match ? match.iso : DEFAULT_COUNTRY_ISO;
+}
+
 export function getCountryByIso(iso?: string | null): CountryCallingOption {
   const normalized = (iso || "").trim().toUpperCase();
   return (

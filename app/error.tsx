@@ -12,8 +12,10 @@ export default function ErrorBoundary({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Log unexpected client-side error to console/monitoring
-    console.error("[Application Error Boundary Caught]:", error);
+    // Log only non-sensitive digest identifier in client boundary
+    if (error?.digest && process.env.NODE_ENV !== "production") {
+      console.error("[Application Error Boundary Digest]:", error.digest);
+    }
   }, [error]);
 
   return (

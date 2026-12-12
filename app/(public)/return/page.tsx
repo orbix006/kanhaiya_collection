@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Return & Refund Policy | Kanhaiya Collection",
-  description: "7-day easy return, replacement, and refund guidelines for Kanhaiya Collection purchases.",
+  description: "Return, replacement, and refund guidelines for Kanhaiya Collection purchases.",
   alternates: {
     canonical: "/return",
   },

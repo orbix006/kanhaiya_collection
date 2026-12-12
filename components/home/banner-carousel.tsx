@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import type { Banner } from "@/lib/data/homepage";
+import { SkeletonImage } from "@/components/ui/skeleton-image";
 
 interface BannerCarouselProps {
   banners: Banner[];
@@ -64,7 +64,7 @@ export function BannerCarousel({ banners }: BannerCarouselProps) {
                 isActive ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
               }`}
             >
-              <Image
+              <SkeletonImage
                 src={banner.image_url}
                 alt={banner.title || `Promotional banner ${index + 1}`}
                 fill

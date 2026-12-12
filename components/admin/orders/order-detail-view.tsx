@@ -25,6 +25,8 @@ import {
   Printer,
   Sparkles,
   Info,
+  Archive,
+  Trash2,
 } from "lucide-react";
 import type {
   OrderDetails,
@@ -39,6 +41,8 @@ import {
 import {
   updateOrderStatusAction,
   updateOrderPaymentStatusAction,
+  archiveOrderAction,
+  deleteOrderAction,
 } from "@/app/(admin)/admin/orders/actions";
 
 
@@ -70,8 +74,16 @@ const STATUS_DETAILS: Record<
     bg: "bg-blue-500/10",
     text: "text-blue-700 dark:text-blue-400",
     border: "border-blue-500/30",
-    description: "Order confirmed. Stock decremented & sold count incremented via schema business trigger.",
+    description: "Order confirmed and accepted for fulfillment.",
     icon: CheckCircle2,
+  },
+  in_progress: {
+    label: "In Progress",
+    bg: "bg-blue-500/10",
+    text: "text-blue-700 dark:text-blue-400",
+    border: "border-blue-500/30",
+    description: "Order accepted and currently moving through fulfillment.",
+    icon: Package,
   },
   processing: {
     label: "Processing / Packaging",
@@ -119,6 +131,10 @@ const ACTION_LABELS: Record<OrderStatus, { title: string; hint: string }> = {
   confirmed: {
     title: "Confirm Order",
     hint: "Fires DB trigger to adjust stock & sold counts exactly once.",
+  },
+  in_progress: {
+    title: "Mark In Progress",
+    hint: "Accept order and start active fulfillment.",
   },
   processing: {
     title: "Begin Processing",
@@ -172,8 +188,10 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
     description: "",
   });
 
-  // Payment Status State
+  // Payment Status & Retention State
   const [isChangingPayment, setIsChangingPayment] = useState(false);
+  const [isArchivingOrDeleting, setIsArchivingOrDeleting] = useState(false);
+  const [archiveOfferReason, setArchiveOfferReason] = useState<string | null>(null);
 
   // Synchronize state when initialOrder prop updates
   useEffect(() => {
@@ -252,7 +270,7 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
         ...prev,
         status: targetStatus,
         updated_at: new Date().toISOString(),
-        can_cancel: targetStatus === "pending",
+        can_cancel: false,
       }));
 
       setStatusActionMessage({
@@ -313,6 +331,60 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleArchiveOrder = async () => {
+    setIsArchivingOrDeleting(true);
+    setStatusActionMessage(null);
+    setArchiveOfferReason(null);
+    try {
+      const res = await archiveOrderAction(order.id);
+      if (!res.success) {
+        setStatusActionMessage({ type: "error", text: res.error || "Failed to archive order." });
+        return;
+      }
+      setStatusActionMessage({
+        type: "success",
+        text: res.message || "Order archived safely. Redirecting to active orders...",
+      });
+      router.push("/admin/orders");
+      router.refresh();
+    } catch (err: any) {
+      setStatusActionMessage({ type: "error", text: err?.message || "Failed to archive order." });
+    } finally {
+      setIsArchivingOrDeleting(false);
+    }
+  };
+
+  const handleDeleteOrder = async () => {
+    if (!confirm(`Attempt permanent deletion of Order #${order.order_number}? Orders with tax invoices or captured payments are protected and will not be deleted.`)) {
+      return;
+    }
+    setIsArchivingOrDeleting(true);
+    setStatusActionMessage(null);
+    setArchiveOfferReason(null);
+    try {
+      const res = await deleteOrderAction(order.id);
+      if (res.success) {
+        router.push("/admin/orders");
+        router.refresh();
+        return;
+      }
+      if (res.requiresArchive) {
+        setArchiveOfferReason(
+          res.error ||
+            "This order is referenced by tax invoice or payment records and cannot be permanently deleted."
+        );
+      }
+      setStatusActionMessage({
+        type: "error",
+        text: res.error || "Order cannot be permanently deleted.",
+      });
+    } catch (err: any) {
+      setStatusActionMessage({ type: "error", text: err?.message || "Failed to delete order." });
+    } finally {
+      setIsArchivingOrDeleting(false);
+    }
   };
 
   const items = order.items || [];
@@ -769,6 +841,66 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
                   </span>
                 </div>
               )}
+
+              {order.has_invoice && (
+                <div className="flex items-center justify-between py-1 border-b border-border/50 print:border-gray-300">
+                  <span className="text-muted-foreground font-medium">Tax Invoice:</span>
+                  <span className="font-mono text-emerald-700 font-bold print:text-black">
+                    {order.invoice_number}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Safe Archive & Deletion Controls (Hidden on Print) */}
+          <div className="print:hidden p-6 rounded-3xl border border-border/80 bg-card shadow-xs space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b border-border/70">
+              <Archive className="h-4 w-4 text-primary" />
+              <h3 className="font-bold text-sm text-foreground">Order Retention</h3>
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              {order.has_invoice
+                ? `Tax invoice ${order.invoice_number} references this order (invoices_order_id_fkey). Permanent deletion is disabled to preserve GST and financial integrity; archive it instead.`
+                : "Archive completed orders to remove them from active queues while preserving audit history."}
+            </p>
+            {archiveOfferReason && (
+              <div className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-800 text-xs space-y-2">
+                <p>{archiveOfferReason}</p>
+                <button
+                  type="button"
+                  disabled={isArchivingOrDeleting}
+                  onClick={handleArchiveOrder}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-bold text-xs cursor-pointer"
+                >
+                  <Archive className="h-3.5 w-3.5" />
+                  <span>Archive Order Instead</span>
+                </button>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={isArchivingOrDeleting}
+                onClick={handleArchiveOrder}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-border bg-muted/40 hover:bg-muted text-xs font-bold text-foreground transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <Archive className="h-3.5 w-3.5" />
+                <span>Archive Order</span>
+              </button>
+              {!order.has_invoice &&
+                order.payment_status !== "paid" &&
+                order.payment_status !== "refunded" && (
+                  <button
+                    type="button"
+                    disabled={isArchivingOrDeleting}
+                    onClick={handleDeleteOrder}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-destructive/30 text-destructive hover:bg-destructive/10 text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Delete</span>
+                  </button>
+                )}
             </div>
           </div>
         </div>

@@ -11,6 +11,7 @@ export interface ProductVariant {
   price: number | null;
   compare_at_price: number | null;
   stock_quantity: number;
+  in_stock?: boolean;
   image_url: string | null;
   is_active: boolean;
 }
@@ -61,6 +62,7 @@ export interface ProductDetail {
   base_price: number;
   compare_at_price: number | null;
   stock_quantity: number;
+  in_stock?: boolean;
   sold_count: number;
   is_active: boolean;
   is_featured_top_seller: boolean;
@@ -399,6 +401,7 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
           sortedImages[0]?.image_url ||
           null;
 
+        const rawStock = Number(p.stock ?? p.stock_quantity ?? 0);
         return {
           id: p.id,
           name: p.name,
@@ -408,7 +411,8 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
           compare_at_price: p.compare_at_price ? Number(p.compare_at_price) : null,
           avg_rating: Number(p.avg_rating || 0),
           review_count: Number(p.review_count || 0),
-          stock_quantity: Number(p.stock ?? p.stock_quantity ?? 0),
+          stock_quantity: rawStock > 0 ? 1 : 0,
+          in_stock: rawStock > 0,
           image_url: primaryImg,
           is_featured_top_seller: Boolean(p.is_featured_top_seller),
           category_id: p.category_id,
@@ -497,20 +501,24 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
 
     const totalCount = filtered.length;
     const paginated = filtered.slice(offset, offset + pageSize);
-    const items: ProductItem[] = paginated.map((p) => ({
-      id: p.id,
-      name: p.name,
-      slug: p.slug,
-      brand: p.brand || null,
-      base_price: p.base_price,
-      compare_at_price: p.compare_at_price || null,
-      avg_rating: p.avg_rating || 0,
-      review_count: p.review_count || 0,
-      stock_quantity: p.stock_quantity,
-      image_url: p.image_url || null,
-      is_featured_top_seller: Boolean(p.is_featured_top_seller),
-      category_id: p.category_id || null,
-    }));
+    const items: ProductItem[] = paginated.map((p) => {
+      const rawStock = Number(p.stock_quantity ?? 0);
+      return {
+        id: p.id,
+        name: p.name,
+        slug: p.slug,
+        brand: p.brand || null,
+        base_price: p.base_price,
+        compare_at_price: p.compare_at_price || null,
+        avg_rating: p.avg_rating || 0,
+        review_count: p.review_count || 0,
+        stock_quantity: rawStock > 0 ? 1 : 0,
+        in_stock: rawStock > 0,
+        image_url: p.image_url || null,
+        is_featured_top_seller: Boolean(p.is_featured_top_seller),
+        category_id: p.category_id || null,
+      };
+    });
 
     return {
       products: items,
@@ -600,6 +608,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
           is_primary: Boolean(img.is_primary),
         }));
 
+      const rawStock = Number(prod.stock ?? prod.stock_quantity ?? 0);
       return {
         id: prod.id,
         category_id: prod.category_id,
@@ -612,8 +621,9 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         compare_at_price: prod.compare_at_price
           ? Number(prod.compare_at_price)
           : null,
-        stock_quantity: Number(prod.stock ?? prod.stock_quantity ?? 0),
-        sold_count: Number(prod.sold_count || 0),
+        stock_quantity: rawStock > 0 ? 1 : 0,
+        in_stock: rawStock > 0,
+        sold_count: 0,
         is_active: prod.is_active,
         is_featured_top_seller: Boolean(prod.is_featured_top_seller),
         top_seller_display_order: prod.top_seller_display_order || null,
@@ -638,7 +648,8 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
     if (p) {
       const allCategories = await getAllActiveCategories();
       const activeCat = allCategories.find((c) => c.id === p.category_id) || null;
-      return {
+        const rawFallbackStock = Number(p.stock_quantity ?? 0);
+        return {
         id: p.id,
         category_id: p.category_id,
         name: p.name,
@@ -648,8 +659,9 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         sku: p.sku || null,
         base_price: p.base_price,
         compare_at_price: p.compare_at_price || null,
-        stock_quantity: p.stock_quantity,
-        sold_count: p.sold_count || 0,
+        stock_quantity: rawFallbackStock > 0 ? 1 : 0,
+        in_stock: rawFallbackStock > 0,
+        sold_count: 0,
         is_active: p.is_active,
         is_featured_top_seller: Boolean(p.is_featured_top_seller),
         top_seller_display_order: p.top_seller_display_order || null,
@@ -674,7 +686,14 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
                 },
               ]
             : [],
-        variants: (p.variants as any) || [],
+        variants: ((p.variants as any) || []).map((v: any) => {
+          const vStock = Number(v.stock_quantity ?? v.stock ?? 0);
+          return {
+            ...v,
+            stock_quantity: vStock > 0 ? 1 : 0,
+            in_stock: vStock > 0,
+          };
+        }),
       };
     }
   } catch {}

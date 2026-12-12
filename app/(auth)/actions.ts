@@ -10,6 +10,7 @@ import {
 } from "@/lib/auth/local-auth";
 import { isUserAdmin } from "@/lib/auth/role-check";
 import { validateAndNormalizePhone } from "@/lib/utils/phone";
+import { mergeGuestCartToAuthenticatedUser } from "@/lib/data/cart";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -313,6 +314,9 @@ export async function signupAction(
 
   // Sign in newly registered local user
   await setSessionCookie(result.user);
+  await mergeGuestCartToAuthenticatedUser(result.user.id);
+  revalidatePath("/cart");
+  revalidatePath("/checkout");
   revalidatePath("/", "layout");
   redirect("/");
 }
@@ -436,15 +440,11 @@ export async function loginAction(prevState: any, formData: FormData) {
       }
 
       // Fetch authoritative database record from public.profiles
-      const { data: profile, error: profileError } = await supabase
+      const { data: profile } = await supabase
         .from("profiles")
         .select("id, full_name, phone, role, avatar_url")
         .eq("id", data.user.id)
         .single();
-
-      if (profileError) {
-        console.error("Profile fetch failed:", profileError);
-      }
 
       // Ensure verified signup phone metadata is persisted to profiles row for the authenticated user
       const metadataPhone =
@@ -474,6 +474,11 @@ export async function loginAction(prevState: any, formData: FormData) {
 
       const isAdmin = isUserAdmin(data.user, profile);
 
+      // Merge any guest cart items into this authenticated user's Supabase cart
+      await mergeGuestCartToAuthenticatedUser(data.user.id, supabase);
+
+      revalidatePath("/cart");
+      revalidatePath("/checkout");
       revalidatePath("/", "layout");
 
       // Redirect administrator automatically to /admin if no specific destination requested
@@ -506,6 +511,9 @@ export async function loginAction(prevState: any, formData: FormData) {
   }
 
   await setSessionCookie(result.user);
+  await mergeGuestCartToAuthenticatedUser(result.user.id);
+  revalidatePath("/cart");
+  revalidatePath("/checkout");
   revalidatePath("/", "layout");
 
   const isAdmin = isUserAdmin(result.user);
@@ -651,6 +659,9 @@ export async function resetPasswordAction(prevState: any, formData: FormData) {
   }
 
   await setSessionCookie(result.user);
+  await mergeGuestCartToAuthenticatedUser(result.user.id);
+  revalidatePath("/cart");
+  revalidatePath("/checkout");
   revalidatePath("/", "layout");
 
   return {

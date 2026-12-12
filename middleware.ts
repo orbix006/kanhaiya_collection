@@ -24,7 +24,7 @@ export async function middleware(request: NextRequest) {
 
   // 1. Local Development Mode Authorization Guard
   if (!isConfigured) {
-    const protectedRoutes = ["/admin", "/account", "/checkout"];
+    const protectedRoutes = ["/admin", "/account", "/my-account", "/checkout"];
     const demoCookieRaw = request.cookies.get("demo_user")?.value;
     let demoUser: { email?: string; role?: string; id?: string } | null = null;
     if (demoCookieRaw) {
@@ -96,14 +96,11 @@ export async function middleware(request: NextRequest) {
     // Role check at middleware edge from public.profiles
     let dbProfile: { role?: string; id?: string } | null = null;
     try {
-      const { data, error: profileErr } = await supabase
+      const { data } = await supabase
         .from("profiles")
         .select("id, role")
         .eq("id", user.id)
         .single();
-      if (profileErr) {
-        console.error("Middleware profile fetch failed:", profileErr);
-      }
       dbProfile = data;
     } catch {
       // AdminLayout will perform authoritative fallback check
@@ -117,8 +114,8 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Authenticated user routes protection (/account, /checkout)
-  const protectedRoutes = ["/account", "/checkout"];
+  // Authenticated user routes protection (/account, /my-account, /checkout)
+  const protectedRoutes = ["/account", "/my-account", "/checkout"];
   if (protectedRoutes.some((route) => pathname.startsWith(route))) {
     if (!user) {
       const loginUrl = new URL("/login", request.url);

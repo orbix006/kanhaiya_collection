@@ -31,6 +31,8 @@ import {
   FileText,
   AlertTriangle,
   Send,
+  Archive,
+  Trash2,
 } from "lucide-react";
 import type {
   OrderDetails,
@@ -39,7 +41,12 @@ import type {
   AdminOrderListResult,
 } from "@/lib/data/order-types";
 import { getOrderKPIs } from "@/lib/mock-data/admin-store";
-import { updateOrderStatusAction, markOrderAsReadAction } from "@/app/(admin)/admin/orders/actions";
+import {
+  updateOrderStatusAction,
+  markOrderAsReadAction,
+  archiveOrderAction,
+  deleteOrderAction,
+} from "@/app/(admin)/admin/orders/actions";
 import { ConfirmationDialog } from "@/components/admin/confirmation-dialog";
 
 interface OrderManagerProps {
@@ -64,6 +71,13 @@ const STATUS_CONFIG: Record<
     text: "text-blue-700 dark:text-blue-400",
     border: "border-blue-500/20",
     icon: CheckCircle2,
+  },
+  in_progress: {
+    label: "In Progress",
+    bg: "bg-blue-500/10",
+    text: "text-blue-700 dark:text-blue-400",
+    border: "border-blue-500/20",
+    icon: Package,
   },
   processing: {
     label: "Packed",
@@ -126,6 +140,16 @@ const PAYMENT_STATUS_CONFIG: Record<
     bg: "bg-orange-500/15 text-orange-700 dark:text-orange-400",
     text: "Refunded",
   },
+  partially_refunded: {
+    label: "Partially Refunded",
+    bg: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+    text: "Partially Refunded",
+  },
+  voided: {
+    label: "Voided",
+    bg: "bg-muted text-muted-foreground",
+    text: "Voided",
+  },
 };
 
 export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
@@ -163,7 +187,7 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
     isOpen: boolean;
     title: string;
     description: string;
-    actionType: "approve" | "cancel";
+    actionType: "approve" | "cancel" | "archive" | "delete";
     order: OrderDetails | null;
   }>({
     isOpen: false,
@@ -172,6 +196,7 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
     actionType: "approve",
     order: null,
   });
+  const [isDialogSubmitting, setIsDialogSubmitting] = useState(false);
 
   // Synchronize state when initialOrders prop updates
   useEffect(() => {
@@ -365,7 +390,10 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
   // Action: Prompt Cancel Order
   const handlePromptCancel = (order: OrderDetails, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    const isAlreadyConfirmed = order.status === "confirmed" || order.status === "processing";
+    const isAlreadyConfirmed =
+      order.status === "confirmed" ||
+      order.status === "in_progress" ||
+      order.status === "processing";
     setConfirmDialog({
       isOpen: true,
       title: `Cancel Order #${order.order_number}?`,
@@ -377,14 +405,115 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
     });
   };
 
+  // Action: Prompt Archive Order
+  const handlePromptArchive = (order: OrderDetails, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setConfirmDialog({
+      isOpen: true,
+      title: `Archive Order #${order.order_number}?`,
+      description: order.has_invoice
+        ? `This order references tax invoice ${order.invoice_number}. Archiving hides the order from active listings while keeping all invoice and payment records intact.`
+        : `Archiving removes this order from active listings while preserving its historical records and payment ledger.`,
+      actionType: "archive",
+      order,
+    });
+  };
+
+  // Action: Prompt Safe Delete Order
+  const handlePromptDelete = (order: OrderDetails, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (order.has_invoice || order.payment_status === "paid" || order.payment_status === "refunded") {
+      setConfirmDialog({
+        isOpen: true,
+        title: `Cannot Permanently Delete Order #${order.order_number}`,
+        description: `This order is linked to ${
+          order.has_invoice
+            ? `tax invoice ${order.invoice_number} (invoices_order_id_fkey)`
+            : "captured financial payment records"
+        } and cannot be permanently deleted. Archive it instead to hide it from active listings while preserving financial records.`,
+        actionType: "archive",
+        order,
+      });
+      return;
+    }
+
+    setConfirmDialog({
+      isOpen: true,
+      title: `Permanently Delete Order #${order.order_number}?`,
+      description:
+        "This unpaid order has no tax invoice or captured payment records. Deleting removes the draft order permanently. Orders with financial records must be archived instead.",
+      actionType: "delete",
+      order,
+    });
+  };
+
   // Execute Confirmed Decision Action
   const handleExecuteDecision = async () => {
     if (!confirmDialog.order) return;
     const order = confirmDialog.order;
-    const isApprove = confirmDialog.actionType === "approve";
-    const nextStatus: OrderStatus = isApprove ? "confirmed" : "cancelled";
+    const actionType = confirmDialog.actionType;
+    setIsDialogSubmitting(true);
 
     try {
+      if (actionType === "archive") {
+        const res = await archiveOrderAction(order.id);
+        if (res.success) {
+          setActionFeedback({
+            type: "success",
+            message: res.message || `Order #${order.order_number} archived.`,
+          });
+          setOrders((prev) => prev.filter((o) => o.id !== order.id));
+          if (selectedDrawerOrder?.id === order.id) {
+            setSelectedDrawerOrder(null);
+          }
+        } else {
+          setActionFeedback({
+            type: "error",
+            message: res.error || "Failed to archive order.",
+          });
+        }
+        setConfirmDialog({ isOpen: false, title: "", description: "", actionType: "approve", order: null });
+        return;
+      }
+
+      if (actionType === "delete") {
+        const res = await deleteOrderAction(order.id);
+        if (res.success) {
+          setActionFeedback({
+            type: "success",
+            message: res.message || `Order #${order.order_number} permanently deleted.`,
+          });
+          setOrders((prev) => prev.filter((o) => o.id !== order.id));
+          if (selectedDrawerOrder?.id === order.id) {
+            setSelectedDrawerOrder(null);
+          }
+          setConfirmDialog({ isOpen: false, title: "", description: "", actionType: "approve", order: null });
+        } else if (res.requiresArchive) {
+          setConfirmDialog({
+            isOpen: true,
+            title: `Archive Order #${order.order_number} Instead?`,
+            description:
+              res.error ||
+              "This order references protected financial/invoice records. Archive it instead to hide it from active listings while preserving invoices.",
+            actionType: "archive",
+            order,
+          });
+          setActionFeedback({
+            type: "error",
+            message: res.error || "Order cannot be permanently deleted.",
+          });
+        } else {
+          setConfirmDialog({ isOpen: false, title: "", description: "", actionType: "approve", order: null });
+          setActionFeedback({
+            type: "error",
+            message: res.error || "Failed to delete order.",
+          });
+        }
+        return;
+      }
+
+      const isApprove = actionType === "approve";
+      const nextStatus: OrderStatus = isApprove ? "confirmed" : "cancelled";
       const res = await updateOrderStatusAction(order.id, nextStatus);
       if (res.success) {
         setActionFeedback({
@@ -409,14 +538,16 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
           message: res.error || `Failed to ${isApprove ? "approve" : "cancel"} order.`,
         });
       }
+      setConfirmDialog({ isOpen: false, title: "", description: "", actionType: "approve", order: null });
     } catch (err: unknown) {
       setActionFeedback({
         type: "error",
         message: err instanceof Error ? err.message : "An unexpected error occurred while updating the order.",
       });
-    } finally {
       setConfirmDialog({ isOpen: false, title: "", description: "", actionType: "approve", order: null });
-      setTimeout(() => setActionFeedback(null), 6000);
+    } finally {
+      setIsDialogSubmitting(false);
+      setTimeout(() => setActionFeedback(null), 7000);
     }
   };
 
@@ -936,8 +1067,11 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                             </button>
                           )}
 
-                          {/* Cancel Action: Available for pending or confirmed orders */}
-                          {(order.status === "pending" || order.status === "confirmed") && (
+                          {/* Cancel Action: Available for pending or in-progress orders */}
+                          {(order.status === "pending" ||
+                            order.status === "confirmed" ||
+                            order.status === "in_progress" ||
+                            order.status === "processing") && (
                             <button
                               type="button"
                               onClick={(e) => handlePromptCancel(order, e)}
@@ -1029,7 +1163,10 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                         Approve
                       </button>
                     )}
-                    {(order.status === "pending" || order.status === "confirmed") && (
+                    {(order.status === "pending" ||
+                      order.status === "confirmed" ||
+                      order.status === "in_progress" ||
+                      order.status === "processing") && (
                       <button
                         type="button"
                         onClick={(e) => handlePromptCancel(order, e)}
@@ -1324,6 +1461,14 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                   <span>Payment Information</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs pt-1">
+                  <div className="flex items-center gap-2 text-xs pt-1">
+                    {selectedDrawerOrder.has_invoice && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 text-[10px] font-bold">
+                        <FileText className="h-3 w-3" />
+                        <span>Invoice {selectedDrawerOrder.invoice_number}</span>
+                      </span>
+                    )}
+                  </div>
                   <div>
                     <span className="text-muted-foreground text-[11px] block">Payment Method:</span>
                     <span className="font-medium text-foreground">{selectedDrawerOrder.payment_method || "Online"}</span>
@@ -1380,7 +1525,33 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
 
-              <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap justify-end">
+                {/* Archive Button (always safe, preserves invoices & ledger) */}
+                <button
+                  type="button"
+                  onClick={() => handlePromptArchive(selectedDrawerOrder)}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs transition-colors shadow-2xs"
+                  title="Archive order while keeping invoices intact"
+                >
+                  <Archive className="h-3.5 w-3.5" />
+                  <span>Archive</span>
+                </button>
+
+                {/* Safe Delete Button (blocked cleanly if invoice exists) */}
+                {!selectedDrawerOrder.has_invoice &&
+                  selectedDrawerOrder.payment_status !== "paid" &&
+                  selectedDrawerOrder.payment_status !== "refunded" && (
+                    <button
+                      type="button"
+                      onClick={() => handlePromptDelete(selectedDrawerOrder)}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-destructive/30 bg-card hover:bg-destructive/10 text-destructive font-semibold text-xs transition-colors shadow-2xs"
+                      title="Permanently delete unpaid draft order"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  )}
+
                 {/* Approve Button (when pending) */}
                 {selectedDrawerOrder.status === "pending" && (
                   <button
@@ -1393,8 +1564,11 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                   </button>
                 )}
 
-                {/* Cancel Button (when pending or confirmed) */}
-                {(selectedDrawerOrder.status === "pending" || selectedDrawerOrder.status === "confirmed") && (
+                {/* Cancel Button (when pending or in progress) */}
+                {(selectedDrawerOrder.status === "pending" ||
+                  selectedDrawerOrder.status === "confirmed" ||
+                  selectedDrawerOrder.status === "in_progress" ||
+                  selectedDrawerOrder.status === "processing") && (
                   <button
                     type="button"
                     onClick={() => handlePromptCancel(selectedDrawerOrder)}
@@ -1414,11 +1588,28 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
         isOpen={confirmDialog.isOpen}
         title={confirmDialog.title}
         description={confirmDialog.description}
-        confirmText={confirmDialog.actionType === "approve" ? "Yes, Approve Order" : "Yes, Cancel Order"}
+        confirmText={
+          confirmDialog.actionType === "approve"
+            ? "Yes, Approve Order"
+            : confirmDialog.actionType === "archive"
+              ? "Yes, Archive Order"
+              : confirmDialog.actionType === "delete"
+                ? "Yes, Delete Order"
+                : "Yes, Cancel Order"
+        }
         cancelText="Keep as is"
-        variant={confirmDialog.actionType === "approve" ? "primary" : "danger"}
+        variant={
+          confirmDialog.actionType === "approve" || confirmDialog.actionType === "archive"
+            ? "primary"
+            : "danger"
+        }
+        isLoading={isDialogSubmitting}
         onConfirm={handleExecuteDecision}
-        onClose={() => setConfirmDialog({ isOpen: false, title: "", description: "", actionType: "approve", order: null })}
+        onClose={() => {
+          if (!isDialogSubmitting) {
+            setConfirmDialog({ isOpen: false, title: "", description: "", actionType: "approve", order: null });
+          }
+        }}
       />
     </div>
   );

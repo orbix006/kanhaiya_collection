@@ -196,14 +196,9 @@ export function Header({ user, profile, categories = [] }: HeaderProps) {
             .single();
 
           if (error) {
-            console.error("Profile fetch failed:", error);
             setProfileLoading(false);
             return;
           }
-
-          console.log("Authenticated user ID:", authUser?.id);
-          console.log("Database profile:", dbUser);
-          console.log("Database role:", dbUser?.role);
 
           const role = dbUser?.role || "user";
           setCurrentUser({
@@ -224,8 +219,7 @@ export function Header({ user, profile, categories = [] }: HeaderProps) {
             setCurrentProfile(null);
           }
         }
-      } catch (err) {
-        console.error("Client profile sync error:", err);
+      } catch {
         setProfileLoading(false);
       }
     };
@@ -245,10 +239,6 @@ export function Header({ user, profile, categories = [] }: HeaderProps) {
             .single();
 
           if (!error && dbUser) {
-            console.log("Authenticated user ID:", session.user?.id);
-            console.log("Database profile:", dbUser);
-            console.log("Database role:", dbUser?.role);
-
             const role = dbUser.role || "user";
             setCurrentUser({
               id: session.user.id,

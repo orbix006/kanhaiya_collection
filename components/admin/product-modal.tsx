@@ -23,7 +23,6 @@ import {
 import {
   generateProductSku,
   generateProductBatchNumber,
-  upsertProductInStore,
 } from "@/lib/mock-data/admin-store";
 import type { Category } from "@/lib/data/homepage";
 import type { ProductDetail } from "@/lib/data/products";
@@ -329,11 +328,6 @@ export function ProductModal({
         image_url: primaryUrl,
         images: (rawProduct as any).images?.length ? (rawProduct as any).images : imagesToSave,
       };
-
-      upsertProductInStore({
-        ...persistedProduct,
-        images: imagesToSave as any,
-      });
 
       onSuccess(persistedProduct);
       onClose();

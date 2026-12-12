@@ -38,6 +38,7 @@ export interface ProductItem {
   avg_rating: number;
   review_count: number;
   stock_quantity: number;
+  in_stock?: boolean;
   image_url: string | null;
   is_featured_top_seller?: boolean;
   category_id?: string | null;
@@ -425,6 +426,7 @@ export async function getContinueBrowsingProducts(userId?: string | null): Promi
         p.product_images?.[0]?.url ||
         null;
 
+      const rawStock = Number(p.stock ?? 0);
       items.push({
         id: p.id,
         name: p.name,
@@ -434,7 +436,8 @@ export async function getContinueBrowsingProducts(userId?: string | null): Promi
         compare_at_price: null,
         avg_rating: 5,
         review_count: 0,
-        stock_quantity: Number(p.stock ?? 0),
+        stock_quantity: rawStock > 0 ? 1 : 0,
+        in_stock: rawStock > 0,
         image_url: primaryImg,
       });
     }
@@ -472,6 +475,7 @@ export async function getTopSellers(): Promise<ProductItem[]> {
         images?.find((img) => img.product_id === p.id)?.url ||
         null;
 
+      const rawStock = Number(p.stock_quantity ?? p.stock ?? 0);
       return {
         id: p.id || "",
         name: p.name || "",
@@ -481,7 +485,8 @@ export async function getTopSellers(): Promise<ProductItem[]> {
         compare_at_price: p.compare_at_price ? Number(p.compare_at_price) : null,
         avg_rating: Number(p.avg_rating || 0),
         review_count: Number(p.review_count || 0),
-        stock_quantity: Number(p.stock_quantity ?? p.stock ?? 0),
+        stock_quantity: rawStock > 0 ? 1 : 0,
+        in_stock: rawStock > 0,
         image_url: matchingImg,
         is_featured_top_seller: Boolean(p.is_featured_top_seller),
         category_id: p.category_id,
@@ -548,6 +553,7 @@ export async function getCategoryProductSections(): Promise<CategoryProductSecti
           sortedImages[0]?.url ||
           null;
 
+        const rawStock = Number(p.stock ?? 0);
         return {
           id: p.id,
           name: p.name,
@@ -557,7 +563,8 @@ export async function getCategoryProductSections(): Promise<CategoryProductSecti
           compare_at_price: null,
           avg_rating: 5,
           review_count: 0,
-          stock_quantity: Number(p.stock ?? 0),
+          stock_quantity: rawStock > 0 ? 1 : 0,
+          in_stock: rawStock > 0,
           image_url: primaryImg,
           category_id: p.category_id,
           subcategory_id: p.subcategory_id || null,

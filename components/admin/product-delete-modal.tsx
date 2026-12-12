@@ -5,10 +5,6 @@ import Image from "next/image";
 import { AlertTriangle, Trash2, Archive, X, AlertCircle } from "lucide-react";
 import type { ProductDetail } from "@/lib/data/products";
 import {
-  deleteProductFromStore,
-  archiveProductInStore,
-} from "@/lib/mock-data/admin-store";
-import {
   archiveProductAction,
   deleteProductAction,
 } from "@/app/(admin)/admin/products/actions";
@@ -47,7 +43,6 @@ export function ProductDeleteModal({
         setErrorMessage(res.error);
         return;
       }
-      archiveProductInStore(product.id, true);
       setIsProcessing(false);
       onSuccess(product.id, "archive");
       onClose();
@@ -69,7 +64,6 @@ export function ProductDeleteModal({
         return;
       }
 
-      deleteProductFromStore(product.id);
       setIsProcessing(false);
       onSuccess(product.id, "delete");
       onClose();

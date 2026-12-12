@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -18,15 +18,24 @@ import {
   Loader2,
 } from "lucide-react";
 import type { OrderDetails } from "@/lib/data/order-types";
+import { isOrderCancellableByCustomer } from "@/lib/data/order-types";
 import { cancelOrderAction } from "@/app/(public)/account/orders/actions";
 
 interface OrdersListProps {
   orders: OrderDetails[];
+  basePath?: string;
 }
 
-export function OrdersList({ orders: initialOrders }: OrdersListProps) {
+export function OrdersList({
+  orders: initialOrders,
+  basePath = "/account/orders",
+}: OrdersListProps) {
   const router = useRouter();
   const [orders, setOrders] = useState<OrderDetails[]>(initialOrders);
+
+  useEffect(() => {
+    setOrders(initialOrders);
+  }, [initialOrders]);
   const [filter, setFilter] = useState<"all" | "pending" | "confirmed" | "cancelled">("all");
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -63,7 +72,11 @@ export function OrdersList({ orders: initialOrders }: OrdersListProps) {
   const filteredOrders = orders.filter((o) => {
     if (filter === "all") return true;
     if (filter === "pending") return o.status === "pending";
-    if (filter === "confirmed") return ["confirmed", "processing", "shipped", "delivered"].includes(o.status);
+    if (filter === "confirmed")
+      return (
+        o.payment_status === "paid" ||
+        ["confirmed", "in_progress", "processing", "shipped", "delivered"].includes(o.status)
+      );
     if (filter === "cancelled") return o.status === "cancelled";
     return true;
   });
@@ -82,6 +95,13 @@ export function OrdersList({ orders: initialOrders }: OrdersListProps) {
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
             <CheckCircle2 className="h-3 w-3" />
             <span>Confirmed</span>
+          </span>
+        );
+      case "in_progress":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20">
+            <Package className="h-3 w-3" />
+            <span>In Progress</span>
           </span>
         );
       case "processing":
@@ -266,12 +286,30 @@ export function OrdersList({ orders: initialOrders }: OrdersListProps) {
                     <p className="text-xs font-semibold text-foreground">
                       {order.items.length} {order.items.length === 1 ? "Product" : "Products"}
                     </p>
-                    <div className="space-y-1">
+                    <div className="space-y-2">
                       {order.items.slice(0, 3).map((item, idx) => (
-                        <p key={idx} className="text-xs text-muted-foreground truncate max-w-md">
-                          • {item.product_name}
-                          {item.variant_name ? ` (${item.variant_name})` : ""} × {item.quantity}
-                        </p>
+                        <div key={item.id || idx} className="flex items-center gap-2.5 text-xs text-muted-foreground">
+                          <div className="h-9 w-9 shrink-0 rounded-lg overflow-hidden bg-muted border border-border/60 flex items-center justify-center">
+                            {item.image_url ? (
+                              <img
+                                src={item.image_url}
+                                alt={item.product_name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <Package className="h-4 w-4 text-muted-foreground/60" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-medium text-foreground truncate max-w-md">
+                              {item.product_name}
+                              {item.variant_name ? ` (${item.variant_name})` : ""}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              Qty: {item.quantity} × ₹{item.unit_price.toLocaleString("en-IN")}
+                            </p>
+                          </div>
+                        </div>
                       ))}
                       {order.items.length > 3 && (
                         <p className="text-[11px] text-muted-foreground italic">
@@ -294,7 +332,7 @@ export function OrdersList({ orders: initialOrders }: OrdersListProps) {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      {order.can_cancel && (
+                      {order.can_cancel && isOrderCancellableByCustomer(order) && (
                         <button
                           type="button"
                           onClick={() => handleCancelOrder(order.id, order.order_number)}
@@ -310,7 +348,7 @@ export function OrdersList({ orders: initialOrders }: OrdersListProps) {
                       )}
 
                       <Link
-                        href={`/account/orders/${order.id}`}
+                        href={`${basePath}/${order.id}`}
                         className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-2xs"
                       >
                         <span>View Details</span>

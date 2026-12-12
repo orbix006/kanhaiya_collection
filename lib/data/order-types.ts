@@ -1,5 +1,6 @@
 export type OrderStatus =
   | "pending"
+  | "in_progress"
   | "confirmed"
   | "processing"
   | "shipped"
@@ -7,7 +8,37 @@ export type OrderStatus =
   | "cancelled"
   | "refunded";
 
-export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
+export type PaymentStatus = "pending" | "paid" | "failed" | "partially_refunded" | "refunded" | "voided";
+
+/**
+ * Returns true if the order was placed via online payment (Razorpay) and payment has been captured/paid.
+ */
+export function isOnlinePaidOrder(order: {
+  payment_method?: string | null;
+  payment_status?: string | null;
+}): boolean {
+  const method = (order.payment_method || "").trim().toLowerCase();
+  const payStatus = (order.payment_status || "").trim().toLowerCase();
+  const isOnline = method === "online" || method === "razorpay";
+  const isPaid =
+    payStatus === "paid" ||
+    payStatus === "captured" ||
+    payStatus === "succeeded" ||
+    payStatus === "partially_refunded" ||
+    payStatus === "refunded";
+  return isOnline && isPaid;
+}
+
+/**
+ * Customer self-cancellation is allowed ONLY while status is 'pending' AND online payment has NOT been captured/paid.
+ */
+export function isOrderCancellableByCustomer(order: {
+  status?: string | null;
+  payment_method?: string | null;
+  payment_status?: string | null;
+}): boolean {
+  return order.status === "pending" && !isOnlinePaidOrder(order);
+}
 
 export interface AddressSnapshot {
   full_name: string;
@@ -73,6 +104,10 @@ export interface OrderDetails {
   can_cancel: boolean;
   notes?: string | null;
   is_read?: boolean;
+  is_archived?: boolean;
+  archived_at?: string | null;
+  invoice_number?: string | null;
+  has_invoice?: boolean;
   admin_action_taken?: boolean;
   action_history?: OrderActionLog[];
   stock_decremented?: boolean;
@@ -113,11 +148,12 @@ export interface AdminOrderListResult {
  * This prevents duplicate execution of schema trigger trg_order_confirmation.
  */
 export const VALID_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  pending: ["confirmed", "cancelled"],
-  confirmed: ["processing", "cancelled"],
-  processing: ["shipped", "cancelled"],
-  shipped: ["delivered", "refunded"],
-  delivered: ["refunded"],
+  pending: ["confirmed", "processing", "cancelled"],
+  in_progress: ["processing", "shipped", "delivered", "cancelled"],
+  confirmed: ["processing", "shipped", "delivered", "cancelled"],
+  processing: ["shipped", "delivered", "cancelled"],
+  shipped: ["delivered"],
+  delivered: [],
   cancelled: [],
   refunded: [],
 };
@@ -132,10 +168,12 @@ export function canTransitionOrderStatus(
 }
 
 export const VALID_PAYMENT_TRANSITIONS: Record<PaymentStatus, PaymentStatus[]> = {
-  pending: ["paid", "failed"],
-  failed: ["pending", "paid"],
-  paid: ["refunded"],
+  pending: ["paid", "failed", "voided"],
+  failed: ["pending", "paid", "voided"],
+  paid: ["partially_refunded", "refunded"],
+  partially_refunded: ["refunded"],
   refunded: [],
+  voided: [],
 };
 
 export function canTransitionPaymentStatus(

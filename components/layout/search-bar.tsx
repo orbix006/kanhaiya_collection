@@ -1,26 +1,50 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import Image from "next/image";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { Search, X, Package, Layers } from "lucide-react";
-import { loadMockStore, type MockProductDetail, type MockCategory } from "@/lib/mock-data/admin-store";
+import { useRouter } from "next/navigation";
+import { Search, X, Package, Layers, AlertCircle, RotateCw } from "lucide-react";
+import { SkeletonImage } from "@/components/ui/skeleton-image";
+import { SearchDropdownSkeleton } from "@/components/skeletons/storefront-skeletons";
+import { useDelayedLoading } from "@/components/ui/use-delayed-loading";
 
 interface SearchBarProps {
   isMobile?: boolean;
   onNavigate?: () => void;
 }
 
+interface SearchProduct {
+  id: string;
+  slug: string;
+  name: string;
+  sku?: string | null;
+  base_price: number;
+  compare_at_price?: number | null;
+  image_url?: string | null;
+  category?: { id: string; name: string; slug: string } | null;
+}
+
+interface SearchCategory {
+  id: string;
+  name: string;
+  slug: string;
+  is_active?: boolean;
+}
+
 const PLACEHOLDERS = ["Search sacred idols & diyas", "Search by category or SKU"];
 
 export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [isFading, setIsFading] = useState(false);
-  const [products, setProducts] = useState<MockProductDetail[]>([]);
-  const [categories, setCategories] = useState<MockCategory[]>([]);
+  const [products, setProducts] = useState<SearchProduct[]>([]);
+  const [categories, setCategories] = useState<SearchCategory[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const showDelayedSkeleton = useDelayedLoading(isSearching, 120);
 
   // Dynamic rotating placeholder
   useEffect(() => {
@@ -37,23 +61,80 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
     return () => clearInterval(interval);
   }, [isFocused, query]);
 
-  // Sync with shared mock store and listen for real-time updates
+  // Load active categories once on first focus for instant category matching
   useEffect(() => {
-    const syncCatalog = () => {
-      const store = loadMockStore();
-      if (store.products) {
-        // Public storefront search only returns ACTIVE products
-        setProducts(store.products.filter((p) => p.is_active));
-      }
-      if (store.categories) {
-        setCategories(store.categories.filter((c) => c.is_active));
-      }
-    };
+    if (!isFocused || categories.length > 0) return;
+    const controller = new AbortController();
 
-    syncCatalog();
-    window.addEventListener("catalog_updated", syncCatalog);
-    return () => window.removeEventListener("catalog_updated", syncCatalog);
+    fetch("/api/categories", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((json) => {
+        const rows = Array.isArray(json?.categories)
+          ? json.categories
+          : Array.isArray(json?.data)
+            ? json.data
+            : Array.isArray(json)
+              ? json
+              : [];
+        setCategories(rows.filter((c: SearchCategory) => c.is_active !== false));
+      })
+      .catch(() => {
+        // Non-fatal fallback: shop route handles category search directly
+      });
+
+    return () => controller.abort();
+  }, [isFocused, categories.length]);
+
+  const executeProductSearch = useCallback(async (searchText: string, signal?: AbortSignal) => {
+    setIsSearching(true);
+    setSearchError(null);
+
+    try {
+      const params = new URLSearchParams({ q: searchText, pageSize: "6" });
+      const res = await fetch(`/api/products?${params.toString()}`, {
+        signal,
+        headers: { Accept: "application/json" },
+      });
+
+      if (!res.ok) {
+        throw new Error(`Catalog returned HTTP ${res.status}`);
+      }
+
+      const json = await res.json();
+      const items = Array.isArray(json?.products)
+        ? json.products
+        : Array.isArray(json?.data)
+          ? json.data
+          : [];
+      setProducts(items);
+    } catch (err: any) {
+      if (err?.name === "AbortError") return;
+      setProducts([]);
+      setSearchError(err?.message || "Unable to search products right now.");
+    } finally {
+      if (!signal?.aborted) {
+        setIsSearching(false);
+      }
+    }
   }, []);
+
+  // Debounced live product search against Supabase-backed /api/products
+  useEffect(() => {
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void executeProductSearch(trimmedQuery, controller.signal);
+    }, 200);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, executeProductSearch]);
 
   // Click outside listener to close search dropdown
   useEffect(() => {
@@ -67,47 +148,46 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
   }, []);
 
   const trimmed = query.trim().toLowerCase();
-
-  // Category map for fast lookup
-  const categoryMap = new Map<string, string>();
-  for (const cat of categories) {
-    categoryMap.set(cat.id, cat.name);
-  }
-
-  // Filter matching active products and categories
-  const matchedProducts = trimmed
-    ? products
-        .filter((p) => {
-          const nameMatch = p.name?.toLowerCase().includes(trimmed);
-          const descMatch = p.description?.toLowerCase().includes(trimmed);
-          const skuMatch = p.sku?.toLowerCase().includes(trimmed);
-          const brandMatch = p.brand?.toLowerCase().includes(trimmed);
-          const catName = p.category_id ? categoryMap.get(p.category_id)?.toLowerCase() : "";
-          const catMatch = catName?.includes(trimmed);
-          return nameMatch || descMatch || skuMatch || brandMatch || catMatch;
-        })
-        .slice(0, 6)
-    : [];
+  const visibleProducts = trimmed ? products : [];
 
   const matchedCategories = trimmed
     ? categories
-        .filter((c) => c.name?.toLowerCase().includes(trimmed) || c.slug?.toLowerCase().includes(trimmed))
+        .filter(
+          (c) =>
+            c.name?.toLowerCase().includes(trimmed) ||
+            c.slug?.toLowerCase().includes(trimmed)
+        )
         .slice(0, 4)
     : [];
 
-  const hasResults = matchedProducts.length > 0 || matchedCategories.length > 0;
+  const hasResults = visibleProducts.length > 0 || matchedCategories.length > 0;
   const showDropdown = isFocused && trimmed.length > 0;
 
   const handleItemClick = () => {
     setIsFocused(false);
     setQuery("");
+    setProducts([]);
+    setSearchError(null);
     onNavigate?.();
   };
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!trimmed) return;
+    const destination = `/shop?q=${encodeURIComponent(query.trim())}`;
+    setIsFocused(false);
+    onNavigate?.();
+    router.push(destination);
+  };
+
   return (
-    <div ref={containerRef} className={`relative font-sans ${isMobile ? "w-full" : "w-full max-w-md lg:max-w-lg"}`}>
+    <div
+      ref={containerRef}
+      className={`relative font-sans ${isMobile ? "w-full" : "w-full max-w-md lg:max-w-lg"}`}
+    >
       {/* Search Input Container */}
-      <div
+      <form
+        onSubmit={handleSubmit}
         className={`relative flex items-center w-full h-10 px-3.5 rounded-full border transition-all duration-200 ${
           isFocused
             ? "border-[#C8891A] bg-white ring-2 ring-[#C8891A]/15 shadow-sm"
@@ -121,7 +201,15 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
           <input
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setQuery(val);
+              if (!val.trim()) {
+                setProducts([]);
+                setSearchError(null);
+                setIsSearching(false);
+              }
+            }}
             onFocus={() => setIsFocused(true)}
             aria-label="Search products and categories"
             className="w-full h-full bg-transparent text-sm text-[#3B2416] placeholder-transparent font-normal focus:outline-none"
@@ -143,19 +231,45 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
         {query && (
           <button
             type="button"
-            onClick={() => setQuery("")}
+            onClick={() => {
+              setQuery("");
+              setProducts([]);
+              setSearchError(null);
+              setIsSearching(false);
+            }}
             aria-label="Clear search query"
             className="p-1 rounded-full text-[#806B57] hover:text-[#3B2416] hover:bg-[#E8DCC8]/50 transition-colors cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         )}
-      </div>
+      </form>
 
       {/* Live Search Results Dropdown */}
       {showDropdown && (
         <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white border border-[#E8DCC8] rounded-2xl shadow-xl overflow-hidden p-3 animate-in fade-in-50 slide-in-from-top-1 duration-150 max-h-[75vh] overflow-y-auto font-sans">
-          {hasResults ? (
+          {isSearching ? (
+            showDelayedSkeleton ? (
+              <SearchDropdownSkeleton />
+            ) : (
+              <div className="min-h-[120px]" aria-busy="true" aria-label="Searching catalog..." />
+            )
+          ) : searchError ? (
+            <div className="py-5 px-4 text-center space-y-2.5">
+              <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <AlertCircle className="h-4 w-4" />
+              </div>
+              <p className="text-xs font-medium text-[#3B2416]">{searchError}</p>
+              <button
+                type="button"
+                onClick={() => void executeProductSearch(query.trim())}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8DCC8] bg-[#FFFDF7] px-3 py-1.5 text-xs font-semibold text-[#C8891A] hover:bg-[#F8F1E3] transition-colors cursor-pointer"
+              >
+                <RotateCw className="h-3 w-3" />
+                <span>Retry</span>
+              </button>
+            </div>
+          ) : hasResults ? (
             <div className="space-y-4">
               {/* Category Search Results */}
               {matchedCategories.length > 0 && (
@@ -168,7 +282,7 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
                     {matchedCategories.map((cat) => (
                       <Link
                         key={cat.id}
-                        href={`/shop?category=${cat.slug}`}
+                        href={`/shop?category=${encodeURIComponent(cat.slug)}`}
                         onClick={handleItemClick}
                         className="group flex items-center justify-between p-2 rounded-xl text-xs text-[#3B2416] hover:bg-[#F8F1E3] transition-colors"
                       >
@@ -188,20 +302,25 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
               )}
 
               {/* Product Search Results */}
-              {matchedProducts.length > 0 && (
+              {visibleProducts.length > 0 && (
                 <div>
-                  <div className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium tracking-wider uppercase text-[#C8891A]">
-                    <Package className="h-3.5 w-3.5" />
-                    <span>Products ({matchedProducts.length})</span>
+                  <div className="flex items-center justify-between px-2 py-1 text-[11px] font-medium tracking-wider uppercase text-[#C8891A]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Package className="h-3.5 w-3.5" />
+                      <span>Products ({visibleProducts.length})</span>
+                    </span>
+                    <Link
+                      href={`/shop?q=${encodeURIComponent(query.trim())}`}
+                      onClick={handleItemClick}
+                      className="text-[11px] font-semibold underline hover:text-[#B37814]"
+                    >
+                      View all
+                    </Link>
                   </div>
                   <div className="mt-1 space-y-1">
-                    {matchedProducts.map((prod) => {
-                      const primaryImg =
-                        prod.images?.find((img) => img.is_primary)?.image_url ||
-                        prod.images?.[0]?.image_url ||
-                        "/images/preview-murti.jpg";
-
-                      const catName = prod.category_id ? categoryMap.get(prod.category_id) : null;
+                    {visibleProducts.map((prod) => {
+                      const primaryImg = prod.image_url || null;
+                      const catName = prod.category?.name || null;
 
                       return (
                         <Link
@@ -211,28 +330,30 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
                           className="group flex items-center justify-between p-2 rounded-xl text-xs text-[#3B2416] hover:bg-[#F8F1E3] transition-colors gap-3"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="relative h-10 w-10 rounded-lg overflow-hidden shrink-0 bg-[#F8F1E3] border border-[#E8DCC8]/60">
-                              <Image
-                                src={primaryImg}
-                                alt={prod.name}
-                                fill
-                                className="object-cover"
-                                sizes="40px"
-                              />
+                            <div className="relative h-10 w-10 rounded-lg overflow-hidden shrink-0 bg-[#F8F1E3] border border-[#E8DCC8]/60 flex items-center justify-center">
+                              {primaryImg ? (
+                                <SkeletonImage
+                                  src={primaryImg}
+                                  alt={prod.name}
+                                  fill
+                                  className="object-cover"
+                                  sizes="40px"
+                                />
+                              ) : (
+                                <Package className="h-4 w-4 text-[#C8891A]" />
+                              )}
                             </div>
                             <div className="flex flex-col min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-medium text-sm text-[#3B2416] group-hover:text-[#C8891A] transition-colors truncate">
-                                  {prod.name}
-                                </span>
-                              </div>
+                              <span className="font-medium text-sm text-[#3B2416] group-hover:text-[#C8891A] transition-colors truncate">
+                                {prod.name}
+                              </span>
                               <div className="flex items-center gap-2 text-[11px] text-[#806B57]">
                                 {catName && (
                                   <span className="text-[#C8891A] font-medium">{catName}</span>
                                 )}
                                 {prod.sku && (
                                   <>
-                                    <span>•</span>
+                                    {catName && <span>•</span>}
                                     <span className="font-mono text-[10px]">{prod.sku}</span>
                                   </>
                                 )}
@@ -242,11 +363,11 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
 
                           <div className="flex flex-col items-end shrink-0">
                             <span className="font-semibold text-xs text-[#8B4513]">
-                              ₹{prod.base_price.toLocaleString("en-IN")}
+                              ₹{Number(prod.base_price || 0).toLocaleString("en-IN")}
                             </span>
                             {prod.compare_at_price && prod.compare_at_price > prod.base_price && (
                               <span className="text-[10px] text-muted-foreground line-through">
-                                ₹{prod.compare_at_price.toLocaleString("en-IN")}
+                                ₹{Number(prod.compare_at_price).toLocaleString("en-IN")}
                               </span>
                             )}
                           </div>

@@ -1,40 +1,132 @@
 import crypto from "crypto";
 import Razorpay from "razorpay";
 
-export const RAZORPAY_KEY_ID =
-  process.env.RAZORPAY_KEY_ID ||
-  process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
-  "rzp_test_placeholder_key";
+export type RazorpayMode = "test" | "live" | "unconfigured";
 
-export const RAZORPAY_KEY_SECRET =
-  process.env.RAZORPAY_KEY_SECRET || "rzp_test_placeholder_secret";
-
-export const RAZORPAY_WEBHOOK_SECRET =
-  process.env.RAZORPAY_WEBHOOK_SECRET || "rzp_test_placeholder_webhook_secret";
-
-export function isRazorpayConfigured(): boolean {
+export function getPublicRazorpayKeyId(): string {
   return (
-    Boolean(process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID) &&
-    Boolean(process.env.RAZORPAY_KEY_SECRET) &&
-    process.env.RAZORPAY_KEY_SECRET !== "rzp_test_placeholder_secret"
+    process.env.RAZORPAY_KEY_ID?.trim() ||
+    process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim() ||
+    "rzp_test_placeholder_key"
   );
 }
 
+export function getRazorpayKeySecret(): string {
+  return process.env.RAZORPAY_KEY_SECRET?.trim() || "rzp_test_placeholder_secret";
+}
+
+export function getRazorpayWebhookSecret(): string {
+  return (
+    process.env.RAZORPAY_WEBHOOK_SECRET?.trim() ||
+    "rzp_test_placeholder_webhook_secret"
+  );
+}
+
+export const RAZORPAY_KEY_ID = getPublicRazorpayKeyId();
+
+export const RAZORPAY_KEY_SECRET = getRazorpayKeySecret();
+
+export const RAZORPAY_WEBHOOK_SECRET = getRazorpayWebhookSecret();
+
+export class RazorpayIntegrationError extends Error {
+  statusCode: number;
+
+  constructor(message: string, statusCode = 500) {
+    super(message);
+    this.name = "RazorpayIntegrationError";
+    this.statusCode = statusCode;
+  }
+}
+
+export function getKeyMode(keyId: string): RazorpayMode {
+  if (keyId.startsWith("rzp_test_")) return "test";
+  if (keyId.startsWith("rzp_live_")) return "live";
+  return "unconfigured";
+}
+
+export function validateRazorpayEnvironment(): {
+  valid: boolean;
+  mode: RazorpayMode;
+  error?: string;
+} {
+  const serverKey = process.env.RAZORPAY_KEY_ID?.trim() || "";
+  const publicKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim() || "";
+  const secret = process.env.RAZORPAY_KEY_SECRET?.trim() || "";
+
+  const resolvedKey = serverKey || publicKey;
+  if (
+    !resolvedKey ||
+    resolvedKey === "rzp_test_placeholder_key" ||
+    !secret ||
+    secret === "rzp_test_placeholder_secret"
+  ) {
+    return {
+      valid: false,
+      mode: "unconfigured",
+      error: "Razorpay API credentials are not configured.",
+    };
+  }
+
+  const serverMode = serverKey ? getKeyMode(serverKey) : null;
+  const publicMode = publicKey ? getKeyMode(publicKey) : null;
+
+  if (serverKey && publicKey && serverKey !== publicKey) {
+    return {
+      valid: false,
+      mode: "unconfigured",
+      error:
+        "Razorpay key mismatch: RAZORPAY_KEY_ID and NEXT_PUBLIC_RAZORPAY_KEY_ID belong to different keys. Never mix test and live credentials.",
+    };
+  }
+
+  if (serverMode && publicMode && serverMode !== publicMode) {
+    return {
+      valid: false,
+      mode: "unconfigured",
+      error:
+        "Razorpay environment mismatch: test and live keys cannot be mixed.",
+    };
+  }
+
+  const activeMode = getKeyMode(resolvedKey);
+  if (activeMode === "unconfigured") {
+    return {
+      valid: false,
+      mode: "unconfigured",
+      error:
+        "Invalid Razorpay Key ID format. Expected prefix rzp_test_ or rzp_live_.",
+    };
+  }
+
+  return { valid: true, mode: activeMode };
+}
+
+export function isRazorpayConfigured(): boolean {
+  return validateRazorpayEnvironment().valid;
+}
+
+export function isRazorpayWebhookConfigured(): boolean {
+  const secret = getRazorpayWebhookSecret();
+  return Boolean(secret) && secret !== "rzp_test_placeholder_webhook_secret";
+}
+
 export function getRazorpayClient(): Razorpay | null {
-  if (!isRazorpayConfigured()) {
+  const envCheck = validateRazorpayEnvironment();
+  if (!envCheck.valid) {
     return null;
   }
   return new Razorpay({
-    key_id: RAZORPAY_KEY_ID,
-    key_secret: RAZORPAY_KEY_SECRET,
+    key_id: getPublicRazorpayKeyId(),
+    key_secret: getRazorpayKeySecret(),
   });
 }
 
 export interface CreateOrderParams {
-  amount: number; // in paise
+  amount: number; // in paise (minimum 100)
   currency?: string;
   receipt?: string;
   notes?: Record<string, string>;
+  requireConfigured?: boolean;
 }
 
 export interface RazorpayOrderResult {
@@ -47,13 +139,30 @@ export interface RazorpayOrderResult {
 }
 
 /**
- * Creates a Razorpay Order server-side
+ * Creates a Razorpay Order server-side (POST https://api.razorpay.com/v1/orders via SDK)
  */
 export async function createRazorpayOrder(params: CreateOrderParams): Promise<RazorpayOrderResult> {
-  const { amount, currency = "INR", receipt, notes } = params;
+  const { amount, currency = "INR", receipt, notes, requireConfigured = false } = params;
 
-  if (amount <= 0) {
-    throw new Error("Invalid order amount for Razorpay payment.");
+  const envCheck = validateRazorpayEnvironment();
+  if (!envCheck.valid && envCheck.error && envCheck.error.includes("mismatch")) {
+    throw new RazorpayIntegrationError(envCheck.error, 400);
+  }
+
+  const amountPaise = Math.round(Number(amount));
+  if (!Number.isFinite(amountPaise) || amountPaise < 100) {
+    throw new RazorpayIntegrationError(
+      "Invalid order amount. Minimum amount is 100 paise (INR 1.00).",
+      400
+    );
+  }
+
+  const normalizedCurrency = (currency || "INR").trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(normalizedCurrency)) {
+    throw new RazorpayIntegrationError(
+      "Invalid currency code. Expected a 3-letter ISO currency code such as INR.",
+      400
+    );
   }
 
   const client = getRazorpayClient();
@@ -61,9 +170,9 @@ export async function createRazorpayOrder(params: CreateOrderParams): Promise<Ra
   if (client) {
     try {
       const order = await client.orders.create({
-        amount: Math.round(amount),
-        currency,
-        receipt: receipt || undefined,
+        amount: amountPaise,
+        currency: normalizedCurrency,
+        receipt: receipt ? receipt.slice(0, 40) : undefined,
         notes: notes || {},
       });
       return {
@@ -74,24 +183,39 @@ export async function createRazorpayOrder(params: CreateOrderParams): Promise<Ra
         status: order.status,
       };
     } catch (err: unknown) {
-      console.error("[Razorpay Order Creation Error]:", err);
-      const message = err instanceof Error ? err.message : "Failed to initiate Razorpay order.";
-      throw new Error(message);
+      const rzpErr = err as {
+        statusCode?: number;
+        error?: { description?: string; reason?: string; code?: string };
+        message?: string;
+      };
+      const statusCode =
+        typeof rzpErr?.statusCode === "number" ? rzpErr.statusCode : 500;
+      const rawDesc =
+        rzpErr?.error?.description ||
+        rzpErr?.message ||
+        "Failed to initiate Razorpay order.";
+      console.error(`[Razorpay Order Creation Failed] status=${statusCode}`);
+      const message =
+        statusCode === 401
+          ? "Razorpay API authentication failed (401). Please check that RAZORPAY_KEY_ID, NEXT_PUBLIC_RAZORPAY_KEY_ID, and RAZORPAY_KEY_SECRET are active keys from the same Razorpay Dashboard environment."
+          : rawDesc;
+      throw new RazorpayIntegrationError(message, statusCode);
     }
   }
 
-  if (process.env.NODE_ENV === "production") {
-    throw new Error(
-      "Online payment processing via Razorpay is currently unconfigured in this environment. Please choose Cash on Delivery or configure RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in server environment variables."
+  if (requireConfigured || process.env.NODE_ENV === "production") {
+    throw new RazorpayIntegrationError(
+      envCheck.error || "Razorpay API credentials are not configured on the server.",
+      401
     );
   }
 
-  // Development sandbox fallback if live keys aren't configured
+  // Development fallback only when keys are completely absent and requireConfigured is false
   const mockId = `order_test_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   return {
     id: mockId,
-    amount: Math.round(amount),
-    currency,
+    amount: amountPaise,
+    currency: normalizedCurrency,
     receipt: receipt || null,
     status: "created",
     isTestMode: true,
@@ -100,19 +224,26 @@ export async function createRazorpayOrder(params: CreateOrderParams): Promise<Ra
 
 /**
  * Verifies Razorpay HMAC-SHA256 signature server-side
+ * Algorithm: HMAC-SHA256(razorpayOrderId + "|" + razorpayPaymentId, RAZORPAY_KEY_SECRET)
  */
 export function verifyRazorpaySignature({
   razorpayOrderId,
   razorpayPaymentId,
   razorpaySignature,
-  secret = RAZORPAY_KEY_SECRET,
+  secret = getRazorpayKeySecret(),
 }: {
   razorpayOrderId: string;
   razorpayPaymentId: string;
   razorpaySignature: string;
   secret?: string;
 }): boolean {
-  if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+  if (
+    !razorpayOrderId ||
+    !razorpayPaymentId ||
+    !razorpaySignature ||
+    !secret ||
+    secret === "rzp_test_placeholder_secret"
+  ) {
     return false;
   }
 
@@ -131,8 +262,7 @@ export function verifyRazorpaySignature({
     }
 
     return crypto.timingSafeEqual(expectedBuffer, actualBuffer);
-  } catch (err) {
-    console.error("[Signature Verification Error]:", err);
+  } catch {
     return false;
   }
 }
@@ -143,13 +273,18 @@ export function verifyRazorpaySignature({
 export function verifyWebhookSignature({
   rawBody,
   signature,
-  secret = RAZORPAY_WEBHOOK_SECRET,
+  secret = getRazorpayWebhookSecret(),
 }: {
   rawBody: string;
   signature: string;
   secret?: string;
 }): boolean {
-  if (!rawBody || !signature) {
+  if (
+    !rawBody ||
+    !signature ||
+    !secret ||
+    secret === "rzp_test_placeholder_webhook_secret"
+  ) {
     return false;
   }
 
@@ -167,8 +302,7 @@ export function verifyWebhookSignature({
     }
 
     return crypto.timingSafeEqual(expectedBuffer, actualBuffer);
-  } catch (err) {
-    console.error("[Webhook Signature Verification Error]:", err);
+  } catch {
     return false;
   }
 }

@@ -2,6 +2,7 @@
 
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { resolveCountryIso, validateAndNormalizePhone } from "@/lib/utils/phone";
 
 export async function updateProfileAction(prevState: any, formData: FormData) {
   const fullName = (formData.get("fullName") as string)?.trim() || "";
@@ -139,6 +140,14 @@ export async function addAddressAction(prevState: any, formData: FormData) {
     return { error: "Please fill in all required address fields." };
   }
 
+  const phoneCheck = validateAndNormalizePhone(phone, resolveCountryIso(country));
+  if (!phoneCheck.valid || !phoneCheck.e164) {
+    return {
+      error: phoneCheck.error || "Please enter a valid complete phone number.",
+    };
+  }
+  const normalizedPhone = phoneCheck.e164;
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -161,7 +170,7 @@ export async function addAddressAction(prevState: any, formData: FormData) {
     const { error } = await supabase.from("addresses").insert({
       user_id: user.id,
       full_name: fullName,
-      phone: phone,
+      phone: normalizedPhone,
       address_line1: addressLine1,
       address_line2: addressLine2,
       city: city,
@@ -203,6 +212,14 @@ export async function updateAddressAction(prevState: any, formData: FormData) {
     return { error: "Please fill in all required address fields." };
   }
 
+  const phoneCheck = validateAndNormalizePhone(phone, resolveCountryIso(country));
+  if (!phoneCheck.valid || !phoneCheck.e164) {
+    return {
+      error: phoneCheck.error || "Please enter a valid complete phone number.",
+    };
+  }
+  const normalizedPhone = phoneCheck.e164;
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -225,7 +242,7 @@ export async function updateAddressAction(prevState: any, formData: FormData) {
       .from("addresses")
       .update({
         full_name: fullName,
-        phone: phone,
+        phone: normalizedPhone,
         address_line1: addressLine1,
         address_line2: addressLine2,
         city: city,

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { Maximize2, ShoppingBag, X, ChevronLeft, ChevronRight } from "lucide-react";
 import type { ProductImage } from "@/lib/data/products";
+import { SkeletonImage } from "@/components/ui/skeleton-image";
 
 interface ProductGalleryProps {
   images: ProductImage[];
@@ -85,7 +85,7 @@ export function ProductGallery({
                     : "border-border/70 hover:border-foreground/50 opacity-80 hover:opacity-100"
                 }`}
               >
-                <Image
+                <SkeletonImage
                   src={imgUrl}
                   alt={`${productName} thumbnail ${index + 1}`}
                   fill
@@ -102,7 +102,7 @@ export function ProductGallery({
       <div className="relative flex-1 aspect-[3/4] rounded-3xl overflow-hidden border border-border/80 bg-muted/30 shadow-md group">
         {activeImageUrl ? (
           <>
-            <Image
+            <SkeletonImage
               src={activeImageUrl}
               alt={productName}
               fill
@@ -177,7 +177,7 @@ export function ProductGallery({
           )}
 
           <div className="relative h-[85vh] w-[85vw] max-w-4xl max-h-[900px]">
-            <Image
+            <SkeletonImage
               src={galleryList[activeLightboxIndex]}
               alt={`${productName} enlarged view`}
               fill

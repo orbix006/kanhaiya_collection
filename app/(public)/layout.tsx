@@ -26,19 +26,11 @@ export default async function PublicLayout({
 
       if (supabaseUser) {
         // Query authoritative database record from public.profiles
-        const { data: profileData, error: profileError } = await supabase
+        const { data: profileData } = await supabase
           .from("profiles")
           .select("id, full_name, role")
           .eq("id", supabaseUser.id)
           .single();
-
-        if (profileError) {
-          console.error("Profile fetch failed:", profileError);
-        }
-
-        console.log("Authenticated user ID:", supabaseUser?.id);
-        console.log("Database profile:", profileData);
-        console.log("Database role:", profileData?.role);
 
         const role = profileData?.role || "user";
         user = {
@@ -59,8 +51,7 @@ export default async function PublicLayout({
           role,
         };
       }
-    } catch (err) {
-      console.error("PublicLayout auth retrieval error:", err);
+    } catch {
       user = null;
       profile = null;
     }

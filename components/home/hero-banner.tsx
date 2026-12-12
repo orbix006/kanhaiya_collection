@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { Banner } from "@/lib/store";
 import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
+import { SkeletonImage } from "@/components/ui/skeleton-image";
 
 interface HeroBannerProps {
   banners: Banner[];
@@ -85,7 +85,7 @@ export function HeroBanner({ banners }: HeroBannerProps) {
               >
                 {/* 1. Desktop Campaign Image (hidden on small mobile if mobile image exists) */}
                 <div className={`relative w-full h-full ${banner.mobile_image_url ? "hidden sm:block" : "block"}`}>
-                  <Image
+                  <SkeletonImage
                     src={banner.image_url || "/images/janmashtami-campaign.jpg"}
                     alt={banner.title || "Campaign Banner"}
                     fill
@@ -98,7 +98,7 @@ export function HeroBanner({ banners }: HeroBannerProps) {
                 {/* 2. Mobile-Specific Campaign Image (displayed on mobile screens if provided) */}
                 {banner.mobile_image_url && (
                   <div className="relative w-full h-full sm:hidden">
-                    <Image
+                    <SkeletonImage
                       src={mobileSrc}
                       alt={banner.title || "Mobile Campaign Banner"}
                       fill

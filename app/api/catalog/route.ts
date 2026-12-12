@@ -17,11 +17,31 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req?: NextRequest) {
   try {
+    const auth = req
+      ? await verifyAdminCaller(req).catch(() => ({ authorized: false }))
+      : await verifyAdminCaller().catch(() => ({ authorized: false }));
     const store = loadMockStore();
-    const products = Array.isArray(store?.products) ? store.products : [];
+    const rawProducts = Array.isArray(store?.products) ? store.products : [];
     const categories = Array.isArray(store?.categories) ? store.categories : [];
+
+    // Expose exact stock/internal fields only to authenticated administrators
+    const products = auth.authorized
+      ? rawProducts
+      : rawProducts
+          .filter((p: any) => p.is_active !== false)
+          .map((p: any) => ({
+            id: p.id,
+            name: p.name,
+            slug: p.slug,
+            base_price: p.base_price,
+            compare_at_price: p.compare_at_price ?? null,
+            image_url: p.image_url ?? null,
+            category_id: p.category_id ?? null,
+            in_stock: Number(p.stock_quantity ?? 0) > 0,
+          }));
+
     return NextResponse.json({
       success: true,
       data: {
@@ -42,12 +62,7 @@ export async function GET() {
 
 export async function OPTIONS() {
   return new NextResponse(null, {
-    status: 200,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    },
+    status: 204,
   });
 }
 

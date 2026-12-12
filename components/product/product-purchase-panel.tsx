@@ -9,10 +9,6 @@ import {
   Minus,
   CheckCircle2,
   AlertCircle,
-  Clock,
-  ShieldCheck,
-  Truck,
-  RotateCcw,
   Loader2,
 } from "lucide-react";
 import type { ProductDetail, ProductVariant } from "@/lib/data/products";
@@ -52,24 +48,18 @@ export function ProductPurchasePanel({
       ? Math.round(((activeComparePrice - activeBasePrice) / activeComparePrice) * 100)
       : null;
 
-  // Accurate stock calculation
-  const currentStock = selectedVariant
-    ? selectedVariant.stock_quantity
-    : product.stock_quantity;
+  // Binary stock availability only (exact inventory count never exposed to storefront)
+  const isInStock = selectedVariant
+    ? Boolean(selectedVariant.in_stock ?? selectedVariant.stock_quantity > 0)
+    : Boolean((product as any).in_stock ?? product.stock_quantity > 0);
 
-  const isOutOfStock = currentStock <= 0;
-  const isLowStock = currentStock > 0 && currentStock <= 5;
-  const maxAllowedQuantity = Math.max(1, Math.min(currentStock, 10));
+  const isOutOfStock = !isInStock;
+  const maxAllowedQuantity = 10;
 
   const handleVariantSelect = (variant: ProductVariant) => {
     setSelectedVariant(variant);
     setErrorMessage(null);
     setSuccessFeedback(null);
-
-    // Reset quantity if it exceeds new variant stock
-    if (quantity > variant.stock_quantity) {
-      setQuantity(Math.max(1, Math.min(1, variant.stock_quantity)));
-    }
 
     if (onVariantChange) {
       onVariantChange(variant);
@@ -77,7 +67,7 @@ export function ProductPurchasePanel({
   };
 
   const handleIncrement = () => {
-    if (quantity < currentStock && quantity < maxAllowedQuantity) {
+    if (!isOutOfStock && quantity < maxAllowedQuantity) {
       setQuantity((q) => q + 1);
     }
   };
@@ -194,22 +184,17 @@ export function ProductPurchasePanel({
         </span>
       </div>
 
-      {/* Accurate Stock Status Badge */}
+      {/* Stock Status Badge (strictly In Stock / Out of Stock) */}
       <div className="flex items-center gap-2">
         {isOutOfStock ? (
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs font-bold">
             <AlertCircle className="h-4 w-4" />
-            <span>Currently Out of Stock</span>
-          </div>
-        ) : isLowStock ? (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-bold animate-pulse">
-            <Clock className="h-4 w-4" />
-            <span>Only {currentStock} left in stock — order soon!</span>
+            <span>Out of Stock</span>
           </div>
         ) : (
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
             <CheckCircle2 className="h-4 w-4" />
-            <span>In Stock ({currentStock} available)</span>
+            <span>In Stock</span>
           </div>
         )}
       </div>
@@ -231,7 +216,7 @@ export function ProductPurchasePanel({
           <div className="flex flex-wrap gap-2">
             {product.variants.map((v) => {
               const isSelected = selectedVariant?.id === v.id;
-              const isVariantOutOfStock = v.stock_quantity <= 0;
+              const isVariantOutOfStock = !(v.in_stock ?? v.stock_quantity > 0);
 
               return (
                 <button
@@ -349,21 +334,6 @@ export function ProductPurchasePanel({
         )}
       </div>
 
-      {/* Assurance / Service Guarantee Badges */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-5 border-t border-border/70 text-xs text-muted-foreground">
-        <div className="flex items-center gap-2">
-          <Truck className="h-4 w-4 text-primary shrink-0" />
-          <span>Free Express Shipping</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
-          <span>100% Certified Authentic</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <RotateCcw className="h-4 w-4 text-primary shrink-0" />
-          <span>7-Day Easy Returns</span>
-        </div>
-      </div>
     </div>
   );
 }

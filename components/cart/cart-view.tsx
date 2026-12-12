@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -10,9 +10,7 @@ import {
   Plus,
   Minus,
   ArrowRight,
-  ShieldCheck,
   Truck,
-  RotateCcw,
   AlertCircle,
   Sparkles,
   Loader2,
@@ -35,6 +33,10 @@ interface CartViewProps {
 export function CartView({ initialCart }: CartViewProps) {
   const router = useRouter();
   const [cart, setCart] = useState<CartSummary>(initialCart);
+
+  useEffect(() => {
+    setCart(initialCart);
+  }, [initialCart]);
   const [isPending, startTransition] = useTransition();
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function CartView({ initialCart }: CartViewProps) {
   };
 
   const handleUpdateQuantity = (item: CartItemWithDetails, newQty: number) => {
-    if (newQty < 1 || newQty > item.available_stock) return;
+    if (newQty < 1 || newQty > 20 || item.is_out_of_stock) return;
     setBusyItemId(item.id);
     setErrorMessage(null);
 
@@ -76,15 +78,16 @@ export function CartView({ initialCart }: CartViewProps) {
                 ...it,
                 quantity: newQty,
                 subtotal,
-                exceeds_stock: newQty > it.available_stock,
+                exceeds_stock: false,
               };
             }
             return it;
           });
 
+          const freeThreshold = prev.free_shipping_threshold || 999;
           const subtotal = updatedItems.reduce((acc, it) => acc + it.subtotal, 0);
-          const shipping_fee = subtotal >= 1999 || subtotal === 0 ? 0 : 99;
-          const total = subtotal + shipping_fee;
+          const shipping_fee = subtotal >= freeThreshold || subtotal === 0 ? 0 : 99;
+          const total = Math.max(0, subtotal - prev.discount) + shipping_fee;
 
           return {
             ...prev,
@@ -93,7 +96,7 @@ export function CartView({ initialCart }: CartViewProps) {
             subtotal,
             shipping_fee,
             total,
-            amount_for_free_shipping: Math.max(0, 1999 - subtotal),
+            amount_for_free_shipping: Math.max(0, freeThreshold - subtotal),
             has_stock_exceeded: updatedItems.some((it) => it.exceeds_stock),
           };
         });
@@ -116,9 +119,10 @@ export function CartView({ initialCart }: CartViewProps) {
         dispatchCartEvent(res.newCartCount);
         setCart((prev) => {
           const updatedItems = prev.items.filter((it) => it.id !== itemId);
+          const freeThreshold = prev.free_shipping_threshold || 999;
           const subtotal = updatedItems.reduce((acc, it) => acc + it.subtotal, 0);
-          const shipping_fee = subtotal >= 1999 || subtotal === 0 ? 0 : 99;
-          const total = subtotal + shipping_fee;
+          const shipping_fee = subtotal >= freeThreshold || subtotal === 0 ? 0 : 99;
+          const total = Math.max(0, subtotal - prev.discount) + shipping_fee;
 
           return {
             ...prev,
@@ -128,7 +132,7 @@ export function CartView({ initialCart }: CartViewProps) {
             subtotal,
             shipping_fee,
             total,
-            amount_for_free_shipping: Math.max(0, 1999 - subtotal),
+            amount_for_free_shipping: Math.max(0, freeThreshold - subtotal),
             has_out_of_stock: updatedItems.some((it) => it.is_out_of_stock),
             has_stock_exceeded: updatedItems.some((it) => it.exceeds_stock),
           };
@@ -278,7 +282,7 @@ export function CartView({ initialCart }: CartViewProps) {
                 <strong className="text-primary font-bold">
                   ₹{cart.amount_for_free_shipping.toLocaleString("en-IN")}
                 </strong>{" "}
-                more to unlock Free Express Delivery
+                more to unlock Free Standard Delivery
               </span>
             )}
           </span>
@@ -328,7 +332,7 @@ export function CartView({ initialCart }: CartViewProps) {
         <div className="lg:col-span-8 space-y-4">
           {cart.items.map((item) => {
             const isItemBusy = busyItemId === item.id || isPending;
-            const isAtMaxStock = item.quantity >= item.available_stock;
+            const isAtMaxLimit = item.is_out_of_stock || item.quantity >= 20;
 
             return (
               <div
@@ -389,7 +393,7 @@ export function CartView({ initialCart }: CartViewProps) {
                         </p>
                       )}
 
-                      {/* Stock availability badge */}
+                      {/* Stock availability badge (strictly In Stock / Out of Stock) */}
                       <div className="mt-2 flex items-center gap-2">
                         {item.is_out_of_stock ? (
                           <span className="text-[11px] font-bold text-destructive px-2 py-0.5 rounded-full bg-destructive/10">
@@ -397,11 +401,7 @@ export function CartView({ initialCart }: CartViewProps) {
                           </span>
                         ) : item.exceeds_stock ? (
                           <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full bg-amber-500/10">
-                            Only {item.available_stock} in stock
-                          </span>
-                        ) : item.available_stock <= 5 ? (
-                          <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-                            Only {item.available_stock} left
+                            Selected quantity exceeds available stock
                           </span>
                         ) : (
                           <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
@@ -431,9 +431,9 @@ export function CartView({ initialCart }: CartViewProps) {
                           <button
                             type="button"
                             onClick={() => handleUpdateQuantity(item, item.quantity + 1)}
-                            disabled={isItemBusy || isAtMaxStock}
+                            disabled={isItemBusy || isAtMaxLimit}
                             className="h-8 w-8 flex items-center justify-center text-foreground hover:bg-muted transition-colors disabled:opacity-30 rounded-r-xl"
-                            title={isAtMaxStock ? `Max available stock (${item.available_stock}) reached` : "Increase quantity"}
+                            title={isAtMaxLimit ? "Maximum quantity reached" : "Increase quantity"}
                             aria-label="Increase quantity"
                           >
                             <Plus className="h-3.5 w-3.5" />
@@ -590,22 +590,6 @@ export function CartView({ initialCart }: CartViewProps) {
               <span>Proceed to Checkout</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
-
-            {/* Trust Badges */}
-            <div className="pt-4 border-t border-border/60 space-y-2.5 text-xs text-muted-foreground">
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
-                <span>Verified authentic artisan textiles & couture</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <Truck className="h-4 w-4 text-primary shrink-0" />
-                <span>Express pan-India delivery with real-time tracking</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <RotateCcw className="h-4 w-4 text-primary shrink-0" />
-                <span>7-Day seamless exchange policy</span>
-              </div>
-            </div>
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -26,9 +26,42 @@ import type { AddressSnapshot } from "@/lib/data/order-types";
 import {
   placeCodOrderAction,
   createRazorpayOrderAction,
-  verifyRazorpayPaymentAction,
+  recordFailedRazorpayPaymentAction,
 } from "@/app/(public)/checkout/actions";
 import { addAddressAction } from "@/app/(public)/account/actions";
+import { resolveCountryIso, validateAndNormalizePhone } from "@/lib/utils/phone";
+
+const RAZORPAY_CHECKOUT_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
+
+function ensureRazorpayScriptLoaded(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${RAZORPAY_CHECKOUT_SCRIPT}"]`
+    );
+
+    if (existing) {
+      if (window.Razorpay) {
+        resolve(true);
+        return;
+      }
+      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)), {
+        once: true,
+      });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = RAZORPAY_CHECKOUT_SCRIPT;
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 declare global {
   interface Window {
@@ -49,7 +82,67 @@ export function CheckoutView({
 }: CheckoutViewProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [shippingPhoneError, setShippingPhoneError] = useState<string | null>(null);
+  const [billingPhoneError, setBillingPhoneError] = useState<string | null>(null);
+  const shippingPhoneRef = useRef<HTMLInputElement | null>(null);
+  const billingPhoneRef = useRef<HTMLInputElement | null>(null);
+
+  // Stable idempotency key per cart snapshot persists across reloads/gateway redirects until verified completion
+  const draftStorageKey = `kc_checkout_draft_${(userEmail || "guest").toLowerCase()}`;
+  const cartFingerprint = `${cart.items.map((i) => `${i.product_id}:${i.quantity}`).join("|")}:${cart.total}`;
+  const idempotencyRef = useRef<{ fingerprint: string; key: string } | null>(null);
+  const [draftHydrated, setDraftHydrated] = useState(false);
+
+  const getCheckoutIdempotencyKey = () => {
+    if (!idempotencyRef.current || idempotencyRef.current.fingerprint !== cartFingerprint) {
+      let persistedKey: string | null = null;
+      if (typeof window !== "undefined") {
+        try {
+          const savedRaw = sessionStorage.getItem(`${draftStorageKey}_idem`);
+          if (savedRaw) {
+            const parsed = JSON.parse(savedRaw);
+            if (parsed?.fingerprint === cartFingerprint && typeof parsed?.key === "string") {
+              persistedKey = parsed.key;
+            }
+          }
+        } catch {
+          // Ignore storage errors
+        }
+      }
+
+      const newKey =
+        persistedKey ||
+        (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? `chk_${crypto.randomUUID()}`
+          : `chk_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`);
+
+      idempotencyRef.current = { fingerprint: cartFingerprint, key: newKey };
+      if (typeof window !== "undefined") {
+        try {
+          sessionStorage.setItem(
+            `${draftStorageKey}_idem`,
+            JSON.stringify({ fingerprint: cartFingerprint, key: newKey })
+          );
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    }
+    return idempotencyRef.current.key;
+  };
+
+  const clearPersistedCheckoutDraft = () => {
+    if (typeof window === "undefined") return;
+    try {
+      sessionStorage.removeItem(draftStorageKey);
+      localStorage.removeItem(draftStorageKey);
+      sessionStorage.removeItem(`${draftStorageKey}_idem`);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   // Address selection state
   const defaultShipping =
@@ -97,15 +190,91 @@ export function CheckoutView({
   // Payment method: "cod" | "razorpay"
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "razorpay">("razorpay");
 
-  // Load Razorpay script dynamically
+  // Preload Razorpay Standard Checkout script and hydrate checkout draft on mount
   useEffect(() => {
-    if (typeof window !== "undefined" && !window.Razorpay) {
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.async = true;
-      document.body.appendChild(script);
+    void ensureRazorpayScriptLoaded();
+
+    if (typeof window !== "undefined") {
+      try {
+        const raw =
+          sessionStorage.getItem(draftStorageKey) ||
+          localStorage.getItem(draftStorageKey);
+        if (raw) {
+          const draft = JSON.parse(raw);
+          if (draft && typeof draft === "object") {
+            if (typeof draft.selectedAddressId === "string" || draft.selectedAddressId === null) {
+              if (
+                draft.selectedAddressId === "new" ||
+                savedAddresses.some((a) => a.id === draft.selectedAddressId)
+              ) {
+                setSelectedAddressId(draft.selectedAddressId);
+              }
+            }
+            if (typeof draft.showNewAddressForm === "boolean") {
+              setShowNewAddressForm(draft.showNewAddressForm);
+            }
+            if (typeof draft.saveToBook === "boolean") {
+              setSaveToBook(draft.saveToBook);
+            }
+            if (draft.newAddress && typeof draft.newAddress === "object") {
+              setNewAddress((prev) => ({ ...prev, ...draft.newAddress }));
+            }
+            if (typeof draft.useSameBilling === "boolean") {
+              setUseSameBilling(draft.useSameBilling);
+            }
+            if (
+              typeof draft.selectedBillingAddressId === "string" ||
+              draft.selectedBillingAddressId === null
+            ) {
+              setSelectedBillingAddressId(draft.selectedBillingAddressId);
+            }
+            if (draft.billingAddress && typeof draft.billingAddress === "object") {
+              setBillingAddress((prev) => ({ ...prev, ...draft.billingAddress }));
+            }
+            if (draft.paymentMethod === "cod" || draft.paymentMethod === "razorpay") {
+              setPaymentMethod(draft.paymentMethod);
+            }
+          }
+        }
+      } catch {
+        // Ignore corrupted draft JSON
+      }
+      setDraftHydrated(true);
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftStorageKey]);
+
+  // Persist checkout form details continuously until payment/order succeeds
+  useEffect(() => {
+    if (!draftHydrated || typeof window === "undefined") return;
+    try {
+      const payload = JSON.stringify({
+        selectedAddressId,
+        showNewAddressForm,
+        saveToBook,
+        newAddress,
+        useSameBilling,
+        selectedBillingAddressId,
+        billingAddress,
+        paymentMethod,
+      });
+      sessionStorage.setItem(draftStorageKey, payload);
+      localStorage.setItem(draftStorageKey, payload);
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [
+    draftHydrated,
+    draftStorageKey,
+    selectedAddressId,
+    showNewAddressForm,
+    saveToBook,
+    newAddress,
+    useSameBilling,
+    selectedBillingAddressId,
+    billingAddress,
+    paymentMethod,
+  ]);
 
   const dispatchCartEvent = (newCount: number) => {
     if (typeof window !== "undefined") {
@@ -143,29 +312,116 @@ export function CheckoutView({
       return null;
     }
 
-    return newAddress;
+    return {
+      full_name: newAddress.full_name.trim(),
+      phone: newAddress.phone.trim(),
+      address_line1: newAddress.address_line1.trim(),
+      address_line2: newAddress.address_line2?.trim() || null,
+      city: newAddress.city.trim(),
+      state: newAddress.state.trim(),
+      postal_code: newAddress.postal_code.trim(),
+      country: newAddress.country?.trim() || "India",
+    };
   };
 
   const handlePlaceOrder = () => {
     setErrorMessage(null);
+    setShippingPhoneError(null);
+    setBillingPhoneError(null);
     const shipping = getResolvedShippingAddress();
 
     if (!shipping) {
+      if (selectedAddressId === "new" && !newAddress.phone.trim()) {
+        setShippingPhoneError("Please enter your phone number.");
+      }
       setErrorMessage("Please select or enter a complete delivery address.");
       return;
+    }
+
+    const shippingPhoneCheck = validateAndNormalizePhone(
+      shipping.phone,
+      resolveCountryIso(shipping.country)
+    );
+    if (!shippingPhoneCheck.valid || !shippingPhoneCheck.e164) {
+      const msg =
+        shippingPhoneCheck.error ||
+        "Please enter a valid 10-digit Indian mobile number.";
+      if (selectedAddressId === "new") {
+        setShippingPhoneError(msg);
+        setErrorMessage(msg);
+        shippingPhoneRef.current?.focus();
+      } else {
+        setErrorMessage(
+          `Saved address phone number is invalid (${msg}). Please add a new address with a valid mobile number.`
+        );
+      }
+      return;
+    }
+
+    const validatedShipping: AddressSnapshot = {
+      ...shipping,
+      phone: shippingPhoneCheck.e164,
+    };
+
+    let validatedBilling: AddressSnapshot = validatedShipping;
+    if (!useSameBilling) {
+      const trimmedBilling: AddressSnapshot = {
+        full_name: billingAddress.full_name.trim(),
+        phone: billingAddress.phone.trim(),
+        address_line1: billingAddress.address_line1.trim(),
+        address_line2: billingAddress.address_line2?.trim() || null,
+        city: billingAddress.city.trim(),
+        state: billingAddress.state.trim(),
+        postal_code: billingAddress.postal_code.trim(),
+        country: billingAddress.country?.trim() || "India",
+      };
+
+      if (
+        !trimmedBilling.full_name ||
+        !trimmedBilling.phone ||
+        !trimmedBilling.address_line1 ||
+        !trimmedBilling.city ||
+        !trimmedBilling.state ||
+        !trimmedBilling.postal_code
+      ) {
+        if (!trimmedBilling.phone) {
+          setBillingPhoneError("Please enter billing phone number.");
+        }
+        setErrorMessage("Please complete all billing address fields.");
+        return;
+      }
+
+      const billingPhoneCheck = validateAndNormalizePhone(
+        trimmedBilling.phone,
+        resolveCountryIso(trimmedBilling.country)
+      );
+      if (!billingPhoneCheck.valid || !billingPhoneCheck.e164) {
+        const msg =
+          billingPhoneCheck.error ||
+          "Please enter a valid 10-digit billing mobile number.";
+        setBillingPhoneError(msg);
+        setErrorMessage(msg);
+        billingPhoneRef.current?.focus();
+        return;
+      }
+
+      validatedBilling = {
+        ...trimmedBilling,
+        phone: billingPhoneCheck.e164,
+      };
     }
 
     // Save inline address to address book in the background if selected
     if (selectedAddressId === "new" && saveToBook) {
       const formData = new FormData();
-      formData.set("fullName", shipping.full_name);
-      formData.set("phone", shipping.phone);
-      formData.set("addressLine1", shipping.address_line1);
-      if (shipping.address_line2) formData.set("addressLine2", shipping.address_line2);
-      formData.set("city", shipping.city);
-      formData.set("state", shipping.state);
-      formData.set("postalCode", shipping.postal_code);
-      formData.set("country", shipping.country);
+      formData.set("fullName", validatedShipping.full_name);
+      formData.set("phone", validatedShipping.phone);
+      formData.set("addressLine1", validatedShipping.address_line1);
+      if (validatedShipping.address_line2) formData.set("addressLine2", validatedShipping.address_line2);
+      formData.set("city", validatedShipping.city);
+      formData.set("state", validatedShipping.state);
+      formData.set("postalCode", validatedShipping.postal_code);
+      formData.set("country", validatedShipping.country);
       formData.set("type", "shipping");
       formData.set("isDefault", savedAddresses.length === 0 ? "true" : "false");
       addAddressAction(null, formData).catch(() => {});
@@ -174,67 +430,62 @@ export function CheckoutView({
     if (paymentMethod === "cod") {
       startTransition(async () => {
         const res = await placeCodOrderAction({
-          shippingAddress: shipping,
-          billingAddress: useSameBilling ? shipping : billingAddress,
+          shippingAddress: validatedShipping,
+          billingAddress: validatedBilling,
           useSameBilling,
+          idempotencyKey: getCheckoutIdempotencyKey(),
         });
 
         if (res?.error) {
           setErrorMessage(res.error);
         } else if (res?.success) {
+          clearPersistedCheckoutDraft();
           dispatchCartEvent(0);
-          router.push(`/account/orders/${res.orderId}?confirmed=true`);
+          router.push("/my-account/orders");
+          router.refresh();
         }
       });
       return;
     }
 
-    // Razorpay Online Payment Flow
+    // Razorpay Standard Checkout Payment Flow
+    setIsProcessingPayment(true);
     startTransition(async () => {
       const res = await createRazorpayOrderAction({
-        shippingAddress: shipping,
-        billingAddress: useSameBilling ? shipping : billingAddress,
+        shippingAddress: validatedShipping,
+        billingAddress: validatedBilling,
         useSameBilling,
+        idempotencyKey: getCheckoutIdempotencyKey(),
       });
 
       if (res?.error) {
+        setIsProcessingPayment(false);
         setErrorMessage(res.error);
         return;
       }
 
-      const { orderId, razorpayOrderId, amount, currency, keyId, prefill, isTestMode } = res;
+      const { orderId, razorpayOrderId, amount, currency, keyId, prefill } = res;
+      const resolvedKeyId = keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
-      // Handle sandbox test-mode fallback if Razorpay Checkout.js is unavailable
-      if (isTestMode || typeof window.Razorpay === "undefined") {
-        // Direct simulation for testing environment
-        const mockPaymentId = `pay_test_${Date.now()}`;
-        const crypto = await import("crypto");
-        const secret = "rzp_test_placeholder_secret";
-        const signature = crypto
-          .createHmac("sha256", secret)
-          .update(`${razorpayOrderId}|${mockPaymentId}`)
-          .digest("hex");
+      if (!resolvedKeyId || !razorpayOrderId) {
+        setIsProcessingPayment(false);
+        setErrorMessage("Unable to initialize Razorpay payment session. Please try again.");
+        return;
+      }
 
-        const verifyRes = await verifyRazorpayPaymentAction({
-          orderId: orderId!,
-          razorpayOrderId: razorpayOrderId!,
-          razorpayPaymentId: mockPaymentId,
-          razorpaySignature: signature,
-        });
-
-        if (verifyRes?.error) {
-          setErrorMessage(verifyRes.error);
-        } else if (verifyRes?.success) {
-          dispatchCartEvent(0);
-          router.push(`/account/orders/${verifyRes.orderId}?confirmed=true`);
-        }
+      const scriptReady = await ensureRazorpayScriptLoaded();
+      if (!scriptReady || typeof window.Razorpay === "undefined") {
+        setIsProcessingPayment(false);
+        setErrorMessage(
+          "Unable to load Razorpay Checkout. Please check your network connection or disable ad blockers and try again."
+        );
         return;
       }
 
       const options = {
-        key: keyId,
-        amount: amount,
-        currency: currency,
+        key: resolvedKeyId,
+        amount,
+        currency,
         name: "Kanhaiya Collection",
         description: `Order Payment for ${cart.item_count} items`,
         order_id: razorpayOrderId,
@@ -244,11 +495,12 @@ export function CheckoutView({
           contact: prefill?.contact || "",
         },
         theme: {
-          color: "#991b1b", // Brand royal primary
+          color: "#991b1b",
         },
         modal: {
           ondismiss: () => {
-            setErrorMessage("Payment session was dismissed. Your bag items remain intact.");
+            setIsProcessingPayment(false);
+            setErrorMessage("Payment cancelled. Your bag items remain intact.");
           },
         },
         handler: async (response: {
@@ -256,34 +508,71 @@ export function CheckoutView({
           razorpay_order_id: string;
           razorpay_signature: string;
         }) => {
-          startTransition(async () => {
-            const verifyRes = await verifyRazorpayPaymentAction({
-              orderId: orderId!,
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
+          try {
+            const verifyResponse = await fetch("/api/verify-payment", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                order_id: orderId,
+              }),
             });
 
-            if (verifyRes?.error) {
-              setErrorMessage(verifyRes.error);
-            } else if (verifyRes?.success) {
-              dispatchCartEvent(0);
-              router.push(`/account/orders/${verifyRes.orderId}?confirmed=true`);
+            const verifyRes = (await verifyResponse.json().catch(() => ({}))) as {
+              verified?: boolean;
+              success?: boolean;
+              orderId?: string;
+              error?: string;
+            };
+
+            if (!verifyResponse.ok || !verifyRes?.verified || !verifyRes?.success) {
+              setIsProcessingPayment(false);
+              setErrorMessage(
+                verifyRes?.error ||
+                  "Payment signature verification failed. Please contact support if amount was debited."
+              );
+              return;
             }
-          });
+
+            clearPersistedCheckoutDraft();
+            dispatchCartEvent(0);
+            router.push("/my-account/orders");
+            router.refresh();
+          } catch {
+            setIsProcessingPayment(false);
+            setErrorMessage(
+              "Unable to verify payment right now. Please check your order history before retrying."
+            );
+          }
         },
       };
 
       try {
         const rzp = new window.Razorpay(options);
         rzp.on("payment.failed", (failedRes: any) => {
-          setErrorMessage(
-            failedRes.error?.description || "Payment failed at gateway. Please try again."
-          );
+          setIsProcessingPayment(false);
+          const failureDesc =
+            failedRes?.error?.description ||
+            failedRes?.error?.reason ||
+            "Payment failed at gateway. Your bag items remain intact. Please try again.";
+          setErrorMessage(failureDesc);
+
+          if (orderId && razorpayOrderId) {
+            void recordFailedRazorpayPaymentAction({
+              orderId,
+              razorpayOrderId,
+              razorpayPaymentId: failedRes?.error?.metadata?.payment_id,
+              errorCode: failedRes?.error?.code,
+              errorDescription: failureDesc,
+            });
+          }
         });
         rzp.open();
       } catch (err: any) {
-        setErrorMessage(err.message || "Failed to open payment gateway.");
+        setIsProcessingPayment(false);
+        setErrorMessage(err?.message || "Failed to open Razorpay payment gateway.");
       }
     });
   };
@@ -438,15 +727,46 @@ export function CheckoutView({
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-foreground">Phone Number *</label>
                     <input
+                      ref={shippingPhoneRef}
                       type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
                       required
+                      aria-invalid={Boolean(shippingPhoneError)}
                       placeholder="10-digit mobile number"
                       value={newAddress.phone}
-                      onChange={(e) =>
-                        setNewAddress({ ...newAddress, phone: e.target.value })
-                      }
-                      className="w-full h-10 px-3 text-xs rounded-xl border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setNewAddress({ ...newAddress, phone: value });
+                        if (shippingPhoneError) {
+                          const check = validateAndNormalizePhone(
+                            value,
+                            resolveCountryIso(newAddress.country)
+                          );
+                          setShippingPhoneError(check.valid ? null : check.error || "Invalid phone number.");
+                        }
+                      }}
+                      onBlur={(e) => {
+                        const val = e.target.value.trim();
+                        if (!val) {
+                          setShippingPhoneError("Please enter your phone number.");
+                          return;
+                        }
+                        const check = validateAndNormalizePhone(
+                          val,
+                          resolveCountryIso(newAddress.country)
+                        );
+                        setShippingPhoneError(check.valid ? null : check.error || "Invalid phone number.");
+                      }}
+                      className={`w-full h-10 px-3 text-xs rounded-xl border bg-background text-foreground focus:outline-none focus:ring-1 ${
+                        shippingPhoneError
+                          ? "border-destructive focus:ring-destructive"
+                          : "border-input focus:ring-primary"
+                      }`}
                     />
+                    {shippingPhoneError && (
+                      <p className="text-[11px] font-medium text-destructive">{shippingPhoneError}</p>
+                    )}
                   </div>
 
                   <div className="sm:col-span-2 space-y-1">
@@ -568,15 +888,45 @@ export function CheckoutView({
                       }
                       className="w-full h-9 px-3 text-xs rounded-lg border border-input bg-background"
                     />
-                    <input
-                      type="tel"
-                      placeholder="Phone Number"
-                      value={billingAddress.phone}
-                      onChange={(e) =>
-                        setBillingAddress({ ...billingAddress, phone: e.target.value })
-                      }
-                      className="w-full h-9 px-3 text-xs rounded-lg border border-input bg-background"
-                    />
+                    <div className="space-y-1">
+                      <input
+                        ref={billingPhoneRef}
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        aria-invalid={Boolean(billingPhoneError)}
+                        placeholder="Phone Number"
+                        value={billingAddress.phone}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setBillingAddress({ ...billingAddress, phone: value });
+                          if (billingPhoneError) {
+                            const check = validateAndNormalizePhone(
+                              value,
+                              resolveCountryIso(billingAddress.country)
+                            );
+                            setBillingPhoneError(check.valid ? null : check.error || "Invalid phone number.");
+                          }
+                        }}
+                        onBlur={(e) => {
+                          const val = e.target.value.trim();
+                          if (!val) return;
+                          const check = validateAndNormalizePhone(
+                            val,
+                            resolveCountryIso(billingAddress.country)
+                          );
+                          setBillingPhoneError(check.valid ? null : check.error || "Invalid phone number.");
+                        }}
+                        className={`w-full h-9 px-3 text-xs rounded-lg border bg-background focus:outline-none focus:ring-1 ${
+                          billingPhoneError
+                            ? "border-destructive focus:ring-destructive"
+                            : "border-input focus:ring-primary"
+                        }`}
+                      />
+                      {billingPhoneError && (
+                        <p className="text-[11px] font-medium text-destructive">{billingPhoneError}</p>
+                      )}
+                    </div>
                     <input
                       type="text"
                       placeholder="Address Line 1"
@@ -807,10 +1157,10 @@ export function CheckoutView({
             <button
               type="button"
               onClick={handlePlaceOrder}
-              disabled={isPending || cart.has_out_of_stock || cart.has_stock_exceeded}
+              disabled={isPending || isProcessingPayment || cart.has_out_of_stock || cart.has_stock_exceeded}
               className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground font-bold text-sm shadow-md hover:bg-primary/90 transition-all hover:scale-[1.01] disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isPending ? (
+              {isPending || isProcessingPayment ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>Processing Order...</span>

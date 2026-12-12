@@ -1216,6 +1216,8 @@ create table public.orders (
   payment_method     text not null default 'cod' check (payment_method in ('cod', 'online')),
   payment_status     public.payment_status not null default 'pending',   -- derived from payments ledger
   notes              text,
+  archived_at        timestamptz,
+  archived_by        uuid references public.profiles(id) on delete set null,
   created_at         timestamptz not null default now(),
   updated_at         timestamptz not null default now()
 );
@@ -1224,6 +1226,7 @@ create index orders_created_idx on public.orders(created_at desc);
 create index orders_status_idx  on public.orders(status);
 create index orders_coupon_idx  on public.orders(coupon_id);
 create index orders_unread_idx  on public.orders(created_at desc) where is_read = false;
+create index orders_active_idx  on public.orders(created_at desc) where archived_at is null;
 create unique index orders_idempotency_unique on public.orders(user_id, idempotency_key) where idempotency_key is not null;
 create index orders_search_trgm on public.orders using gin
   ((order_number || ' ' || order_name || ' ' || customer_name || ' ' || customer_email || ' ' || coalesce(customer_phone, '')) extensions.gin_trgm_ops);
@@ -1980,7 +1983,7 @@ begin
   end;
 end $$;
 
--- Customer cancels own order (only while pending)
+-- Customer cancels own order (only while pending and NOT paid online)
 create or replace function public.cancel_my_order(p_order_id uuid, p_reason text default null)
 returns public.orders language plpgsql security definer set search_path = public as $$
 declare o public.orders;
@@ -1988,6 +1991,15 @@ begin
   if not public.is_active_user() then raise exception 'Account inactive'; end if;
   select * into o from public.orders where id = p_order_id and user_id = auth.uid() for update;
   if not found then raise exception 'Order not found'; end if;
+  if o.payment_method = 'online' and (
+    o.payment_status in ('paid', 'partially_refunded', 'refunded')
+    or exists (
+      select 1 from public.payments p
+       where p.order_id = o.id and p.kind = 'charge' and p.status = 'succeeded'
+    )
+  ) then
+    raise exception 'Online paid orders cannot be cancelled once payment is captured';
+  end if;
   if o.status <> 'pending' then raise exception 'Only pending orders can be cancelled'; end if;
   perform public._reverse_order_effects(o.id);
   update public.orders set status = 'cancelled', cancelled_at = now(), is_read = false, read_at = null, read_by = null
@@ -2242,7 +2254,8 @@ declare v_total bigint; v_rows jsonb;
 begin
   if not public.is_admin() then raise exception 'Admin only'; end if;
   select count(*) into v_total from public.orders o
-   where (p_status is null or o.status = p_status)
+   where o.archived_at is null
+     and (p_status is null or o.status = p_status)
      and (p_is_read is null or o.is_read = p_is_read)
      and (p_from is null or o.created_at >= public.day_start(p_from))
      and (p_to   is null or o.created_at <  public.day_start(p_to + 1))
@@ -2253,7 +2266,8 @@ begin
     select o.id, o.order_number, o.order_name, o.customer_name, o.customer_email, o.customer_phone,
            o.total, o.status, o.payment_method, o.payment_status, o.is_read, o.confirmed_at, o.created_at
       from public.orders o
-     where (p_status is null or o.status = p_status)
+     where o.archived_at is null
+       and (p_status is null or o.status = p_status)
        and (p_is_read is null or o.is_read = p_is_read)
        and (p_from is null or o.created_at >= public.day_start(p_from))
        and (p_to   is null or o.created_at <  public.day_start(p_to + 1))
@@ -2343,6 +2357,53 @@ begin
   insert into public.order_status_history(order_id, status, is_read, note, changed_by)
   values (o.id, o.status, o.is_read, p_note, auth.uid());
   return o;
+end $$;
+
+create or replace function public.admin_archive_order(p_order_id uuid, p_note text default null)
+returns public.orders language plpgsql security definer set search_path = public as $$
+declare o public.orders;
+begin
+  if not public.is_admin() then raise exception 'Admin only'; end if;
+  select * into o from public.orders where id = p_order_id for update;
+  if not found then raise exception 'Order not found'; end if;
+  update public.orders
+     set archived_at = coalesce(archived_at, now()),
+         archived_by = coalesce(archived_by, auth.uid()),
+         is_read = true,
+         read_at = coalesce(read_at, now()),
+         read_by = coalesce(read_by, auth.uid())
+   where id = o.id;
+  select * into o from public.orders where id = o.id;
+  insert into public.order_status_history(order_id, status, is_read, note, changed_by)
+  values (o.id, o.status, true, coalesce(p_note, '[archived] Order archived by admin (financial records preserved)'), auth.uid());
+  return o;
+end $$;
+
+create or replace function public.admin_delete_order(p_order_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare o public.orders; v_invoice_num text;
+begin
+  if not public.is_admin() then raise exception 'Admin only'; end if;
+  select * into o from public.orders where id = p_order_id for update;
+  if not found then raise exception 'Order not found'; end if;
+  select invoice_number into v_invoice_num from public.invoices where order_id = o.id limit 1;
+  if v_invoice_num is not null then
+    raise exception 'Cannot permanently delete order % because tax invoice % references it (invoices_order_id_fkey). Archive the order instead to hide it from active listings while preserving financial records.', o.order_number, v_invoice_num;
+  end if;
+  if exists (select 1 from public.payments p where p.order_id = o.id and p.status = 'succeeded') then
+    raise exception 'Cannot permanently delete order % because it has captured payment/refund ledger records. Archive the order instead to preserve financial history.', o.order_number;
+  end if;
+  if exists (select 1 from public.return_requests r where r.order_id = o.id) then
+    raise exception 'Cannot permanently delete order % because return requests reference it. Archive the order instead.', o.order_number;
+  end if;
+  if o.status <> 'cancelled' then perform public._reverse_order_effects(o.id); end if;
+  delete from public.notification_outbox where order_id = o.id;
+  delete from public.coupon_redemptions where order_id = o.id;
+  delete from public.order_status_history where order_id = o.id;
+  delete from public.order_items where order_id = o.id;
+  delete from public.payments where order_id = o.id;
+  delete from public.orders where id = o.id;
+  return jsonb_build_object('deleted', true, 'order_id', o.id, 'order_number', o.order_number);
 end $$;
 
 -- Returns workflow --------------------------------------------------
@@ -2597,11 +2658,11 @@ declare v_size int := least(greatest(p_page_size, 1), 100);
         v_total bigint; v_rows jsonb;
 begin
   if not public.is_admin() then raise exception 'Admin only'; end if;
-  select count(*) into v_total from public.orders where is_read = false;
+  select count(*) into v_total from public.orders where is_read = false and archived_at is null;
   select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) into v_rows from (
     select id, order_number, order_name, customer_name, customer_email, customer_phone, total, status,
            payment_method, payment_status, created_at
-      from public.orders where is_read = false order by created_at desc offset v_off limit v_size) t;
+      from public.orders where is_read = false and archived_at is null order by created_at desc offset v_off limit v_size) t;
   return jsonb_build_object('total', v_total, 'page', p_page, 'page_size', v_size, 'offset', v_off, 'rows', v_rows);
 end $$;
 
@@ -2610,10 +2671,10 @@ returns jsonb language plpgsql stable security definer set search_path = public 
 begin
   if not public.is_admin() then raise exception 'Admin only'; end if;
   return jsonb_build_object(
-    'total_orders',     (select count(*) from public.orders),
-    'new_orders',       (select count(*) from public.orders where is_read = false),
-    'delivered_orders', (select count(*) from public.orders where status = 'delivered'),
-    'in_progress',      (select count(*) from public.orders where is_read and status not in ('delivered', 'cancelled')));
+    'total_orders',     (select count(*) from public.orders where archived_at is null),
+    'new_orders',       (select count(*) from public.orders where is_read = false and archived_at is null),
+    'delivered_orders', (select count(*) from public.orders where status = 'delivered' and archived_at is null),
+    'in_progress',      (select count(*) from public.orders where is_read and status not in ('delivered', 'cancelled') and archived_at is null));
 end $$;
 
 create or replace function public.admin_lead_stats()
@@ -2862,6 +2923,8 @@ grant execute on function
   public.admin_list_leads(text, public.lead_status, date, date, text, int, int),
   public.admin_update_lead(uuid, public.lead_status),
   public.admin_update_order(uuid, boolean, public.order_status, text),
+  public.admin_archive_order(uuid, text),
+  public.admin_delete_order(uuid),
   public.admin_list_orders(text, public.order_status, boolean, date, date, text, int, int),
   public.admin_get_order(uuid), public.admin_unread_orders(int, int),
   public.admin_record_refund(uuid, numeric, text, text),

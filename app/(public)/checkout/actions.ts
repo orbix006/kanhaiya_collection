@@ -1,14 +1,17 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { revalidatePath } from "next/cache";
 import { getUserCart, getDemoCartStore } from "@/lib/data/cart";
 import { getDemoOrdersStore, type AddressSnapshot, type OrderDetails } from "@/lib/data/orders";
 import {
   createRazorpayOrder,
   verifyRazorpaySignature,
-  RAZORPAY_KEY_ID,
+  getPublicRazorpayKeyId,
+  validateRazorpayEnvironment,
 } from "@/lib/razorpay";
+import { resolveCountryIso, validateAndNormalizePhone } from "@/lib/utils/phone";
 
 function safeRevalidate(path: string, type?: "layout" | "page") {
   try {
@@ -23,6 +26,7 @@ export interface PlaceOrderInput {
   shippingAddress: AddressSnapshot;
   billingAddress?: AddressSnapshot | null;
   useSameBilling?: boolean;
+  idempotencyKey?: string;
 }
 
 export interface VerifyPaymentInput {
@@ -32,29 +36,121 @@ export interface VerifyPaymentInput {
   razorpaySignature: string;
 }
 
+export interface RecordFailedPaymentInput {
+  orderId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId?: string;
+  errorCode?: string;
+  errorDescription?: string;
+}
+
 function generateOrderNumber(): string {
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const randomSuffix = Math.floor(10000 + Math.random() * 90000);
   return `ORD-${dateStr}-${randomSuffix}`;
 }
 
+function sanitizeAddressSnapshot(address: AddressSnapshot): AddressSnapshot {
+  return {
+    full_name: (address.full_name || "").trim(),
+    phone: (address.phone || "").trim(),
+    address_line1: (address.address_line1 || "").trim(),
+    address_line2: address.address_line2 ? address.address_line2.trim() || null : null,
+    city: (address.city || "").trim(),
+    state: (address.state || "").trim(),
+    postal_code: (address.postal_code || "").trim(),
+    country: (address.country || "India").trim() || "India",
+  };
+}
+
+function validateCheckoutAddresses(input: PlaceOrderInput):
+  | {
+      ok: true;
+      shippingAddress: AddressSnapshot;
+      billingAddress: AddressSnapshot;
+    }
+  | { ok: false; error: string } {
+  if (!input.shippingAddress) {
+    return { ok: false, error: "Please provide a complete shipping address." };
+  }
+
+  const shipping = sanitizeAddressSnapshot(input.shippingAddress);
+  if (
+    !shipping.full_name ||
+    !shipping.phone ||
+    !shipping.address_line1 ||
+    !shipping.city ||
+    !shipping.state ||
+    !shipping.postal_code
+  ) {
+    return { ok: false, error: "Please provide a complete shipping address." };
+  }
+
+  const shippingPhoneCheck = validateAndNormalizePhone(
+    shipping.phone,
+    resolveCountryIso(shipping.country)
+  );
+  if (!shippingPhoneCheck.valid || !shippingPhoneCheck.e164) {
+    return {
+      ok: false,
+      error:
+        shippingPhoneCheck.error ||
+        "Please enter a valid complete delivery phone number.",
+    };
+  }
+  shipping.phone = shippingPhoneCheck.e164;
+
+  const useSameBilling = input.useSameBilling !== false;
+  let resolvedBilling: AddressSnapshot = shipping;
+
+  if (!useSameBilling) {
+    if (!input.billingAddress) {
+      return { ok: false, error: "Please provide a complete billing address." };
+    }
+    const billing = sanitizeAddressSnapshot(input.billingAddress);
+    if (
+      !billing.full_name ||
+      !billing.phone ||
+      !billing.address_line1 ||
+      !billing.city ||
+      !billing.state ||
+      !billing.postal_code
+    ) {
+      return { ok: false, error: "Please provide a complete billing address." };
+    }
+    const billingPhoneCheck = validateAndNormalizePhone(
+      billing.phone,
+      resolveCountryIso(billing.country)
+    );
+    if (!billingPhoneCheck.valid || !billingPhoneCheck.e164) {
+      return {
+        ok: false,
+        error:
+          billingPhoneCheck.error ||
+          "Please enter a valid complete billing phone number.",
+      };
+    }
+    billing.phone = billingPhoneCheck.e164;
+    resolvedBilling = billing;
+  }
+
+  return {
+    ok: true,
+    shippingAddress: shipping,
+    billingAddress: resolvedBilling,
+  };
+}
+
 /**
  * Place a Cash on Delivery (COD) order
  */
 export async function placeCodOrderAction(input: PlaceOrderInput) {
-  const { shippingAddress, billingAddress, useSameBilling = true } = input;
-
-  if (
-    !shippingAddress ||
-    !shippingAddress.full_name ||
-    !shippingAddress.phone ||
-    !shippingAddress.address_line1 ||
-    !shippingAddress.city ||
-    !shippingAddress.state ||
-    !shippingAddress.postal_code
-  ) {
-    return { error: "Please provide a complete shipping address." };
+  const { useSameBilling = true } = input;
+  const validated = validateCheckoutAddresses(input);
+  if (!validated.ok) {
+    return { error: validated.error };
   }
+  const { shippingAddress, billingAddress } = validated;
 
   const supabase = await createClient();
   const {
@@ -82,7 +178,9 @@ export async function placeCodOrderAction(input: PlaceOrderInput) {
   for (const item of cart.items) {
     if (item.is_out_of_stock || item.exceeds_stock) {
       return {
-        error: `Item "${item.product.name}" exceeds available stock (${item.available_stock} available). Please adjust your cart.`,
+        error: item.is_out_of_stock
+          ? `"${item.product.name}" is currently out of stock. Please remove it before placing your order.`
+          : `Requested quantity for "${item.product.name}" is currently unavailable. Please reduce the quantity.`,
       };
     }
   }
@@ -158,6 +256,7 @@ export async function placeCodOrderAction(input: PlaceOrderInput) {
       safeRevalidate("/cart");
       safeRevalidate("/checkout");
       safeRevalidate("/account/orders");
+      safeRevalidate("/my-account/orders");
       safeRevalidate("/", "layout");
 
       return {
@@ -174,7 +273,7 @@ export async function placeCodOrderAction(input: PlaceOrderInput) {
       p_payment_method: "cod",
       p_coupon_code: cart.applied_coupon?.code || null,
       p_notes: null,
-      p_idempotency_key: null,
+      p_idempotency_key: input.idempotencyKey || null,
     });
 
     if (rpcErr || !orderData) {
@@ -204,19 +303,12 @@ export async function placeCodOrderAction(input: PlaceOrderInput) {
  * Initialize Razorpay order server-side and return safe client payload
  */
 export async function createRazorpayOrderAction(input: PlaceOrderInput) {
-  const { shippingAddress, billingAddress, useSameBilling = true } = input;
-
-  if (
-    !shippingAddress ||
-    !shippingAddress.full_name ||
-    !shippingAddress.phone ||
-    !shippingAddress.address_line1 ||
-    !shippingAddress.city ||
-    !shippingAddress.state ||
-    !shippingAddress.postal_code
-  ) {
-    return { error: "Please provide a complete shipping address." };
+  const { useSameBilling = true } = input;
+  const validated = validateCheckoutAddresses(input);
+  if (!validated.ok) {
+    return { error: validated.error };
   }
+  const { shippingAddress, billingAddress } = validated;
 
   const supabase = await createClient();
   const {
@@ -241,7 +333,9 @@ export async function createRazorpayOrderAction(input: PlaceOrderInput) {
   for (const item of cart.items) {
     if (item.is_out_of_stock || item.exceeds_stock) {
       return {
-        error: `Item "${item.product.name}" exceeds available stock (${item.available_stock} available). Please adjust your cart.`,
+        error: item.is_out_of_stock
+          ? `"${item.product.name}" is currently out of stock. Please remove it before placing your order.`
+          : `Requested quantity for "${item.product.name}" is currently unavailable. Please reduce the quantity.`,
       };
     }
   }
@@ -324,8 +418,8 @@ export async function createRazorpayOrderAction(input: PlaceOrderInput) {
         razorpayOrderId: rzpOrder.id,
         amount: rzpOrder.amount,
         currency: rzpOrder.currency,
-        keyId: RAZORPAY_KEY_ID,
-        isTestMode: rzpOrder.isTestMode,
+        keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || getPublicRazorpayKeyId(),
+        isTestMode: Boolean(rzpOrder.isTestMode),
         prefill: {
           name: shippingAddress.full_name,
           contact: shippingAddress.phone,
@@ -334,14 +428,24 @@ export async function createRazorpayOrderAction(input: PlaceOrderInput) {
       };
     }
 
-    // 1. Atomically place order with payment_method: 'online'
+    // Validate Razorpay key configuration before placing an order in Supabase
+    const rzpEnvCheck = validateRazorpayEnvironment();
+    if (!rzpEnvCheck.valid) {
+      return {
+        error:
+          rzpEnvCheck.error ||
+          "Razorpay online payment is not properly configured on the server.",
+      };
+    }
+
+    // 1. Atomically place (or idempotently reuse) pending order with payment_method: 'online'
     const { data: orderData, error: rpcErr } = await (supabase.rpc as any)("place_order", {
       p_items: pItems,
       p_shipping: shippingJson,
       p_payment_method: "online",
       p_coupon_code: cart.applied_coupon?.code || null,
       p_notes: null,
-      p_idempotency_key: null,
+      p_idempotency_key: input.idempotencyKey || null,
     });
 
     if (rpcErr || !orderData) {
@@ -353,31 +457,80 @@ export async function createRazorpayOrderAction(input: PlaceOrderInput) {
       p_order_id: orderData.id,
     });
 
-    if (payErr) {
-      return { error: payErr.message || "Failed to begin online payment session." };
+    if (payErr || paySession?.ok === false) {
+      return {
+        error:
+          payErr?.message ||
+          paySession?.error ||
+          "Failed to begin online payment session.",
+      };
     }
 
     let rzpOrderId = paySession?.razorpay_order_id;
+    let isMockOrder = false;
     const amountMinor = Math.round(Number(orderData.total) * 100);
 
-    if (!rzpOrderId) {
-      const rzpOrder = await createRazorpayOrder({
-        amount: amountMinor,
-        currency: "INR",
-        receipt: orderData.order_number,
-        notes: {
-          order_id: orderData.id,
-          user_id: userId,
-        },
-      });
-      rzpOrderId = rzpOrder.id;
+    if (amountMinor < 100) {
+      return { error: "Minimum payable amount for online Razorpay checkout is ₹1.00 (100 paise)." };
+    }
 
-      // Attach razorpay order in database payments table
-      await (supabase.rpc as any)("attach_razorpay_order", {
-        p_order_id: orderData.id,
-        p_rzp_order_id: rzpOrderId,
-        p_amount_minor: amountMinor,
-      });
+    if (!rzpOrderId) {
+      let rzpOrder;
+      try {
+        rzpOrder = await createRazorpayOrder({
+          amount: amountMinor,
+          currency: "INR",
+          receipt: orderData.order_number,
+          notes: {
+            order_id: orderData.id,
+            user_id: userId,
+          },
+          requireConfigured: true,
+        });
+      } catch (rzpErr: any) {
+        // Clean up newly created unattached pending order so failed Razorpay order init does not lock inventory
+        try {
+          await (supabase.rpc as any)("cancel_my_order", {
+            p_order_id: orderData.id,
+            p_reason: "Razorpay order initialization failed",
+          });
+        } catch {
+          // Best-effort cleanup
+        }
+        return {
+          error:
+            rzpErr?.message ||
+            "Failed to create Razorpay payment order. Please verify Razorpay API keys.",
+        };
+      }
+
+      rzpOrderId = rzpOrder.id;
+      isMockOrder = Boolean(rzpOrder.isTestMode);
+
+      // Attach razorpay order in database payments table (requires service_role in strict schema)
+      const rpcClient = isSupabaseServiceConfigured()
+        ? createServiceClient()
+        : supabase;
+
+      const { error: attachErr } = await (rpcClient.rpc as any)(
+        "attach_razorpay_order",
+        {
+          p_order_id: orderData.id,
+          p_rzp_order_id: rzpOrderId,
+          p_amount_minor: amountMinor,
+        }
+      );
+
+      if (attachErr) {
+        console.error(
+          "[createRazorpayOrderAction] attach_razorpay_order error:",
+          attachErr.message
+        );
+        return {
+          error:
+            "Unable to link Razorpay payment order in the database. Ensure SUPABASE_SERVICE_ROLE_KEY is configured in server environment variables.",
+        };
+      }
     }
 
     return {
@@ -387,8 +540,9 @@ export async function createRazorpayOrderAction(input: PlaceOrderInput) {
       razorpayOrderId: rzpOrderId,
       amount: amountMinor,
       currency: "INR",
-      keyId: RAZORPAY_KEY_ID,
-      isTestMode: true,
+      keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim() || getPublicRazorpayKeyId(),
+      mode: rzpEnvCheck.mode,
+      isTestMode: isMockOrder,
       prefill: {
         name: shippingAddress.full_name,
         contact: shippingAddress.phone,
@@ -459,6 +613,8 @@ export async function verifyRazorpayPaymentAction(input: VerifyPaymentInput) {
       safeRevalidate("/checkout");
       safeRevalidate("/account/orders");
       safeRevalidate(`/account/orders/${orderId}`);
+      safeRevalidate("/my-account/orders");
+      safeRevalidate(`/my-account/orders/${orderId}`);
       safeRevalidate("/", "layout");
 
       return {
@@ -493,29 +649,64 @@ export async function verifyRazorpayPaymentAction(input: VerifyPaymentInput) {
       };
     }
 
-    // 3. Record capture event in ledger via apply_payment_event RPC
+    // Idempotency: if webhook already confirmed this order as paid, clear cart and return success cleanly
+    if (order.payment_status === "paid") {
+      await supabase.from("cart_items").delete().eq("user_id", userId);
+      safeRevalidate("/cart");
+      safeRevalidate("/checkout");
+      safeRevalidate("/account/orders");
+      safeRevalidate(`/account/orders/${orderId}`);
+      safeRevalidate("/my-account/orders");
+      safeRevalidate(`/my-account/orders/${orderId}`);
+      safeRevalidate("/", "layout");
+      return {
+        success: true,
+        orderId: order.id,
+        orderNumber: order.order_number,
+      };
+    }
+
+    // 3. Record capture event in ledger via apply_payment_event RPC (service_role preferred)
     const amountMinor = Math.round(Number(order.total) * 100);
-    const { error: eventErr } = await (supabase.rpc as any)("apply_payment_event", {
-      p_provider: "razorpay",
-      p_event_id: `client:${razorpayPaymentId}`,
-      p_event_type: "payment.captured",
-      p_provider_order_id: razorpayOrderId,
-      p_provider_payment_id: razorpayPaymentId,
-      p_amount_minor: amountMinor,
-      p_currency: "INR",
-      p_raw: { client_verified: true, razorpay_signature: razorpaySignature },
-      p_method: "online",
-      p_error_code: null,
-      p_error_description: null,
-      p_parent_payment_id: null,
-      p_order_id: order.id,
-    });
+    const rpcClient = isSupabaseServiceConfigured()
+      ? createServiceClient()
+      : supabase;
+
+    const { data: eventRes, error: eventErr } = await (rpcClient.rpc as any)(
+      "apply_payment_event",
+      {
+        p_provider: "razorpay",
+        p_event_id: `client:${razorpayPaymentId}`,
+        p_event_type: "payment.captured",
+        p_provider_order_id: razorpayOrderId,
+        p_provider_payment_id: razorpayPaymentId,
+        p_amount_minor: amountMinor,
+        p_currency: "INR",
+        p_raw: { client_verified: true, razorpay_signature: razorpaySignature },
+        p_method: "online",
+        p_error_code: null,
+        p_error_description: null,
+        p_parent_payment_id: null,
+        p_order_id: order.id,
+      }
+    );
 
     if (eventErr) {
       console.error("[verifyRazorpayPaymentAction] apply_payment_event error:", eventErr.message);
+      return {
+        error:
+          "Payment signature verified, but updating the database order failed. Ensure SUPABASE_SERVICE_ROLE_KEY is configured and check server logs.",
+      };
     }
 
-    // Clear cart after payment
+    if (eventRes?.needs_refund) {
+      return {
+        error:
+          "Payment was received after the order payment window expired or was cancelled. Please contact support for a refund.",
+      };
+    }
+
+    // Clear cart strictly after verified payment & confirmed DB order
     await supabase.from("cart_items").delete().eq("user_id", userId);
 
     safeRevalidate("/cart");
@@ -532,4 +723,74 @@ export async function verifyRazorpayPaymentAction(input: VerifyPaymentInput) {
   } catch (err: any) {
     return { error: err.message || "Payment verification encountered an unexpected error." };
   }
+}
+
+/**
+ * Records a failed Razorpay payment attempt without marking order paid or clearing the cart
+ */
+export async function recordFailedRazorpayPaymentAction(input: RecordFailedPaymentInput) {
+  const { orderId, razorpayOrderId, razorpayPaymentId, errorCode, errorDescription } = input;
+  if (!orderId || !razorpayOrderId) return { ok: false };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const isConfigured =
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co";
+
+  const userId = user?.id || (!isConfigured ? "demo-user-id" : null);
+  if (!userId) return { ok: false };
+
+  if (!isConfigured) {
+    const ordersStore = getDemoOrdersStore();
+    const userOrders = ordersStore.get(userId) || [];
+    const order = userOrders.find((o) => o.id === orderId);
+    if (order && order.payment_status !== "paid") {
+      order.payment_status = "failed";
+    }
+    return { ok: true };
+  }
+
+  try {
+    const { data: order } = await supabase
+      .from("orders")
+      .select("id, user_id, total, payment_status")
+      .eq("id", orderId)
+      .eq("user_id", userId)
+      .single();
+
+    if (!order || order.payment_status === "paid") {
+      return { ok: false };
+    }
+
+    const rpcClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+    const attemptId = razorpayPaymentId || `failed_${Date.now()}`;
+
+    await (rpcClient.rpc as any)("apply_payment_event", {
+      p_provider: "razorpay",
+      p_event_id: `client_fail:${attemptId}`,
+      p_event_type: "payment.failed",
+      p_provider_order_id: razorpayOrderId,
+      p_provider_payment_id: attemptId,
+      p_amount_minor: Math.round(Number(order.total) * 100),
+      p_currency: "INR",
+      p_raw: {
+        client_reported_failure: true,
+        error_code: errorCode || null,
+        error_description: errorDescription || null,
+      },
+      p_method: "online",
+      p_error_code: errorCode || "PAYMENT_FAILED",
+      p_error_description: errorDescription || "Payment failed at Razorpay gateway",
+      p_parent_payment_id: null,
+      p_order_id: order.id,
+    });
+  } catch {
+    // Non-fatal telemetry; cart and pending order stay intact for retry
+  }
+
+  return { ok: true };
 }

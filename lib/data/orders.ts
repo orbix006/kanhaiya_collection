@@ -31,6 +31,7 @@ import {
   canTransitionOrderStatus,
   VALID_PAYMENT_TRANSITIONS,
   canTransitionPaymentStatus,
+  isOrderCancellableByCustomer,
 } from "./order-types";
 
 
@@ -45,6 +46,218 @@ function initDemoOrdersIfEmpty(): OrderDetails[] {
     allOrders.push(...list);
   }
   return allOrders;
+}
+
+const BASE_ORDER_SELECT = `
+  id,
+  user_id,
+  order_number,
+  order_name,
+  customer_name,
+  customer_email,
+  customer_phone,
+  status,
+  payment_status,
+  payment_method,
+  is_read,
+  notes,
+  subtotal,
+  discount_total,
+  coupon_discount,
+  shipping_fee,
+  tax_total,
+  total,
+  shipping_address,
+  confirmed_at,
+  delivered_at,
+  cancelled_at,
+  created_at,
+  updated_at,
+  order_items (
+    id,
+    order_id,
+    product_id,
+    product_name,
+    sku,
+    hsn_code,
+    image_url,
+    unit_price,
+    list_price,
+    quantity,
+    line_total
+  ),
+  payments (
+    provider_order_id,
+    provider_payment_id,
+    kind,
+    status,
+    created_at
+  ),
+  order_status_history (
+    id,
+    status,
+    is_read,
+    note,
+    created_at
+  ),
+  invoices (
+    id,
+    invoice_number,
+    status
+  )
+`;
+
+function normalizeAddressSnapshot(raw: any): AddressSnapshot {
+  if (!raw || typeof raw !== "object") {
+    return {
+      full_name: "",
+      phone: "",
+      address_line1: "",
+      city: "",
+      state: "",
+      postal_code: "",
+      country: "IN",
+    };
+  }
+
+  return {
+    full_name: raw.full_name || "",
+    phone: raw.phone || "",
+    address_line1: raw.address_line1 || raw.line1 || "",
+    address_line2: raw.address_line2 ?? raw.line2 ?? null,
+    city: raw.city || "",
+    state: raw.state || "",
+    postal_code: raw.postal_code || "",
+    country: raw.country || "IN",
+    ...(raw.email ? { email: raw.email } : {}),
+  } as AddressSnapshot;
+}
+
+function resolveEffectiveUiStatus(
+  dbStatus: string,
+  historyRows: Array<{ note?: string | null; status?: string | null; created_at?: string | null }>
+): OrderStatus {
+  if (dbStatus === "in_progress") {
+    const sorted = [...historyRows].sort(
+      (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+    );
+    for (const row of sorted) {
+      const note = row.note || "";
+      const match = note.match(/\[stage:(confirmed|processing|shipped|in_progress)\]/i);
+      if (match?.[1]) {
+        return match[1].toLowerCase() as OrderStatus;
+      }
+    }
+    return "in_progress";
+  }
+  return dbStatus as OrderStatus;
+}
+
+function mapDbOrderToOrderDetails(o: any): OrderDetails {
+  const rawProfile = Array.isArray(o.profiles) ? o.profiles[0] : o.profiles;
+  const rawPayments = Array.isArray(o.payments) ? o.payments : [];
+  const rawHistory = Array.isArray(o.order_status_history) ? o.order_status_history : [];
+  const rawInvoices = Array.isArray(o.invoices)
+    ? o.invoices
+    : o.invoices
+      ? [o.invoices]
+      : [];
+  const primaryInvoice = rawInvoices[0] || null;
+  const noteArchiveMatch =
+    typeof o.notes === "string" ? o.notes.match(/\[ARCHIVED_AT:([^\]]+)\]/) : null;
+  const resolvedArchivedAt = o.archived_at || noteArchiveMatch?.[1] || null;
+  const chargePayments = rawPayments
+    .filter((p: any) => !p.kind || p.kind === "charge")
+    .sort(
+      (a: any, b: any) =>
+        new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+    );
+  const succeededPayment =
+    chargePayments.find((p: any) => p.status === "succeeded" || p.status === "captured") ||
+    chargePayments[0];
+
+  const effectiveStatus = resolveEffectiveUiStatus(o.status, rawHistory);
+  const isOnlineMethod = ["online", "razorpay"].includes((o.payment_method || "").toLowerCase());
+  const hasPaidCharge = Boolean(
+    chargePayments.find((p: any) => p.status === "succeeded" || p.status === "captured")
+  );
+  const effectivePaymentStatusForCancel =
+    isOnlineMethod && hasPaidCharge ? "paid" : o.payment_status;
+
+  const normalizedShipping = normalizeAddressSnapshot(o.shipping_address);
+
+  return {
+    id: o.id,
+    user_id: o.user_id || "",
+    order_number: o.order_number,
+    status: effectiveStatus,
+    payment_status: o.payment_status as PaymentStatus,
+    payment_method: o.payment_method,
+    razorpay_order_id: succeededPayment?.provider_order_id || o.razorpay_order_id || null,
+    razorpay_payment_id: succeededPayment?.provider_payment_id || o.razorpay_payment_id || null,
+    razorpay_signature: o.razorpay_signature || null,
+    subtotal: Number(o.subtotal || 0),
+    discount: Number(o.discount_total ?? o.discount ?? 0),
+    shipping_fee: Number(o.shipping_fee || 0),
+    tax: Number(o.tax_total ?? o.tax ?? 0),
+    total: Number(o.total || 0),
+    is_read: Boolean(o.is_read),
+    is_archived: Boolean(resolvedArchivedAt),
+    archived_at: resolvedArchivedAt,
+    invoice_number: primaryInvoice?.invoice_number || null,
+    has_invoice: Boolean(primaryInvoice),
+    notes: o.notes || null,
+    shipping_address: normalizedShipping,
+    billing_address: o.billing_address
+      ? normalizeAddressSnapshot(o.billing_address)
+      : normalizedShipping,
+    placed_at: o.created_at || o.placed_at,
+    updated_at: o.updated_at,
+    customer: rawProfile
+      ? {
+          id: rawProfile.id,
+          full_name: rawProfile.full_name,
+          email: rawProfile.email || o.customer_email || null,
+          phone: rawProfile.phone || o.customer_phone || null,
+          avatar_url: rawProfile.avatar_url,
+        }
+      : o.customer_name || o.customer_email
+        ? {
+            id: o.user_id || "",
+            full_name: o.customer_name || null,
+            email: o.customer_email || null,
+            phone: o.customer_phone || null,
+            avatar_url: null,
+          }
+        : null,
+    items: (o.order_items || []).map((it: any) => ({
+      id: it.id,
+      order_id: it.order_id,
+      product_id: it.product_id,
+      variant_id: it.variant_id || null,
+      product_name: it.product_name,
+      variant_name: it.variant_name || null,
+      unit_price: Number(it.unit_price || 0),
+      quantity: Number(it.quantity || 0),
+      subtotal: Number(
+        it.line_total ?? it.subtotal ?? Number(it.unit_price || 0) * Number(it.quantity || 0)
+      ),
+      image_url: it.image_url || null,
+    })),
+    can_cancel: isOrderCancellableByCustomer({
+      status: o.status,
+      payment_method: o.payment_method,
+      payment_status: effectivePaymentStatusForCancel,
+    }),
+    action_history: [...rawHistory]
+      .sort((a: any, b: any) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
+      .map((h: any) => ({
+        action: h.note || `Order marked as ${h.status}`,
+        status: (h.status || o.status) as OrderStatus,
+        timestamp: h.created_at,
+        note: h.note || undefined,
+      })),
+  };
 }
 
 /**
@@ -67,77 +280,16 @@ export async function getUserOrders(userId: string): Promise<OrderDetails[]> {
 
   const { data: orders, error } = await supabase
     .from("orders")
-    .select(`
-      id,
-      user_id,
-      order_number,
-      status,
-      payment_status,
-      payment_method,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      subtotal,
-      discount,
-      shipping_fee,
-      tax,
-      total,
-      shipping_address,
-      billing_address,
-      placed_at,
-      updated_at,
-      order_items (
-        id,
-        order_id,
-        product_id,
-        variant_id,
-        product_name,
-        variant_name,
-        unit_price,
-        quantity,
-        subtotal
-      )
-    `)
+    .select(BASE_ORDER_SELECT)
     .eq("user_id", userId)
-    .order("placed_at", { ascending: false });
+    .order("created_at", { ascending: false });
 
   if (error || !orders) {
     console.error("[getUserOrders] Query error:", error?.message);
     return [];
   }
 
-  return orders.map((o: any) => ({
-    id: o.id,
-    user_id: o.user_id,
-    order_number: o.order_number,
-    status: o.status as OrderStatus,
-    payment_status: o.payment_status as PaymentStatus,
-    payment_method: o.payment_method,
-    razorpay_order_id: o.razorpay_order_id,
-    razorpay_payment_id: o.razorpay_payment_id,
-    razorpay_signature: o.razorpay_signature,
-    subtotal: Number(o.subtotal),
-    discount: Number(o.discount),
-    shipping_fee: Number(o.shipping_fee),
-    tax: Number(o.tax),
-    total: Number(o.total),
-    shipping_address: o.shipping_address as unknown as AddressSnapshot,
-    billing_address: o.billing_address as unknown as AddressSnapshot | null,
-    placed_at: o.placed_at,
-    updated_at: o.updated_at,
-    items: (o.order_items || []).map((it: any) => ({
-      id: it.id,
-      order_id: it.order_id,
-      product_id: it.product_id,
-      variant_id: it.variant_id,
-      product_name: it.product_name,
-      variant_name: it.variant_name,
-      unit_price: Number(it.unit_price),
-      quantity: Number(it.quantity),
-      subtotal: Number(it.subtotal),
-    })),
-    can_cancel: o.status === "pending",
-  }));
+  return orders.map(mapDbOrderToOrderDetails);
 }
 
 /**
@@ -155,44 +307,19 @@ export async function getOrderById(
     initDemoOrdersIfEmpty();
     const list = demoOrdersStore.get(userId) || [];
     const found = list.find((o) => o.id === orderId || o.order_number === orderId);
-    return found ? { ...found, can_cancel: found.status === "pending" } : null;
+    return found
+      ? {
+          ...found,
+          can_cancel: isOrderCancellableByCustomer(found),
+        }
+      : null;
   }
 
   const supabase = await createClient();
 
   const { data: order, error } = await supabase
     .from("orders")
-    .select(`
-      id,
-      user_id,
-      order_number,
-      status,
-      payment_status,
-      payment_method,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      subtotal,
-      discount,
-      shipping_fee,
-      tax,
-      total,
-      shipping_address,
-      billing_address,
-      placed_at,
-      updated_at,
-      order_items (
-        id,
-        order_id,
-        product_id,
-        variant_id,
-        product_name,
-        variant_name,
-        unit_price,
-        quantity,
-        subtotal
-      )
-    `)
+    .select(BASE_ORDER_SELECT)
     .eq("id", orderId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -201,38 +328,7 @@ export async function getOrderById(
     return null;
   }
 
-  return {
-    id: order.id,
-    user_id: order.user_id || "",
-    order_number: order.order_number,
-    status: order.status as OrderStatus,
-    payment_status: order.payment_status as PaymentStatus,
-    payment_method: order.payment_method,
-    razorpay_order_id: (order as any).razorpay_order_id || null,
-    razorpay_payment_id: (order as any).razorpay_payment_id || null,
-    razorpay_signature: (order as any).razorpay_signature || null,
-    subtotal: Number(order.subtotal),
-    discount: Number((order as any).discount_total || (order as any).discount || 0),
-    shipping_fee: Number(order.shipping_fee || 0),
-    tax: Number((order as any).tax_total || (order as any).tax || 0),
-    total: Number(order.total),
-    shipping_address: order.shipping_address as unknown as AddressSnapshot,
-    billing_address: ((order as any).billing_address || order.shipping_address) as unknown as AddressSnapshot | null,
-    placed_at: (order as any).created_at || (order as any).placed_at,
-    updated_at: order.updated_at,
-    items: ((order as any).order_items || []).map((it: any) => ({
-      id: it.id,
-      order_id: it.order_id,
-      product_id: it.product_id,
-      variant_id: it.variant_id,
-      product_name: it.product_name,
-      variant_name: it.variant_name,
-      unit_price: Number(it.unit_price),
-      quantity: Number(it.quantity),
-      subtotal: Number(it.subtotal),
-    })),
-    can_cancel: order.status === "pending",
-  };
+  return mapDbOrderToOrderDetails(order);
 }
 
 /**
@@ -314,42 +410,25 @@ export async function getAdminOrders(
   let query = supabase
     .from("orders")
     .select(`
-      id,
-      user_id,
-      order_number,
-      status,
-      payment_status,
-      payment_method,
-      is_read,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      subtotal,
-      discount,
-      shipping_fee,
-      tax,
-      total,
-      shipping_address,
-      billing_address,
-      placed_at,
-      updated_at,
-      profiles:profiles(id, full_name, avatar_url, phone),
-      order_items (
-        id,
-        order_id,
-        product_id,
-        variant_id,
-        product_name,
-        variant_name,
-        unit_price,
-        quantity,
-        subtotal
-      )
+      ${BASE_ORDER_SELECT},
+      profiles:profiles!orders_user_id_fkey(id, full_name, avatar_url, phone, email)
     `)
-    .order("placed_at", { ascending: false });
+    .order("created_at", { ascending: false });
 
   if (filterParams?.status && filterParams.status !== "all") {
-    query = query.eq("status", filterParams.status as any);
+    const dbFilterStatus =
+      filterParams.status === "confirmed" ||
+      filterParams.status === "processing" ||
+      filterParams.status === "shipped"
+        ? "in_progress"
+        : filterParams.status === "refunded"
+          ? null
+          : filterParams.status;
+    if (dbFilterStatus) {
+      query = query.eq("status", dbFilterStatus as any);
+    } else if (filterParams.status === "refunded") {
+      query = query.eq("payment_status", "refunded");
+    }
   }
 
   if (filterParams?.paymentStatus && filterParams.paymentStatus !== "all") {
@@ -378,51 +457,18 @@ export async function getAdminOrders(
     };
   }
 
-  let mapped: OrderDetails[] = dbOrders.map((o: any) => {
-    const rawProfile = Array.isArray(o.profiles) ? o.profiles[0] : o.profiles;
-    return {
-      id: o.id,
-      user_id: o.user_id,
-      order_number: o.order_number,
-      status: o.status as OrderStatus,
-      payment_status: o.payment_status as PaymentStatus,
-      payment_method: o.payment_method,
-      razorpay_order_id: o.razorpay_order_id,
-      razorpay_payment_id: o.razorpay_payment_id,
-      razorpay_signature: o.razorpay_signature,
-      subtotal: Number(o.subtotal),
-      discount: Number(o.discount),
-      shipping_fee: Number(o.shipping_fee),
-      tax: Number(o.tax),
-      total: Number(o.total),
-      is_read: Boolean(o.is_read),
-      shipping_address: o.shipping_address as unknown as AddressSnapshot,
-      billing_address: o.billing_address as unknown as AddressSnapshot | null,
-      placed_at: o.placed_at,
-      updated_at: o.updated_at,
-      customer: rawProfile
-        ? {
-            id: rawProfile.id,
-            full_name: rawProfile.full_name,
-            email: null,
-            phone: rawProfile.phone,
-            avatar_url: rawProfile.avatar_url,
-          }
-        : null,
-      items: (o.order_items || []).map((it: any) => ({
-        id: it.id,
-        order_id: it.order_id,
-        product_id: it.product_id,
-        variant_id: it.variant_id,
-        product_name: it.product_name,
-        variant_name: it.variant_name,
-        unit_price: Number(it.unit_price),
-        quantity: Number(it.quantity),
-        subtotal: Number(it.subtotal),
-      })),
-      can_cancel: o.status === "pending",
-    };
-  });
+  let mapped: OrderDetails[] = dbOrders
+    .map(mapDbOrderToOrderDetails)
+    .filter((o) => !o.is_archived);
+
+  if (
+    filterParams?.status &&
+    ["confirmed", "processing", "shipped", "in_progress"].includes(filterParams.status)
+  ) {
+    if (filterParams.status !== "in_progress") {
+      mapped = mapped.filter((o) => o.status === filterParams.status);
+    }
+  }
 
   if (filterParams?.searchQuery?.trim()) {
     const q = filterParams.searchQuery.toLowerCase().trim();
@@ -440,10 +486,10 @@ export async function getAdminOrders(
     });
   }
 
-  // Calculate status counts
+  // Calculate status counts (active non-archived orders)
   const { data: allStatuses } = await supabase
     .from("orders")
-    .select("status, is_read, total");
+    .select("status, is_read, total, notes");
 
   let pendingCount = 0;
   let confirmedCount = 0;
@@ -465,8 +511,13 @@ export async function getAdminOrders(
   let kpiInProgressOrders = 0;
 
   if (allStatuses) {
-    kpiTotalOrders = allStatuses.length;
-    for (const row of allStatuses) {
+    const activeStatuses = allStatuses.filter(
+      (row: any) =>
+        !row.archived_at &&
+        !(typeof row.notes === "string" && row.notes.includes("[ARCHIVED_AT:"))
+    );
+    kpiTotalOrders = activeStatuses.length;
+    for (const row of activeStatuses) {
       const isRead = Boolean(row.is_read);
       if (!isRead) {
         kpiNewOrders++;
@@ -553,36 +604,8 @@ export async function getAdminOrderById(orderId: string): Promise<OrderDetails |
   const { data: order, error } = await supabase
     .from("orders")
     .select(`
-      id,
-      user_id,
-      order_number,
-      status,
-      payment_status,
-      payment_method,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      subtotal,
-      discount,
-      shipping_fee,
-      tax,
-      total,
-      shipping_address,
-      billing_address,
-      placed_at,
-      updated_at,
-      profiles:profiles(id, full_name, avatar_url, phone),
-      order_items (
-        id,
-        order_id,
-        product_id,
-        variant_id,
-        product_name,
-        variant_name,
-        unit_price,
-        quantity,
-        subtotal
-      )
+      ${BASE_ORDER_SELECT},
+      profiles:profiles!orders_user_id_fkey(id, full_name, avatar_url, phone, email)
     `)
     .or(`id.eq.${orderId},order_number.eq.${orderId}`)
     .maybeSingle();
@@ -591,51 +614,7 @@ export async function getAdminOrderById(orderId: string): Promise<OrderDetails |
     return null;
   }
 
-  const rawProfile = Array.isArray(order.profiles)
-    ? order.profiles[0]
-    : order.profiles;
-
-  return {
-    id: order.id,
-    user_id: order.user_id || "",
-    order_number: order.order_number,
-    status: order.status as OrderStatus,
-    payment_status: order.payment_status as PaymentStatus,
-    payment_method: order.payment_method,
-    razorpay_order_id: (order as any).razorpay_order_id || null,
-    razorpay_payment_id: (order as any).razorpay_payment_id || null,
-    razorpay_signature: (order as any).razorpay_signature || null,
-    subtotal: Number(order.subtotal),
-    discount: Number((order as any).discount_total || (order as any).discount || 0),
-    shipping_fee: Number(order.shipping_fee || 0),
-    tax: Number((order as any).tax_total || (order as any).tax || 0),
-    total: Number(order.total),
-    shipping_address: order.shipping_address as unknown as AddressSnapshot,
-    billing_address: ((order as any).billing_address || order.shipping_address) as unknown as AddressSnapshot | null,
-    placed_at: (order as any).created_at || (order as any).placed_at,
-    updated_at: order.updated_at,
-    customer: rawProfile
-      ? {
-          id: rawProfile.id,
-          full_name: rawProfile.full_name,
-          email: null,
-          phone: rawProfile.phone,
-          avatar_url: rawProfile.avatar_url,
-        }
-      : null,
-    items: ((order as any).order_items || []).map((it: any) => ({
-      id: it.id,
-      order_id: it.order_id,
-      product_id: it.product_id,
-      variant_id: it.variant_id,
-      product_name: it.product_name,
-      variant_name: it.variant_name,
-      unit_price: Number(it.unit_price),
-      quantity: Number(it.quantity),
-      subtotal: Number(it.subtotal),
-    })),
-    can_cancel: order.status === "pending",
-  };
+  return mapDbOrderToOrderDetails(order);
 }
 
 /**
@@ -688,37 +667,7 @@ export async function trackPublicOrder(
   const supabase = await createClient();
   const { data: order, error } = await supabase
     .from("orders")
-    .select(`
-      id,
-      user_id,
-      order_number,
-      status,
-      payment_status,
-      payment_method,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      subtotal,
-      discount,
-      shipping_fee,
-      tax,
-      total,
-      shipping_address,
-      billing_address,
-      placed_at,
-      updated_at,
-      order_items (
-        id,
-        order_id,
-        product_id,
-        variant_id,
-        product_name,
-        variant_name,
-        unit_price,
-        quantity,
-        subtotal
-      )
-    `)
+    .select(BASE_ORDER_SELECT)
     .ilike("order_number", cleanOrderNumber)
     .maybeSingle();
 
@@ -727,9 +676,8 @@ export async function trackPublicOrder(
   }
 
   const shippingAddr = order.shipping_address as any;
-  const billingAddr = order.billing_address as any;
-  const phone = (shippingAddr?.phone || billingAddr?.phone || "").replace(/[\s\-\(\)\+]/g, "");
-  const shippingEmail = (shippingAddr?.email || billingAddr?.email || "").trim().toLowerCase();
+  const phone = (shippingAddr?.phone || (order as any).customer_phone || "").replace(/[\s\-\(\)\+]/g, "");
+  const shippingEmail = (shippingAddr?.email || (order as any).customer_email || "").trim().toLowerCase();
   const phoneMatches = phone && (phone.endsWith(cleanContact) || cleanContact.endsWith(phone));
   const emailMatches = shippingEmail && shippingEmail === contact.trim().toLowerCase();
 
@@ -752,38 +700,7 @@ export async function trackPublicOrder(
     }
   }
 
-  return {
-    id: order.id,
-    user_id: order.user_id || "",
-    order_number: order.order_number,
-    status: order.status as OrderStatus,
-    payment_status: order.payment_status as PaymentStatus,
-    payment_method: order.payment_method,
-    razorpay_order_id: (order as any).razorpay_order_id || null,
-    razorpay_payment_id: (order as any).razorpay_payment_id || null,
-    razorpay_signature: (order as any).razorpay_signature || null,
-    subtotal: Number(order.subtotal),
-    discount: Number((order as any).discount_total || (order as any).discount || 0),
-    shipping_fee: Number(order.shipping_fee || 0),
-    tax: Number((order as any).tax_total || (order as any).tax || 0),
-    total: Number(order.total),
-    shipping_address: order.shipping_address as unknown as AddressSnapshot,
-    billing_address: ((order as any).billing_address || order.shipping_address) as unknown as AddressSnapshot | null,
-    placed_at: (order as any).created_at || (order as any).placed_at,
-    updated_at: order.updated_at,
-    items: ((order as any).order_items || []).map((it: any) => ({
-      id: it.id,
-      order_id: it.order_id,
-      product_id: it.product_id,
-      variant_id: it.variant_id,
-      product_name: it.product_name,
-      variant_name: it.variant_name,
-      unit_price: Number(it.unit_price),
-      quantity: Number(it.quantity),
-      subtotal: Number(it.subtotal),
-    })),
-    can_cancel: order.status === "pending",
-  };
+  return mapDbOrderToOrderDetails(order);
 }
 
 export function getDemoOrdersStore() {

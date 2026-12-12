@@ -186,12 +186,6 @@ export function ensureDefaultAdminUsers(): void {
       fullName: "Avaat Designs Admin",
       defaultPassword: "AdminPreviewPass2026!",
     },
-    {
-      id: "usr_4104acb962ff4cdaae6cd0136b9cee47",
-      email: "you@example.com",
-      fullName: "Amber",
-      defaultPassword: "AdminPreviewPass2026!",
-    },
   ];
 
   // Dynamically provision administrator configured via environment variables

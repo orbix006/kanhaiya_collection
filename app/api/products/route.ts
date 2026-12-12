@@ -35,7 +35,17 @@ export async function GET(req: NextRequest) {
       pageSize,
     });
 
-    const safeProducts = Array.isArray(result?.products) ? result.products : [];
+    const safeProducts = Array.isArray(result?.products)
+      ? result.products.map((p: any) => {
+          const { stock_quantity, stock, low_stock_threshold, sold_count, ...publicFields } = p;
+          return {
+            ...publicFields,
+            in_stock: Boolean(
+              p.in_stock ?? Number(stock_quantity ?? stock ?? 0) > 0
+            ),
+          };
+        })
+      : [];
 
     return NextResponse.json(
       {

@@ -1,8 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
+import { isUserAdmin } from "@/lib/auth/role-check";
 import { ProductManager } from "@/components/admin/product-manager";
 import { getAllActiveCategories } from "@/lib/data/homepage";
-import { FALLBACK_PRODUCT_DETAILS, type ProductDetail } from "@/lib/data/products";
-import { SEED_PRODUCTS, SEED_CATEGORIES } from "@/lib/mock-data/admin-store";
+import { type ProductDetail } from "@/lib/data/products";
 import { Package, Sparkles } from "lucide-react";
 import type { Category } from "@/lib/data/homepage";
 import type { Metadata } from "next";
@@ -15,6 +16,65 @@ export const metadata: Metadata = {
     "Manage store products, image galleries, variants, pricing, inventory stock, and catalog visibility.",
 };
 
+function mapDbProductToAdminDetail(p: any): ProductDetail {
+  const rawCat = Array.isArray(p.category) ? p.category[0] : p.category;
+  const rawImages = Array.isArray(p.images) ? p.images : [];
+
+  const sortedImages = [...rawImages]
+    .sort(
+      (a, b) =>
+        (a.sort_order ?? a.display_order ?? 0) -
+        (b.sort_order ?? b.display_order ?? 0)
+    )
+    .map((img: any) => ({
+      id: img.id,
+      product_id: img.product_id,
+      image_url: img.url || img.image_url,
+      storage_path: img.storage_path || null,
+      alt_text: img.alt_text || null,
+      display_order: img.sort_order ?? img.display_order ?? 0,
+      is_primary: Boolean(img.is_primary),
+    }));
+
+  const effectivePrice = Number(p.price ?? p.base_price ?? 0);
+  const effectiveStock = Number(p.stock ?? p.stock_quantity ?? 0);
+
+  return {
+    id: p.id,
+    category_id: p.category_id,
+    subcategory_id: p.subcategory_id || null,
+    sub_subcategory_id: p.sub_subcategory_id || null,
+    name: p.name,
+    slug: p.slug,
+    description: p.description,
+    brand: p.brand || "Kanhaiya Collection",
+    sku: p.sku,
+    base_price: effectivePrice,
+    compare_at_price: p.compare_at_price ? Number(p.compare_at_price) : null,
+    stock_quantity: effectiveStock,
+    sold_count: Number(p.sold_count ?? 0),
+    is_active: Boolean(p.is_active),
+    is_featured_top_seller: Boolean(p.is_featured_top_seller),
+    top_seller_display_order: p.top_seller_display_order
+      ? Number(p.top_seller_display_order)
+      : null,
+    avg_rating: Number(p.avg_rating ?? 0),
+    review_count: Number(p.review_count ?? 0),
+    meta_title: p.meta_title || null,
+    meta_description: p.meta_description || null,
+    created_at: p.created_at,
+    category: rawCat || null,
+    image_url:
+      sortedImages.find((img: any) => img.is_primary)?.image_url ||
+      sortedImages[0]?.image_url ||
+      p.image_url ||
+      null,
+    images: sortedImages,
+    variants: [],
+    batch_number: p.batch_no || p.batch_number || null,
+  } as ProductDetail;
+}
+
 export default async function AdminProductsPage() {
   const isConfigured =
     Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
@@ -26,125 +86,106 @@ export default async function AdminProductsPage() {
   if (isConfigured) {
     try {
       const supabase = await createClient();
-      // 1. Fetch categories
-      const { data: dbCats } = await supabase
-        .from("categories")
-        .select("*")
-        .order("display_order", { ascending: true });
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-      if (dbCats && dbCats.length > 0) {
-        categories = dbCats as unknown as Category[];
-      } else {
-        categories = await getAllActiveCategories();
+      let isAdmin = false;
+      if (user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", user.id)
+          .single();
+        isAdmin = isUserAdmin(user, profile);
       }
 
-      // 2. Fetch all products from products table with images and category details
-      // Supports both schema.txt (price, stock, batch_no, hsn_code) and existing columns
-      const { data: dbProducts, error: prodError } = await supabase
-        .from("products")
-        .select(`
-          *,
-          category:categories!products_category_id_fkey(id, name, slug, parent_id),
-          images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
-        `)
-        .order("created_at", { ascending: false });
+      if (isAdmin) {
+        // Admin-only full catalog query (bypasses column revocation on batch_no/hsn_code/low_stock_threshold)
+        const queryClient = isSupabaseServiceConfigured()
+          ? createServiceClient()
+          : supabase;
 
-      if (!prodError && dbProducts && dbProducts.length > 0) {
-        products = dbProducts.map((p: any) => {
-          const rawCat = Array.isArray(p.category) ? p.category[0] : p.category;
-          const rawImages = Array.isArray(p.images) ? p.images : [];
-
-          // Sort images by sort_order / display_order
-          const sortedImages = [...rawImages].sort(
-            (a, b) => (a.sort_order ?? a.display_order ?? 0) - (b.sort_order ?? b.display_order ?? 0)
-          ).map((img: any) => ({
-            id: img.id,
-            product_id: img.product_id,
-            image_url: img.url || img.image_url,
-            alt_text: img.alt_text || null,
-            display_order: img.sort_order ?? img.display_order ?? 0,
-            is_primary: Boolean(img.is_primary),
-          }));
-
-          const effectivePrice = Number(p.price ?? p.base_price ?? 0);
-          const effectiveStock = Number(p.stock ?? p.stock_quantity ?? 0);
-
-          return {
-            id: p.id,
-            category_id: p.category_id,
-            name: p.name,
-            slug: p.slug,
-            description: p.description,
-            brand: p.brand || "Kanhaiya Collection",
-            sku: p.sku,
-            base_price: effectivePrice,
-            compare_at_price: p.compare_at_price ? Number(p.compare_at_price) : null,
-            stock_quantity: effectiveStock,
-            sold_count: Number(p.sold_count ?? 0),
-            is_active: Boolean(p.is_active),
-            is_featured_top_seller: Boolean(p.is_featured_top_seller),
-            top_seller_display_order: p.top_seller_display_order
-              ? Number(p.top_seller_display_order)
-              : null,
-            avg_rating: Number(p.avg_rating ?? 0),
-            review_count: Number(p.review_count ?? 0),
-            meta_title: p.meta_title || null,
-            meta_description: p.meta_description || null,
-            created_at: p.created_at,
-            category: rawCat || null,
-            image_url: sortedImages.find((img: any) => img.is_primary)?.image_url || sortedImages[0]?.image_url || p.image_url || null,
-            images: sortedImages,
-            variants: [],
-            batch_number: p.batch_no || p.batch_number || null,
-          };
-        });
-      } else {
-        // Fallback query if relation syntax differs
-        const { data: fallbackProds } = await supabase
-          .from("products")
+        // 1. Fetch ALL categories (including inactive/hidden) ordered by sort_order
+        const { data: dbCats } = await (queryClient as any)
+          .from("categories")
           .select("*")
-          .order("created_at", { ascending: false });
+          .order("sort_order", { ascending: true });
 
-        if (fallbackProds && fallbackProds.length > 0) {
-          products = fallbackProds.map((p: any) => ({
-            id: p.id,
-            category_id: p.category_id,
-            name: p.name,
-            slug: p.slug,
-            description: p.description,
-            brand: p.brand || "Kanhaiya Collection",
-            sku: p.sku,
-            base_price: Number(p.price ?? p.base_price ?? 0),
-            compare_at_price: p.compare_at_price ? Number(p.compare_at_price) : null,
-            stock_quantity: Number(p.stock ?? p.stock_quantity ?? 0),
-            sold_count: Number(p.sold_count ?? 0),
-            is_active: Boolean(p.is_active),
-            is_featured_top_seller: Boolean(p.is_featured_top_seller),
-            top_seller_display_order: null,
-            image_url: p.image_url || null,
-            avg_rating: 0,
-            review_count: 0,
-            meta_title: null,
-            meta_description: null,
-            created_at: p.created_at,
-            category: null,
-            images: p.image_url ? [{ id: "img-1", product_id: p.id, image_url: p.image_url, is_primary: true, display_order: 1, alt_text: p.name }] : [],
-            variants: [],
-            batch_number: p.batch_no || null,
-          }));
+        if (dbCats && dbCats.length > 0) {
+          categories = dbCats.map((c: any) => ({
+            id: c.id,
+            parent_id: c.parent_id || null,
+            name: c.name,
+            slug: c.slug,
+            description: c.description || null,
+            image_url: c.thumbnail_url || c.image_url || null,
+            display_order: Number(c.sort_order ?? c.display_order ?? 0),
+            is_active: Boolean(c.is_active ?? true),
+            show_on_homepage: Boolean(c.is_visible ?? c.show_on_homepage ?? true),
+          })) as Category[];
+        } else {
+          categories = await getAllActiveCategories();
+        }
+
+        // 2. Fetch ALL products from public.products (published, unpublished/draft, out-of-stock, all categories)
+        let dbProducts: any[] | null = null;
+        let prodError: any = null;
+
+        if (isSupabaseServiceConfigured()) {
+          const res = await (queryClient as any)
+            .from("products")
+            .select(`
+              id, name, slug, description, category_id, subcategory_id, sub_subcategory_id,
+              sku, batch_no, hsn_code, price, stock, low_stock_threshold, is_active, created_at,
+              category:categories!products_category_id_fkey(id, name, slug, parent_id),
+              images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
+            `)
+            .order("created_at", { ascending: false });
+          dbProducts = res.data;
+          prodError = res.error;
+
+          // Fallback if sub_subcategory_id column does not exist yet
+          if (prodError && (prodError.message || "").includes("sub_subcategory_id")) {
+            const retry = await (queryClient as any)
+              .from("products")
+              .select(`
+                id, name, slug, description, category_id, subcategory_id,
+                sku, batch_no, hsn_code, price, stock, low_stock_threshold, is_active, created_at,
+                category:categories!products_category_id_fkey(id, name, slug, parent_id),
+                images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
+              `)
+              .order("created_at", { ascending: false });
+            dbProducts = retry.data;
+            prodError = retry.error;
+          }
+        } else {
+          // If service role isn't configured, use granted explicit columns + admin_list_products RPC
+          const res = await supabase
+            .from("products")
+            .select(`
+              id, name, slug, description, category_id, subcategory_id, sku, price, stock, is_active, created_at,
+              category:categories!products_category_id_fkey(id, name, slug, parent_id),
+              images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
+            `)
+            .order("created_at", { ascending: false });
+          dbProducts = res.data;
+          prodError = res.error;
+        }
+
+        if (!prodError && Array.isArray(dbProducts)) {
+          products = dbProducts.map(mapDbProductToAdminDetail);
+        } else if (prodError) {
+          console.error("[AdminProductsPage] Failed to fetch products:", prodError.message);
         }
       }
-    } catch {
+    } catch (err) {
+      console.error("[AdminProductsPage] Unexpected error:", err);
       categories = [];
       products = [];
     }
   } else {
-    categories = [];
-    products = [];
-  }
-
-  // Fallback to local store if unconfigured or returned no records
-  if (products.length === 0) {
+    // Offline local demo mode only (when Supabase URL is unconfigured)
     const { loadMockStore } = await import("@/lib/mock-data/admin-store");
     const store = loadMockStore();
     products = (store.products || []).map((p: any) => {
@@ -164,19 +205,17 @@ export default async function AdminProductsPage() {
         image_url: primaryImg,
       };
     }) as any[];
-    if (categories.length === 0) {
-      categories = (store.categories || []).map((c: any) => ({
-        id: String(c.id),
-        parent_id: c.parent_id || null,
-        name: c.name,
-        slug: c.slug,
-        description: c.description || null,
-        image_url: c.image_url || null,
-        display_order: Number(c.display_order ?? 0),
-        is_active: Boolean(c.is_active ?? true),
-        show_on_homepage: Boolean(c.show_on_homepage ?? true),
-      })) as Category[];
-    }
+    categories = (store.categories || []).map((c: any) => ({
+      id: String(c.id),
+      parent_id: c.parent_id || null,
+      name: c.name,
+      slug: c.slug,
+      description: c.description || null,
+      image_url: c.image_url || null,
+      display_order: Number(c.display_order ?? 0),
+      is_active: Boolean(c.is_active ?? true),
+      show_on_homepage: Boolean(c.show_on_homepage ?? true),
+    })) as Category[];
   }
 
   return (

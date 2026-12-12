@@ -229,7 +229,7 @@ export async function getUnreadOrdersAction(): Promise<UnreadOrderRow[]> {
 
   const { data: rows, error } = await supabase
     .from("orders")
-    .select("id, order_number, order_name, customer_name, customer_email, customer_phone, total, status, payment_method, payment_status, created_at, is_read")
+    .select("id, order_number, order_name, customer_name, customer_email, customer_phone, total, status, payment_method, payment_status, created_at, is_read, notes")
     .eq("is_read", false)
     .order("created_at", { ascending: false })
     .limit(50);
@@ -239,7 +239,13 @@ export async function getUnreadOrdersAction(): Promise<UnreadOrderRow[]> {
     return [];
   }
 
-  return rows.map((r: any) => ({
+  return rows
+    .filter(
+      (r: any) =>
+        !r.archived_at &&
+        !(typeof r.notes === "string" && r.notes.includes("[ARCHIVED_AT:"))
+    )
+    .map((r: any) => ({
     id: r.id,
     order_number: r.order_number,
     order_name: r.order_name || r.order_number,

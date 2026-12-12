@@ -10,6 +10,7 @@ function revalidatePath(path: string, type?: "layout" | "page") {
   }
 }
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { generateSlug, resolveUniqueProductSlug } from "@/lib/data/categories";
 import { isUserAdmin } from "@/lib/auth/role-check";
 
@@ -236,8 +237,10 @@ export async function saveProductAction(payload: ProductSavePayload) {
 
   // 5. Database operations (Supabase configured)
   try {
+    const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+
     // Check slug uniqueness and resolve unique suffix if collision exists
-    const { data: matchingSlugProducts } = await supabase
+    const { data: matchingSlugProducts } = await (dbClient as any)
       .from("products")
       .select("id, slug")
       .or(`slug.eq.${slug},slug.like.${slug}-%`);
@@ -269,44 +272,49 @@ export async function saveProductAction(payload: ProductSavePayload) {
       images: rpcImages,
     };
 
-    const { data: rpcResult, error: rpcError } = await supabase.rpc("admin_save_product", {
+    const { data: rpcResult, error: rpcError } = await (supabase.rpc as any)("admin_save_product", {
       p: rpcPayload,
     });
 
     if (rpcError) {
       console.warn("[saveProductAction] RPC admin_save_product warning:", rpcError.message);
-    } else if (rpcResult?.product) {
-      revalidatePath("/admin/products");
-      revalidatePath("/admin/inventory");
-      revalidatePath("/shop");
-      revalidatePath("/categories");
-      revalidatePath(`/shop/product/${slug}`);
-      revalidatePath(`/product/${slug}`);
-      revalidatePath(`/products/${slug}`);
-      revalidatePath("/");
-      revalidatePath("/", "layout");
+    } else if (rpcResult) {
+      const resProd = rpcResult.product || rpcResult;
+      if (resProd?.id) {
+        revalidatePath("/admin/products");
+        revalidatePath("/admin/inventory");
+        revalidatePath("/shop");
+        revalidatePath("/categories");
+        revalidatePath(`/shop/product/${resProd.slug || slug}`);
+        revalidatePath(`/product/${resProd.slug || slug}`);
+        revalidatePath(`/products/${resProd.slug || slug}`);
+        revalidatePath("/");
+        revalidatePath("/", "layout");
 
-      const resProd = rpcResult.product;
-      const normalizedRpcProduct = {
-        ...resProd,
-        brand: payload.brand || "Kanhaiya Collection",
-        base_price: Number(resProd.base_price ?? resProd.price ?? payload.base_price),
-        stock_quantity: Number(resProd.stock_quantity ?? resProd.stock ?? payload.stock_quantity),
-        image_url:
-          resProd.image_url ||
-          sanitizedImages.find((i) => i.is_primary)?.image_url ||
-          sanitizedImages[0]?.image_url ||
-          null,
-      };
+        const normalizedRpcProduct = {
+          ...resProd,
+          brand: payload.brand || "Kanhaiya Collection",
+          base_price: Number(resProd.base_price ?? resProd.price ?? payload.base_price),
+          stock_quantity: Number(resProd.stock_quantity ?? resProd.stock ?? payload.stock_quantity),
+          image_url:
+            resProd.image_url ||
+            sanitizedImages.find((i) => i.is_primary)?.image_url ||
+            sanitizedImages[0]?.image_url ||
+            null,
+          images: sanitizedImages,
+        };
 
-      return {
-        success: true,
-        message: `Product '${name}' persisted successfully to Supabase.`,
-        product: normalizedRpcProduct,
-      };
+        return {
+          success: true,
+          message: `Product '${name}' persisted successfully to Supabase.`,
+          productId: resProd.id,
+          product: normalizedRpcProduct,
+        };
+      }
     }
 
-    // Direct table operations fallback (when RPC not available or direct table write permitted)
+    // Admin-verified fallback writes via service_role (direct writes on products are revoked for authenticated JWT)
+    const writeClient = dbClient;
     const isValidUUID = (val: string | null | undefined): boolean =>
       Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim()));
 
@@ -314,24 +322,18 @@ export async function saveProductAction(payload: ProductSavePayload) {
     const safeSubcategoryId = isValidUUID(payload.subcategory_id) ? payload.subcategory_id : null;
     const safeSubSubcategoryId = isValidUUID(payload.sub_subcategory_id) ? payload.sub_subcategory_id : null;
 
-    // Build database-aligned record strictly matching public.products schema
-    // Schema columns: name, slug, description, category_id, subcategory_id, sub_subcategory_id, sku, price, stock, is_active, batch_no
     const productRecord: Record<string, any> = {
       name,
       slug,
       description: payload.description?.trim() || null,
       category_id: safeCategoryId,
+      subcategory_id: safeSubcategoryId,
+      sub_subcategory_id: safeSubSubcategoryId,
       price: Number(payload.base_price),
       stock: Number(payload.stock_quantity),
       is_active: Boolean(payload.is_active),
     };
 
-    if (safeSubcategoryId) {
-      productRecord.subcategory_id = safeSubcategoryId;
-    }
-    if (safeSubSubcategoryId) {
-      productRecord.sub_subcategory_id = safeSubSubcategoryId;
-    }
     if (payload.sku?.trim()) {
       productRecord.sku = payload.sku.trim();
     }
@@ -342,29 +344,28 @@ export async function saveProductAction(payload: ProductSavePayload) {
     let targetProductId = payload.id;
 
     if (payload.id) {
-      // Update product
-      let { error: updateError } = await (supabase
+      let { error: updateError } = await (writeClient as any)
         .from("products")
-        .update as any)(productRecord)
+        .update(productRecord)
         .eq("id", payload.id);
 
       if (updateError) {
         let retryNeeded = false;
         const msg = updateError.message || "";
-        if (msg.includes("batch_no") && productRecord.batch_no) {
+        if (msg.includes("batch_no") && "batch_no" in productRecord) {
           delete productRecord.batch_no;
           retryNeeded = true;
         }
-        if (msg.includes("sub_subcategory_id") && productRecord.sub_subcategory_id) {
+        if (msg.includes("sub_subcategory_id") && "sub_subcategory_id" in productRecord) {
           delete productRecord.sub_subcategory_id;
           retryNeeded = true;
         }
-        if (msg.includes("subcategory_id") && productRecord.subcategory_id) {
+        if (msg.includes("subcategory_id") && "subcategory_id" in productRecord) {
           delete productRecord.subcategory_id;
           retryNeeded = true;
         }
         if (retryNeeded) {
-          const retry = await (supabase.from("products").update as any)(productRecord).eq("id", payload.id);
+          const retry = await (writeClient as any).from("products").update(productRecord).eq("id", payload.id);
           updateError = retry.error;
         }
       }
@@ -373,15 +374,14 @@ export async function saveProductAction(payload: ProductSavePayload) {
         return { error: `Failed to update product: ${updateError.message}` };
       }
     } else {
-      // Insert product
       const insertRecord: Record<string, any> = { ...productRecord };
       if (authCheck.user?.id) {
         insertRecord.created_by = authCheck.user.id;
       }
 
-      let insertResult = await (supabase
+      let insertResult = await (writeClient as any)
         .from("products")
-        .insert as any)(insertRecord)
+        .insert(insertRecord)
         .select("id")
         .single();
 
@@ -392,22 +392,22 @@ export async function saveProductAction(payload: ProductSavePayload) {
           delete insertRecord.created_by;
           retryNeeded = true;
         }
-        if (msg.includes("batch_no") && insertRecord.batch_no) {
+        if (msg.includes("batch_no") && "batch_no" in insertRecord) {
           delete insertRecord.batch_no;
           retryNeeded = true;
         }
-        if (msg.includes("sub_subcategory_id") && insertRecord.sub_subcategory_id) {
+        if (msg.includes("sub_subcategory_id") && "sub_subcategory_id" in insertRecord) {
           delete insertRecord.sub_subcategory_id;
           retryNeeded = true;
         }
-        if (msg.includes("subcategory_id") && insertRecord.subcategory_id) {
+        if (msg.includes("subcategory_id") && "subcategory_id" in insertRecord) {
           delete insertRecord.subcategory_id;
           retryNeeded = true;
         }
         if (retryNeeded) {
-          insertResult = await (supabase
+          insertResult = await (writeClient as any)
             .from("products")
-            .insert as any)(insertRecord)
+            .insert(insertRecord)
             .select("id")
             .single();
         }
@@ -424,19 +424,19 @@ export async function saveProductAction(payload: ProductSavePayload) {
       return { error: "Product ID was not resolved." };
     }
 
-    // 6. Synchronize product_images matching public.product_images schema (url, storage_path, sort_order, is_primary)
+    // 6. Synchronize product_images
     const keepImageIds = sanitizedImages.map((img) => img.id).filter(Boolean) as string[];
 
     if (payload.id) {
       try {
         if (keepImageIds.length > 0) {
-          await supabase
+          await (writeClient as any)
             .from("product_images")
             .delete()
             .eq("product_id", targetProductId)
             .not("id", "in", `(${keepImageIds.join(",")})`);
         } else {
-          await supabase
+          await (writeClient as any)
             .from("product_images")
             .delete()
             .eq("product_id", targetProductId);
@@ -446,7 +446,6 @@ export async function saveProductAction(payload: ProductSavePayload) {
       }
     }
 
-    // Insert or update images using exact schema columns: url, sort_order, is_primary, storage_path
     for (const img of sanitizedImages) {
       const imgRecord: Record<string, any> = {
         product_id: targetProductId,
@@ -460,34 +459,34 @@ export async function saveProductAction(payload: ProductSavePayload) {
 
       try {
         if (img.id && isValidUUID(img.id)) {
-          const { error: imgErr } = await supabase
+          const { error: imgErr } = await (writeClient as any)
             .from("product_images")
             .update(imgRecord)
             .eq("id", img.id);
           if (imgErr) {
-            await supabase.from("product_images").insert(imgRecord);
+            await (writeClient as any).from("product_images").insert(imgRecord);
           }
         } else {
-          await supabase.from("product_images").insert(imgRecord);
+          await (writeClient as any).from("product_images").insert(imgRecord);
         }
       } catch (imgErr) {
         console.warn("[saveProductAction] image write warning:", imgErr);
       }
     }
 
-    // 7. Synchronize product_variants (safe execution if table exists, otherwise non-fatal)
+    // 7. Synchronize product_variants (if table exists)
     if (sanitizedVariants.length > 0) {
       try {
         const keepVariantIds = sanitizedVariants.map((v) => v.id).filter(Boolean) as string[];
         if (payload.id) {
           if (keepVariantIds.length > 0) {
-            await supabase
+            await (writeClient as any)
               .from("product_variants")
               .delete()
               .eq("product_id", targetProductId)
               .not("id", "in", `(${keepVariantIds.join(",")})`);
           } else {
-            await supabase
+            await (writeClient as any)
               .from("product_variants")
               .delete()
               .eq("product_id", targetProductId);
@@ -496,7 +495,7 @@ export async function saveProductAction(payload: ProductSavePayload) {
 
         for (const v of sanitizedVariants) {
           if (v.id && isValidUUID(v.id)) {
-            await supabase
+            await (writeClient as any)
               .from("product_variants")
               .update({
                 variant_name: v.variant_name,
@@ -510,7 +509,7 @@ export async function saveProductAction(payload: ProductSavePayload) {
               })
               .eq("id", v.id);
           } else {
-            await supabase.from("product_variants").insert({
+            await (writeClient as any).from("product_variants").insert({
               product_id: targetProductId,
               variant_name: v.variant_name,
               sku: v.sku,
@@ -528,20 +527,8 @@ export async function saveProductAction(payload: ProductSavePayload) {
       }
     }
 
-    // Always mirror to mock/local store to keep catalog in sync across rendering contexts
-    try {
-      const { upsertProductInStore } = await import("@/lib/mock-data/admin-store");
-      upsertProductInStore({
-        ...payload,
-        id: targetProductId,
-        name,
-        slug,
-        images: sanitizedImages as any,
-        variants: sanitizedVariants as any,
-      });
-    } catch { }
-
     revalidatePath("/admin/products");
+    revalidatePath("/admin/inventory");
     revalidatePath("/shop");
     revalidatePath("/categories");
     revalidatePath(`/shop/product/${slug}`);
@@ -609,9 +596,11 @@ export async function archiveProductAction(productId: string, shouldArchive: boo
   }
 
   try {
+    const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+
     // If activating, verify product has at least one primary image
     if (!shouldArchive) {
-      const { data: primaryImage } = await supabase
+      const { data: primaryImage } = await (dbClient as any)
         .from("product_images")
         .select("id")
         .eq("product_id", productId)
@@ -626,7 +615,7 @@ export async function archiveProductAction(productId: string, shouldArchive: boo
       }
     }
 
-    const { error: updateError } = await supabase
+    const { error: updateError } = await (dbClient as any)
       .from("products")
       .update({ is_active: !shouldArchive })
       .eq("id", productId);
@@ -636,6 +625,7 @@ export async function archiveProductAction(productId: string, shouldArchive: boo
     }
 
     revalidatePath("/admin/products");
+    revalidatePath("/admin/inventory");
     revalidatePath("/shop");
     revalidatePath("/categories");
     revalidatePath("/");
@@ -689,10 +679,11 @@ export async function adjustProductStockAction(productId: string, delta: number)
       };
     }
 
-    // Direct update fallback (handles both stock and stock_quantity column names)
-    const { data: currentProduct, error: fetchErr } = await supabase
+    // Admin-verified fallback via service role (direct writes on products are revoked for authenticated JWT)
+    const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+    const { data: currentProduct, error: fetchErr } = await (dbClient as any)
       .from("products")
-      .select("id, stock, stock_quantity")
+      .select("id, stock")
       .eq("id", productId)
       .single();
 
@@ -705,17 +696,9 @@ export async function adjustProductStockAction(productId: string, delta: number)
     );
     const newStock = Math.max(0, currentStock + delta);
 
-    const updatePayload: any = {};
-    if ("stock" in currentProduct) {
-      updatePayload.stock = newStock;
-    }
-    if ("stock_quantity" in currentProduct || !("stock" in currentProduct)) {
-      updatePayload.stock_quantity = newStock;
-    }
-
-    const { error: updateError } = await (supabase
+    const { error: updateError } = await (dbClient as any)
       .from("products")
-      .update as any)(updatePayload)
+      .update({ stock: newStock })
       .eq("id", productId);
 
     if (updateError) {
@@ -777,36 +760,35 @@ export async function deleteProductAction(
 
   try {
     // 1. Try atomic RPC public.admin_delete_product()
-    const { data: rpcData, error: rpcError } = await supabase.rpc("admin_delete_product", {
+    const { error: rpcError } = await supabase.rpc("admin_delete_product", {
       p_id: productId,
     });
 
     if (rpcError) {
-      // Direct table delete fallback:
-      // First delete associated product_images
-      await supabase
+      const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+      await (dbClient as any)
         .from("product_images")
         .delete()
         .eq("product_id", productId);
 
-      // Delete the product record permanently
-      const { error: delError } = await supabase
+      const { error: delError } = await (dbClient as any)
         .from("products")
         .delete()
         .eq("id", productId);
 
       if (delError) {
+        if (delError.code === "23503") {
+          return {
+            error:
+              "This product is referenced by existing customer orders or invoices and cannot be permanently deleted. Please archive it instead.",
+          };
+        }
         return { error: `Failed to delete product: ${delError.message}` };
       }
     }
 
-    // Also remove from local/mock store so state stays synchronized
-    try {
-      const { deleteProductFromStore } = await import("@/lib/mock-data/admin-store");
-      deleteProductFromStore(productId);
-    } catch { }
-
     revalidatePath("/admin/products");
+    revalidatePath("/admin/inventory");
     revalidatePath("/shop");
     revalidatePath("/categories");
     revalidatePath("/");

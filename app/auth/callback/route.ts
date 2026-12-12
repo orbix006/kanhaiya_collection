@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
+import { GUEST_CART_COOKIE, mergeGuestCartToAuthenticatedUser } from "@/lib/data/cart";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -83,6 +84,11 @@ export async function GET(request: NextRequest) {
                 { onConflict: "id" }
               );
           }
+
+          // Merge guest cart into authenticated user cart on OAuth/magic-link sign-in
+          if (type !== "signup") {
+            await mergeGuestCartToAuthenticatedUser(user.id, supabase);
+          }
         }
       } catch {
         // Non-fatal fallback; loginAction also reconciles missing profile fields
@@ -109,13 +115,16 @@ export async function GET(request: NextRequest) {
       const forwardedHost = request.headers.get("x-forwarded-host");
       const isLocalEnv = process.env.NODE_ENV === "development";
 
-      if (isLocalEnv) {
-        return NextResponse.redirect(`${origin}${safeNext}`);
-      } else if (forwardedHost) {
-        return NextResponse.redirect(`https://${forwardedHost}${safeNext}`);
-      } else {
-        return NextResponse.redirect(`${origin}${safeNext}`);
+      const destinationUrl = isLocalEnv
+        ? `${origin}${safeNext}`
+        : forwardedHost
+          ? `https://${forwardedHost}${safeNext}`
+          : `${origin}${safeNext}`;
+      const response = NextResponse.redirect(destinationUrl);
+      if (type !== "signup") {
+        response.cookies.delete(GUEST_CART_COOKIE);
       }
+      return response;
     }
   }
 

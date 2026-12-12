@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Plus,
   Search,
@@ -26,10 +27,6 @@ import { AdminDataTable, type Column } from "@/components/admin/data-table";
 import { ProductModal } from "@/components/admin/product-modal";
 import { ProductDeleteModal } from "@/components/admin/product-delete-modal";
 import { archiveProductAction } from "@/app/(admin)/admin/products/actions";
-import {
-  loadMockStore,
-  archiveProductInStore,
-} from "@/lib/mock-data/admin-store";
 import { getCategoryPathLabel, getDescendantCategoryIds } from "@/lib/data/categories";
 import type { Category } from "@/lib/data/homepage";
 import type { ProductDetail } from "@/lib/data/products";
@@ -70,10 +67,12 @@ export function ProductManager({
   initialProducts,
   categories: initialCategories,
 }: ProductManagerProps) {
+  const router = useRouter();
   const [products, setProducts] = useState<ProductDetail[]>(initialProducts);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [stockFilter, setStockFilter] = useState<"all" | "in_stock" | "out_of_stock">("all");
 
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -148,16 +147,28 @@ export function ProductManager({
       )
         return false;
 
-      // Category filter (includes nested child categories)
+      // Category filter (includes nested child categories and subcategory/sub-subcategory links)
       if (selectedCategory !== "all") {
         const descendantIds = getDescendantCategoryIds(selectedCategory, categories);
         const matchIds = [selectedCategory, ...descendantIds];
-        if (!p.category_id || !matchIds.includes(p.category_id)) return false;
+        const productCatIds = [
+          p.category_id,
+          (p as any).subcategory_id,
+          (p as any).sub_subcategory_id,
+        ].filter(Boolean) as string[];
+        if (!productCatIds.some((cid) => matchIds.includes(cid))) return false;
+      }
+
+      // Stock availability filter
+      if (stockFilter !== "all") {
+        const qty = Number(p.stock_quantity ?? (p as any).stock ?? 0);
+        if (stockFilter === "in_stock" && qty <= 0) return false;
+        if (stockFilter === "out_of_stock" && qty > 0) return false;
       }
 
       return true;
     });
-  }, [products, activeTab, selectedCategory, categories]);
+  }, [products, activeTab, selectedCategory, stockFilter, categories]);
 
   // Handler: Open Create Modal
   const handleCreateProduct = () => {
@@ -186,34 +197,35 @@ export function ProductManager({
     setTogglingId(prod.id);
     setNotification(null);
 
-    // 1. Persist archive state in mock store (validates primary image rule if unarchiving)
-    const localRes = archiveProductInStore(prod.id, shouldArchive);
-    if (!localRes.success) {
+    try {
+      const res = await archiveProductAction(prod.id, shouldArchive);
+      if (res?.error) {
+        setTogglingId(null);
+        setNotification({
+          type: "error",
+          message: res.error || "Failed to update product publication status.",
+        });
+        return;
+      }
+
+      setTogglingId(null);
+      setProducts((prev) =>
+        prev.map((p) => (p.id === prod.id ? { ...p, is_active: !shouldArchive } : p))
+      );
+      setNotification({
+        type: "success",
+        message: shouldArchive
+          ? `Product "${prod.name}" unpublished / archived.`
+          : `Product "${prod.name}" published to active catalog.`,
+      });
+      router.refresh();
+    } catch (err: any) {
       setTogglingId(null);
       setNotification({
         type: "error",
-        message: localRes.error || "Failed to update product status.",
+        message: err?.message || "Failed to update product status.",
       });
-      return;
     }
-
-    // 2. Server action for cache revalidation
-    try {
-      await archiveProductAction(prod.id, shouldArchive);
-    } catch {
-      // offline fallback
-    }
-
-    setTogglingId(null);
-    setProducts((prev) =>
-      prev.map((p) => (p.id === prod.id ? { ...p, is_active: !shouldArchive } : p))
-    );
-    setNotification({
-      type: "success",
-      message: shouldArchive
-        ? `Product "${prod.name}" archived.`
-        : `Product "${prod.name}" restored to active catalog.`,
-    });
   };
 
   // Handler: Save Success (Insert or Update)
@@ -241,31 +253,24 @@ export function ProductManager({
         null,
     };
 
-    const store = loadMockStore();
-    if (store.products && store.products.length > 0) {
-      setProducts(store.products as unknown as ProductDetail[]);
-    } else {
-      setProducts((prev) => {
-        const exists = prev.some((p) => p.id === normalizedSaved.id);
-        if (exists) {
-          return prev.map((p) => (p.id === normalizedSaved.id ? { ...p, ...normalizedSaved } : p));
-        }
-        return [normalizedSaved, ...prev];
-      });
-    }
+    setProducts((prev) => {
+      const exists = prev.some((p) => p.id === normalizedSaved.id);
+      if (exists) {
+        return prev.map((p) => (p.id === normalizedSaved.id ? { ...p, ...normalizedSaved } : p));
+      }
+      return [normalizedSaved, ...prev];
+    });
 
     setNotification({
       type: "success",
       message: `Product "${savedPayload.name}" saved successfully.`,
     });
+    router.refresh();
   };
 
   // Handler: Delete/Archive Success from Delete Modal
   const handleDeleteSuccess = (deletedId: string, actionType: "archive" | "delete") => {
-    const store = loadMockStore();
-    if (store.products) {
-      setProducts(store.products as unknown as ProductDetail[]);
-    } else if (actionType === "delete") {
+    if (actionType === "delete") {
       setProducts((prev) => prev.filter((p) => p.id !== deletedId));
     } else {
       setProducts((prev) =>
@@ -280,6 +285,7 @@ export function ProductManager({
           ? "Product permanently removed from store catalog."
           : "Product archived successfully.",
     });
+    router.refresh();
   };
 
   // Data table columns aligned with Phase 3 specifications
@@ -658,11 +664,12 @@ export function ProductManager({
           </button>
         </div>
 
-        {/* Category Filter & Add Product Button */}
-        <div className="flex items-center gap-2">
+        {/* Category, Stock Filter & Add Product Button */}
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
+            aria-label="Filter by category"
             className="h-8.5 rounded-xl border border-border bg-card px-2.5 text-xs text-foreground font-medium focus:border-primary focus:outline-hidden"
           >
             <option value="all">All Categories</option>
@@ -671,6 +678,17 @@ export function ProductManager({
                 {getCategoryPathLabel(c.id, categories)}
               </option>
             ))}
+          </select>
+
+          <select
+            value={stockFilter}
+            onChange={(e) => setStockFilter(e.target.value as "all" | "in_stock" | "out_of_stock")}
+            aria-label="Filter by stock availability"
+            className="h-8.5 rounded-xl border border-border bg-card px-2.5 text-xs text-foreground font-medium focus:border-primary focus:outline-hidden"
+          >
+            <option value="all">All Stock</option>
+            <option value="in_stock">In Stock</option>
+            <option value="out_of_stock">Out of Stock</option>
           </select>
 
           <button
@@ -688,8 +706,8 @@ export function ProductManager({
       <AdminDataTable
         columns={columns}
         data={filteredProducts}
-        searchPlaceholder="Search products by name, SKU, batch number, brand..."
-        searchKeys={["name", "sku", "batch_number", "brand"]}
+        searchPlaceholder="Search products by name, product ID, SKU, or batch..."
+        searchKeys={["name", "id", "sku", "batch_number", "brand"]}
         initialSortKey="name"
         initialSortDirection="asc"
         defaultPageSize={10}

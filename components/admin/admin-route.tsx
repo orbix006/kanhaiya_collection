@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Lock } from "lucide-react";
 import Link from "next/link";
 import { isUserAdmin } from "@/lib/auth/role-check";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { DashboardSkeleton } from "@/components/admin/loading-skeleton";
 
 interface AdminRouteProps {
   children: React.ReactNode;
@@ -70,14 +70,11 @@ export function AdminRoute({
     router.replace("/403");
   }, [role, userEmail, isAdmin, isLoading, router]);
 
-  // Asynchronous timing guard: render loading spinner before making any rejection decision
+  // Asynchronous timing guard: render structured dashboard skeleton while resolving session
   if (checking || isLoading) {
     return (
-      <div className="min-h-screen bg-[#FFFDF7] flex items-center justify-center p-4">
-        <LoadingSpinner
-          size="lg"
-          message="Verifying administrator permissions..."
-        />
+      <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+        <DashboardSkeleton label="Verifying administrator permissions..." />
       </div>
     );
   }

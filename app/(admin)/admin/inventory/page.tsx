@@ -1,6 +1,8 @@
 import React from "react";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
+import { isUserAdmin } from "@/lib/auth/role-check";
 import { InventoryManager, type InventoryItem } from "@/components/admin/inventory/inventory-manager";
 import { Boxes, Sparkles } from "lucide-react";
 
@@ -21,72 +23,113 @@ export default async function AdminInventoryPage() {
   if (isConfigured) {
     try {
       const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-      // Attempt reading from v_products_admin view first
-      const { data: viewProducts, error: viewError } = await supabase
-        .from("v_products_admin" as any)
-        .select("*")
-        .order("stock", { ascending: true });
+      let isAdmin = false;
+      if (user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", user.id)
+          .single();
+        isAdmin = isUserAdmin(user, profile);
+      }
 
-      if (!viewError && viewProducts && viewProducts.length > 0) {
-        inventoryItems = viewProducts.map((p: any) => ({
-          id: p.id,
-          name: p.name,
-          slug: p.slug,
-          sku: p.sku,
-          batch_no: p.batch_no,
-          hsn_code: p.hsn_code,
-          price: Number(p.price ?? 0),
-          stock: Number(p.stock ?? 0),
-          low_stock_threshold: Number(p.low_stock_threshold ?? 5),
-          is_low_stock: Boolean(p.is_low_stock ?? (p.stock <= (p.low_stock_threshold ?? 5))),
-          category_name: p.category_name || null,
-          primary_image: p.primary_image || null,
-        }));
-      } else {
-        // Fallback directly to products table
-        const { data: dbProducts } = await supabase
-          .from("products")
-          .select(`
-            *,
-            category:categories!products_category_id_fkey(name),
-            images:product_images(url, is_primary, sort_order)
-          `)
-          .order("created_at", { ascending: false });
+      if (isAdmin) {
+        if (isSupabaseServiceConfigured()) {
+          const adminDb = createServiceClient();
+          const { data: viewProducts, error: viewError } = await (adminDb as any)
+            .from("v_products_admin")
+            .select("*")
+            .order("stock", { ascending: true });
 
-        if (dbProducts && dbProducts.length > 0) {
-          inventoryItems = dbProducts.map((p: any) => {
-            const rawCat = Array.isArray(p.category) ? p.category[0] : p.category;
-            const rawImages = Array.isArray(p.images) ? p.images : [];
-            const primaryImg = rawImages.find((i: any) => i.is_primary)?.url || rawImages[0]?.url || null;
-
-            const effectiveStock = Number(p.stock ?? p.stock_quantity ?? 0);
-            const threshold = Number(p.low_stock_threshold ?? 5);
-
-            return {
+          if (!viewError && Array.isArray(viewProducts)) {
+            inventoryItems = viewProducts.map((p: any) => ({
               id: p.id,
               name: p.name,
               slug: p.slug,
               sku: p.sku,
-              batch_no: p.batch_no || p.batch_number || null,
-              hsn_code: p.hsn_code || null,
-              price: Number(p.price ?? p.base_price ?? 0),
-              stock: effectiveStock,
-              low_stock_threshold: threshold,
-              is_low_stock: effectiveStock <= threshold,
-              category_name: rawCat?.name || null,
-              primary_image: primaryImg,
-            };
+              batch_no: p.batch_no,
+              hsn_code: p.hsn_code,
+              price: Number(p.price ?? 0),
+              stock: Number(p.stock ?? 0),
+              low_stock_threshold: Number(p.low_stock_threshold ?? 5),
+              is_low_stock: Boolean(p.is_low_stock ?? (p.stock <= (p.low_stock_threshold ?? 5))),
+              category_name: p.category_name || null,
+              primary_image: p.primary_image || null,
+            }));
+          } else {
+            const { data: dbProducts } = await (adminDb as any)
+              .from("products")
+              .select(`
+                id, name, slug, sku, batch_no, hsn_code, price, stock, low_stock_threshold, created_at,
+                category:categories!products_category_id_fkey(name),
+                images:product_images(url, is_primary, sort_order)
+              `)
+              .order("stock", { ascending: true });
+
+            if (Array.isArray(dbProducts)) {
+              inventoryItems = dbProducts.map((p: any) => {
+                const rawCat = Array.isArray(p.category) ? p.category[0] : p.category;
+                const rawImages = Array.isArray(p.images) ? p.images : [];
+                const primaryImg =
+                  rawImages.find((i: any) => i.is_primary)?.url ||
+                  rawImages[0]?.url ||
+                  null;
+
+                const effectiveStock = Number(p.stock ?? p.stock_quantity ?? 0);
+                const threshold = Number(p.low_stock_threshold ?? 5);
+
+                return {
+                  id: p.id,
+                  name: p.name,
+                  slug: p.slug,
+                  sku: p.sku,
+                  batch_no: p.batch_no || p.batch_number || null,
+                  hsn_code: p.hsn_code || null,
+                  price: Number(p.price ?? p.base_price ?? 0),
+                  stock: effectiveStock,
+                  low_stock_threshold: threshold,
+                  is_low_stock: effectiveStock <= threshold,
+                  category_name: rawCat?.name || null,
+                  primary_image: primaryImg,
+                };
+              });
+            }
+          }
+        } else {
+          // Paginate through SECURITY DEFINER admin_list_products RPC when service key isn't set
+          const { data: rpcRes } = await (supabase.rpc as any)("admin_list_products", {
+            p_search: null,
+            p_filter: "all",
+            p_category_id: null,
+            p_page: 1,
+            p_page_size: 100,
           });
+          if (rpcRes?.rows && Array.isArray(rpcRes.rows)) {
+            inventoryItems = rpcRes.rows.map((p: any) => ({
+              id: p.id,
+              name: p.name,
+              slug: p.slug || "",
+              sku: p.sku,
+              batch_no: p.batch_no || null,
+              hsn_code: p.hsn_code || null,
+              price: Number(p.price ?? 0),
+              stock: Number(p.stock ?? 0),
+              low_stock_threshold: Number(p.low_stock_threshold ?? 5),
+              is_low_stock: Boolean(p.is_low_stock ?? (p.stock <= (p.low_stock_threshold ?? 5))),
+              category_name: p.category_name || null,
+              primary_image: p.primary_image || null,
+            }));
+          }
         }
       }
     } catch (err) {
       console.error("[AdminInventoryPage] Error fetching inventory:", err);
     }
-  }
-
-  // Fallback to local store if unconfigured or returned no records
-  if (inventoryItems.length === 0) {
+  } else {
     const { loadMockStore } = await import("@/lib/mock-data/admin-store");
     const store = loadMockStore();
     inventoryItems = (store.products || []).map((p: any) => {

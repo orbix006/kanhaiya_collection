@@ -20,16 +20,19 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { OrderDetails } from "@/lib/data/order-types";
+import { isOrderCancellableByCustomer } from "@/lib/data/order-types";
 import { cancelOrderAction } from "@/app/(public)/account/orders/actions";
 
 interface OrderDetailViewProps {
   order: OrderDetails;
   isJustConfirmed?: boolean;
+  backHref?: string;
 }
 
 export function OrderDetailView({
   order: initialOrder,
   isJustConfirmed = false,
+  backHref = "/account/orders",
 }: OrderDetailViewProps) {
   const router = useRouter();
   const [order, setOrder] = useState<OrderDetails>(initialOrder);
@@ -74,6 +77,7 @@ export function OrderDetailView({
       case "pending":
         return 0;
       case "confirmed":
+      case "in_progress":
         return 1;
       case "processing":
         return 2;
@@ -94,7 +98,7 @@ export function OrderDetailView({
       {/* Top Back Navigation */}
       <div className="flex items-center justify-between">
         <Link
-          href="/account/orders"
+          href={backHref}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors p-2 -ml-2 rounded-lg hover:bg-muted"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -160,6 +164,26 @@ export function OrderDetailView({
                   Confirmed
                 </span>
               )}
+              {order.status === "in_progress" && (
+                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20">
+                  In Progress
+                </span>
+              )}
+              {order.status === "processing" && (
+                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20">
+                  Processing
+                </span>
+              )}
+              {order.status === "shipped" && (
+                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20">
+                  Shipped
+                </span>
+              )}
+              {order.status === "delivered" && (
+                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                  Delivered
+                </span>
+              )}
               {order.status === "cancelled" && (
                 <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20">
                   Cancelled
@@ -174,7 +198,7 @@ export function OrderDetailView({
 
           {/* Cancellation Control */}
           <div className="flex items-center gap-3">
-            {order.can_cancel && (
+            {order.can_cancel && isOrderCancellableByCustomer(order) && (
               <button
                 type="button"
                 onClick={handleCancelOrder}
@@ -265,18 +289,31 @@ export function OrderDetailView({
           <div className="divide-y divide-border/60">
             {order.items.map((item) => (
               <div key={item.id} className="py-4 first:pt-0 last:pb-0 flex items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="text-sm font-bold text-foreground">{item.product_name}</p>
-                  {item.variant_name && (
-                    <p className="text-xs text-muted-foreground font-medium">
-                      Variant: {item.variant_name}
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="h-12 w-12 shrink-0 rounded-xl overflow-hidden bg-muted border border-border/60 flex items-center justify-center">
+                    {item.image_url ? (
+                      <img
+                        src={item.image_url}
+                        alt={item.product_name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Package className="h-5 w-5 text-muted-foreground/60" />
+                    )}
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <p className="text-sm font-bold text-foreground truncate">{item.product_name}</p>
+                    {item.variant_name && (
+                      <p className="text-xs text-muted-foreground font-medium">
+                        Variant: {item.variant_name}
+                      </p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      Quantity: {item.quantity} × ₹{item.unit_price.toLocaleString("en-IN")}
                     </p>
-                  )}
-                  <p className="text-xs text-muted-foreground">
-                    Quantity: {item.quantity} × ₹{item.unit_price.toLocaleString("en-IN")}
-                  </p>
+                  </div>
                 </div>
-                <div className="text-right">
+                <div className="text-right shrink-0">
                   <span className="text-sm font-black text-foreground">
                     ₹{item.subtotal.toLocaleString("en-IN")}
                   </span>
