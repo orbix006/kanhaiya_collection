@@ -1,0 +1,140 @@
+"use client";
+
+import React from "react";
+import { ShoppingCart, Plus, Minus, Loader2 } from "lucide-react";
+import { useCart } from "@/components/cart/cart-context";
+
+export interface AddToCartButtonProps {
+  productId: string;
+  productName: string;
+  productSlug?: string;
+  stockQuantity?: number;
+  isOutOfStock?: boolean;
+  className?: string;
+}
+
+export function AddToCartButton({
+  productId,
+  productName,
+  stockQuantity,
+  isOutOfStock,
+  className = "",
+}: AddToCartButtonProps) {
+  const { getItemQuantity, incrementItem, decrementItem, isBusy } = useCart();
+
+  const quantity = getItemQuantity(productId);
+  const busy = isBusy(productId);
+
+  const outOfStock = Boolean(
+    isOutOfStock || (stockQuantity !== undefined && stockQuantity <= 0)
+  );
+
+  const handleIncrement = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (outOfStock || busy) return;
+    await incrementItem(productId, productName, stockQuantity);
+  };
+
+  const handleDecrement = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (busy || quantity <= 0) return;
+    await decrementItem(productId, productName);
+  };
+
+  // If item is completely out of stock and not in user's cart
+  if (outOfStock && quantity === 0) {
+    return (
+      <button
+        type="button"
+        disabled
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        aria-label={`${productName} is out of stock`}
+        className={`inline-flex items-center justify-center px-2 py-1 min-[380px]:px-2.5 min-[380px]:py-1.5 rounded-lg text-[10px] min-[380px]:text-xs font-medium bg-[#F1EAE0] text-[#9A8B7D] cursor-not-allowed select-none shrink-0 ${className}`}
+        title="Out of Stock"
+      >
+        <span>Out of Stock</span>
+      </button>
+    );
+  }
+
+  // If item is in cart: show persistent Amazon-style quantity selector [-] [qty] [+]
+  if (quantity > 0) {
+    const isAtMaxStock =
+      stockQuantity !== undefined && quantity >= stockQuantity;
+
+    return (
+      <div
+        className={`inline-flex items-center rounded-xl border border-[#C8891A] bg-[#FFFDF7] shadow-xs overflow-hidden shrink-0 select-none ${className}`}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+      >
+        {/* Decrement Button */}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={handleDecrement}
+          aria-label={`Decrease quantity of ${productName}`}
+          className="h-8 w-7 min-[380px]:h-9 min-[380px]:w-8 flex items-center justify-center text-[#C8891A] hover:bg-[#C8891A] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          title={quantity === 1 ? "Remove from cart" : "Decrease quantity"}
+        >
+          <Minus className="h-3 w-3 min-[380px]:h-3.5 min-[380px]:w-3.5 stroke-[2.5]" />
+        </button>
+
+        {/* Quantity Display */}
+        <div className="min-w-[24px] min-[380px]:min-w-[28px] px-1 text-center font-bold text-xs min-[380px]:text-sm text-[#3B2416]">
+          {busy ? (
+            <Loader2 className="h-3 w-3 min-[380px]:h-3.5 min-[380px]:w-3.5 animate-spin text-[#C8891A] mx-auto" />
+          ) : (
+            quantity
+          )}
+        </div>
+
+        {/* Increment Button */}
+        <button
+          type="button"
+          disabled={busy || isAtMaxStock}
+          onClick={handleIncrement}
+          aria-label={`Increase quantity of ${productName}`}
+          className="h-8 w-7 min-[380px]:h-9 min-[380px]:w-8 flex items-center justify-center text-[#C8891A] hover:bg-[#C8891A] hover:text-white transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#C8891A] disabled:cursor-not-allowed cursor-pointer"
+          title={isAtMaxStock ? "Maximum stock reached" : "Increase quantity"}
+        >
+          <Plus className="h-3 w-3 min-[380px]:h-3.5 min-[380px]:w-3.5 stroke-[2.5]" />
+        </button>
+      </div>
+    );
+  }
+
+  // Item is not in cart: render primary "Add to Cart" button
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={handleIncrement}
+      aria-label={`Add ${productName} to cart`}
+      className={`group/btn relative inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 py-1 min-[380px]:px-2.5 min-[380px]:py-1.5 sm:px-3 sm:py-2 rounded-xl text-[11px] min-[380px]:text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer shadow-xs active:scale-95 disabled:cursor-not-allowed disabled:opacity-75 bg-[#C8891A] text-white hover:bg-[#B37814] hover:shadow-md hover:shadow-[#C8891A]/20 shrink-0 ${className}`}
+    >
+      {busy ? (
+        <>
+          <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+          <span className="hidden min-[420px]:inline">Adding...</span>
+          <span className="min-[420px]:hidden">...</span>
+        </>
+      ) : (
+        <>
+          <ShoppingCart className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover/btn:scale-110" />
+          <span className="hidden min-[420px]:inline">Add to Cart</span>
+          <span className="min-[420px]:hidden">Add</span>
+        </>
+      )}
+    </button>
+  );
+}

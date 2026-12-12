@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { isUserAdmin } from "@/lib/auth/role-check";
+import { verifyAdminCaller } from "@/lib/auth/admin";
 import {
   type OrderStatus,
   type PaymentStatus,
@@ -123,33 +124,18 @@ export async function updateOrderStatusAction(
     };
   }
 
-  // 1. Verify acting user is authenticated
-  const {
-    data: { user: caller },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !caller) {
-    return { error: "Unauthorized: You must be logged in to manage orders." };
+  // 1. Verify acting user is authorized administrator
+  const adminAuth = await verifyAdminCaller();
+  if (!adminAuth.authorized) {
+    return { error: adminAuth.error || "Forbidden: Administrator privileges required to manage orders." };
   }
 
-  // 2. Verify acting user is an administrator
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", caller.id)
-    .single();
-
-  if (!isUserAdmin(caller, profile)) {
-    return { error: "Forbidden: Administrator privileges required to manage orders." };
-  }
-
-  // 3. Fetch current order status and stage history from database
+  // 2. Fetch current order status and stage history from database
   const { data: currentOrder, error: fetchErr } = await supabase
     .from("orders")
     .select("id, order_number, status, payment_method, payment_status, order_status_history(note, created_at)")
     .or(`id.eq.${orderId},order_number.eq.${orderId}`)
-    .single();
+    .maybeSingle();
 
   if (fetchErr || !currentOrder) {
     return { error: "Order not found in database." };
@@ -248,24 +234,10 @@ export async function updateOrderPaymentStatusAction(
     };
   }
 
-  // 1. Verify acting user is authenticated admin
-  const {
-    data: { user: caller },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !caller) {
-    return { error: "Unauthorized: You must be logged in to manage payments." };
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", caller.id)
-    .single();
-
-  if (!isUserAdmin(caller, profile)) {
-    return { error: "Forbidden: Administrator privileges required." };
+  // 1. Verify acting user is admin
+  const adminAuth = await verifyAdminCaller();
+  if (!adminAuth.authorized) {
+    return { error: adminAuth.error || "Forbidden: Administrator privileges required." };
   }
 
   // 2. Fetch current payment details
@@ -273,17 +245,15 @@ export async function updateOrderPaymentStatusAction(
     .from("orders")
     .select("id, order_number, total, payment_method, payment_status")
     .or(`id.eq.${orderId},order_number.eq.${orderId}`)
-    .single();
+    .maybeSingle();
 
   if (fetchErr || !currentOrder) {
     return { error: "Order not found." };
   }
 
   const currentPayment = currentOrder.payment_status as PaymentStatus;
-  if (!canTransitionPaymentStatus(currentPayment, newPaymentStatus)) {
-    return {
-      error: `Invalid payment status transition from '${currentPayment}' to '${newPaymentStatus}'.`,
-    };
+  if (currentPayment === newPaymentStatus) {
+    return { success: true, message: `Payment status is already '${newPaymentStatus}'.` };
   }
 
   // 3. Use authorized RPC or admin-gated service role (since authenticated JWT has no direct write grant on orders)
@@ -730,4 +700,3 @@ export async function deleteOrderAction(orderId: string): Promise<{
     message: `Order #${currentOrder.order_number} (no financial/invoice records) has been permanently deleted.`,
   };
 }
-

@@ -177,7 +177,15 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                     <ProductCard
                       key={product.id}
                       product={product}
-                      categoryName={product.category_id ? categoryMap.get(product.category_id) : undefined}
+                      categoryName={
+                        product.sub_subcategory_id
+                          ? categoryMap.get(product.sub_subcategory_id)
+                          : product.subcategory_id
+                          ? categoryMap.get(product.subcategory_id)
+                          : product.category_id
+                          ? categoryMap.get(product.category_id)
+                          : undefined
+                      }
                     />
                   ))}
                 </div>

@@ -33,6 +33,7 @@ import {
   Send,
   Archive,
   Trash2,
+  Loader2,
 } from "lucide-react";
 import type {
   OrderDetails,
@@ -43,6 +44,7 @@ import type {
 import { getOrderKPIs } from "@/lib/mock-data/admin-store";
 import {
   updateOrderStatusAction,
+  updateOrderPaymentStatusAction,
   markOrderAsReadAction,
   archiveOrderAction,
   deleteOrderAction,
@@ -183,6 +185,11 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
     message: string;
   } | null>(null);
 
+  // Administrative action loading states
+  const [isDeletingOrder, setIsDeletingOrder] = useState<string | null>(null);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState<string | null>(null);
+  const [isUpdatingPayment, setIsUpdatingPayment] = useState<string | null>(null);
+
   const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
     title: string;
@@ -274,6 +281,113 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
     navigator.clipboard.writeText(id);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  // Status Tab Counts for Quick Navigation Tabs
+  const statusTabCounts = useMemo(() => {
+    return {
+      all: orders.length,
+      pending: orders.filter((o) => o.status === "pending").length,
+      confirmed: orders.filter((o) => o.status === "confirmed").length,
+      processing: orders.filter((o) => o.status === "processing").length,
+      shipped: orders.filter((o) => o.status === "shipped").length,
+      delivered: orders.filter((o) => o.status === "delivered").length,
+      cancelled: orders.filter((o) => o.status === "cancelled").length,
+    };
+  }, [orders]);
+
+  // Handler to update an order's status
+  const handleUpdateStatus = async (
+    orderId: string,
+    newStatus: OrderStatus,
+    e?: React.SyntheticEvent
+  ) => {
+    if (e) e.stopPropagation();
+    setIsUpdatingStatus(orderId);
+    try {
+      const res = await updateOrderStatusAction(orderId, newStatus);
+      if (res.success) {
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === orderId || o.order_number === orderId
+              ? { ...o, status: newStatus, updated_at: new Date().toISOString() }
+              : o
+          )
+        );
+        if (
+          selectedDrawerOrder &&
+          (selectedDrawerOrder.id === orderId || selectedDrawerOrder.order_number === orderId)
+        ) {
+          setSelectedDrawerOrder((prev) =>
+            prev ? { ...prev, status: newStatus, updated_at: new Date().toISOString() } : null
+          );
+        }
+        setActionFeedback({
+          type: "success",
+          message: res.message || `Order status updated to '${newStatus}'.`,
+        });
+      } else {
+        setActionFeedback({
+          type: "error",
+          message: res.error || "Failed to update order status.",
+        });
+      }
+    } catch (err: any) {
+      setActionFeedback({
+        type: "error",
+        message: err.message || "An unexpected error occurred while updating status.",
+      });
+    } finally {
+      setIsUpdatingStatus(null);
+      setTimeout(() => setActionFeedback(null), 5000);
+    }
+  };
+
+  // Handler to update payment status
+  const handleUpdatePaymentStatus = async (
+    orderId: string,
+    newPaymentStatus: PaymentStatus,
+    e?: React.SyntheticEvent
+  ) => {
+    if (e) e.stopPropagation();
+    setIsUpdatingPayment(orderId);
+    try {
+      const res = await updateOrderPaymentStatusAction(orderId, newPaymentStatus);
+      if (res.success) {
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === orderId || o.order_number === orderId
+              ? { ...o, payment_status: newPaymentStatus, updated_at: new Date().toISOString() }
+              : o
+          )
+        );
+        if (
+          selectedDrawerOrder &&
+          (selectedDrawerOrder.id === orderId || selectedDrawerOrder.order_number === orderId)
+        ) {
+          setSelectedDrawerOrder((prev) =>
+            prev ? { ...prev, payment_status: newPaymentStatus, updated_at: new Date().toISOString() } : null
+          );
+        }
+        setActionFeedback({
+          type: "success",
+          message: res.message || `Payment status updated to '${newPaymentStatus}'.`,
+        });
+      } else {
+        setActionFeedback({
+          type: "error",
+          message: res.error || "Failed to update payment status.",
+        });
+      }
+    } catch (err: any) {
+      setActionFeedback({
+        type: "error",
+        message: err.message || "An unexpected error occurred while updating payment status.",
+      });
+    } finally {
+      setIsUpdatingPayment(null);
+      setTimeout(() => setActionFeedback(null), 5000);
+    }
   };
 
   // Filtered and Sorted Orders
@@ -477,7 +591,13 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
       }
 
       if (actionType === "delete") {
-        const res = await deleteOrderAction(order.id);
+        setIsDeletingOrder(order.id);
+        let res;
+        try {
+          res = await deleteOrderAction(order.id);
+        } finally {
+          setIsDeletingOrder(null);
+        }
         if (res.success) {
           setActionFeedback({
             type: "success",
@@ -732,7 +852,48 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
         </div>
       </section>
 
-      {/* 2. SEARCH, FILTER & SORT CONTROLS BAR */}
+      {/* 2. STATUS FILTER TABS */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-border/60 scrollbar-none">
+        {[
+          { key: "all", label: "All Orders", count: statusTabCounts.all },
+          { key: "pending", label: "Pending", count: statusTabCounts.pending },
+          { key: "confirmed", label: "Confirmed", count: statusTabCounts.confirmed },
+          { key: "processing", label: "Processing", count: statusTabCounts.processing },
+          { key: "shipped", label: "Shipped", count: statusTabCounts.shipped },
+          { key: "delivered", label: "Delivered", count: statusTabCounts.delivered },
+          { key: "cancelled", label: "Cancelled", count: statusTabCounts.cancelled },
+        ].map((tab) => {
+          const isActive = statusFilter === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => {
+                setStatusFilter(tab.key);
+                setReadFilter("all");
+              }}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                isActive
+                  ? "bg-primary text-primary-foreground shadow-2xs font-bold"
+                  : "bg-card border border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted/50"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
+                  isActive
+                    ? "bg-primary-foreground/20 text-primary-foreground"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 3. SEARCH, FILTER & SORT CONTROLS BAR */}
       <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
           {/* Search Box */}
@@ -916,14 +1077,14 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
             <table className="w-full min-w-[760px] text-left text-xs table-fixed">
               <thead className="bg-muted/40 border-b border-border/80 text-muted-foreground font-bold uppercase tracking-wider text-[10px]">
                 <tr>
-                  <th className="py-3.5 px-3 w-[15%]">Order Number</th>
+                  <th className="py-3.5 px-3 w-[14%]">Order Number</th>
                   <th className="py-3.5 px-3 w-[18%]">Customer</th>
-                  <th className="py-3.5 px-3 w-[13%]">Date</th>
-                  <th className="py-3.5 px-3 w-[14%]">Items</th>
-                  <th className="py-3.5 px-3 w-[12%]">Total</th>
-                  <th className="py-3.5 px-3 w-[10%]">Payment</th>
-                  <th className="py-3.5 px-3 w-[9%]">Status</th>
-                  <th className="py-3.5 px-3 w-[9%] text-right">Action</th>
+                  <th className="py-3.5 px-3 w-[12%]">Date</th>
+                  <th className="py-3.5 px-3 w-[12%]">Items</th>
+                  <th className="py-3.5 px-3 w-[11%]">Total</th>
+                  <th className="py-3.5 px-3 w-[12%]">Payment</th>
+                  <th className="py-3.5 px-3 w-[12%]">Status</th>
+                  <th className="py-3.5 px-3 w-[11%] text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
@@ -934,6 +1095,11 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                     order.customer?.full_name ||
                     order.shipping_address?.full_name ||
                     "Customer";
+
+                  const customerEmail =
+                    order.customer?.email ||
+                    order.shipping_address?.phone ||
+                    "No email on file";
 
                   const itemsTitle =
                     order.items?.map((i) => `${i.quantity}x ${i.product_name}`).join(", ") ||
@@ -981,10 +1147,8 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                           <span className="font-semibold text-foreground truncate" title={customerName}>
                             {customerName}
                           </span>
-                          <span className="text-[11px] text-muted-foreground truncate font-mono">
-                            {order.shipping_address?.city
-                              ? `${order.shipping_address.city}, ${order.shipping_address.state}`
-                              : order.shipping_address?.phone || "Patron on file"}
+                          <span className="text-[11px] text-muted-foreground truncate" title={customerEmail}>
+                            {customerEmail}
                           </span>
                         </div>
                       </td>
@@ -1019,25 +1183,45 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                         </div>
                       </td>
 
-                      {/* 6. Payment Status */}
-                      <td className="py-3 px-3">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold ${paymentConf.bg}`}
-                        >
-                          {paymentConf.label}
-                        </span>
+                      {/* 6. Payment Status Dropdown */}
+                      <td className="py-3 px-3" onClick={(e) => e.stopPropagation()}>
+                        <div className="relative inline-flex items-center">
+                          <select
+                            value={order.payment_status}
+                            disabled={isUpdatingPayment === order.id}
+                            onChange={(e) => handleUpdatePaymentStatus(order.id, e.target.value as PaymentStatus, e)}
+                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border-0 focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer transition-colors ${paymentConf.bg}`}
+                            title="Click to update payment status"
+                          >
+                            <option value="pending">Pending</option>
+                            <option value="paid">Paid</option>
+                            <option value="failed">Failed</option>
+                            <option value="refunded">Refunded</option>
+                          </select>
+                        </div>
                       </td>
 
-                      {/* 7. Order Status */}
-                      <td className="py-3 px-3">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusConf.bg} ${statusConf.text} ${statusConf.border}`}
-                        >
-                          {statusConf.label}
-                        </span>
+                      {/* 7. Order Status Dropdown */}
+                      <td className="py-3 px-3" onClick={(e) => e.stopPropagation()}>
+                        <div className="relative inline-flex items-center">
+                          <select
+                            value={order.status}
+                            disabled={isUpdatingStatus === order.id}
+                            onChange={(e) => handleUpdateStatus(order.id, e.target.value as OrderStatus, e)}
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer transition-colors ${statusConf.bg} ${statusConf.text} ${statusConf.border}`}
+                            title="Click to update order status"
+                          >
+                            <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="processing">Processing</option>
+                            <option value="shipped">Shipped</option>
+                            <option value="delivered">Delivered</option>
+                            <option value="cancelled">Cancelled</option>
+                          </select>
+                        </div>
                       </td>
 
-                      {/* 8. Compact Action Icons (Tooltips + Direct Action Affordances) */}
+                      {/* 8. Compact Action Icons */}
                       <td className="py-3 px-3 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
                           {/* Mark as read button if unread */}
@@ -1046,7 +1230,7 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                               type="button"
                               disabled={isMarkingRead === order.id}
                               onClick={(e) => handleMarkAsRead(order.id, e)}
-                              className="p-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 transition-colors shadow-2xs"
+                              className="p-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 transition-colors shadow-2xs cursor-pointer"
                               title="Mark as Read"
                               aria-label="Mark as Read"
                             >
@@ -1054,12 +1238,12 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                             </button>
                           )}
 
-                          {/* Approve Action: Only for pending orders */}
+                          {/* Quick Approve Action: For pending orders */}
                           {order.status === "pending" && (
                             <button
                               type="button"
                               onClick={(e) => handlePromptApprove(order, e)}
-                              className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-2xs"
+                              className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-2xs cursor-pointer"
                               title="Approve Order"
                               aria-label="Approve Order"
                             >
@@ -1082,16 +1266,31 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                               <X className="h-3.5 w-3.5" />
                             </button>
                           )}
-
                           {/* Inspect Details Action */}
                           <button
                             type="button"
                             onClick={() => setSelectedDrawerOrder(order)}
-                            className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors shadow-2xs"
+                            className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors shadow-2xs cursor-pointer"
                             title="Inspect Order Details"
                             aria-label="Inspect Order Details"
                           >
                             <Eye className="h-3.5 w-3.5" />
+                          </button>
+
+                          {/* Delete Order Action (for test/trial orders) */}
+                          <button
+                            type="button"
+                            disabled={isDeletingOrder === order.id}
+                            onClick={(e) => handlePromptDelete(order, e)}
+                            className="p-1.5 rounded-lg border border-border bg-card hover:bg-rose-50 hover:border-rose-300 text-muted-foreground hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:border-rose-800 transition-colors shadow-2xs cursor-pointer"
+                            title="Delete Order (Permanently delete trial/test order)"
+                            aria-label="Delete Order"
+                          >
+                            {isDeletingOrder === order.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin text-rose-600" />
+                            ) : (
+                              <Trash2 className="h-3.5 w-3.5" />
+                            )}
                           </button>
                         </div>
                       </td>
@@ -1178,9 +1377,23 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                     <button
                       type="button"
                       onClick={() => setSelectedDrawerOrder(order)}
-                      className="px-2.5 py-1 rounded-lg border border-border text-foreground text-xs font-semibold"
+                      className="px-2.5 py-1 rounded-lg border border-border text-foreground text-xs font-semibold cursor-pointer"
                     >
                       View Details
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeletingOrder === order.id}
+                      onClick={(e) => handlePromptDelete(order, e)}
+                      className="px-2.5 py-1 rounded-lg border border-rose-300 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      title="Delete Order"
+                    >
+                      {isDeletingOrder === order.id ? (
+                        <Loader2 className="h-3 w-3 animate-spin text-rose-600" />
+                      ) : (
+                        <Trash2 className="h-3 w-3 text-rose-600" />
+                      )}
+                      <span>Delete</span>
                     </button>
                   </div>
                 </div>
@@ -1360,16 +1573,28 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                 </div>
                 {selectedDrawerOrder.shipping_address ? (
                   <div className="text-foreground space-y-0.5 leading-relaxed">
-                    <div className="font-semibold">{selectedDrawerOrder.shipping_address.full_name}</div>
-                    <div className="text-muted-foreground">{selectedDrawerOrder.shipping_address.address_line1}</div>
+                    {selectedDrawerOrder.shipping_address.full_name && (
+                      <div className="font-semibold">{selectedDrawerOrder.shipping_address.full_name}</div>
+                    )}
+                    {selectedDrawerOrder.shipping_address.phone && (
+                      <div className="text-muted-foreground font-mono text-[11px]">Phone: {selectedDrawerOrder.shipping_address.phone}</div>
+                    )}
+                    {selectedDrawerOrder.shipping_address.address_line1 && (
+                      <div className="text-muted-foreground">{selectedDrawerOrder.shipping_address.address_line1}</div>
+                    )}
                     {selectedDrawerOrder.shipping_address.address_line2 && (
                       <div className="text-muted-foreground">{selectedDrawerOrder.shipping_address.address_line2}</div>
                     )}
-                    <div className="text-muted-foreground">
-                      {selectedDrawerOrder.shipping_address.city}, {selectedDrawerOrder.shipping_address.state} —{" "}
-                      {selectedDrawerOrder.shipping_address.postal_code}
-                    </div>
-                    <div className="text-muted-foreground font-medium">{selectedDrawerOrder.shipping_address.country}</div>
+                    {selectedDrawerOrder.shipping_address.landmark && (
+                      <div className="text-muted-foreground text-[11px]">Landmark: {selectedDrawerOrder.shipping_address.landmark}</div>
+                    )}
+                    {(selectedDrawerOrder.shipping_address.city || selectedDrawerOrder.shipping_address.state || selectedDrawerOrder.shipping_address.postal_code) && (
+                      <div className="text-muted-foreground">
+                        {[selectedDrawerOrder.shipping_address.city, selectedDrawerOrder.shipping_address.state].filter(Boolean).join(", ")}
+                        {selectedDrawerOrder.shipping_address.postal_code ? ` — ${selectedDrawerOrder.shipping_address.postal_code}` : ""}
+                      </div>
+                    )}
+                    <div className="text-muted-foreground font-medium">{selectedDrawerOrder.shipping_address.country || "India"}</div>
                   </div>
                 ) : (
                   <p className="text-muted-foreground italic">No address snapshot recorded.</p>
@@ -1513,6 +1738,45 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                   </div>
                 </div>
               </div>
+              {/* Status & Payment Quick Controls in Drawer */}
+              <div className="p-4 rounded-xl border border-border/80 bg-muted/20 space-y-3">
+                <div className="font-bold text-foreground flex items-center gap-1.5 text-xs text-muted-foreground uppercase tracking-wider">
+                  <Sparkles className="h-3.5 w-3.5 text-primary" />
+                  <span>Update Order Status & Payment</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="text-muted-foreground text-[11px] block mb-1 font-medium">Order Status:</label>
+                    <select
+                      value={selectedDrawerOrder.status}
+                      disabled={isUpdatingStatus === selectedDrawerOrder.id}
+                      onChange={(e) => handleUpdateStatus(selectedDrawerOrder.id, e.target.value as OrderStatus, e)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-background text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="confirmed">Confirmed</option>
+                      <option value="processing">Processing</option>
+                      <option value="shipped">Shipped</option>
+                      <option value="delivered">Delivered</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-muted-foreground text-[11px] block mb-1 font-medium">Payment Status:</label>
+                    <select
+                      value={selectedDrawerOrder.payment_status}
+                      disabled={isUpdatingPayment === selectedDrawerOrder.id}
+                      onChange={(e) => handleUpdatePaymentStatus(selectedDrawerOrder.id, e.target.value as PaymentStatus, e)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-background text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="paid">Paid</option>
+                      <option value="failed">Failed</option>
+                      <option value="refunded">Refunded</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Drawer Footer Actions */}
@@ -1543,15 +1807,19 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                   selectedDrawerOrder.payment_status !== "refunded" && (
                     <button
                       type="button"
+                      disabled={isDeletingOrder === selectedDrawerOrder.id}
                       onClick={() => handlePromptDelete(selectedDrawerOrder)}
                       className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-destructive/30 bg-card hover:bg-destructive/10 text-destructive font-semibold text-xs transition-colors shadow-2xs"
                       title="Permanently delete unpaid draft order"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      {isDeletingOrder === selectedDrawerOrder.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" />
+                      )}
                       <span>Delete</span>
                     </button>
                   )}
-
                 {/* Approve Button (when pending) */}
                 {selectedDrawerOrder.status === "pending" && (
                   <button
@@ -1583,7 +1851,7 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
         </div>
       )}
 
-      {/* 6. CONFIRMATION DIALOG (Phase 2 Requirement D) */}
+      {/* 6. APPROVE / CANCEL CONFIRMATION DIALOG */}
       <ConfirmationDialog
         isOpen={confirmDialog.isOpen}
         title={confirmDialog.title}

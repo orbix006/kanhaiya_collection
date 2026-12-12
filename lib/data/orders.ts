@@ -107,32 +107,6 @@ const BASE_ORDER_SELECT = `
   )
 `;
 
-function normalizeAddressSnapshot(raw: any): AddressSnapshot {
-  if (!raw || typeof raw !== "object") {
-    return {
-      full_name: "",
-      phone: "",
-      address_line1: "",
-      city: "",
-      state: "",
-      postal_code: "",
-      country: "IN",
-    };
-  }
-
-  return {
-    full_name: raw.full_name || "",
-    phone: raw.phone || "",
-    address_line1: raw.address_line1 || raw.line1 || "",
-    address_line2: raw.address_line2 ?? raw.line2 ?? null,
-    city: raw.city || "",
-    state: raw.state || "",
-    postal_code: raw.postal_code || "",
-    country: raw.country || "IN",
-    ...(raw.email ? { email: raw.email } : {}),
-  } as AddressSnapshot;
-}
-
 function resolveEffectiveUiStatus(
   dbStatus: string,
   historyRows: Array<{ note?: string | null; status?: string | null; created_at?: string | null }>
@@ -261,6 +235,129 @@ function mapDbOrderToOrderDetails(o: any): OrderDetails {
 }
 
 /**
+ * Standardizes any address object or JSONB snapshot (from database, checkout, or stored procedure)
+ * into a complete, clean AddressSnapshot.
+ * Resolves full_name, phone, address_line1 / line1 / street / house_no, address_line2 / line2 / locality,
+ * landmark, city, state, postal_code, and country without undefined or blank labels.
+ */
+export function normalizeAddressSnapshot(
+  raw: any,
+  fallbackType: "shipping" | "billing" = "shipping"
+): AddressSnapshot {
+  if (!raw) {
+    return {
+      full_name: "",
+      phone: "",
+      address_line1: "",
+      address_line2: null,
+      landmark: null,
+      city: "",
+      state: "",
+      postal_code: "",
+      country: "India",
+      type: fallbackType,
+    };
+  }
+
+  let data = raw;
+  if (typeof raw === "string") {
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = { address_line1: raw };
+    }
+  }
+
+  const fullName =
+    data.full_name ||
+    data.fullName ||
+    data.name ||
+    data.recipient_name ||
+    "";
+
+  const phone =
+    data.phone ||
+    data.mobile ||
+    data.phoneNumber ||
+    data.phone_number ||
+    data.contact ||
+    "";
+
+  const line1 =
+    data.address_line1 ||
+    data.line1 ||
+    data.street ||
+    data.house_no ||
+    data.building ||
+    data.flat ||
+    data.address ||
+    "";
+
+  const line2 =
+    data.address_line2 ||
+    data.line2 ||
+    data.locality ||
+    data.area ||
+    data.apartment ||
+    null;
+
+  const landmark =
+    data.landmark ||
+    data.land_mark ||
+    null;
+
+  const city =
+    data.city ||
+    data.district ||
+    data.town ||
+    "";
+
+  const state =
+    data.state ||
+    data.province ||
+    data.region ||
+    "";
+
+  const postalCode =
+    data.postal_code ||
+    data.postalCode ||
+    data.pincode ||
+    data.pin_code ||
+    data.pin ||
+    data.zip ||
+    data.zip_code ||
+    "";
+
+  const country =
+    data.country ||
+    data.country_code ||
+    "India";
+
+  const cleanLine1 = String(line1 || "").trim();
+  const cleanLine2 = line2 ? String(line2).trim() : null;
+  const cleanLandmark = landmark ? String(landmark).trim() : null;
+
+  return {
+    full_name: String(fullName || "").trim(),
+    phone: String(phone || "").trim(),
+    address_line1: cleanLine1,
+    address_line2: cleanLine2,
+    landmark: cleanLandmark,
+    line1: cleanLine1,
+    line2: cleanLine2,
+    street: cleanLine1,
+    locality: cleanLine2,
+    area: cleanLine2,
+    city: String(city || "").trim(),
+    state: String(state || "").trim(),
+    postal_code: String(postalCode || "").trim(),
+    country: String(country || "India").trim() || "India",
+    type: data.type || fallbackType,
+    ...(data.email ? { email: String(data.email).trim() } : {}),
+  } as AddressSnapshot;
+}
+
+/**
  * Returns all orders for a specific user ordered by newest first
  */
 export async function getUserOrders(userId: string): Promise<OrderDetails[]> {
@@ -278,7 +375,7 @@ export async function getUserOrders(userId: string): Promise<OrderDetails[]> {
 
   const supabase = await createClient();
 
-  const { data: orders, error } = await supabase
+  const { data: orders, error } = await (supabase as any)
     .from("orders")
     .select(BASE_ORDER_SELECT)
     .eq("user_id", userId)
@@ -317,7 +414,7 @@ export async function getOrderById(
 
   const supabase = await createClient();
 
-  const { data: order, error } = await supabase
+  const { data: order, error } = await (supabase as any)
     .from("orders")
     .select(BASE_ORDER_SELECT)
     .eq("id", orderId)
@@ -407,12 +504,15 @@ export async function getAdminOrders(
 
   const supabase = await createClient();
 
-  let query = supabase
+  const baseSelectWithFk = `
+    ${BASE_ORDER_SELECT},
+    profiles:profiles!orders_user_id_fkey(id, full_name, avatar_url, phone, email)
+  `;
+  const fallbackSelectWithoutProfile = BASE_ORDER_SELECT;
+
+  let query = (supabase as any)
     .from("orders")
-    .select(`
-      ${BASE_ORDER_SELECT},
-      profiles:profiles!orders_user_id_fkey(id, full_name, avatar_url, phone, email)
-    `)
+    .select(baseSelectWithFk)
     .order("created_at", { ascending: false });
 
   if (filterParams?.status && filterParams.status !== "all") {
@@ -439,7 +539,61 @@ export async function getAdminOrders(
     query = query.eq("payment_method", filterParams.paymentMethod);
   }
 
-  const { data: dbOrders, error } = await query;
+  const primaryRes = await query;
+  let dbOrders: any[] | null = primaryRes.data;
+  let error: any = primaryRes.error;
+
+  // Handle relationship ambiguity fallback if constraint name differs or PostgREST version differs
+  if (error && (error.message.includes("relationship") || error.message.includes("embed") || error.message.includes("fkey"))) {
+    console.warn("[getAdminOrders] Retrying with user_id relationship identifier:", error.message);
+    const retrySelect = baseSelectWithFk.replace(
+      "profiles:profiles!orders_user_id_fkey",
+      "profiles:profiles!user_id"
+    );
+    let retryQuery = (supabase as any)
+      .from("orders")
+      .select(retrySelect)
+      .order("created_at", { ascending: false });
+
+    if (filterParams?.status && filterParams.status !== "all") {
+      retryQuery = retryQuery.eq("status", filterParams.status as any);
+    }
+    if (filterParams?.paymentStatus && filterParams.paymentStatus !== "all") {
+      retryQuery = retryQuery.eq("payment_status", filterParams.paymentStatus);
+    }
+    if (filterParams?.paymentMethod && filterParams.paymentMethod !== "all") {
+      retryQuery = retryQuery.eq("payment_method", filterParams.paymentMethod);
+    }
+
+    const retryRes = await retryQuery;
+    if (!retryRes.error && retryRes.data) {
+      dbOrders = retryRes.data;
+      error = null;
+    } else {
+      // Direct query using customer fields directly from orders table
+      console.warn("[getAdminOrders] Retrying with direct customer fields without profile embed:", retryRes.error?.message);
+      let fallbackQuery = (supabase as any)
+        .from("orders")
+        .select(fallbackSelectWithoutProfile)
+        .order("created_at", { ascending: false });
+
+      if (filterParams?.status && filterParams.status !== "all") {
+        fallbackQuery = fallbackQuery.eq("status", filterParams.status as any);
+      }
+      if (filterParams?.paymentStatus && filterParams.paymentStatus !== "all") {
+        fallbackQuery = fallbackQuery.eq("payment_status", filterParams.paymentStatus);
+      }
+      if (filterParams?.paymentMethod && filterParams.paymentMethod !== "all") {
+        fallbackQuery = fallbackQuery.eq("payment_method", filterParams.paymentMethod);
+      }
+
+      const fallbackRes = await fallbackQuery;
+      if (!fallbackRes.error && fallbackRes.data) {
+        dbOrders = fallbackRes.data;
+        error = null;
+      }
+    }
+  }
 
   if (error || !dbOrders) {
     console.error("[getAdminOrders] Error fetching orders:", error?.message);
@@ -601,14 +755,49 @@ export async function getAdminOrderById(orderId: string): Promise<OrderDetails |
 
   const supabase = await createClient();
 
-  const { data: order, error } = await supabase
+  const singleSelectWithFk = `
+    ${BASE_ORDER_SELECT},
+    profiles:profiles!orders_user_id_fkey(id, full_name, avatar_url, phone, email)
+  `;
+
+  const primarySingleRes = await (supabase as any)
     .from("orders")
-    .select(`
-      ${BASE_ORDER_SELECT},
-      profiles:profiles!orders_user_id_fkey(id, full_name, avatar_url, phone, email)
-    `)
+    .select(singleSelectWithFk)
     .or(`id.eq.${orderId},order_number.eq.${orderId}`)
     .maybeSingle();
+
+  let order: any = primarySingleRes.data;
+  let error: any = primarySingleRes.error;
+
+  if (error && (error.message.includes("relationship") || error.message.includes("embed") || error.message.includes("fkey"))) {
+    console.warn("[getAdminOrderById] Retrying with user_id relationship identifier:", error.message);
+    const retrySelect = singleSelectWithFk.replace(
+      "profiles:profiles!orders_user_id_fkey",
+      "profiles:profiles!user_id"
+    );
+    const retryRes = await (supabase as any)
+      .from("orders")
+      .select(retrySelect)
+      .or(`id.eq.${orderId},order_number.eq.${orderId}`)
+      .maybeSingle();
+
+    if (!retryRes.error && retryRes.data) {
+      order = retryRes.data;
+      error = null;
+    } else {
+      console.warn("[getAdminOrderById] Retrying with direct customer fields without profile embed:", retryRes.error?.message);
+      const fallbackRes = await (supabase as any)
+        .from("orders")
+        .select(BASE_ORDER_SELECT)
+        .or(`id.eq.${orderId},order_number.eq.${orderId}`)
+        .maybeSingle();
+
+      if (!fallbackRes.error && fallbackRes.data) {
+        order = fallbackRes.data;
+        error = null;
+      }
+    }
+  }
 
   if (error || !order) {
     return null;
@@ -665,7 +854,7 @@ export async function trackPublicOrder(
   }
 
   const supabase = await createClient();
-  const { data: order, error } = await supabase
+  const { data: order, error } = await (supabase as any)
     .from("orders")
     .select(BASE_ORDER_SELECT)
     .ilike("order_number", cleanOrderNumber)

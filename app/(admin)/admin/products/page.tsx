@@ -82,6 +82,7 @@ export default async function AdminProductsPage() {
 
   let products: ProductDetail[] = [];
   let categories: Category[] = [];
+  let loadError: string | null = null;
 
   if (isConfigured) {
     try {
@@ -241,7 +242,7 @@ export default async function AdminProductsPage() {
         </div>
       </div>
 
-      <ProductManager initialProducts={products} categories={categories} />
+      <ProductManager initialProducts={products} categories={categories} loadError={loadError} />
     </div>
   );
 }

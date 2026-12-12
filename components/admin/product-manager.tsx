@@ -34,6 +34,7 @@ import type { ProductDetail } from "@/lib/data/products";
 interface ProductManagerProps {
   initialProducts: ProductDetail[];
   categories: Category[];
+  loadError?: string | null;
 }
 
 type FilterTab = "all" | "active" | "archived" | "top_seller" | "low_stock";
@@ -66,6 +67,7 @@ function ProductThumbnail({ src, alt }: { src: string | null | undefined; alt: s
 export function ProductManager({
   initialProducts,
   categories: initialCategories,
+  loadError,
 }: ProductManagerProps) {
   const router = useRouter();
   const [products, setProducts] = useState<ProductDetail[]>(initialProducts);
@@ -230,7 +232,7 @@ export function ProductManager({
 
   // Handler: Save Success (Insert or Update)
   const handleSaveSuccess = (savedPayload: any) => {
-    const normalizedSaved = {
+    const normalizedSaved: ProductDetail = {
       ...savedPayload,
       base_price:
         savedPayload.base_price !== undefined && savedPayload.base_price !== null && !isNaN(Number(savedPayload.base_price))
@@ -250,6 +252,10 @@ export function ProductManager({
         savedPayload.images?.find((i: any) => i.is_primary)?.url ||
         savedPayload.images?.[0]?.image_url ||
         savedPayload.images?.[0]?.url ||
+        null,
+      category:
+        savedPayload.category ||
+        categories.find((c) => c.id === savedPayload.category_id) ||
         null,
     };
 
@@ -553,6 +559,17 @@ export function ProductManager({
         </div>
       )}
 
+      {/* Database Loading Error Alert */}
+      {loadError && (
+        <div className="flex items-center gap-2.5 p-4 rounded-2xl border border-destructive/40 bg-destructive/10 text-destructive text-xs font-semibold">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <div>
+            <div className="font-bold">Database Loading Issue Detected</div>
+            <div className="text-[11px] opacity-90">{loadError}</div>
+          </div>
+        </div>
+      )}
+
       {/* Metric Cards Banner */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
         <div className="p-4 rounded-2xl border border-border/80 bg-card shadow-xs">
@@ -665,12 +682,12 @@ export function ProductManager({
         </div>
 
         {/* Category, Stock Filter & Add Product Button */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             aria-label="Filter by category"
-            className="h-8.5 rounded-xl border border-border bg-card px-2.5 text-xs text-foreground font-medium focus:border-primary focus:outline-hidden"
+            className="h-8.5 rounded-xl border border-border bg-card px-2.5 text-xs text-foreground font-medium focus:border-primary focus:outline-hidden max-w-[160px] min-[400px]:max-w-[200px] sm:max-w-xs truncate"
           >
             <option value="all">All Categories</option>
             {categories.map((c) => (
@@ -694,7 +711,7 @@ export function ProductManager({
           <button
             type="button"
             onClick={handleCreateProduct}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold shadow-xs hover:bg-primary/90 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold shadow-xs hover:bg-primary/90 transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="h-4 w-4" />
             <span>Add Product</span>

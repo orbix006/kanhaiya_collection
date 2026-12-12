@@ -36,6 +36,8 @@ export interface Category {
 export interface Product {
   id: string;
   category_id: string | null;
+  subcategory_id?: string | null;
+  sub_subcategory_id?: string | null;
   name: string;
   slug: string;
   description: string | null;
@@ -386,6 +388,8 @@ function normalizeStoreProduct(p: any): Product {
   return {
     id: String(p.id),
     category_id: p.category_id || null,
+    subcategory_id: p.subcategory_id || null,
+    sub_subcategory_id: p.sub_subcategory_id || null,
     name: p.name || p.product_name || "Sacred Item",
     slug: p.slug || String(p.id),
     description: p.description || null,

@@ -120,9 +120,9 @@ export function LocationModal() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="location-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/35 backdrop-blur-xs animate-in fade-in duration-200 font-sans"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/35 backdrop-blur-xs animate-in fade-in duration-200 font-sans"
     >
-      <div className="relative w-full max-w-md bg-[#FFFDF7] border border-[#E8DCC8] rounded-2xl shadow-2xl p-6 sm:p-7 overflow-hidden text-[#3B2416]">
+      <div className="relative w-full max-w-md bg-[#FFFDF7] border border-[#E8DCC8] rounded-2xl shadow-2xl p-5 sm:p-7 max-h-[90vh] overflow-y-auto text-[#3B2416]">
         {/* Close Button */}
         <button
           type="button"

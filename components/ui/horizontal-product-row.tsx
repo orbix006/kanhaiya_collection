@@ -88,7 +88,7 @@ export function HorizontalProductRow({
         {safeProducts.map((product) => (
           <div
             key={product.id}
-            className="w-[180px] xs:w-[220px] sm:w-[260px] shrink-0 snap-start"
+            className="w-[160px] min-[390px]:w-[185px] sm:w-[240px] md:w-[260px] shrink-0 snap-start"
           >
             <ProductCard
               product={product}

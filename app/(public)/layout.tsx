@@ -8,6 +8,9 @@ import { BrandStatement } from "@/components/layout/brand-statement";
 import { LocationProvider } from "@/components/layout/location-context";
 import { LocationModal } from "@/components/layout/location-modal";
 import { WhatsAppStickyButton } from "@/components/layout/whatsapp-sticky-button";
+import { CartToast } from "@/components/cart/cart-toast";
+import { CartProvider } from "@/components/cart/cart-context";
+import { getCartUserId, getUserCart } from "@/lib/data/cart";
 
 export default async function PublicLayout({
   children,
@@ -76,18 +79,39 @@ export default async function PublicLayout({
     categories = [];
   }
 
+  let initialCartItems: Record<string, number> = {};
+  let initialCartCount = 0;
+  try {
+    const cartUserId = await getCartUserId();
+    const userCart = await getUserCart(cartUserId);
+    if (userCart?.items) {
+      userCart.items.forEach((it) => {
+        if (it.product_id) {
+          initialCartItems[it.product_id] = it.quantity;
+        }
+      });
+      initialCartCount = userCart.item_count || 0;
+    }
+  } catch (cartErr) {
+    console.warn("[PublicLayout] Initial cart fetch non-fatal warning:", cartErr);
+  }
+
   return (
     <LocationProvider>
-      <div className="flex min-h-screen flex-col bg-background text-foreground w-full max-w-full overflow-x-clip">
-        <Header user={user} profile={profile} categories={categories} />
-        <main className="flex-1 min-w-0 w-full">{children}</main>
-        {/* Dedicated Visual Brand Section Immediately Before Footer */}
-        <BrandStatement />
-        <Footer />
-        <LocationModal />
-        {/* Floating WhatsApp CTA */}
-        <WhatsAppStickyButton />
-      </div>
+      <CartProvider initialItems={initialCartItems} initialCount={initialCartCount}>
+        <div className="flex min-h-screen flex-col bg-background text-foreground w-full max-w-full overflow-x-clip">
+          <Header user={user} profile={profile} categories={categories} />
+          <main className="flex-1 min-w-0 w-full">{children}</main>
+          {/* Dedicated Visual Brand Section Immediately Before Footer */}
+          <BrandStatement />
+          <Footer />
+          <LocationModal />
+          {/* Floating WhatsApp CTA */}
+          <WhatsAppStickyButton />
+          {/* Global Cart Toast Notifications */}
+          <CartToast />
+        </div>
+      </CartProvider>
     </LocationProvider>
   );
 }

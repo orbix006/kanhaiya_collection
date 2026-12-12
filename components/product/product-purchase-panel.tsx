@@ -150,7 +150,7 @@ export function ProductPurchasePanel({
           </span>
         )}
 
-        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight leading-tight">
+        <h1 className="text-xl min-[380px]:text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight leading-tight">
           {product.name}
         </h1>
 
@@ -304,7 +304,8 @@ export function ProductPurchasePanel({
             ) : (
               <>
                 <ShoppingBag className="h-4 w-4" />
-                <span>Add to Shopping Bag</span>
+                <span className="hidden min-[420px]:inline">Add to Shopping Bag</span>
+                <span className="min-[420px]:hidden">Add to Bag</span>
               </>
             )}
           </button>

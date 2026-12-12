@@ -131,16 +131,26 @@ export function CategoryDiscoveryClient({
         };
         findDescendants(selectedCat.id);
 
-        result = result.filter((p) => (p.category_id && childIds.has(p.category_id)) || ((p as any).subcategory_id && childIds.has((p as any).subcategory_id)));
+        result = result.filter(
+          (p) =>
+            (p.category_id && childIds.has(p.category_id)) ||
+            ((p as any).subcategory_id && childIds.has((p as any).subcategory_id)) ||
+            ((p as any).sub_subcategory_id && childIds.has((p as any).sub_subcategory_id))
+        );
       }
     } else if (activeTab === "main") {
       // Products belonging to root categories or their children
       const rootIds = new Set(rootCategories.map((r) => r.id));
       result = result.filter((p) => p.category_id && rootIds.has(p.category_id));
     } else if (activeTab === "sub") {
-      // Products belonging directly to subcategories
+      // Products belonging directly to subcategories or their child sub-subcategories
       const subIds = new Set(subCategories.map((s) => s.id));
-      result = result.filter((p) => (p.category_id && subIds.has(p.category_id)) || ((p as any).subcategory_id && subIds.has((p as any).subcategory_id)));
+      result = result.filter(
+        (p) =>
+          ((p as any).subcategory_id && subIds.has((p as any).subcategory_id)) ||
+          ((p as any).sub_subcategory_id && subIds.has((p as any).sub_subcategory_id)) ||
+          (p.category_id && subIds.has(p.category_id))
+      );
     }
 
     // 2. Search Query Filtering
@@ -620,7 +630,11 @@ export function CategoryDiscoveryClient({
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                 {filteredProducts.map((product) => {
-                  const catName = product.category_id
+                  const catName = product.sub_subcategory_id
+                    ? categoryMap.get(product.sub_subcategory_id)
+                    : product.subcategory_id
+                    ? categoryMap.get(product.subcategory_id)
+                    : product.category_id
                     ? categoryMap.get(product.category_id)
                     : undefined;
                   return (
@@ -633,6 +647,7 @@ export function CategoryDiscoveryClient({
                         base_price: product.base_price,
                         compare_at_price: product.compare_at_price,
                         image_url: product.image_url,
+                        stock_quantity: product.stock_quantity,
                       }}
                       categoryName={catName}
                       className="bg-white rounded-2xl border border-[#E8DCC8] shadow-xs hover:border-[#C8891A]/60 hover:shadow-md transition-all duration-300"

@@ -549,6 +549,9 @@ export async function saveProductAction(payload: ProductSavePayload) {
       product: {
         ...payload,
         id: targetProductId,
+        category_id: safeCategoryId,
+        subcategory_id: safeSubcategoryId || null,
+        sub_subcategory_id: safeSubSubcategoryId || null,
         name,
         slug,
         brand: payload.brand || "Kanhaiya Collection",
