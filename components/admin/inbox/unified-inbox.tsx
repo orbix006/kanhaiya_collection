@@ -274,76 +274,96 @@ export function UnifiedInbox({
   // Handle Mark as Read
   const handleMarkAsRead = async (inquiry: UnifiedInquiry, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setIsUpdating(true);
+    const prevSubmissions = submissions;
+    const prevLeads = leads;
+    const optimisticStatus = inquiry.entity_type === "contact_submission" ? "in_progress" : "read";
+    const updatedTime = new Date().toISOString();
+
+    if (inquiry.entity_type === "contact_submission") {
+      setSubmissions((prev) =>
+        prev.map((s) => (s.id === inquiry.id ? { ...s, status: optimisticStatus as any, updated_at: updatedTime } : s))
+      );
+    } else {
+      setLeads((prev) =>
+        prev.map((l) => (l.id === inquiry.id ? { ...l, status: optimisticStatus as any, is_read: true, updated_at: updatedTime } : l))
+      );
+    }
+
     try {
       const res = await markInquiryReadAction(inquiry.id, inquiry.entity_type);
       if (res.error) {
+        setSubmissions(prevSubmissions);
+        setLeads(prevLeads);
         setToastMessage({ text: res.error, type: "error" });
       } else {
-        const newStatus = res.newStatus || (inquiry.entity_type === "contact_submission" ? "in_progress" : "read");
-        const updatedTime = new Date().toISOString();
-
-        if (inquiry.entity_type === "contact_submission") {
-          setSubmissions((prev) =>
-            prev.map((s) => (s.id === inquiry.id ? { ...s, status: newStatus as any, updated_at: updatedTime } : s))
-          );
-        } else {
-          setLeads((prev) =>
-            prev.map((l) => (l.id === inquiry.id ? { ...l, status: newStatus as any, is_read: true, updated_at: updatedTime } : l))
-          );
-        }
-
-        setToastMessage({ text: `Marked "${inquiry.name}" as reviewed (${newStatus}).`, type: "success" });
-        router.refresh();
+        setToastMessage({ text: `Marked "${inquiry.name}" as reviewed (${res.newStatus || optimisticStatus}).`, type: "success" });
       }
     } catch {
+      setSubmissions(prevSubmissions);
+      setLeads(prevLeads);
       setToastMessage({ text: "Failed to mark as read.", type: "error" });
-    } finally {
-      setIsUpdating(false);
     }
   };
 
-  // Handle Mark as Unread
+  // Handle Mark as Unread (optimistic with rollback)
   const handleMarkAsUnread = async (inquiry: UnifiedInquiry, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setIsUpdating(true);
+    const prevSubmissions = submissions;
+    const prevLeads = leads;
+    const updatedTime = new Date().toISOString();
+
+    if (inquiry.entity_type === "contact_submission") {
+      setSubmissions((prev) =>
+        prev.map((s) => (s.id === inquiry.id ? { ...s, status: "new" as any, updated_at: updatedTime } : s))
+      );
+    } else {
+      setLeads((prev) =>
+        prev.map((l) => (l.id === inquiry.id ? { ...l, status: "unread" as any, is_read: false, updated_at: updatedTime } : l))
+      );
+    }
+
     try {
       const res = await markLeadUnreadAction(inquiry.id);
       if (res.error) {
+        setSubmissions(prevSubmissions);
+        setLeads(prevLeads);
         setToastMessage({ text: res.error, type: "error" });
       } else {
-        const updatedTime = new Date().toISOString();
-        if (inquiry.entity_type === "contact_submission") {
-          setSubmissions((prev) =>
-            prev.map((s) => (s.id === inquiry.id ? { ...s, status: "new" as any, updated_at: updatedTime } : s))
-          );
-        } else {
-          setLeads((prev) =>
-            prev.map((l) => (l.id === inquiry.id ? { ...l, status: "unread" as any, is_read: false, updated_at: updatedTime } : l))
-          );
-        }
         setToastMessage({ text: `Marked "${inquiry.name}" as unread.`, type: "success" });
-        router.refresh();
       }
     } catch {
+      setSubmissions(prevSubmissions);
+      setLeads(prevLeads);
       setToastMessage({ text: "Failed to mark as unread.", type: "error" });
-    } finally {
-      setIsUpdating(false);
     }
   };
 
-  // Handle Toggle Responded Status
+  // Handle Toggle Responded Status (optimistic with rollback)
   const handleToggleResponded = async (inquiry: UnifiedInquiry, markResponded: boolean, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setIsUpdating(true);
+    const prevSubmissions = submissions;
+    const prevLeads = leads;
+    const updatedTime = new Date().toISOString();
+
+    if (inquiry.entity_type === "contact_submission") {
+      setSubmissions((prev) =>
+        prev.map((s) => (s.id === inquiry.id ? { ...s, status: markResponded ? ("resolved" as any) : ("in_progress" as any), updated_at: updatedTime } : s))
+      );
+    } else {
+      const nextLeadStatus = markResponded ? "responded" : "read";
+      setLeads((prev) =>
+        prev.map((l) => (l.id === inquiry.id ? { ...l, status: nextLeadStatus, responded_at: markResponded ? updatedTime : null, updated_at: updatedTime } : l))
+      );
+    }
+
     try {
       const res = await toggleLeadResponseAction(inquiry.id, markResponded);
       if (res.error) {
+        setSubmissions(prevSubmissions);
+        setLeads(prevLeads);
         setToastMessage({ text: res.error, type: "error" });
       } else {
-        const updatedTime = new Date().toISOString();
         if (markResponded) {
-          // Add a note locally as well to sync response
           setResponseNotes((prev) => [
             {
               id: `note-${Date.now()}`,
@@ -356,23 +376,12 @@ export function UnifiedInbox({
             ...prev,
           ]);
         }
-        if (inquiry.entity_type === "contact_submission") {
-          setSubmissions((prev) =>
-            prev.map((s) => (s.id === inquiry.id ? { ...s, status: markResponded ? ("resolved" as any) : ("in_progress" as any), updated_at: updatedTime } : s))
-          );
-        } else {
-          const nextLeadStatus = (res as any).dbStatus || (markResponded ? "responded" : "read");
-          setLeads((prev) =>
-            prev.map((l) => (l.id === inquiry.id ? { ...l, status: nextLeadStatus, responded_at: markResponded ? updatedTime : null, updated_at: updatedTime } : l))
-          );
-        }
         setToastMessage({ text: `Updated response status for "${inquiry.name}".`, type: "success" });
-        router.refresh();
       }
     } catch {
+      setSubmissions(prevSubmissions);
+      setLeads(prevLeads);
       setToastMessage({ text: "Failed to update response status.", type: "error" });
-    } finally {
-      setIsUpdating(false);
     }
   };
 
@@ -402,7 +411,6 @@ export function UnifiedInbox({
         }
         setModalStatus(savedStatus);
         setToastMessage({ text: `Status updated to '${savedStatus.replace("_", " ")}'.`, type: "success" });
-        router.refresh();
       }
     } catch {
       setToastMessage({ text: "Failed to update status.", type: "error" });
@@ -466,7 +474,6 @@ export function UnifiedInbox({
           setSelectedInquiry(null);
         }
         setToastMessage({ text: "Record removed successfully.", type: "success" });
-        router.refresh();
       }
     } catch {
       setToastMessage({ text: "Failed to delete record.", type: "error" });

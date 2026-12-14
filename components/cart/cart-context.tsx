@@ -15,9 +15,36 @@ import {
   getCartAction,
 } from "@/app/(public)/cart/actions";
 
+interface CartDrawerItem {
+  id: string;
+  product_id: string;
+  quantity: number;
+  unit_price: number;
+  subtotal: number;
+  product?: {
+    id?: string;
+    name?: string;
+    slug?: string;
+    primary_image?: string | null;
+  } | null;
+}
+
+interface CartDrawerDetails {
+  items: CartDrawerItem[];
+  subtotal: number;
+  discount?: number;
+  total: number;
+  item_count: number;
+}
+
 interface CartContextType {
   cartCount: number;
   itemsMap: Record<string, number>;
+  cartDetails: CartDrawerDetails | null;
+  isDrawerOpen: boolean;
+  isDrawerLoading: boolean;
+  openDrawer: () => void;
+  closeDrawer: () => void;
   getItemQuantity: (productId: string) => number;
   incrementItem: (
     productId: string,
@@ -45,6 +72,9 @@ export function CartProvider({
   const [itemsMap, setItemsMap] = useState<Record<string, number>>(initialItems);
   const [cartCount, setCartCount] = useState<number>(initialCount);
   const [busyMap, setBusyMap] = useState<Record<string, boolean>>({});
+  const [cartDetails, setCartDetails] = useState<CartDrawerDetails | null>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isDrawerLoading, setIsDrawerLoading] = useState(false);
 
   // Ref to track latest itemsMap inside async handlers without stale closures
   const itemsMapRef = useRef(itemsMap);
@@ -60,6 +90,7 @@ export function CartProvider({
 
   // Refresh cart from server
   const refreshCart = useCallback(async () => {
+    setIsDrawerLoading(true);
     try {
       const res = await getCartAction();
       if (res?.success && res.cart) {
@@ -72,24 +103,43 @@ export function CartProvider({
           });
         }
         setItemsMap(newMap);
+        setCartDetails(res.cart as CartDrawerDetails);
         if (typeof res.cart.item_count === "number") {
           setCartCount(res.cart.item_count);
         }
       }
     } catch {
       // Non-fatal
+    } finally {
+      setIsDrawerLoading(false);
     }
+  }, []);
+
+  const openDrawer = useCallback(() => {
+    setIsDrawerOpen(true);
+    void refreshCart();
+  }, [refreshCart]);
+
+  const closeDrawer = useCallback(() => {
+    setIsDrawerOpen(false);
   }, []);
 
   // Listen to external cart updates (e.g. from CartView or ProductPurchasePanel)
   useEffect(() => {
     const onCartUpdated = (e: Event) => {
-      const customEvent = e as CustomEvent<{ count?: number; skipRefresh?: boolean }>;
+      const customEvent = e as CustomEvent<{
+        count?: number;
+        skipRefresh?: boolean;
+        openDrawer?: boolean;
+      }>;
       if (typeof customEvent.detail?.count === "number") {
         setCartCount(customEvent.detail.count);
       }
+      if (customEvent.detail?.openDrawer) {
+        setIsDrawerOpen(true);
+      }
       if (!customEvent.detail?.skipRefresh) {
-        refreshCart();
+        void refreshCart();
       }
     };
 
@@ -108,7 +158,11 @@ export function CartProvider({
   }, [busyMap]);
 
   // Dispatch toast helper
-  const showToast = (type: "success" | "error", message: string, productName?: string) => {
+  const showToast = (
+    type: "success" | "error" | "warning" | "info",
+    message: string,
+    productName?: string
+  ) => {
     if (typeof window !== "undefined") {
       window.dispatchEvent(
         new CustomEvent("cart:toast", {
@@ -202,7 +256,11 @@ export function CartProvider({
 
           if (currentQty === 0) {
             showToast("success", "Product added to cart successfully!", productName);
+            setIsDrawerOpen(true);
+          } else {
+            showToast("info", "Cart quantity updated.", productName);
           }
+          void refreshCart();
           return true;
         }
 
@@ -297,8 +355,11 @@ export function CartProvider({
           }
 
           if (nextQty <= 0) {
-            showToast("success", "Item removed from cart", productName);
+            showToast("info", "Item removed from cart", productName);
+          } else {
+            showToast("info", "Cart quantity updated.", productName);
           }
+          void refreshCart();
           return true;
         }
 
@@ -328,6 +389,11 @@ export function CartProvider({
       value={{
         cartCount,
         itemsMap,
+        cartDetails,
+        isDrawerOpen,
+        isDrawerLoading,
+        openDrawer,
+        closeDrawer,
         getItemQuantity,
         incrementItem,
         decrementItem,
@@ -340,12 +406,17 @@ export function CartProvider({
   );
 }
 
-export function useCart() {
+export function useCart(): CartContextType {
   const context = useContext(CartContext);
   if (!context) {
     return {
       cartCount: 0,
       itemsMap: {},
+      cartDetails: null,
+      isDrawerOpen: false,
+      isDrawerLoading: false,
+      openDrawer: () => {},
+      closeDrawer: () => {},
       getItemQuantity: () => 0,
       incrementItem: async () => false,
       decrementItem: async () => false,

@@ -1,41 +1,66 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, AlertCircle, X, ShoppingBag } from "lucide-react";
+import { CheckCircle2, AlertCircle, AlertTriangle, Info, X, ShoppingBag } from "lucide-react";
 
-interface ToastItem {
-  id: string;
-  type: "success" | "error";
+export type AppToastType = "success" | "error" | "warning" | "info";
+
+export interface AppToastPayload {
+  type?: AppToastType;
   message: string;
   productName?: string;
 }
 
+interface ToastItem {
+  id: string;
+  type: AppToastType;
+  message: string;
+  productName?: string;
+  exiting?: boolean;
+}
+
+export function emitAppToast(payload: AppToastPayload) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("cart:toast", { detail: payload }));
+  }
+}
+
 export function CartToast() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const lastSignatureRef = useRef<{ sig: string; at: number }>({ sig: "", at: 0 });
+
+  const dismissToast = (id: string) => {
+    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, exiting: true } : t)));
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 220);
+  };
 
   useEffect(() => {
     const handleToastEvent = (e: Event) => {
-      const custom = e as CustomEvent<{
-        type?: "success" | "error";
-        message?: string;
-        productName?: string;
-      }>;
-
+      const custom = e as CustomEvent<AppToastPayload>;
       if (!custom.detail?.message) return;
 
+      const sig = `${custom.detail.type || "success"}|${custom.detail.message}|${custom.detail.productName || ""}`;
+      const now = Date.now();
+      if (lastSignatureRef.current.sig === sig && now - lastSignatureRef.current.at < 1200) {
+        return;
+      }
+      lastSignatureRef.current = { sig, at: now };
+
       const newToast: ToastItem = {
-        id: `${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        id: `${now}_${Math.random().toString(36).substring(2, 6)}`,
         type: custom.detail.type || "success",
         message: custom.detail.message,
         productName: custom.detail.productName,
       };
 
-      setToasts((prev) => [...prev.slice(-2), newToast]); // keep at most 2 active toasts
+      setToasts((prev) => [...prev.slice(-2), newToast]);
 
       setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== newToast.id));
-      }, 3500);
+        dismissToast(newToast.id);
+      }, 3400);
     };
 
     window.addEventListener("cart:toast", handleToastEvent);
@@ -49,23 +74,34 @@ export function CartToast() {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-3 sm:px-0"
+      className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-[9999] flex flex-col gap-2 pointer-events-none max-w-sm w-[calc(100%-2rem)] sm:w-full"
     >
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className="pointer-events-auto flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-[#FFFDF7]/98 backdrop-blur-md border border-[#E8DCC8] shadow-[0_14px_34px_rgba(59,36,22,0.16)] text-[#3B2416] luxury-toast-enter"
+          role="status"
+          className={`pointer-events-auto flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-[#FFFDF7]/98 backdrop-blur-md border border-[#E8DCC8] shadow-[0_14px_34px_rgba(59,36,22,0.16)] text-[#3B2416] ${
+            toast.exiting ? "luxury-toast-exit" : "luxury-toast-enter"
+          }`}
         >
           <div className="flex items-center gap-3 min-w-0">
             <div
               className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
                 toast.type === "success"
                   ? "bg-emerald-50 text-emerald-600 border border-emerald-200/60"
+                  : toast.type === "warning"
+                  ? "bg-amber-50 text-amber-600 border border-amber-200/60"
+                  : toast.type === "info"
+                  ? "bg-[#F8F1E3] text-[#C8891A] border border-[#E8DCC8]"
                   : "bg-red-50 text-red-600 border border-red-200/60"
               }`}
             >
               {toast.type === "success" ? (
                 <CheckCircle2 className="h-5 w-5" />
+              ) : toast.type === "warning" ? (
+                <AlertTriangle className="h-5 w-5" />
+              ) : toast.type === "info" ? (
+                <Info className="h-5 w-5" />
               ) : (
                 <AlertCircle className="h-5 w-5" />
               )}
@@ -80,30 +116,26 @@ export function CartToast() {
                   {toast.productName}
                 </p>
               )}
+              {toast.type === "success" && (
+                <Link
+                  href="/cart"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C8891A] hover:underline mt-1"
+                >
+                  <ShoppingBag className="h-3 w-3" />
+                  <span>View Bag</span>
+                </Link>
+              )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {toast.type === "success" && (
-              <Link
-                href="/cart"
-                className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#C8891A] hover:text-[#B37814] hover:underline px-2 py-1 rounded-lg bg-[#F8F1E3]/80"
-              >
-                <ShoppingBag className="h-3 w-3" />
-                <span>View Cart</span>
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={() =>
-                setToasts((prev) => prev.filter((t) => t.id !== toast.id))
-              }
-              aria-label="Close notification"
-              className="p-1 rounded-lg text-[#806B57] hover:text-[#3B2416] hover:bg-[#F8F1E3] transition-colors"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => dismissToast(toast.id)}
+            aria-label="Close notification"
+            className="p-1.5 rounded-full text-[#806B57] hover:text-[#3B2416] hover:bg-[#F8F1E3] transition-colors shrink-0 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       ))}
     </div>

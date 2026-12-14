@@ -2,7 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { SkeletonImage } from "@/components/ui/skeleton-image";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 
@@ -16,12 +15,14 @@ interface ProductCardItem {
   stock_quantity?: number;
   stock?: number;
   is_active?: boolean;
+  in_stock?: boolean;
 }
 
 interface ProductCardProps<T extends ProductCardItem> {
   product: T;
   categoryName?: string;
   className?: string;
+  priority?: boolean;
   onView?: (product: T) => void;
 }
 
@@ -29,6 +30,7 @@ export function ProductCard<T extends ProductCardItem>({
   product,
   categoryName,
   className = "",
+  priority = false,
   onView,
 }: ProductCardProps<T>) {
   const effectiveBasePrice = Number(product.base_price ?? (product as any).price ?? 0);
@@ -64,18 +66,30 @@ export function ProductCard<T extends ProductCardItem>({
 
   const rawStock = (product as any).stock_quantity ?? (product as any).stock;
   const effectiveStock = rawStock !== undefined ? Number(rawStock) : undefined;
-  const isOutOfStock = effectiveStock !== undefined && effectiveStock <= 0;
+  const isOutOfStock =
+    (product as any).in_stock !== undefined
+      ? !Boolean((product as any).in_stock)
+      : effectiveStock !== undefined && effectiveStock <= 0;
 
+  const [showSecondaryTouch, setShowSecondaryTouch] = React.useState(false);
+
+  const imageList = Array.isArray((product as any).images) ? (product as any).images : [];
   const displayImageUrl =
     product.image_url ||
-    (product as any).images?.find((img: any) => img.is_primary)?.image_url ||
-    (product as any).images?.find((img: any) => img.is_primary)?.url ||
-    (product as any).images?.[0]?.image_url ||
-    (product as any).images?.[0]?.url ||
+    imageList.find((img: any) => img.is_primary)?.image_url ||
+    imageList.find((img: any) => img.is_primary)?.url ||
+    imageList[0]?.image_url ||
+    imageList[0]?.url ||
     null;
 
+  const secondaryImageObj = imageList.find((img: any) => {
+    const candidate = img?.image_url || img?.url;
+    return candidate && candidate !== displayImageUrl;
+  });
+  const secondaryImageUrl: string | null =
+    secondaryImageObj?.image_url || secondaryImageObj?.url || null;
+
   const handleClick = () => {
-    // Record view in recently viewed
     if (typeof window !== "undefined") {
       try {
         const stored = localStorage.getItem("kanhaiya_recently_viewed");
@@ -95,90 +109,134 @@ export function ProductCard<T extends ProductCardItem>({
   };
 
   return (
-    <div
-      className={`group relative flex flex-col rounded-2xl bg-[#FFFDF7] border border-[#E8DCC8] overflow-hidden transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-[0_14px_34px_rgba(59,36,22,0.10)] hover:border-[#C8891A]/60 hover:-translate-y-1 ${className}`}
+    <article
+      className={`group relative flex h-full flex-col rounded-lg bg-white border border-[#ECE4D6] overflow-hidden transition-[transform,box-shadow,border-color,background-color] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none md:hover:-translate-y-1 md:hover:bg-[#FFFEFB] md:hover:border-[#C8891A]/45 md:hover:shadow-[0_14px_34px_rgba(59,36,22,0.08)] active:scale-[0.99] md:active:scale-100 ${className}`}
     >
-      {/* Product Image Area */}
+      {/* Dominant Edge-to-Edge Product Photography Area */}
       <Link
         href={`/shop/product/${product.slug}`}
         onClick={handleClick}
-        className="relative aspect-square w-full overflow-hidden bg-[#F8F1E3] flex items-center justify-center block"
+        className="relative aspect-[4/5] w-full overflow-hidden bg-[#F7F3EB] flex items-center justify-center"
         tabIndex={-1}
       >
         {displayImageUrl ? (
-          <SkeletonImage
-            src={displayImageUrl}
-            alt={product.name}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            unoptimized={
-              displayImageUrl.startsWith("http") ||
-              displayImageUrl.startsWith("blob:") ||
-              displayImageUrl.startsWith("data:")
-            }
-            className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
-          />
+          <>
+            <SkeletonImage
+              src={displayImageUrl}
+              alt={product.name}
+              fill
+              priority={priority}
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              unoptimized={
+                displayImageUrl.startsWith("http") ||
+                displayImageUrl.startsWith("blob:") ||
+                displayImageUrl.startsWith("data:")
+              }
+              className={`object-cover object-center transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none ${
+                secondaryImageUrl
+                  ? showSecondaryTouch
+                    ? "opacity-0 scale-[1.03]"
+                    : "md:group-hover:opacity-0 md:group-hover:scale-[1.04]"
+                  : "md:group-hover:scale-[1.04]"
+              }`}
+            />
+            {secondaryImageUrl && (
+              <SkeletonImage
+                src={secondaryImageUrl}
+                alt={`${product.name} alternate view`}
+                fill
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                unoptimized={
+                  secondaryImageUrl.startsWith("http") ||
+                  secondaryImageUrl.startsWith("blob:") ||
+                  secondaryImageUrl.startsWith("data:")
+                }
+                className={`object-cover object-center transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none ${
+                  showSecondaryTouch
+                    ? "opacity-100 scale-100"
+                    : "opacity-0 scale-[1.02] md:group-hover:opacity-100 md:group-hover:scale-100"
+                }`}
+              />
+            )}
+          </>
         ) : (
           <div className="flex flex-col items-center justify-center p-4 text-center text-[#806B57]">
-            <span className="font-serif text-sm font-semibold text-[#3B2416] opacity-75">
+            <span className="font-serif text-sm font-medium text-[#3B2416]/75">
               {product.name}
             </span>
-            <span className="text-[10px] uppercase tracking-wider text-[#C8891A] font-bold mt-1">
+            <span className="text-[10px] uppercase tracking-[0.18em] text-[#A47932] font-medium mt-1">
               Kanhaiya Collection
             </span>
           </div>
         )}
 
-        {/* Subtle Discount Badge */}
-        {discountPercent ? (
-          <div className="absolute top-2 left-2 min-[380px]:top-3 min-[380px]:left-3 rounded-full bg-[#FFFDF7]/95 backdrop-blur-xs px-2 min-[380px]:px-2.5 py-0.5 min-[380px]:py-1 text-[9px] min-[380px]:text-[10px] font-semibold tracking-wider text-[#C8891A] border border-[#E8DCC8] shadow-2xs font-sans pointer-events-none">
-            SAVE {discountPercent}%
-          </div>
-        ) : null}
+        {/* Quiet Out-of-Stock Marker (only when unavailable) */}
+        {isOutOfStock && (
+          <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 rounded-full bg-[#2C1D13]/80 backdrop-blur-xs px-3 py-0.5 text-[10px] font-sans font-medium uppercase tracking-[0.14em] text-[#FFFDF7] pointer-events-none">
+            Sold Out
+          </span>
+        )}
 
-        {/* Quick View Corner Icon */}
-        <div className="absolute top-2 right-2 min-[380px]:top-3 min-[380px]:right-3 h-7 w-7 min-[380px]:h-8 min-[380px]:w-8 rounded-full bg-[#FFFDF7]/92 backdrop-blur-xs border border-[#E8DCC8] flex items-center justify-center text-[#806B57] opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-hover:text-[#C8891A] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-2xs pointer-events-none">
-          <ArrowUpRight className="h-3.5 w-3.5 min-[380px]:h-4 min-[380px]:w-4" />
-        </div>
+        {/* Subtle Mobile Alternate-View Switch (only when 2+ images exist) */}
+        {secondaryImageUrl && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setShowSecondaryTouch((prev) => !prev);
+            }}
+            aria-label={`Toggle alternate image for ${product.name}`}
+            className="md:hidden absolute top-2.5 right-2.5 z-10 h-6 px-2 rounded-full bg-white/90 backdrop-blur-xs border border-[#E8DCC8] text-[9px] font-semibold tracking-wider text-[#3B2416] shadow-2xs cursor-pointer"
+          >
+            {showSecondaryTouch ? "2/2" : "1/2"}
+          </button>
+        )}
       </Link>
 
-      {/* Product Content Details */}
-      <div className="flex flex-1 flex-col p-2.5 min-[380px]:p-3.5 sm:p-5">
-        {/* Category Tag */}
+      {/* Centered Editorial Information Block */}
+      <div className="flex flex-1 flex-col items-center text-center px-3 pt-3.5 pb-4 sm:px-5 sm:pt-4 sm:pb-5">
         {categoryName ? (
-          <span className="text-[10px] min-[380px]:text-[11px] font-medium uppercase tracking-widest text-[#C8891A] font-sans mb-0.5 min-[380px]:mb-1 line-clamp-1">
+          <span className="text-[10px] font-sans font-medium uppercase tracking-[0.16em] text-[#8D7A67] mb-1 line-clamp-1">
             {categoryName}
           </span>
         ) : null}
 
-        {/* Product Title */}
-        <h3 className="font-serif text-xs min-[380px]:text-sm sm:text-base lg:text-lg font-medium text-[#3B2416] transition-colors group-hover:text-[#C8891A] line-clamp-2 leading-snug">
+        {/* Centered Refined Serif Product Name */}
+        <h3 className="font-serif text-[14px] min-[390px]:text-[15px] sm:text-[17px] font-medium text-[#2C1D13] transition-colors duration-300 group-hover:text-[#9A6612] line-clamp-2 leading-[1.35] min-h-[2.7em]">
           <Link href={`/shop/product/${product.slug}`} onClick={handleClick}>
             {product.name}
           </Link>
         </h3>
 
-        {/* Price & Add to Cart Row */}
-        <div className="mt-auto pt-2 min-[380px]:pt-3 flex items-center justify-between gap-1.5 min-[380px]:gap-2">
-          <div className="flex flex-wrap items-baseline gap-1 min-[380px]:gap-1.5">
-            <span className="font-sans text-xs min-[380px]:text-sm sm:text-base lg:text-lg font-semibold text-[#3B2416]">
-              {formattedPrice}
+        {/* Centered Understated Pricing */}
+        <div className="mt-1.5 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 font-sans">
+          <span className="text-sm sm:text-[15px] font-semibold tracking-wide text-[#2C1D13]">
+            {formattedPrice}
+          </span>
+          {formattedComparePrice ? (
+            <span className="text-[11px] sm:text-xs text-[#8D7C6B] line-through">
+              {formattedComparePrice}
             </span>
-            {formattedComparePrice ? (
-              <span className="font-sans text-[10px] min-[380px]:text-xs text-[#806B57]/70 line-through">
-                {formattedComparePrice}
-              </span>
-            ) : null}
-          </div>
+          ) : null}
+          {discountPercent ? (
+            <span className="text-[10px] sm:text-[11px] font-medium tracking-wide text-[#9A5E25]">
+              ({discountPercent}% off)
+            </span>
+          ) : null}
+        </div>
 
+        {/* Preserved Add-to-Cart / Stock Action aligned cleanly at bottom */}
+        <div className="mt-auto pt-3 w-full flex justify-center">
           <AddToCartButton
             productId={product.id}
             productName={product.name}
             productSlug={product.slug}
             isOutOfStock={isOutOfStock}
+            className="w-full max-w-[172px] rounded-md"
           />
         </div>
       </div>
-    </div>
+    </article>
   );
 }

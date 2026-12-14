@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Send, Loader2, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
 import { submitContactAction, type ContactFormState } from "@/app/(public)/contact/actions";
 
@@ -17,6 +17,7 @@ export function ContactForm() {
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<ContactFormState | null>(null);
 
@@ -49,6 +50,7 @@ export function ContactForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setStatus(null);
 
     if (!validateClientSide()) {
@@ -59,6 +61,7 @@ export function ContactForm() {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
 
     const formData = new FormData();
@@ -82,6 +85,7 @@ export function ContactForm() {
         error: "An unexpected error occurred while submitting your message. Please try again.",
       });
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

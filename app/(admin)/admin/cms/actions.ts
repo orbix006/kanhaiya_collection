@@ -159,22 +159,6 @@ export async function saveBannerAction(payload: BannerPayload) {
     return { error: `Failed to save banner: ${error.message}` };
   }
 
-  if (data) {
-    try {
-      const { saveMockBanner } = await import("@/lib/mock-data/admin-store");
-      saveMockBanner({
-        id: data.id,
-        image_url: data.image_url,
-        image_path: data.image_path,
-        title: data.title,
-        link_url: data.link_url,
-        display_order: data.display_order,
-        is_active: data.is_active,
-      });
-    } catch {}
-  }
-
-  revalidatePath("/", "layout");
   revalidatePath("/", "page");
   revalidatePath("/admin/cms/banners");
   revalidatePath("/admin/cms/homepage");

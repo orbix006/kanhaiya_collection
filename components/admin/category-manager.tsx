@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { useRouter } from "next/navigation";
 import {
   FolderTree,
   Plus,
@@ -48,7 +47,6 @@ export function CategoryManager({
   initialCategories,
   initialProducts = [],
 }: CategoryManagerProps) {
-  const router = useRouter();
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [products, setProducts] = useState<any[]>(initialProducts);
   const [searchTerm, setSearchTerm] = useState("");
@@ -325,7 +323,6 @@ export function CategoryManager({
       }
       return [...prev, saved];
     });
-    router.refresh();
     setNotification({
       type: "success",
       message: `Category '${saved.name}' saved and synchronized with storefront catalog.`,
@@ -341,7 +338,6 @@ export function CategoryManager({
         return prev.filter((c) => !removed.has(c.id));
       });
     }
-    router.refresh();
     setNotification({
       type: "success",
       message: `Category and all descendant subcategories successfully removed.`,

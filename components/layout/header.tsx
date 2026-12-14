@@ -93,7 +93,7 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
     };
   }, []);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const { cartCount: contextCartCount } = useCart();
+  const { cartCount: contextCartCount, openDrawer } = useCart();
   const [cartCount, setCartCount] = useState<number>(0);
   const displayCartCount = typeof contextCartCount === "number" && contextCartCount >= 0 ? contextCartCount : cartCount;
   const [categoryList, setCategoryList] = useState<Category[]>(
@@ -372,13 +372,17 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
                   />
                 </Link>
 
-                {categoriesDropdownOpen && (
-                  <div
-                    onMouseEnter={handleCategoriesMouseEnter}
-                    onMouseLeave={handleCategoriesMouseLeave}
-                    className="absolute top-full left-0 pt-1 w-72 z-50 animate-in fade-in slide-in-from-top-1 duration-150"
-                  >
-                    <div className="bg-card border border-border rounded-2xl shadow-xl py-2 overflow-hidden">
+                <div
+                  onMouseEnter={handleCategoriesMouseEnter}
+                  onMouseLeave={handleCategoriesMouseLeave}
+                  aria-hidden={!categoriesDropdownOpen}
+                  className={`absolute top-full left-0 pt-2 w-72 z-50 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-left ${
+                    categoriesDropdownOpen
+                      ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
+                      : "opacity-0 translate-y-1.5 scale-[0.98] pointer-events-none"
+                  }`}
+                >
+                    <div className="bg-card/98 backdrop-blur-md border border-border rounded-2xl shadow-[0_18px_42px_rgba(59,36,22,0.14)] py-2 overflow-hidden">
                       <div className="px-3.5 py-2 border-b border-border/70 flex items-center justify-between">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
                           Main Collections
@@ -386,6 +390,7 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
                         <Link
                           href="/categories"
                           onClick={() => setCategoriesDropdownOpen(false)}
+                          tabIndex={categoriesDropdownOpen ? 0 : -1}
                           className="text-[11px] font-medium text-muted-foreground hover:text-foreground hover:underline"
                         >
                           All Categories
@@ -394,18 +399,31 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
 
                       <div className="max-h-80 overflow-y-auto py-1 divide-y divide-border/30">
                         {mainCategories && mainCategories.length > 0 ? (
-                          mainCategories.map((cat) => {
+                          mainCategories.map((cat, idx) => {
                             const subcats = getSubcategories(cat.id);
                             const hasSubs = subcats.length > 0;
                             const isExpanded = Boolean(expandedCats[cat.id]);
 
                             return (
-                              <div key={cat.id} className="flex flex-col">
+                              <div
+                                key={cat.id}
+                                style={{
+                                  transitionDelay: categoriesDropdownOpen
+                                    ? `${Math.min(idx, 8) * 24}ms`
+                                    : "0ms",
+                                }}
+                                className={`flex flex-col transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                                  categoriesDropdownOpen
+                                    ? "opacity-100 translate-y-0"
+                                    : "opacity-0 translate-y-1"
+                                }`}
+                              >
                                 {/* Main Category Row */}
                                 <div className="flex items-center justify-between px-3.5 py-2 hover:bg-muted/60 transition-colors group">
                                   <Link
                                     href={`/shop?category=${cat.slug}`}
                                     onClick={() => setCategoriesDropdownOpen(false)}
+                                    tabIndex={categoriesDropdownOpen ? 0 : -1}
                                     className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors flex-1 truncate"
                                   >
                                     {cat.name}
@@ -415,6 +433,7 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
                                     <button
                                       type="button"
                                       onClick={(e) => toggleCategoryExpand(cat.id, e)}
+                                      tabIndex={categoriesDropdownOpen ? 0 : -1}
                                       aria-label={isExpanded ? `Collapse ${cat.name}` : `Expand ${cat.name}`}
                                       className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors ml-1.5 cursor-pointer"
                                     >
@@ -492,6 +511,7 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
                         <Link
                           href="/categories"
                           onClick={() => setCategoriesDropdownOpen(false)}
+                          tabIndex={categoriesDropdownOpen ? 0 : -1}
                           className="block w-full py-1.5 text-center text-xs font-bold text-primary hover:text-primary/80 transition-colors"
                         >
                           All Categories →
@@ -499,7 +519,6 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
                       </div>
                     </div>
                   </div>
-                )}
               </div>
             </nav>
 
@@ -537,19 +556,23 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
               ) : null}
             </button>
 
-            {/* CART ICON WITH LIVE BADGE COUNT */}
-            <Link
-              href="/cart"
-              aria-label={`Shopping bag with ${mounted ? displayCartCount : 0} items`}
-              className="relative flex items-center justify-center h-8 w-8 sm:h-10 sm:w-10 rounded-full border border-[#E8DCC8] bg-white text-[#3B2416] hover:bg-[#FFFDF7] hover:border-[#C8891A] hover:text-[#C8891A] transition-all shadow-2xs"
+            {/* CART DRAWER TRIGGER WITH LIVE ANIMATED BADGE COUNT */}
+            <button
+              type="button"
+              onClick={openDrawer}
+              aria-label={`Open shopping bag (${mounted ? displayCartCount : 0} items)`}
+              className="group relative flex items-center justify-center h-8 w-8 sm:h-10 sm:w-10 rounded-full border border-[#E8DCC8] bg-white text-[#3B2416] hover:bg-[#FFFDF7] hover:border-[#C8891A] hover:text-[#C8891A] active:scale-95 transition-all shadow-2xs cursor-pointer"
             >
-              <ShoppingBag className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
+              <ShoppingBag className="h-3.5 w-3.5 sm:h-5 sm:w-5 transition-transform duration-200 group-hover:scale-105" />
               {mounted && displayCartCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] sm:h-5 sm:min-w-[20px] items-center justify-center rounded-full bg-[#C8891A] px-1 text-[9px] sm:text-[11px] font-bold text-white shadow-xs">
+                <span
+                  key={displayCartCount}
+                  className="absolute -top-1 -right-1 flex h-4 min-w-[16px] sm:h-5 sm:min-w-[20px] items-center justify-center rounded-full bg-[#C8891A] px-1 text-[9px] sm:text-[11px] font-bold text-white shadow-xs luxury-qty-pop"
+                >
                   {displayCartCount > 99 ? "99+" : displayCartCount}
                 </span>
               )}
-            </Link>
+            </button>
 
             {/* LOGIN / ACCOUNT ICON (Authentication-aware Dropdown) */}
             <div className="relative">

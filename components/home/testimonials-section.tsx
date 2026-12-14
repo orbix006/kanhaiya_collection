@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Star, Heart, Quote, CheckCircle2 } from "lucide-react";
 import type { Testimonial } from "@/lib/data/homepage";
+import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 
 interface TestimonialsSectionProps {
   testimonials: Testimonial[];
@@ -34,9 +35,10 @@ export function TestimonialsSection({
 
       {/* Testimonials Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {testimonials.map((item) => (
-          <div
+        {testimonials.map((item, idx) => (
+          <RevealOnScroll
             key={item.id}
+            delayMs={Math.min(idx, 3) * 70}
             className="flex flex-col justify-between rounded-2xl border border-border/70 bg-card p-6 shadow-xs hover:shadow-md transition-shadow relative"
           >
             <div>
@@ -95,7 +97,7 @@ export function TestimonialsSection({
                 )}
               </div>
             </div>
-          </div>
+          </RevealOnScroll>
         ))}
       </div>
     </section>

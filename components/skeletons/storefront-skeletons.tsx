@@ -3,20 +3,20 @@ import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 
 export function ProductCardSkeleton() {
   return (
-    <div className="flex flex-col rounded-2xl bg-[#FFFDF7] border border-[#E8DCC8] overflow-hidden">
-      <div className="aspect-square w-full overflow-hidden">
+    <div className="flex flex-col rounded-lg bg-white border border-[#ECE4D6] overflow-hidden">
+      <div className="aspect-[4/5] w-full overflow-hidden">
         <Skeleton className="h-full w-full rounded-none" />
       </div>
-      <div className="flex flex-1 flex-col p-4 sm:p-5 space-y-2.5">
-        <Skeleton className="h-3 w-20 rounded-md" />
-        <Skeleton className="h-4 w-5/6 rounded-md" />
-        <Skeleton className="h-4 w-2/3 rounded-md" />
-        <div className="pt-3 mt-auto flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2">
-            <Skeleton className="h-5 w-16 rounded-md" />
-            <Skeleton className="h-3.5 w-12 rounded-md" />
-          </div>
-          <Skeleton className="h-8 w-8 rounded-full shrink-0" />
+      <div className="flex flex-1 flex-col items-center px-3 pt-3.5 pb-4 sm:px-5 sm:pt-4 sm:pb-5 space-y-2">
+        <Skeleton className="h-2.5 w-16 rounded-md" />
+        <Skeleton className="h-4 w-4/5 rounded-md" />
+        <Skeleton className="h-4 w-3/5 rounded-md" />
+        <div className="flex items-baseline justify-center gap-2 pt-1">
+          <Skeleton className="h-4 w-14 rounded-md" />
+          <Skeleton className="h-3 w-10 rounded-md" />
+        </div>
+        <div className="pt-2.5 mt-auto w-full flex justify-center">
+          <Skeleton className="h-8 w-full max-w-[172px] rounded-md" />
         </div>
       </div>
     </div>

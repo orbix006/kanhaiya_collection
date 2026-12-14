@@ -15,6 +15,7 @@ import { RecentlyViewed } from "@/components/home/recently-viewed";
 import { BestsellerSection } from "@/components/home/bestseller-section";
 import { NewlyAddedSection } from "@/components/home/newly-added-section";
 import { ExploreProductsSection } from "@/components/home/explore-products-section";
+import { MathuraBrandBanner } from "@/components/home/mathura-brand-banner";
 import { FestiveOfferSection } from "@/components/home/festive-offer-section";
 import { CategoriesSection } from "@/components/home/categories-section";
 import { TestimonialsSection } from "@/components/home/testimonials-section";
@@ -58,6 +59,66 @@ async function HomeProductsShowcase() {
       <NewlyAddedSection products={newlyAdded} categories={categories} />
       <ExploreProductsSection products={exploreProducts} categories={categories} />
     </>
+  );
+}
+
+async function HomeMathuraBannerSection() {
+  const [categories, allProducts] = await Promise.all([
+    getActiveCategories(),
+    getAllProducts(),
+  ]);
+
+  const poshakCategory =
+    categories.find((c) => /poshak/i.test(c.slug) || /poshak/i.test(c.name)) ||
+    categories.find((c) => /laddu.?gopal|krishna|vastra/i.test(`${c.slug} ${c.name}`)) ||
+    null;
+
+  const poshakHref = poshakCategory?.slug
+    ? `/shop?category=${encodeURIComponent(poshakCategory.slug)}`
+    : "/shop";
+
+  const poshakCategoryIds = new Set<string>();
+  if (poshakCategory) {
+    poshakCategoryIds.add(poshakCategory.id);
+    for (const c of categories) {
+      if (c.parent_id === poshakCategory.id) {
+        poshakCategoryIds.add(c.id);
+      }
+    }
+    for (const c of categories) {
+      if (c.parent_id && poshakCategoryIds.has(c.parent_id)) {
+        poshakCategoryIds.add(c.id);
+      }
+    }
+  }
+
+  const featuredProducts = allProducts
+    .filter((p) => {
+      if (p.is_active === false || !p.image_url) return false;
+      if (
+        poshakCategoryIds.size > 0 &&
+        ((p.category_id && poshakCategoryIds.has(p.category_id)) ||
+          (p.subcategory_id && poshakCategoryIds.has(p.subcategory_id)) ||
+          (p.sub_subcategory_id && poshakCategoryIds.has(p.sub_subcategory_id)))
+      ) {
+        return true;
+      }
+      return /poshak|kanha|krishna|gopal/i.test(p.name || "");
+    })
+    .slice(0, 3)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      slug: p.slug,
+      base_price: p.base_price,
+      image_url: p.image_url || null,
+    }));
+
+  return (
+    <MathuraBrandBanner
+      poshakHref={poshakHref}
+      featuredProducts={featuredProducts}
+    />
   );
 }
 
@@ -115,6 +176,11 @@ export default function HomePage() {
           <HomeProductsShowcase />
         </Suspense>
       </RevealOnScroll>
+
+      {/* 5.5 Mathura Heritage Campaign Banner (Between Build/Explore & Festive Campaign) */}
+      <Suspense fallback={null}>
+        <HomeMathuraBannerSection />
+      </Suspense>
 
       {/* 6. Festive Discount Campaigns */}
       <RevealOnScroll delayMs={60}>

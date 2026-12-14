@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { AlertTriangle, Trash2, X, Package, ShieldCheck } from "lucide-react";
 import { getDescendantCategoryIds, getCategoryPathLabel } from "@/lib/data/categories";
-import { deleteCategoryFromStore } from "@/lib/mock-data/admin-store";
 import { deleteCategoryAction } from "@/app/(admin)/admin/categories/actions";
 import type { Category } from "@/lib/data/homepage";
 
@@ -73,9 +72,6 @@ export function CategoryDeleteModal({
       setErrorMessage(err.message || "Failed to delete category.");
       return;
     }
-
-    // Backend confirmed deletion & reassignment: update local store
-    deleteCategoryFromStore(category.id);
 
     setIsDeleting(false);
     onSuccess(category.id);

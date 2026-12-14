@@ -32,13 +32,6 @@ import {
   BannerPayload,
 } from "@/app/(admin)/admin/cms/actions";
 import { ImageUploader } from "@/components/ui/image-uploader";
-import {
-  loadMockBanners,
-  saveMockBanner,
-  deleteMockBanner,
-  toggleMockBannerStatus,
-  reorderMockBanners,
-} from "@/lib/mock-data/admin-store";
 import type { Banner } from "@/lib/data/cms";
 
 interface BannersManagerProps {
@@ -188,9 +181,8 @@ export function BannersManager({ initialBanners }: BannersManagerProps) {
     }));
 
     setBanners(updated);
-    reorderMockBanners(updated.map((b) => b.id));
     setToastMessage({
-      text: "Banner order resequenced successfully.",
+      text: "Banner order resequenced.",
       type: "success",
     });
   };
@@ -247,14 +239,26 @@ export function BannersManager({ initialBanners }: BannersManagerProps) {
         return;
       }
 
-      // 2. Synchronize local store only on confirmed save
-      const savedBanner = res.banner || payload;
-      saveMockBanner({
-        ...payload,
-        id: (savedBanner as any).id || payload.id,
+      const savedBanner: Banner = {
+        id: String((res.banner as any)?.id || payload.id || `banner-${Date.now()}`),
+        image_url: (res.banner as any)?.image_url || payload.image_url,
+        image_path: (res.banner as any)?.image_path ?? payload.image_path ?? null,
+        title: (res.banner as any)?.title ?? payload.title ?? null,
+        link_url: (res.banner as any)?.link_url ?? payload.link_url ?? null,
+        display_order: Number((res.banner as any)?.display_order ?? payload.display_order),
+        is_active: Boolean((res.banner as any)?.is_active ?? payload.is_active),
+        created_at: (res.banner as any)?.created_at,
+        updated_at: (res.banner as any)?.updated_at || new Date().toISOString(),
+      };
+
+      setBanners((prev) => {
+        const exists = prev.some((b) => b.id === savedBanner.id);
+        const next = exists
+          ? prev.map((b) => (b.id === savedBanner.id ? savedBanner : b))
+          : [...prev, savedBanner];
+        return [...next].sort((a, b) => a.display_order - b.display_order);
       });
 
-      refreshFromStore();
       setToastMessage({
         text: res.message || "Banner saved successfully.",
         type: "success",
@@ -269,32 +273,39 @@ export function BannersManager({ initialBanners }: BannersManagerProps) {
 
   const handleToggle = async (banner: Banner) => {
     const updatedStatus = !banner.is_active;
+    setBanners((prev) =>
+      prev.map((b) => (b.id === banner.id ? { ...b, is_active: updatedStatus } : b))
+    );
     try {
-      toggleMockBannerStatus(banner.id);
       const res = await toggleBannerStatusAction(banner.id, updatedStatus);
       if (res.error) {
+        setBanners((prev) =>
+          prev.map((b) => (b.id === banner.id ? { ...b, is_active: banner.is_active } : b))
+        );
         setToastMessage({ text: res.error, type: "error" });
       } else {
-        refreshFromStore();
         setToastMessage({
           text: `Banner ${updatedStatus ? "activated" : "hidden"} successfully.`,
           type: "success",
         });
       }
     } catch {
+      setBanners((prev) =>
+        prev.map((b) => (b.id === banner.id ? { ...b, is_active: banner.is_active } : b))
+      );
       setToastMessage({ text: "Failed to toggle banner status.", type: "error" });
     }
   };
 
   const handleDelete = async () => {
     if (!bannerToDelete) return;
+    const deletingId = bannerToDelete.id;
     try {
-      deleteMockBanner(bannerToDelete.id);
-      const res = await deleteBannerAction(bannerToDelete.id);
+      const res = await deleteBannerAction(deletingId);
       if (res.error) {
         setToastMessage({ text: res.error, type: "error" });
       } else {
-        refreshFromStore();
+        setBanners((prev) => prev.filter((b) => b.id !== deletingId));
         setToastMessage({ text: "Banner removed successfully.", type: "success" });
         setDeleteModalOpen(false);
         setBannerToDelete(null);

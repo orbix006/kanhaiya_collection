@@ -3,7 +3,6 @@
 import { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Plus,
   Search,
@@ -69,7 +68,6 @@ export function ProductManager({
   categories: initialCategories,
   loadError,
 }: ProductManagerProps) {
-  const router = useRouter();
   const [products, setProducts] = useState<ProductDetail[]>(initialProducts);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
@@ -193,16 +191,22 @@ export function ProductManager({
     setNotification(null);
   };
 
-  // Handler: Quick Toggle Active Status
+  // Handler: Quick Toggle Active Status (optimistic update with automatic rollback on failure)
   const handleToggleActive = async (prod: ProductDetail) => {
     const shouldArchive = prod.is_active;
     setTogglingId(prod.id);
     setNotification(null);
+    setProducts((prev) =>
+      prev.map((p) => (p.id === prod.id ? { ...p, is_active: !shouldArchive } : p))
+    );
 
     try {
       const res = await archiveProductAction(prod.id, shouldArchive);
+      setTogglingId(null);
       if (res?.error) {
-        setTogglingId(null);
+        setProducts((prev) =>
+          prev.map((p) => (p.id === prod.id ? { ...p, is_active: shouldArchive } : p))
+        );
         setNotification({
           type: "error",
           message: res.error || "Failed to update product publication status.",
@@ -210,19 +214,17 @@ export function ProductManager({
         return;
       }
 
-      setTogglingId(null);
-      setProducts((prev) =>
-        prev.map((p) => (p.id === prod.id ? { ...p, is_active: !shouldArchive } : p))
-      );
       setNotification({
         type: "success",
         message: shouldArchive
           ? `Product "${prod.name}" unpublished / archived.`
           : `Product "${prod.name}" published to active catalog.`,
       });
-      router.refresh();
     } catch (err: any) {
       setTogglingId(null);
+      setProducts((prev) =>
+        prev.map((p) => (p.id === prod.id ? { ...p, is_active: shouldArchive } : p))
+      );
       setNotification({
         type: "error",
         message: err?.message || "Failed to update product status.",
@@ -271,7 +273,6 @@ export function ProductManager({
       type: "success",
       message: `Product "${savedPayload.name}" saved successfully.`,
     });
-    router.refresh();
   };
 
   // Handler: Delete/Archive Success from Delete Modal
@@ -291,7 +292,6 @@ export function ProductManager({
           ? "Product permanently removed from store catalog."
           : "Product archived successfully.",
     });
-    router.refresh();
   };
 
   // Data table columns aligned with Phase 3 specifications

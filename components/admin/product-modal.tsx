@@ -23,7 +23,7 @@ import {
 import {
   generateProductSku,
   generateProductBatchNumber,
-} from "@/lib/mock-data/admin-store";
+} from "@/lib/utils/catalog-codes";
 import type { Category } from "@/lib/data/homepage";
 import type { ProductDetail } from "@/lib/data/products";
 import {
@@ -48,6 +48,7 @@ export function ProductModal({
   onSuccess,
 }: ProductModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successToast, setSuccessToast] = useState<string | null>(null);
 
@@ -216,6 +217,7 @@ export function ProductModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setErrorMessage(null);
 
     // 1. Validate Product Name
@@ -258,6 +260,7 @@ export function ProductModal({
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
 
     // Normalize images and guarantee exactly one primary image
@@ -334,6 +337,7 @@ export function ProductModal({
     } catch (err: any) {
       setErrorMessage(err.message || "Failed to save product. Please try again.");
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

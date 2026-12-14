@@ -289,7 +289,6 @@ export async function saveProductAction(payload: ProductSavePayload) {
         revalidatePath(`/product/${resProd.slug || slug}`);
         revalidatePath(`/products/${resProd.slug || slug}`);
         revalidatePath("/");
-        revalidatePath("/", "layout");
 
         const normalizedRpcProduct = {
           ...resProd,
@@ -446,29 +445,42 @@ export async function saveProductAction(payload: ProductSavePayload) {
       }
     }
 
-    for (const img of sanitizedImages) {
-      const imgRecord: Record<string, any> = {
-        product_id: targetProductId,
-        url: img.image_url,
-        sort_order: img.display_order,
-        is_primary: Boolean(img.is_primary),
-      };
-      if ((img as any).storage_path) {
-        imgRecord.storage_path = (img as any).storage_path;
+    if (sanitizedImages.length > 0) {
+      const existingImgsToUpdate: Array<{ id: string; record: Record<string, any> }> = [];
+      const newImgsToInsert: Array<Record<string, any>> = [];
+
+      for (const img of sanitizedImages) {
+        const imgRecord: Record<string, any> = {
+          product_id: targetProductId,
+          url: img.image_url,
+          sort_order: img.display_order,
+          is_primary: Boolean(img.is_primary),
+        };
+        if ((img as any).storage_path) {
+          imgRecord.storage_path = (img as any).storage_path;
+        }
+        if (img.id && isValidUUID(img.id)) {
+          existingImgsToUpdate.push({ id: img.id, record: imgRecord });
+        } else {
+          newImgsToInsert.push(imgRecord);
+        }
       }
 
       try {
-        if (img.id && isValidUUID(img.id)) {
-          const { error: imgErr } = await (writeClient as any)
-            .from("product_images")
-            .update(imgRecord)
-            .eq("id", img.id);
-          if (imgErr) {
-            await (writeClient as any).from("product_images").insert(imgRecord);
-          }
-        } else {
-          await (writeClient as any).from("product_images").insert(imgRecord);
-        }
+        await Promise.all([
+          ...existingImgsToUpdate.map(async ({ id, record }) => {
+            const { error: imgErr } = await (writeClient as any)
+              .from("product_images")
+              .update(record)
+              .eq("id", id);
+            if (imgErr) {
+              await (writeClient as any).from("product_images").insert(record);
+            }
+          }),
+          newImgsToInsert.length > 0
+            ? (writeClient as any).from("product_images").insert(newImgsToInsert)
+            : Promise.resolve(),
+        ]);
       } catch (imgErr) {
         console.warn("[saveProductAction] image write warning:", imgErr);
       }
@@ -493,9 +505,12 @@ export async function saveProductAction(payload: ProductSavePayload) {
           }
         }
 
-        for (const v of sanitizedVariants) {
-          if (v.id && isValidUUID(v.id)) {
-            await (writeClient as any)
+        const variantsToUpdate = sanitizedVariants.filter((v) => v.id && isValidUUID(v.id));
+        const variantsToInsert = sanitizedVariants.filter((v) => !(v.id && isValidUUID(v.id)));
+
+        await Promise.all([
+          ...variantsToUpdate.map((v) =>
+            (writeClient as any)
               .from("product_variants")
               .update({
                 variant_name: v.variant_name,
@@ -507,21 +522,24 @@ export async function saveProductAction(payload: ProductSavePayload) {
                 is_active: v.is_active,
                 attributes: v.attributes,
               })
-              .eq("id", v.id);
-          } else {
-            await (writeClient as any).from("product_variants").insert({
-              product_id: targetProductId,
-              variant_name: v.variant_name,
-              sku: v.sku,
-              price: v.price,
-              compare_at_price: v.compare_at_price,
-              stock_quantity: v.stock_quantity,
-              image_url: v.image_url,
-              is_active: v.is_active,
-              attributes: v.attributes,
-            });
-          }
-        }
+              .eq("id", v.id)
+          ),
+          variantsToInsert.length > 0
+            ? (writeClient as any).from("product_variants").insert(
+                variantsToInsert.map((v) => ({
+                  product_id: targetProductId,
+                  variant_name: v.variant_name,
+                  sku: v.sku,
+                  price: v.price,
+                  compare_at_price: v.compare_at_price,
+                  stock_quantity: v.stock_quantity,
+                  image_url: v.image_url,
+                  is_active: v.is_active,
+                  attributes: v.attributes,
+                }))
+              )
+            : Promise.resolve(),
+        ]);
       } catch (variantErr) {
         console.warn("[saveProductAction] product_variants table omitted or error:", variantErr);
       }
@@ -535,7 +553,6 @@ export async function saveProductAction(payload: ProductSavePayload) {
     revalidatePath(`/product/${slug}`);
     revalidatePath(`/products/${slug}`);
     revalidatePath("/");
-    revalidatePath("/", "layout");
 
     const primaryImgUrl =
       sanitizedImages.find((i) => i.is_primary)?.image_url ||
@@ -796,7 +813,6 @@ export async function deleteProductAction(
     revalidatePath("/categories");
     revalidatePath("/");
     revalidatePath("/shop/product", "layout");
-    revalidatePath("/", "layout");
 
     return {
       success: true,

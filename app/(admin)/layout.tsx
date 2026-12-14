@@ -1,4 +1,5 @@
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { verifyAdminCaller } from "@/lib/auth/admin";
+import { isSupabaseConfigured } from "@/lib/supabase/server";
 import { getLocalSession } from "@/lib/auth/local-auth";
 import { isUserAdmin } from "@/lib/auth/role-check";
 import { redirect } from "next/navigation";
@@ -23,53 +24,30 @@ export default async function AdminLayout({
 
   if (isSupabaseConfigured()) {
     try {
-      const supabase = await createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
+      const auth = await verifyAdminCaller();
+      if (!auth.user) {
         redirect("/login?redirect=/admin");
       }
 
-      // Query authoritative database record from public.profiles
-      let dbProfile: any = null;
-      const { data: prof1, error: err1 } = await supabase
-        .from("profiles")
-        .select("id, full_name, role, avatar_url")
-        .eq("id", user.id)
-        .single();
-
-      if (!err1 && prof1) {
-        dbProfile = prof1;
-      } else {
-        const { data: prof2 } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", user.id)
-          .single();
-        dbProfile = prof2 || null;
-      }
-
-      const profileData = dbProfile;
-      const isAdmin = isUserAdmin(user, profileData);
+      const profileData = auth.profile;
+      const isAdmin = auth.authorized;
 
       // Enforce strict RBAC: allow access only if role === 'admin'
       if (!isAdmin || (profileData && profileData.role !== "admin" && !isAdmin)) {
         redirect("/403");
       }
 
-      userEmail = dbProfile?.email || user.email || "";
+      userEmail = profileData?.email || auth.user.email || "";
       profile = {
         full_name:
-          dbProfile?.full_name ||
-          user.user_metadata?.full_name ||
-          user.email ||
+          profileData?.full_name ||
+          auth.user.user_metadata?.full_name ||
+          auth.user.email ||
           "Administrator",
         role: "admin",
         avatar_url:
-          dbProfile?.avatar_url ||
-          user.user_metadata?.avatar_url ||
+          profileData?.avatar_url ||
+          auth.user.user_metadata?.avatar_url ||
           null,
       };
     } catch (err: any) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, ReactNode } from "react";
+import { useState, useMemo, useDeferredValue, ReactNode } from "react";
 import {
   Search,
   ChevronUp,
@@ -43,6 +43,7 @@ export function AdminDataTable<T extends Record<string, any>>({
   actionsSlot,
 }: AdminDataTableProps<T>) {
   const [searchTerm, setSearchTerm] = useState("");
+  const deferredSearchTerm = useDeferredValue(searchTerm);
   const [sortKey, setSortKey] = useState<string | undefined>(initialSortKey);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">(
     initialSortDirection
@@ -50,10 +51,10 @@ export function AdminDataTable<T extends Record<string, any>>({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(defaultPageSize);
 
-  // 1. Filter data based on search term
+  // 1. Filter data based on deferred search term (keeps typing responsive on large datasets)
   const filteredData = useMemo(() => {
-    if (!searchTerm.trim()) return data;
-    const term = searchTerm.toLowerCase().trim();
+    if (!deferredSearchTerm.trim()) return data;
+    const term = deferredSearchTerm.toLowerCase().trim();
 
     return data.filter((item) => {
       if (searchKeys.length > 0) {
@@ -63,13 +64,15 @@ export function AdminDataTable<T extends Record<string, any>>({
           return String(val).toLowerCase().includes(term);
         });
       }
-      // Default: search all string/number properties
+      // Fast primitive scan (skip nested object/array serialization per row)
       return Object.values(item).some((val) => {
-        if (val === null || val === undefined) return false;
-        return String(val).toLowerCase().includes(term);
+        if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
+          return String(val).toLowerCase().includes(term);
+        }
+        return false;
       });
     });
-  }, [data, searchTerm, searchKeys]);
+  }, [data, deferredSearchTerm, searchKeys]);
 
   // 2. Sort data
   const sortedData = useMemo(() => {

@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import {
   Upload,
   Loader2,
   X,
-  Image as ImageIcon,
   AlertCircle,
   ArrowUp,
   ArrowDown,
@@ -14,6 +13,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { uploadAdminImageAction } from "@/app/(admin)/admin/actions/upload";
+import { optimizeImageForUpload } from "@/lib/utils/image-optimizer";
 
 export interface UploadedImageItem {
   id?: string;
@@ -63,23 +63,38 @@ export function ImageUploader({
 
   // Sync when currentImageUrl changes externally
   const [prevImageUrl, setPrevImageUrl] = useState(currentImageUrl);
+  const activeObjectUrlsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const urls = activeObjectUrlsRef.current;
+    return () => {
+      urls.forEach((u) => URL.revokeObjectURL(u));
+      urls.clear();
+    };
+  }, []);
+
   if (!multiple && currentImageUrl !== prevImageUrl && !isUploading) {
     setPrevImageUrl(currentImageUrl);
     setSinglePreview(currentImageUrl || null);
   }
 
-  const uploadFile = async (file: File): Promise<{ url: string; storage_path?: string }> => {
-    // Client-side validations
-    if (!allowedTypes.includes(file.type)) {
+  const uploadFile = async (rawFile: File): Promise<{ url: string; storage_path?: string }> => {
+    // Client-side validations before compression
+    if (!allowedTypes.includes(rawFile.type)) {
       throw new Error(`Invalid file type. Allowed: ${allowedTypes.map((t) => t.split("/")[1]).join(", ")}`);
     }
 
-    if (file.size > maxSizeMB * 1024 * 1024) {
-      throw new Error(`File "${file.name}" exceeds ${maxSizeMB}MB limit.`);
+    if (rawFile.size > maxSizeMB * 1024 * 1024) {
+      throw new Error(`File "${rawFile.name}" exceeds ${maxSizeMB}MB limit.`);
     }
 
+    const optimizedFile = await optimizeImageForUpload(rawFile, {
+      maxDimension: aspectRatio === "banner" ? 1920 : 1400,
+      quality: 0.82,
+    });
+
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", optimizedFile);
     formData.append("bucket", bucket);
     formData.append("folder", folderPath);
 
@@ -93,42 +108,77 @@ export function ImageUploader({
 
   const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0 || isUploading) return;
 
     setError(null);
     setIsUploading(true);
-    setUploadProgress(10);
+    setUploadProgress(5);
+
+    const tempUrls: string[] = [];
 
     try {
       if (multiple) {
         const fileList = Array.from(files);
-        const uploadedItems: UploadedImageItem[] = [];
 
-        for (let i = 0; i < fileList.length; i++) {
-          const file = fileList[i];
-          const result = await uploadFile(file);
-          uploadedItems.push({
-            id: `img-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-            url: result.url,
-            storage_path: result.storage_path || null,
+        // 1. Instant local blob previews while uploading in parallel
+        const baseOrder = images.length;
+        const placeholderItems: UploadedImageItem[] = fileList.map((file, i) => {
+          const blobUrl = URL.createObjectURL(file);
+          tempUrls.push(blobUrl);
+          activeObjectUrlsRef.current.add(blobUrl);
+          return {
+            id: `img-temp-${Date.now()}-${i}-${Math.random().toString(36).substring(2, 6)}`,
+            url: blobUrl,
+            storage_path: null,
             alt_text: file.name.replace(/\.[^/.]+$/, ""),
-            display_order: images.length + i + 1,
-            is_primary: images.length === 0 && i === 0,
-          });
-          setUploadProgress(Math.round(((i + 1) / fileList.length) * 100));
-        }
+            display_order: baseOrder + i + 1,
+            is_primary: baseOrder === 0 && i === 0,
+          };
+        });
+        onChangeImages?.([...images, ...placeholderItems]);
 
-        const newImages = [...images, ...uploadedItems];
-        onChangeImages?.(newImages);
+        // 2. Parallel client resize + concurrent uploads with accurate progress
+        let completed = 0;
+        const results = await Promise.all(
+          fileList.map(async (file, i) => {
+            const uploaded = await uploadFile(file);
+            completed += 1;
+            setUploadProgress(Math.round((completed / fileList.length) * 100));
+            return {
+              ...placeholderItems[i],
+              id: `img-${Date.now()}-${i}-${Math.random().toString(36).substring(2, 6)}`,
+              url: uploaded.url,
+              storage_path: uploaded.storage_path || null,
+            };
+          })
+        );
+
+        onChangeImages?.([...images, ...results]);
       } else {
         const file = files[0];
+        const instantBlob = URL.createObjectURL(file);
+        tempUrls.push(instantBlob);
+        activeObjectUrlsRef.current.add(instantBlob);
+        setSinglePreview(instantBlob);
+        setUploadProgress(25);
+
         const result = await uploadFile(file);
+        setUploadProgress(100);
         setSinglePreview(result.url);
         onUploadComplete?.(result.url, result.storage_path);
       }
     } catch (err: any) {
+      if (multiple) {
+        onChangeImages?.(images);
+      } else {
+        setSinglePreview(currentImageUrl || null);
+      }
       setError(err.message || "Failed to upload image(s).");
     } finally {
+      tempUrls.forEach((u) => {
+        URL.revokeObjectURL(u);
+        activeObjectUrlsRef.current.delete(u);
+      });
       setIsUploading(false);
       setUploadProgress(null);
       if (fileInputRef.current) {

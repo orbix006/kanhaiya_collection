@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -45,7 +44,6 @@ interface CampaignsManagerProps {
 }
 
 export function CampaignsManager({ initialCampaigns = [], products: initialProducts }: CampaignsManagerProps) {
-  const router = useRouter();
   const [campaigns, setCampaigns] = useState<FestiveCampaign[]>(() => {
     return [...initialCampaigns].sort((a, b) => a.display_order - b.display_order);
   });
@@ -185,7 +183,6 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
       showToast(res.error, "error");
     } else {
       showToast("Festive campaigns reordered successfully.");
-      router.refresh();
     }
   };
 
@@ -280,10 +277,8 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
         return [...next].sort((a, b) => a.display_order - b.display_order);
       });
 
-      refreshFromStore();
       showToast(activeItem ? "Campaign updated successfully." : "New festive campaign created.");
       setModalOpen(false);
-      router.refresh();
     } catch (err: any) {
       setFormError(err.message || "Failed to save campaign. Please check your form inputs.");
     } finally {
@@ -291,21 +286,26 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
     }
   };
 
-  // Toggle active status
+  // Toggle active status (optimistic with automatic rollback on failure)
   const handleToggle = async (item: FestiveCampaign) => {
     const nextStatus = !item.is_active;
+    setCampaigns((prev) =>
+      prev.map((c) => (c.id === item.id ? { ...c, is_active: nextStatus } : c))
+    );
     try {
       const res = await toggleFestiveCampaignStatusAction(item.id, nextStatus);
       if (res.error) {
+        setCampaigns((prev) =>
+          prev.map((c) => (c.id === item.id ? { ...c, is_active: item.is_active } : c))
+        );
         showToast(res.error, "error");
       } else {
-        setCampaigns((prev) =>
-          prev.map((c) => (c.id === item.id ? { ...c, is_active: nextStatus } : c))
-        );
         showToast(`Campaign ${nextStatus ? "activated" : "deactivated"} successfully.`);
-        router.refresh();
       }
     } catch {
+      setCampaigns((prev) =>
+        prev.map((c) => (c.id === item.id ? { ...c, is_active: item.is_active } : c))
+      );
       showToast("Failed to toggle campaign status.", "error");
     }
   };
@@ -327,7 +327,6 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
         setIsDeleting(false);
         setDeleteModalOpen(false);
         setItemToDelete(null);
-        router.refresh();
       }
     } catch (err: any) {
       setIsDeleting(false);

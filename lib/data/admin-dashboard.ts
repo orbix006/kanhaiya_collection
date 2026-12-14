@@ -86,16 +86,38 @@ export async function getAdminDashboardStats(): Promise<DashboardKPIData> {
     console.warn("[getAdminDashboardStats] RPC call failed, falling back to direct table queries:", err);
   }
 
-  // Fallback to direct queries on public.payments, public.orders, public.categories, public.analytics_daily
-  // KPI 1: Total Revenue from public.payments (charges succeeded minus refunds succeeded) or orders
+  // Fallback to parallelized direct queries on payments, orders, categories, and analytics_daily
+  const [
+    paymentsRes,
+    totalOrdersRes,
+    totalCategoriesRes,
+    analyticsRes,
+    unreadOrdersRes,
+  ] = await Promise.all([
+    supabase
+      .from("payments")
+      .select("amount, kind, status")
+      .eq("status", "succeeded"),
+    supabase
+      .from("orders")
+      .select("*", { count: "exact", head: true }),
+    supabase
+      .from("categories")
+      .select("*", { count: "exact", head: true })
+      .is("parent_id", null),
+    supabase
+      .from("analytics_daily")
+      .select("unique_visitors, page_views, sessions"),
+    supabase
+      .from("orders")
+      .select("*", { count: "exact", head: true })
+      .eq("is_read", false),
+  ]);
+
   let totalRevenue = 0;
   let grossCollected = 0;
   let refunded = 0;
-
-  const { data: payments } = await supabase
-    .from("payments")
-    .select("amount, kind, status")
-    .eq("status", "succeeded");
+  const payments = paymentsRes.data;
 
   if (payments && payments.length > 0) {
     for (const p of payments) {
@@ -105,8 +127,6 @@ export async function getAdminDashboardStats(): Promise<DashboardKPIData> {
     }
     totalRevenue = Math.max(0, grossCollected - refunded);
   } else {
-    // If payments ledger isn't populated for all legacy orders, calculate from orders:
-    // Exclude cancelled and refunded orders and failed payment status
     const { data: orders } = await supabase
       .from("orders")
       .select("total, status, payment_status")
@@ -119,25 +139,10 @@ export async function getAdminDashboardStats(): Promise<DashboardKPIData> {
     }
   }
 
-  // KPI 2: Total Orders
-  const { count: totalOrders } = await supabase
-    .from("orders")
-    .select("*", { count: "exact", head: true });
-
-  // KPI 3: Total Root Categories (parent_id IS NULL)
-  const { count: totalCategories } = await supabase
-    .from("categories")
-    .select("*", { count: "exact", head: true })
-    .is("parent_id", null);
-
-  // KPI 4: Total Unique Visitors from public.analytics_daily
-  const { data: analyticsRows } = await supabase
-    .from("analytics_daily")
-    .select("unique_visitors, page_views, sessions");
-
   let totalVisitors = 0;
   let pageViews = 0;
   let sessions = 0;
+  const analyticsRows = analyticsRes.data;
 
   if (analyticsRows && analyticsRows.length > 0) {
     for (const row of analyticsRows) {
@@ -146,29 +151,22 @@ export async function getAdminDashboardStats(): Promise<DashboardKPIData> {
       sessions += Number(row.sessions) || 0;
     }
   } else {
-    // If analytics_daily has not aggregated yet, check site_visitors count
     const { count: visitorCount } = await supabase
       .from("site_visitors")
       .select("*", { count: "exact", head: true });
     totalVisitors = visitorCount ?? 0;
   }
 
-  // Unread orders count
-  const { count: unreadOrdersCount } = await supabase
-    .from("orders")
-    .select("*", { count: "exact", head: true })
-    .eq("is_read", false);
-
   return {
     totalRevenue,
     grossCollected,
     refunded,
-    totalOrders: totalOrders ?? 0,
-    totalCategories: totalCategories ?? 0,
+    totalOrders: totalOrdersRes.count ?? 0,
+    totalCategories: totalCategoriesRes.count ?? 0,
     totalVisitors,
     pageViews,
     sessions,
-    unreadOrdersCount: unreadOrdersCount ?? 0,
+    unreadOrdersCount: unreadOrdersRes.count ?? 0,
   };
 }
 

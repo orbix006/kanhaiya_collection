@@ -1,6 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { verifyAdminCaller } from "@/lib/auth/admin";
 import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
-import { isUserAdmin } from "@/lib/auth/role-check";
 import { ProductManager } from "@/components/admin/product-manager";
 import { getAllActiveCategories } from "@/lib/data/homepage";
 import { type ProductDetail } from "@/lib/data/products";
@@ -86,33 +85,42 @@ export default async function AdminProductsPage() {
 
   if (isConfigured) {
     try {
-      const supabase = await createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const auth = await verifyAdminCaller();
+      const supabase = auth.supabase;
 
-      let isAdmin = false;
-      if (user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", user.id)
-          .single();
-        isAdmin = isUserAdmin(user, profile);
-      }
-
-      if (isAdmin) {
+      if (auth.authorized && !auth.isDemo) {
         // Admin-only full catalog query (bypasses column revocation on batch_no/hsn_code/low_stock_threshold)
         const queryClient = isSupabaseServiceConfigured()
           ? createServiceClient()
           : supabase;
 
-        // 1. Fetch ALL categories (including inactive/hidden) ordered by sort_order
-        const { data: dbCats } = await (queryClient as any)
-          .from("categories")
-          .select("*")
-          .order("sort_order", { ascending: true });
+        // Fetch categories and products in parallel instead of sequentially
+        const [catsRes, prodResInitial] = await Promise.all([
+          (queryClient as any)
+            .from("categories")
+            .select("*")
+            .order("sort_order", { ascending: true }),
+          isSupabaseServiceConfigured()
+            ? (queryClient as any)
+                .from("products")
+                .select(`
+                  id, name, slug, description, category_id, subcategory_id, sub_subcategory_id,
+                  sku, batch_no, hsn_code, price, stock, low_stock_threshold, is_active, created_at,
+                  category:categories!products_category_id_fkey(id, name, slug, parent_id),
+                  images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
+                `)
+                .order("created_at", { ascending: false })
+            : (supabase as any)
+                .from("products")
+                .select(`
+                  id, name, slug, description, category_id, subcategory_id, sku, price, stock, is_active, created_at,
+                  category:categories!products_category_id_fkey(id, name, slug, parent_id),
+                  images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
+                `)
+                .order("created_at", { ascending: false }),
+        ]);
 
+        const dbCats = catsRes?.data;
         if (dbCats && dbCats.length > 0) {
           categories = dbCats.map((c: any) => ({
             id: c.id,
@@ -129,49 +137,26 @@ export default async function AdminProductsPage() {
           categories = await getAllActiveCategories();
         }
 
-        // 2. Fetch ALL products from public.products (published, unpublished/draft, out-of-stock, all categories)
-        let dbProducts: any[] | null = null;
-        let prodError: any = null;
+        let dbProducts: any[] | null = prodResInitial?.data ?? null;
+        let prodError: any = prodResInitial?.error ?? null;
 
-        if (isSupabaseServiceConfigured()) {
-          const res = await (queryClient as any)
+        // Fallback if sub_subcategory_id column does not exist yet
+        if (
+          isSupabaseServiceConfigured() &&
+          prodError &&
+          (prodError.message || "").includes("sub_subcategory_id")
+        ) {
+          const retry = await (queryClient as any)
             .from("products")
             .select(`
-              id, name, slug, description, category_id, subcategory_id, sub_subcategory_id,
+              id, name, slug, description, category_id, subcategory_id,
               sku, batch_no, hsn_code, price, stock, low_stock_threshold, is_active, created_at,
               category:categories!products_category_id_fkey(id, name, slug, parent_id),
               images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
             `)
             .order("created_at", { ascending: false });
-          dbProducts = res.data;
-          prodError = res.error;
-
-          // Fallback if sub_subcategory_id column does not exist yet
-          if (prodError && (prodError.message || "").includes("sub_subcategory_id")) {
-            const retry = await (queryClient as any)
-              .from("products")
-              .select(`
-                id, name, slug, description, category_id, subcategory_id,
-                sku, batch_no, hsn_code, price, stock, low_stock_threshold, is_active, created_at,
-                category:categories!products_category_id_fkey(id, name, slug, parent_id),
-                images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
-              `)
-              .order("created_at", { ascending: false });
-            dbProducts = retry.data;
-            prodError = retry.error;
-          }
-        } else {
-          // If service role isn't configured, use granted explicit columns + admin_list_products RPC
-          const res = await supabase
-            .from("products")
-            .select(`
-              id, name, slug, description, category_id, subcategory_id, sku, price, stock, is_active, created_at,
-              category:categories!products_category_id_fkey(id, name, slug, parent_id),
-              images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
-            `)
-            .order("created_at", { ascending: false });
-          dbProducts = res.data;
-          prodError = res.error;
+          dbProducts = retry.data;
+          prodError = retry.error;
         }
 
         if (!prodError && Array.isArray(dbProducts)) {

@@ -23,7 +23,6 @@ import {
   isSafeParent,
   getCategoryPathLabel,
 } from "@/lib/data/categories";
-import { upsertCategoryInStore } from "@/lib/mock-data/admin-store";
 import { saveCategoryAction, CategoryPayload } from "@/app/(admin)/admin/categories/actions";
 import type { Category } from "@/lib/data/homepage";
 
@@ -158,19 +157,6 @@ export function CategoryModal({
       }
 
       const savedCategory = (serverRes.category || payload) as unknown as Category;
-
-      // 2. Synchronize local store only after database confirms
-      upsertCategoryInStore({
-        id: (savedCategory as any).id || payload.id,
-        name: payload.name,
-        slug: payload.slug,
-        description: payload.description,
-        parent_id: payload.parent_id,
-        image_url: payload.image_url,
-        display_order: payload.display_order,
-        is_active: payload.is_active,
-        show_on_homepage: payload.show_on_homepage,
-      });
 
       setIsSubmitting(false);
       onSuccess(savedCategory);

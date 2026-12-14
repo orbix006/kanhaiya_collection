@@ -162,7 +162,9 @@ h1, h2, h3, h4, h5, h6 {
   .luxury-reveal,
   .luxury-page-enter,
   .luxury-qty-pop,
-  .luxury-toast-enter {
+  .luxury-toast-enter,
+  .luxury-toast-exit,
+  .luxury-stagger-item {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
@@ -239,6 +241,25 @@ html {
 
 .luxury-toast-enter {
   animation: luxury-toast-enter 280ms var(--ease-luxury) both;
+}
+
+@keyframes luxury-toast-exit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.97);
+  }
+}
+
+.luxury-toast-exit {
+  animation: luxury-toast-exit 220ms var(--ease-luxury) both;
+}
+
+.luxury-stagger-item {
+  animation: luxury-page-fade-up 420ms var(--ease-luxury) both;
 }
 
 /* Custom subtle scrollbar */

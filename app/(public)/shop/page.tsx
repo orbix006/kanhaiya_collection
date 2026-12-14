@@ -173,20 +173,25 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
             ) : (
               <>
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 sm:gap-6 md:grid-cols-3 xl:grid-cols-4">
-                  {safeProducts.map((product: any) => (
-                    <ProductCard
+                  {safeProducts.map((product: any, idx: number) => (
+                    <div
                       key={product.id}
-                      product={product}
-                      categoryName={
-                        product.sub_subcategory_id
-                          ? categoryMap.get(product.sub_subcategory_id)
-                          : product.subcategory_id
-                          ? categoryMap.get(product.subcategory_id)
-                          : product.category_id
-                          ? categoryMap.get(product.category_id)
-                          : undefined
-                      }
-                    />
+                      style={{ animationDelay: `${Math.min(idx, 11) * 38}ms` }}
+                      className="luxury-stagger-item"
+                    >
+                      <ProductCard
+                        product={product}
+                        categoryName={
+                          product.sub_subcategory_id
+                            ? categoryMap.get(product.sub_subcategory_id)
+                            : product.subcategory_id
+                            ? categoryMap.get(product.subcategory_id)
+                            : product.category_id
+                            ? categoryMap.get(product.category_id)
+                            : undefined
+                        }
+                      />
+                    </div>
                   ))}
                 </div>
                 <ShopPagination

@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { MapPin, Phone } from "lucide-react";
 import { CONTACT_CONFIG } from "@/lib/constants";
+import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 
 function LineInstagramIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -40,7 +41,7 @@ function LineWhatsAppIcon({ className = "h-4 w-4" }: { className?: string }) {
 export function Footer() {
   return (
     <footer className="w-full bg-[#FFF8EC] border-t border-[rgba(200,137,26,0.15)] transition-colors text-[#3B2416] font-sans">
-      <div className="container mx-auto max-w-[1280px] px-4 sm:px-8 lg:px-12 py-10 sm:py-16 lg:py-24">
+      <RevealOnScroll className="container mx-auto max-w-[1280px] px-4 sm:px-8 lg:px-12 py-10 sm:py-16 lg:py-24">
         {/* Main Two-Column Editorial Desktop Layout */}
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-10 lg:gap-16">
           {/* LEFT COLUMN: Brand Logo, Description, Line Icons */}
@@ -230,7 +231,7 @@ export function Footer() {
             </Link>
           </div>
         </div>
-      </div>
+      </RevealOnScroll>
     </footer>
   );
 }

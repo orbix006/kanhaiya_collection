@@ -1,6 +1,6 @@
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
-import { isUserAdmin } from "@/lib/auth/role-check";
+import { verifyAdminCaller } from "@/lib/auth/admin";
 
 export interface HomepageSection {
   key: string;
@@ -916,20 +916,10 @@ export async function getContactSubmissionsAdmin(): Promise<ContactSubmission[]>
   }
 
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return [];
+    const auth = await verifyAdminCaller();
+    if (!auth.authorized || auth.isDemo) return [];
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .single();
-    if (!isUserAdmin(user, profile)) return [];
-
-    const queryClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+    const queryClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
     const { data, error } = await (queryClient as any)
       .from("contact_submissions")
       .select("*")
@@ -951,20 +941,10 @@ export async function getLeadsAdmin(): Promise<Lead[]> {
   }
 
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return [];
+    const auth = await verifyAdminCaller();
+    if (!auth.authorized || auth.isDemo) return [];
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .single();
-    if (!isUserAdmin(user, profile)) return [];
-
-    const queryClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+    const queryClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
     const { data, error } = await (queryClient as any)
       .from("leads")
       .select("*")
@@ -1013,20 +993,10 @@ export async function getAnnouncementsAdmin(): Promise<Announcement[]> {
   }
 
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return [];
+    const auth = await verifyAdminCaller();
+    if (!auth.authorized || auth.isDemo) return [];
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .single();
-    if (!isUserAdmin(user, profile)) return [];
-
-    const queryClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+    const queryClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
     const { data, error } = await (queryClient as any)
       .from("announcements")
       .select("*")

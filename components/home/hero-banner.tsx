@@ -16,7 +16,34 @@ export function HeroBanner({ banners }: HeroBannerProps) {
   });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [parallaxY, setParallaxY] = useState(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Subtle GPU scroll parallax for hero background (disabled under reduced-motion)
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    let rafId: number | null = null;
+    const handleScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        const y = Math.min(24, Math.max(0, window.scrollY * 0.1));
+        setParallaxY(y);
+        rafId = null;
+      });
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   // Sync real-time updates when prop changes
   useEffect(() => {
@@ -83,8 +110,13 @@ export function HeroBanner({ banners }: HeroBannerProps) {
                 tabIndex={isActive ? 0 : -1}
                 aria-label={banner.title || "Promotional Banner"}
               >
-                {/* 1. Desktop Campaign Image (hidden on small mobile if mobile image exists) */}
-                <div className={`relative w-full h-full ${banner.mobile_image_url ? "hidden sm:block" : "block"}`}>
+                {/* 1. Desktop Campaign Image with Subtle Parallax */}
+                <div
+                  style={{ transform: `translate3d(0, ${parallaxY}px, 0) scale(1.04)` }}
+                  className={`relative w-full h-full transition-transform duration-200 ease-out will-change-transform ${
+                    banner.mobile_image_url ? "hidden sm:block" : "block"
+                  }`}
+                >
                   <SkeletonImage
                     src={banner.image_url || "/images/janmashtami-campaign.jpg"}
                     alt={banner.title || "Campaign Banner"}
@@ -112,26 +144,38 @@ export function HeroBanner({ banners }: HeroBannerProps) {
                 {/* Subtle Cinematic Vignette Overlay (Leaves 85% of image completely clear) */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent sm:bg-gradient-to-r sm:from-black/75 sm:via-black/30 sm:to-transparent" />
 
-                {/* Concise Campaign Announcement & CTA Overlay */}
+                {/* Concise Campaign Announcement & CTA Overlay (Staggered Entrance) */}
                 <div className="absolute inset-0 z-20 container mx-auto max-w-7xl px-4 min-[380px]:px-6 sm:px-10 lg:px-14 flex items-end sm:items-center pb-8 min-[380px]:pb-10 sm:pb-0">
                   <div className="max-w-xl text-left text-white space-y-1.5 min-[380px]:space-y-2.5 sm:space-y-3.5">
                     {/* Campaign Title */}
                     {banner.title && (
-                      <h2 className="font-serif text-xl min-[380px]:text-2xl sm:text-4xl lg:text-6xl font-medium tracking-tight text-[#FFFDF7] leading-[1.1] drop-shadow-md">
+                      <h2
+                        className={`font-serif text-xl min-[380px]:text-2xl sm:text-4xl lg:text-6xl font-medium tracking-tight text-[#FFFDF7] leading-[1.1] drop-shadow-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isActive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+                        }`}
+                      >
                         {banner.title}
                       </h2>
                     )}
 
                     {/* Concise Subtitle */}
                     {banner.subtitle && (
-                      <p className="font-sans text-[11px] min-[380px]:text-xs sm:text-base lg:text-lg text-[#F8F1E3]/90 font-normal leading-relaxed max-w-lg drop-shadow-xs line-clamp-2">
+                      <p
+                        className={`font-sans text-[11px] min-[380px]:text-xs sm:text-base lg:text-lg text-[#F8F1E3]/90 font-normal leading-relaxed max-w-lg drop-shadow-xs line-clamp-2 transition-all duration-500 delay-75 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isActive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+                        }`}
+                      >
                         {banner.subtitle}
                       </p>
                     )}
 
                     {/* Prominent Campaign CTA */}
                     {banner.cta_text && (
-                      <div className="pt-1 min-[380px]:pt-2 sm:pt-4">
+                      <div
+                        className={`pt-1 min-[380px]:pt-2 sm:pt-4 transition-all duration-500 delay-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isActive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+                        }`}
+                      >
                         <span className="inline-flex items-center gap-1.5 sm:gap-2 px-4 min-[380px]:px-5 sm:px-7 py-1.5 min-[380px]:py-2 sm:py-3 rounded-full bg-[#C8891A] text-white font-sans text-xs sm:text-sm font-semibold hover:bg-[#B37814] transition-all shadow-[0_4px_18px_rgba(200,137,26,0.4)] group-hover:scale-105">
                           <span>{banner.cta_text}</span>
                           <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />

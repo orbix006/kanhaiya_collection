@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { getLocalSession } from "@/lib/auth/local-auth";
@@ -8,6 +9,13 @@ export interface AdminAuthResult {
   isDemo?: boolean;
   error?: string;
   user?: any;
+  profile?: {
+    id?: string;
+    full_name?: string | null;
+    avatar_url?: string | null;
+    role?: string;
+    email?: string | null;
+  } | null;
   supabase: any;
 }
 
@@ -122,14 +130,7 @@ export async function verifyAdmin(
   };
 }
 
-/**
- * Verifies that the caller has an active authenticated administrator role.
- * Enforces authoritative server-side role check ('admin') across both Supabase and local environments.
- * Returns HTTP 403 Forbidden semantics for non-admin callers.
- */
-export async function verifyAdminCaller(
-  reqOrCookie?: any
-): Promise<AdminAuthResult> {
+const getCachedServerAdminAuth = cache(async (): Promise<AdminAuthResult> => {
   const supabase = await createClient();
 
   if (isSupabaseConfigured()) {
@@ -142,7 +143,7 @@ export async function verifyAdminCaller(
       if (!authError && user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("id, full_name, role")
+          .select("id, full_name, role, avatar_url")
           .eq("id", user.id)
           .single();
 
@@ -152,12 +153,13 @@ export async function verifyAdminCaller(
           return {
             authorized: false,
             user,
+            profile: profile || null,
             error: "Forbidden: Only administrators are authorized to perform this operation.",
             supabase,
           };
         }
 
-        return { authorized: true, isDemo: false, user, supabase };
+        return { authorized: true, isDemo: false, user, profile: profile || null, supabase };
       }
     } catch {
       // Continue to local session fallback
@@ -165,14 +167,14 @@ export async function verifyAdminCaller(
   }
 
   // Local / Offline development authorization check
-  const session = await getLocalSession(reqOrCookie);
+  const session = await getLocalSession();
   if (!session) {
-    // When running in offline dev/test mode without an active HTTP session cookie, provide demo admin fallback
     if (!isSupabaseConfigured() || process.env.NODE_ENV === "test") {
       return {
         authorized: true,
         isDemo: true,
         user: { id: "usr_dev_admin_preview", email: "admin@kanhaiya.local", role: "admin", full_name: "Local Dev Administrator" },
+        profile: { full_name: "Local Dev Administrator", role: "admin", avatar_url: null },
         supabase,
       };
     }
@@ -192,5 +194,96 @@ export async function verifyAdminCaller(
     };
   }
 
-  return { authorized: true, isDemo: true, user: session, supabase };
+  return {
+    authorized: true,
+    isDemo: true,
+    user: session,
+    profile: { full_name: session.full_name, role: "admin", avatar_url: null },
+    supabase,
+  };
+});
+
+/**
+ * Verifies that the caller has an active authenticated administrator role.
+ * Deduplicated per HTTP request via React cache() when called without a custom request argument.
+ * Enforces authoritative server-side role check ('admin') across both Supabase and local environments.
+ */
+export async function verifyAdminCaller(
+  reqOrCookie?: any
+): Promise<AdminAuthResult> {
+  if (!reqOrCookie) {
+    return getCachedServerAdminAuth();
+  }
+
+  const supabase = await createClient();
+
+  if (isSupabaseConfigured()) {
+    try {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (!authError && user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("id, full_name, role, avatar_url")
+          .eq("id", user.id)
+          .single();
+
+        const isAdmin = isUserAdmin(user, profile);
+
+        if (!isAdmin) {
+          return {
+            authorized: false,
+            user,
+            profile: profile || null,
+            error: "Forbidden: Only administrators are authorized to perform this operation.",
+            supabase,
+          };
+        }
+
+        return { authorized: true, isDemo: false, user, profile: profile || null, supabase };
+      }
+    } catch {
+      // Continue to local session fallback
+    }
+  }
+
+  // Local / Offline development authorization check
+  const session = await getLocalSession(reqOrCookie);
+  if (!session) {
+    // When running in offline dev/test mode without an active HTTP session cookie, provide demo admin fallback
+    if (!isSupabaseConfigured() || process.env.NODE_ENV === "test") {
+      return {
+        authorized: true,
+        isDemo: true,
+        user: { id: "usr_dev_admin_preview", email: "admin@kanhaiya.local", role: "admin", full_name: "Local Dev Administrator" },
+        profile: { full_name: "Local Dev Administrator", role: "admin", avatar_url: null },
+        supabase,
+      };
+    }
+    return {
+      authorized: false,
+      error: "Unauthorized: You must be logged in as an administrator.",
+      supabase,
+    };
+  }
+
+  if (!isUserAdmin(session)) {
+    return {
+      authorized: false,
+      user: session,
+      error: "Forbidden: Only administrators are authorized to perform this operation.",
+      supabase,
+    };
+  }
+
+  return {
+    authorized: true,
+    isDemo: true,
+    user: session,
+    profile: { full_name: session.full_name, role: "admin", avatar_url: null },
+    supabase,
+  };
 }

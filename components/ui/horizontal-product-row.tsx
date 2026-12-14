@@ -25,21 +25,33 @@ export function HorizontalProductRow({
     const el = scrollContainerRef.current;
     if (!el) return;
     const { scrollLeft, scrollWidth, clientWidth } = el;
-    setCanScrollLeft(scrollLeft > 10);
-    setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10);
+    const nextLeft = scrollLeft > 10;
+    const nextRight = scrollLeft + clientWidth < scrollWidth - 10;
+    setCanScrollLeft((prev) => (prev === nextLeft ? prev : nextLeft));
+    setCanScrollRight((prev) => (prev === nextRight ? prev : nextRight));
   };
 
   useEffect(() => {
     checkScroll();
     const el = scrollContainerRef.current;
-    if (el) {
-      el.addEventListener("scroll", checkScroll, { passive: true });
-      window.addEventListener("resize", checkScroll);
-      return () => {
-        el.removeEventListener("scroll", checkScroll);
-        window.removeEventListener("resize", checkScroll);
-      };
-    }
+    if (!el) return;
+
+    let rafId: number | null = null;
+    const scheduleCheck = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        checkScroll();
+        rafId = null;
+      });
+    };
+
+    el.addEventListener("scroll", scheduleCheck, { passive: true });
+    window.addEventListener("resize", scheduleCheck, { passive: true });
+    return () => {
+      el.removeEventListener("scroll", scheduleCheck);
+      window.removeEventListener("resize", scheduleCheck);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
   }, [safeProducts.length]);
 
   const scroll = (direction: "left" | "right") => {
@@ -83,18 +95,19 @@ export function HorizontalProductRow({
       {/* Scrollable Track */}
       <div
         ref={scrollContainerRef}
-        className="flex gap-4 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth snap-x snap-mandatory px-1"
+        className="flex items-stretch gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth snap-x snap-mandatory px-1"
       >
         {safeProducts.map((product) => (
           <div
             key={product.id}
-            className="w-[160px] min-[390px]:w-[185px] sm:w-[240px] md:w-[260px] shrink-0 snap-start"
+            className="w-[168px] min-[390px]:w-[192px] sm:w-[244px] md:w-[264px] shrink-0 snap-start flex"
           >
             <ProductCard
               product={product}
               categoryName={
                 product.category_id ? categoryMap.get(product.category_id) : undefined
               }
+              className="w-full"
               onView={onViewProduct ? () => onViewProduct(product) : undefined}
             />
           </div>

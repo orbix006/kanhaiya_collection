@@ -11,6 +11,8 @@ import { LocationProvider } from "@/components/layout/location-context";
 import { LocationModal } from "@/components/layout/location-modal";
 import { WhatsAppStickyButton } from "@/components/layout/whatsapp-sticky-button";
 import { CartToast } from "@/components/cart/cart-toast";
+import { CartDrawer } from "@/components/cart/cart-drawer";
+import { WelcomeConnectModal } from "@/components/layout/welcome-connect-modal";
 import { CartProvider } from "@/components/cart/cart-context";
 import { getCartUserId, getUserCart } from "@/lib/data/cart";
 
@@ -19,90 +21,103 @@ export default async function PublicLayout({
 }: {
   children: React.ReactNode;
 }) {
-  let user: { email?: string; id?: string; role?: string } | null = null;
-  let profile: { full_name: string | null; avatar_url: string | null; role?: string } | null = null;
+  const resolveUserAndProfile = async (): Promise<{
+    user: { email?: string; id?: string; role?: string } | null;
+    profile: { full_name: string | null; avatar_url: string | null; role?: string } | null;
+  }> => {
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = await createClient();
+        const {
+          data: { user: supabaseUser },
+        } = await supabase.auth.getUser();
 
-  if (isSupabaseConfigured()) {
-    try {
-      const supabase = await createClient();
-      const {
-        data: { user: supabaseUser },
-      } = await supabase.auth.getUser();
+        if (supabaseUser) {
+          const { data: profileData } = await supabase
+            .from("profiles")
+            .select("id, full_name, role")
+            .eq("id", supabaseUser.id)
+            .single();
 
-      if (supabaseUser) {
-        // Query authoritative database record from public.profiles
-        const { data: profileData } = await supabase
-          .from("profiles")
-          .select("id, full_name, role")
-          .eq("id", supabaseUser.id)
-          .single();
-
-        const role = profileData?.role || "user";
-        user = {
-          id: supabaseUser.id,
-          email: supabaseUser.email || (profileData as any)?.email || "",
-          role,
-        };
-        profile = {
-          full_name:
-            profileData?.full_name ||
-            supabaseUser.user_metadata?.full_name ||
-            supabaseUser.email ||
-            "Account",
-          avatar_url:
-            (profileData as any)?.avatar_url ||
-            supabaseUser.user_metadata?.avatar_url ||
-            null,
-          role,
-        };
+          const role = profileData?.role || "user";
+          return {
+            user: {
+              id: supabaseUser.id,
+              email: supabaseUser.email || (profileData as any)?.email || "",
+              role,
+            },
+            profile: {
+              full_name:
+                profileData?.full_name ||
+                supabaseUser.user_metadata?.full_name ||
+                supabaseUser.email ||
+                "Account",
+              avatar_url:
+                (profileData as any)?.avatar_url ||
+                supabaseUser.user_metadata?.avatar_url ||
+                null,
+              role,
+            },
+          };
+        }
+      } catch {
+        return { user: null, profile: null };
       }
-    } catch {
-      user = null;
-      profile = null;
+      return { user: null, profile: null };
     }
-  } else {
+
     const session = await getLocalSession();
     if (session) {
       const role = resolveUserRole(session);
-      user = { id: session.id, email: session.email, role };
-      profile = {
-        full_name: session.full_name,
-        avatar_url: null,
-        role,
+      return {
+        user: { id: session.id, email: session.email, role },
+        profile: {
+          full_name: session.full_name,
+          avatar_url: null,
+          role,
+        },
       };
     }
-  }
+    return { user: null, profile: null };
+  };
 
-  let categories: any[] = [];
-  let announcements: any[] = [];
-  try {
-    const [fetchedCategories, fetchedAnnouncements] = await Promise.all([
-      getActiveCategories(),
-      getActiveAnnouncements(),
-    ]);
-    categories = Array.isArray(fetchedCategories) ? fetchedCategories : [];
-    announcements = Array.isArray(fetchedAnnouncements) ? fetchedAnnouncements : [];
-  } catch {
-    categories = [];
-    announcements = [];
-  }
-
-  let initialCartItems: Record<string, number> = {};
-  let initialCartCount = 0;
-  try {
-    const cartUserId = await getCartUserId();
-    const userCart = await getUserCart(cartUserId);
-    if (userCart?.items) {
-      userCart.items.forEach((it) => {
-        if (it.product_id) {
-          initialCartItems[it.product_id] = it.quantity;
-        }
-      });
-      initialCartCount = userCart.item_count || 0;
+  const resolveCms = async () => {
+    try {
+      const [fetchedCategories, fetchedAnnouncements] = await Promise.all([
+        getActiveCategories(),
+        getActiveAnnouncements(),
+      ]);
+      return {
+        categories: Array.isArray(fetchedCategories) ? fetchedCategories : [],
+        announcements: Array.isArray(fetchedAnnouncements) ? fetchedAnnouncements : [],
+      };
+    } catch {
+      return { categories: [] as any[], announcements: [] as any[] };
     }
-  } catch (cartErr) {
-    console.warn("[PublicLayout] Initial cart fetch non-fatal warning:", cartErr);
-  }
+  };
+
+  const resolveCart = async () => {
+    const itemsMap: Record<string, number> = {};
+    let count = 0;
+    try {
+      const cartUserId = await getCartUserId();
+      const userCart = await getUserCart(cartUserId);
+      if (userCart?.items) {
+        userCart.items.forEach((it) => {
+          if (it.product_id) {
+            itemsMap[it.product_id] = it.quantity;
+          }
+        });
+        count = userCart.item_count || 0;
+      }
+    } catch (cartErr) {
+      console.warn("[PublicLayout] Initial cart fetch non-fatal warning:", cartErr);
+    }
+    return { initialCartItems: itemsMap, initialCartCount: count };
+  };
+
+  const [{ user, profile }, { categories, announcements }, { initialCartItems, initialCartCount }] =
+    await Promise.all([resolveUserAndProfile(), resolveCms(), resolveCart()]);
 
   return (
     <LocationProvider>
@@ -118,7 +133,9 @@ export default async function PublicLayout({
           <LocationModal />
           {/* Floating WhatsApp CTA */}
           <WhatsAppStickyButton />
-          {/* Global Cart Toast Notifications */}
+          {/* Global Cart Slide-In Drawer, Welcome Popup & Toast Notifications */}
+          <WelcomeConnectModal />
+          <CartDrawer />
           <CartToast />
         </div>
       </CartProvider>

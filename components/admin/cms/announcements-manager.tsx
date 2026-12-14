@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import {
   Megaphone,
   Plus,
@@ -37,7 +36,6 @@ interface AnnouncementsManagerProps {
 }
 
 export function AnnouncementsManager({ initialAnnouncements = [] }: AnnouncementsManagerProps) {
-  const router = useRouter();
   const [announcements, setAnnouncements] = useState<Announcement[]>(() => {
     return [...initialAnnouncements].sort((a, b) => a.display_order - b.display_order);
   });
@@ -153,7 +151,6 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
       showToast(res.error, "error");
     } else {
       showToast("Announcement sequence reordered successfully.");
-      router.refresh();
     }
   };
 
@@ -208,10 +205,8 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
         return [...next].sort((a, b) => a.display_order - b.display_order);
       });
 
-      refreshFromStore();
       showToast(activeItem ? "Announcement updated successfully." : "New announcement created.");
       setModalOpen(false);
-      router.refresh();
     } catch (err: any) {
       setFormError(err.message || "Failed to save announcement. Please check form inputs.");
     } finally {
@@ -219,22 +214,26 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
     }
   };
 
-  // Toggle active / inactive
+  // Toggle active / inactive (optimistic with rollback)
   const handleToggle = async (item: Announcement) => {
     const nextStatus = !item.is_active;
+    setAnnouncements((prev) =>
+      prev.map((a) => (a.id === item.id ? { ...a, is_active: nextStatus } : a))
+    );
     try {
       const res = await toggleAnnouncementStatusAction(item.id, nextStatus);
       if (res.error) {
+        setAnnouncements((prev) =>
+          prev.map((a) => (a.id === item.id ? { ...a, is_active: item.is_active } : a))
+        );
         showToast(res.error, "error");
       } else {
-        setAnnouncements((prev) =>
-          prev.map((a) => (a.id === item.id ? { ...a, is_active: nextStatus } : a))
-        );
-        refreshFromStore();
         showToast(`Announcement ${nextStatus ? "activated" : "deactivated"} successfully.`);
-        router.refresh();
       }
     } catch {
+      setAnnouncements((prev) =>
+        prev.map((a) => (a.id === item.id ? { ...a, is_active: item.is_active } : a))
+      );
       showToast("Failed to toggle announcement status.", "error");
     }
   };
@@ -252,12 +251,10 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
         setIsDeleting(false);
       } else {
         setAnnouncements((prev) => prev.filter((a) => a.id !== itemToDelete.id));
-        refreshFromStore();
         showToast("Announcement removed successfully.");
         setIsDeleting(false);
         setDeleteModalOpen(false);
         setItemToDelete(null);
-        router.refresh();
       }
     } catch (err: any) {
       setIsDeleting(false);
