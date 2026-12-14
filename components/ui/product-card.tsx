@@ -96,7 +96,7 @@ export function ProductCard<T extends ProductCardItem>({
 
   return (
     <div
-      className={`group relative flex flex-col rounded-2xl bg-[#FFFDF7] border border-[#E8DCC8] overflow-hidden transition-all duration-300 hover:shadow-[0_8px_24px_rgba(59,36,22,0.08)] hover:border-[#C8891A]/50 hover:-translate-y-1 ${className}`}
+      className={`group relative flex flex-col rounded-2xl bg-[#FFFDF7] border border-[#E8DCC8] overflow-hidden transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-[0_14px_34px_rgba(59,36,22,0.10)] hover:border-[#C8891A]/60 hover:-translate-y-1 ${className}`}
     >
       {/* Product Image Area */}
       <Link
@@ -116,7 +116,7 @@ export function ProductCard<T extends ProductCardItem>({
               displayImageUrl.startsWith("blob:") ||
               displayImageUrl.startsWith("data:")
             }
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
           />
         ) : (
           <div className="flex flex-col items-center justify-center p-4 text-center text-[#806B57]">
@@ -137,7 +137,7 @@ export function ProductCard<T extends ProductCardItem>({
         ) : null}
 
         {/* Quick View Corner Icon */}
-        <div className="absolute top-2 right-2 min-[380px]:top-3 min-[380px]:right-3 h-7 w-7 min-[380px]:h-8 min-[380px]:w-8 rounded-full bg-[#FFFDF7]/90 backdrop-blur-xs border border-[#E8DCC8] flex items-center justify-center text-[#806B57] opacity-0 group-hover:opacity-100 group-hover:text-[#C8891A] transition-all shadow-2xs pointer-events-none">
+        <div className="absolute top-2 right-2 min-[380px]:top-3 min-[380px]:right-3 h-7 w-7 min-[380px]:h-8 min-[380px]:w-8 rounded-full bg-[#FFFDF7]/92 backdrop-blur-xs border border-[#E8DCC8] flex items-center justify-center text-[#806B57] opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-hover:text-[#C8891A] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-2xs pointer-events-none">
           <ArrowUpRight className="h-3.5 w-3.5 min-[380px]:h-4 min-[380px]:w-4" />
         </div>
       </Link>
@@ -175,7 +175,6 @@ export function ProductCard<T extends ProductCardItem>({
             productId={product.id}
             productName={product.name}
             productSlug={product.slug}
-            stockQuantity={effectiveStock}
             isOutOfStock={isOutOfStock}
           />
         </div>

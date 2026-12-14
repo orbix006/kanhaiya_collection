@@ -1,15 +1,22 @@
-const rawBusinessPhone = process.env.NEXT_PUBLIC_BUSINESS_PHONE || "+91 98290 12345";
+const rawBusinessPhone = process.env.NEXT_PUBLIC_BUSINESS_PHONE?.trim() || "+91 8240262142";
 const cleanBusinessPhone = rawBusinessPhone.replace(/[\s\-()]/g, "");
-const whatsappDigits = process.env.NEXT_PUBLIC_BUSINESS_WHATSAPP || cleanBusinessPhone.replace(/^\+/, "");
+const whatsappDigits =
+  process.env.NEXT_PUBLIC_BUSINESS_WHATSAPP?.trim() ||
+  cleanBusinessPhone.replace(/^\+/, "");
 
 export const CONTACT_CONFIG = {
-  // Configurable brand contact channels using verified store details
-  instagramUrl: process.env.NEXT_PUBLIC_INSTAGRAM_URL || "https://instagram.com/kanhaiya_collection",
-  googleMapsUrl: "https://maps.google.com/?q=Kanhaiya+Collection",
+  // Centralized brand contact channels (Kanhaiya Collection official details)
+  instagramUrl:
+    process.env.NEXT_PUBLIC_INSTAGRAM_URL?.trim() ||
+    "https://www.instagram.com/kanhaiyacollection_/",
+  instagramHandle: "@kanhaiyacollection_",
+  googleMapsUrl:
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_URL?.trim() ||
+    "https://maps.app.goo.gl/nVrrRFisJ8Kw3mE87",
   whatsappUrl: `https://wa.me/${whatsappDigits}`,
   phoneUrl: `tel:${cleanBusinessPhone}`,
   phoneDisplay: rawBusinessPhone,
-  email: process.env.NEXT_PUBLIC_BUSINESS_EMAIL || "care@kanhaiyacollection.com",
+  email: process.env.NEXT_PUBLIC_BUSINESS_EMAIL?.trim() || "care@kanhaiyacollection.com",
 };
 
 export interface SearchProduct {

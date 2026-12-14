@@ -151,11 +151,94 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .skeleton-shimmer {
     animation: none;
     background-image: none;
     background-color: #EFE4D0;
   }
+  .luxury-reveal,
+  .luxury-page-enter,
+  .luxury-qty-pop,
+  .luxury-toast-enter {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Luxury Motion Tokens & GPU-Composited Transitions */
+:root {
+  --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-tactile: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@keyframes luxury-page-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes luxury-qty-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes luxury-toast-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.luxury-page-enter {
+  animation: luxury-page-fade-up 340ms var(--ease-luxury) both;
+}
+
+.luxury-reveal {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 560ms var(--ease-luxury),
+    transform 560ms var(--ease-luxury);
+  will-change: opacity, transform;
+}
+
+.luxury-reveal-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+.luxury-qty-pop {
+  animation: luxury-qty-pop 220ms var(--ease-tactile);
+}
+
+.luxury-toast-enter {
+  animation: luxury-toast-enter 280ms var(--ease-luxury) both;
 }
 
 /* Custom subtle scrollbar */

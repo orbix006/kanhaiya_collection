@@ -18,6 +18,7 @@ import { ExploreProductsSection } from "@/components/home/explore-products-secti
 import { FestiveOfferSection } from "@/components/home/festive-offer-section";
 import { CategoriesSection } from "@/components/home/categories-section";
 import { TestimonialsSection } from "@/components/home/testimonials-section";
+import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 import {
   HeroBannerSkeleton,
   ProductRowSkeleton,
@@ -102,21 +103,25 @@ export default function HomePage() {
       </Suspense>
 
       {/* 2-5. Merchandising Product Rows */}
-      <Suspense
-        fallback={
-          <>
-            <ProductRowSkeleton count={4} />
-            <ProductRowSkeleton count={4} />
-          </>
-        }
-      >
-        <HomeProductsShowcase />
-      </Suspense>
+      <RevealOnScroll>
+        <Suspense
+          fallback={
+            <>
+              <ProductRowSkeleton count={4} />
+              <ProductRowSkeleton count={4} />
+            </>
+          }
+        >
+          <HomeProductsShowcase />
+        </Suspense>
+      </RevealOnScroll>
 
       {/* 6. Festive Discount Campaigns */}
-      <Suspense fallback={<FestiveOfferSkeleton />}>
-        <HomeFestiveSection />
-      </Suspense>
+      <RevealOnScroll delayMs={60}>
+        <Suspense fallback={<FestiveOfferSkeleton />}>
+          <HomeFestiveSection />
+        </Suspense>
+      </RevealOnScroll>
 
       {/* 7-8. Categories & Customer Reviews */}
       <Suspense

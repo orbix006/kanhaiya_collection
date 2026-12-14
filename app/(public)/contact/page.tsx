@@ -10,7 +10,9 @@ import {
   ShieldCheck,
   MessageSquare,
   ArrowLeft,
+  ExternalLink,
 } from "lucide-react";
+import { InstagramIcon } from "@/components/ui/social-icons";
 import { ContactForm } from "@/components/public/contact-form";
 import { CONTACT_CONFIG } from "@/lib/constants";
 import { getSiteSettings } from "@/lib/data/cms";
@@ -32,7 +34,7 @@ export default async function ContactPage() {
   const address =
     footerSettings.address ||
     "108 Heritage Boulevard, C-Scheme, Jaipur, Rajasthan 302001, India";
-  const phone = footerSettings.phone || CONTACT_CONFIG.phoneDisplay;
+  const phone = CONTACT_CONFIG.phoneDisplay;
   const email = footerSettings.email || CONTACT_CONFIG.email;
   const businessHours =
     footerSettings.business_hours || "Monday – Saturday: 10:00 AM – 8:00 PM IST";
@@ -85,14 +87,23 @@ export default async function ContactPage() {
                 </div>
 
                 <div className="space-y-5 text-xs sm:text-sm">
-                  {/* Address */}
+                  {/* Address & Store Map */}
                   <div className="flex items-start gap-3.5">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFFDF7] text-[#C8891A] border border-[#E8DCC8]">
                       <MapPin className="h-4 w-4" />
                     </div>
-                    <div className="space-y-0.5">
+                    <div className="space-y-1">
                       <p className="font-semibold text-[#3B2416]">Artisan Studio & Gallery</p>
                       <p className="text-[#806B57] leading-relaxed">{address}</p>
+                      <a
+                        href={CONTACT_CONFIG.googleMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#C8891A] hover:underline"
+                      >
+                        <span>Open in Google Maps</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
                     </div>
                   </div>
 
@@ -140,8 +151,8 @@ export default async function ContactPage() {
                   </div>
                 </div>
 
-                {/* Instant WhatsApp CTA */}
-                <div className="pt-2 border-t border-[#E8DCC8]/80">
+                {/* Instant WhatsApp & Social CTAs */}
+                <div className="pt-2 border-t border-[#E8DCC8]/80 space-y-2.5">
                   <a
                     href={CONTACT_CONFIG.whatsappUrl}
                     target="_blank"
@@ -150,6 +161,15 @@ export default async function ContactPage() {
                   >
                     <MessageSquare className="h-4 w-4" />
                     <span>Chat on WhatsApp Directly</span>
+                  </a>
+                  <a
+                    href={CONTACT_CONFIG.instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[#FFFDF7] border border-[#E8DCC8] hover:border-[#C8891A] text-[#3B2416] hover:text-[#C8891A] text-xs font-semibold transition-all"
+                  >
+                    <InstagramIcon className="h-4 w-4" />
+                    <span>Follow {CONTACT_CONFIG.instagramHandle} on Instagram</span>
                   </a>
                 </div>
               </div>

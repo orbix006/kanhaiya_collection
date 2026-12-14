@@ -71,7 +71,7 @@ export function AddToCartButton({
 
     return (
       <div
-        className={`inline-flex items-center rounded-xl border border-[#C8891A] bg-[#FFFDF7] shadow-xs overflow-hidden shrink-0 select-none ${className}`}
+        className={`inline-flex items-center rounded-xl border border-[#C8891A] bg-[#FFFDF7] shadow-xs overflow-hidden shrink-0 select-none transition-all duration-200 hover:shadow-sm ${className}`}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -94,7 +94,9 @@ export function AddToCartButton({
           {busy ? (
             <Loader2 className="h-3 w-3 min-[380px]:h-3.5 min-[380px]:w-3.5 animate-spin text-[#C8891A] mx-auto" />
           ) : (
-            quantity
+            <span key={quantity} className="inline-block luxury-qty-pop">
+              {quantity}
+            </span>
           )}
         </div>
 

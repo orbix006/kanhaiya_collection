@@ -191,7 +191,7 @@ export function Footer() {
                     href={CONTACT_CONFIG.phoneUrl}
                     className="hover:text-[#C8891A] transition-colors inline-block"
                   >
-                    Phone
+                    {CONTACT_CONFIG.phoneDisplay}
                   </a>
                 </li>
               </ul>

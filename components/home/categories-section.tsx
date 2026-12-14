@@ -118,20 +118,29 @@ export function CategoriesSection({ categories = [] }: CategoriesSectionProps) {
                   </div>
                 </div>
 
-                {/* Subcategories (Revealed underneath parent on expand, navigates to /categories) */}
-                {hasSubs && isExpanded && (
-                  <div className="bg-[#FFFDF7] px-6 sm:px-14 py-3 border-t border-[#E8DCC8]/70">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                      {subcats.map((sub) => (
-                        <Link
-                          key={sub.id}
-                          href="/categories"
-                          className="flex items-center justify-between py-1.5 px-3 rounded-xl hover:bg-white text-xs sm:text-sm font-semibold text-[#3B2416] hover:text-[#C8891A] transition-all group"
-                        >
-                          <span className="truncate">{sub.name}</span>
-                          <ChevronRight className="h-3.5 w-3.5 text-[#C8891A] group-hover:translate-x-0.5 transition-transform shrink-0" />
-                        </Link>
-                      ))}
+                {/* Subcategories (Smooth GPU-friendly accordion reveal, navigates to /categories) */}
+                {hasSubs && (
+                  <div
+                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="bg-[#FFFDF7] px-6 sm:px-14 py-3 border-t border-[#E8DCC8]/70">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                          {subcats.map((sub) => (
+                            <Link
+                              key={sub.id}
+                              href="/categories"
+                              tabIndex={isExpanded ? 0 : -1}
+                              className="flex items-center justify-between py-1.5 px-3 rounded-xl hover:bg-white text-xs sm:text-sm font-semibold text-[#3B2416] hover:text-[#C8891A] transition-all group"
+                            >
+                              <span className="truncate">{sub.name}</span>
+                              <ChevronRight className="h-3.5 w-3.5 text-[#C8891A] group-hover:translate-x-0.5 transition-transform shrink-0" />
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}

@@ -14,7 +14,11 @@ import {
   Search,
   ChevronDown,
   Layers,
+  Phone,
+  MessageCircle,
 } from "lucide-react";
+import { InstagramIcon } from "@/components/ui/social-icons";
+import { CONTACT_CONFIG } from "@/lib/constants";
 import { logoutAction } from "@/app/(auth)/actions";
 import { getCartAction } from "@/app/(public)/cart/actions";
 import { useLocation } from "./location-context";
@@ -819,6 +823,44 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
                 <MapPin className="h-4 w-4 text-[#C8891A]" />
                 <span>{location ? `Delivery: ${location}` : "Select Location"}</span>
               </button>
+
+              {/* Mobile Direct Contact & Social Actions */}
+              <div className="pt-2 border-t border-[#E8DCC8]/30 grid grid-cols-2 gap-2">
+                <a
+                  href={CONTACT_CONFIG.phoneUrl}
+                  className="flex items-center gap-2 rounded-xl border border-[#E8DCC8] bg-[#FFFDF7] px-3 py-2 text-xs font-semibold text-[#3B2416] hover:border-[#C8891A] transition-colors"
+                >
+                  <Phone className="h-3.5 w-3.5 text-[#C8891A] shrink-0" />
+                  <span className="truncate">{CONTACT_CONFIG.phoneDisplay}</span>
+                </a>
+                <a
+                  href={CONTACT_CONFIG.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 rounded-xl border border-[#E8DCC8] bg-[#FFFDF7] px-3 py-2 text-xs font-semibold text-[#3B2416] hover:border-[#25D366] transition-colors"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 text-[#25D366] shrink-0" />
+                  <span>WhatsApp</span>
+                </a>
+                <a
+                  href={CONTACT_CONFIG.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 rounded-xl border border-[#E8DCC8] bg-[#FFFDF7] px-3 py-2 text-xs font-semibold text-[#3B2416] hover:border-[#C8891A] transition-colors"
+                >
+                  <InstagramIcon className="h-3.5 w-3.5 text-[#C8891A] shrink-0" />
+                  <span>Instagram</span>
+                </a>
+                <a
+                  href={CONTACT_CONFIG.googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 rounded-xl border border-[#E8DCC8] bg-[#FFFDF7] px-3 py-2 text-xs font-semibold text-[#3B2416] hover:border-[#C8891A] transition-colors"
+                >
+                  <MapPin className="h-3.5 w-3.5 text-[#C8891A] shrink-0" />
+                  <span>Store Map</span>
+                </a>
+              </div>
 
               {currentUser ? (
                 <div className="flex flex-col gap-2 pt-2 border-t border-[#E8DCC8]/30">

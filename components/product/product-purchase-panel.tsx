@@ -10,7 +10,10 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  MessageCircle,
+  Phone,
 } from "lucide-react";
+import { CONTACT_CONFIG } from "@/lib/constants";
 import type { ProductDetail, ProductVariant } from "@/lib/data/products";
 import { addToCartAction } from "@/app/(public)/cart/actions";
 
@@ -333,6 +336,28 @@ export function ProductPurchasePanel({
             </Link>
           </div>
         )}
+
+        {/* Concierge WhatsApp & Call Assistance */}
+        <div className="pt-2 flex flex-wrap items-center gap-2">
+          <a
+            href={`${CONTACT_CONFIG.whatsappUrl}?text=${encodeURIComponent(
+              `Namaste, I have an enquiry about ${product.name}.`
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl border border-[#E8DCC8] bg-[#FFFDF7] hover:border-[#25D366] text-xs font-semibold text-[#3B2416] hover:text-[#1F9E4E] transition-colors"
+          >
+            <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" />
+            <span>Enquire on WhatsApp</span>
+          </a>
+          <a
+            href={CONTACT_CONFIG.phoneUrl}
+            className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl border border-[#E8DCC8] bg-[#FFFDF7] hover:border-[#C8891A] text-xs font-semibold text-[#3B2416] hover:text-[#C8891A] transition-colors"
+          >
+            <Phone className="h-3.5 w-3.5 text-[#C8891A]" />
+            <span>{CONTACT_CONFIG.phoneDisplay}</span>
+          </a>
+        </div>
       </div>
 
     </div>

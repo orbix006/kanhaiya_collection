@@ -56,7 +56,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
     null;
 
   return (
-    <div className="group relative flex flex-col rounded-2xl border border-border/70 bg-card text-card-foreground shadow-xs hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden">
+    <div className="group relative flex flex-col rounded-2xl border border-border/70 bg-card text-card-foreground shadow-xs hover:shadow-[0_14px_34px_rgba(59,36,22,0.10)] hover:border-[#C8891A]/50 transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 overflow-hidden">
       {/* Product Image Container */}
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-muted/40">
         <Link
@@ -76,7 +76,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                 displayImageUrl.startsWith("blob:") ||
                 displayImageUrl.startsWith("data:")
               }
-              className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+              className="object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-muted/60 text-muted-foreground">

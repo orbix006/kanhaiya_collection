@@ -445,7 +445,7 @@ You may cancel your order free of charge at any time before the consignment is d
 
 ### 2. How to Request Cancellation
 - Navigate to your account order history and click **Cancel Order**, or
-- Email **care@kanhaiyacollection.com** or call **+91 98290 12345** with your order number.
+- Email **care@kanhaiyacollection.com** or call **+91 8240262142** with your order number.
 
 ### 3. Post-Dispatch Cancellations
 Once an order has been handed over to our courier partner and a tracking AWB has been issued, it cannot be canceled in transit. You may instead refuse delivery upon arrival or initiate a return within 7 days.
@@ -467,7 +467,7 @@ We want you to have complete peace of mind when acquiring sacred brass idols, th
 - Custom-engraved temple thalis or bespoke sanctum murtis cannot be returned unless damaged during transit.
 
 ### 3. Complimentary Reverse Pickup
-- Submit a return request through your account orders portal or email **care@kanhaiyacollection.com** or call **+91 98290 12345** with your order number.
+- Submit a return request through your account orders portal or email **care@kanhaiyacollection.com** or call **+91 8240262142** with your order number.
 - Our courier partner will schedule a complimentary reverse pickup within 48 hours.
 
 ### 4. Refund Timelines & Payment Channels
@@ -491,7 +491,7 @@ We want you to have complete peace of mind when acquiring sacred brass idols, th
 - Custom-engraved temple thalis or bespoke sanctum murtis cannot be returned unless damaged during transit.
 
 ### 3. Complimentary Reverse Pickup
-- Submit a return request through your account orders portal or email **care@kanhaiyacollection.com** or call **+91 98290 12345** with your order number.
+- Submit a return request through your account orders portal or email **care@kanhaiyacollection.com** or call **+91 8240262142** with your order number.
 - Our courier partner will schedule a complimentary reverse pickup within 48 hours.
 
 ### 4. Refund Timelines & Payment Channels
@@ -508,12 +508,12 @@ export const FALLBACK_FOOTER_SETTINGS: FooterSettings = {
   brand_name: "Kanhaiya Collection",
   tagline: "Handcrafted Luxury, Heritage Silk & Timeless Elegance",
   logo_url: "",
-  phone: "+91 98290 12345",
+  phone: "+91 8240262142",
   email: "care@kanhaiyacollection.com",
   address: "108 Heritage Boulevard, C-Scheme, Jaipur, Rajasthan 302001, India",
   business_hours: "Monday – Saturday: 10:00 AM – 8:00 PM IST",
   social: {
-    instagram: "https://instagram.com/kanhaiya_collection",
+    instagram: "https://www.instagram.com/kanhaiyacollection_/",
     facebook: "https://facebook.com/kanhaiyacollection",
     twitter: "https://twitter.com/kanhaiyacoll",
     youtube: "https://youtube.com/@kanhaiyacollection",

@@ -5,6 +5,7 @@ import { getActiveCategories } from "@/lib/store";
 import { getActiveAnnouncements } from "@/lib/data/cms";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
+import { PageTransition } from "@/components/layout/page-transition";
 import { BrandStatement } from "@/components/layout/brand-statement";
 import { LocationProvider } from "@/components/layout/location-context";
 import { LocationModal } from "@/components/layout/location-modal";
@@ -108,7 +109,9 @@ export default async function PublicLayout({
       <CartProvider initialItems={initialCartItems} initialCount={initialCartCount}>
         <div className="flex min-h-screen flex-col bg-background text-foreground w-full max-w-full overflow-x-clip">
           <Header user={user} profile={profile} categories={categories} announcements={announcements} />
-          <main className="flex-1 min-w-0 w-full">{children}</main>
+          <main className="flex-1 min-w-0 w-full">
+            <PageTransition>{children}</PageTransition>
+          </main>
           {/* Dedicated Visual Brand Section Immediately Before Footer */}
           <BrandStatement />
           <Footer />

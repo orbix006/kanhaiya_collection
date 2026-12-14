@@ -246,7 +246,7 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
                     onChange={(e) =>
                       setSettings({ ...settings, phone: e.target.value })
                     }
-                    placeholder="+91 98290 12345"
+                    placeholder="+91 8240262142"
                   />
                 </div>
               </FormField>
@@ -318,7 +318,7 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
                         social: { ...settings.social, instagram: e.target.value },
                       })
                     }
-                    placeholder="https://instagram.com/kanhaiya_collection"
+                    placeholder="https://www.instagram.com/kanhaiyacollection_/"
                   />
                 </div>
               </FormField>

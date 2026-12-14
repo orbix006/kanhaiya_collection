@@ -54,7 +54,7 @@ export function CartToast() {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className="pointer-events-auto flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-[#FFFDF7] border border-[#E8DCC8] shadow-[0_10px_30px_rgba(59,36,22,0.14)] text-[#3B2416] transition-all animate-in fade-in slide-in-from-bottom-3 duration-300"
+          className="pointer-events-auto flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-[#FFFDF7]/98 backdrop-blur-md border border-[#E8DCC8] shadow-[0_14px_34px_rgba(59,36,22,0.16)] text-[#3B2416] luxury-toast-enter"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div

@@ -214,7 +214,7 @@ export function ContactForm() {
           type="tel"
           aria-invalid={Boolean(fieldErrors.phone)}
           aria-describedby={fieldErrors.phone ? "contact-phone-error" : undefined}
-          placeholder="e.g. +91 98290 12345"
+          placeholder="e.g. +91 8240262142"
           value={phone}
           onChange={(e) => {
             setPhone(e.target.value);
