@@ -6,7 +6,6 @@ import { FestiveOffer, Product, Category } from "@/lib/store";
 import type { FestiveCampaign } from "@/lib/data/cms";
 import { HorizontalProductRow } from "@/components/ui/horizontal-product-row";
 import { ArrowRight, Flame, ChevronLeft, ChevronRight, Pause, Play, Sparkles } from "lucide-react";
-import { loadMockFestiveCampaigns } from "@/lib/mock-data/admin-store";
 
 interface FestiveOfferSectionProps {
   offer?: FestiveOffer;
@@ -35,11 +34,23 @@ export function FestiveOfferSection({
     }
   }, [initialCampaigns]);
 
-  // Filter only active campaigns in display order
+  // Filter only active, date-eligible campaigns in display order
   const activeCampaigns = useMemo(() => {
+    const nowMs = Date.now();
     return campaigns
-      .filter((c) => c.is_active)
-      .sort((a, b) => a.display_order - b.display_order);
+      .filter((c) => {
+        if (c.is_active === false) return false;
+        if (c.starts_at) {
+          const startMs = new Date(c.starts_at).getTime();
+          if (Number.isFinite(startMs) && startMs > nowMs) return false;
+        }
+        if (c.ends_at) {
+          const endMs = new Date(c.ends_at).getTime();
+          if (Number.isFinite(endMs) && endMs < nowMs) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => Number(a.display_order ?? 0) - Number(b.display_order ?? 0));
   }, [campaigns]);
 
   // Adjust index if out of bounds
@@ -169,7 +180,8 @@ export function FestiveOfferSection({
           {/* Header Bar */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#E8DCC8]/60">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F8F1E3] border border-[#E8DCC8] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#C8891A] mb-2.5 font-sans">
+              <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F8F1E3] border border-[#E8DCC8] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#C8891A] font-sans">
                 <Flame className="h-3.5 w-3.5 text-[#C8891A]" />
                 <span>Festive Discount Campaign</span>
                 {currentCampaign.discount_tag && (
@@ -178,6 +190,22 @@ export function FestiveOfferSection({
                   </span>
                 )}
               </div>
+              {currentCampaign.coupon_code && (
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-600/10 border border-emerald-600/30 text-emerald-800 text-xs font-mono font-bold tracking-wider">
+                  Code: {currentCampaign.coupon_code}
+                </span>
+              )}
+              {currentCampaign.ends_at && (
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#F8F1E3] border border-[#E8DCC8] text-[#806B57] text-[11px] font-medium">
+                  Valid till{" "}
+                  {new Date(currentCampaign.ends_at).toLocaleDateString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </span>
+              )}
+            </div>
               <h2 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-[#3B2416]">
                 {currentCampaign.name}
               </h2>
@@ -230,58 +258,70 @@ export function FestiveOfferSection({
             </div>
           </div>
 
-          {/* Optional Banner Showcase Image (clean non-broken rendering when null) */}
-          {currentCampaign.image_url ? (
-            <div className="relative w-full aspect-[21/9] sm:aspect-[24/9] min-h-[180px] max-h-[320px] rounded-2xl overflow-hidden border border-[#E8DCC8]/70 shadow-xs">
-              <img
-                src={currentCampaign.image_url}
-                alt={currentCampaign.name}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent pointer-events-none" />
-              <div className="absolute bottom-4 left-6 right-6 text-white flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-                <div>
-                  {currentCampaign.discount_percent && (
-                    <span className="inline-block px-3 py-1 rounded-full bg-emerald-600 text-white font-sans text-xs font-black uppercase tracking-wider mb-1.5 shadow-sm">
-                      Special -{currentCampaign.discount_percent}% Off Selected Items
-                    </span>
-                  )}
-                  <h3 className="font-serif text-lg sm:text-2xl font-bold tracking-tight">
-                    {currentCampaign.name}
-                  </h3>
+          {/* Optional Banner Showcase Image (maps image_url and banner_image_url consistently) */}
+          {(() => {
+            const bannerImageUrl =
+              currentCampaign.image_url || currentCampaign.banner_image_url || null;
+            const discountValue = Number(currentCampaign.discount_percent ?? 0);
+
+            if (bannerImageUrl) {
+              return (
+                <div className="relative w-full aspect-[16/9] sm:aspect-[21/9] lg:aspect-[24/9] min-h-[180px] max-h-[340px] rounded-2xl overflow-hidden border border-[#E8DCC8]/70 shadow-xs bg-[#2A180E]">
+                  <img
+                    src={bannerImageUrl}
+                    alt={currentCampaign.name}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent pointer-events-none" />
+                  <div className="absolute bottom-3 left-4 right-4 sm:bottom-4 sm:left-6 sm:right-6 text-white flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                    <div>
+                      {discountValue > 0 && (
+                        <span className="inline-block px-3 py-1 rounded-full bg-emerald-600 text-white font-sans text-[10px] sm:text-xs font-black uppercase tracking-wider mb-1.5 shadow-sm">
+                          Special -{discountValue}% Off Selected Items
+                        </span>
+                      )}
+                      <h3 className="font-serif text-base sm:text-2xl font-bold tracking-tight">
+                        {currentCampaign.name}
+                      </h3>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          ) : (
-            /* Clean Devotional Bannerless Card: Never displays broken media tags */
-            <div className="relative w-full rounded-2xl overflow-hidden border border-[#E8DCC8] bg-gradient-to-r from-[#2A180E] via-[#3B2416] to-[#2A180E] p-6 sm:p-8 text-[#FFFDF7] shadow-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1.5 max-w-2xl">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#C8891A] text-xs font-bold uppercase tracking-wider border border-[#C8891A]/30 font-sans">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>Sacred Temple Special</span>
-                    {currentCampaign.discount_percent && (
-                      <span className="ml-1 text-white font-black">
-                        · Flat {currentCampaign.discount_percent}% Discount Applied
-                      </span>
+              );
+            }
+
+            return (
+              /* Clean Devotional Bannerless Card: Never displays broken media tags */
+              <div className="relative w-full rounded-2xl overflow-hidden border border-[#E8DCC8] bg-gradient-to-r from-[#2A180E] via-[#3B2416] to-[#2A180E] p-6 sm:p-8 text-[#FFFDF7] shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1.5 max-w-2xl">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#C8891A] text-xs font-bold uppercase tracking-wider border border-[#C8891A]/30 font-sans">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>Sacred Temple Special</span>
+                      {discountValue > 0 && (
+                        <span className="ml-1 text-white font-black">
+                          · Flat {discountValue}% Discount Applied
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-serif text-xl sm:text-2xl lg:text-3xl font-bold text-[#FFFDF7]">
+                      {currentCampaign.name}
+                    </h3>
+                    {currentCampaign.description && (
+                      <p className="text-xs sm:text-sm text-[#F8F1E3]/85 font-sans leading-relaxed">
+                        {currentCampaign.description}
+                      </p>
                     )}
                   </div>
-                  <h3 className="font-serif text-xl sm:text-2xl lg:text-3xl font-bold text-[#FFFDF7]">
-                    {currentCampaign.name}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#F8F1E3]/85 font-sans leading-relaxed">
-                    {currentCampaign.description}
-                  </p>
-                </div>
 
-                <div className="shrink-0">
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C8891A] text-white text-xs font-bold font-sans shadow-sm">
-                    <span>{campaignProducts.length} Sacred Items Featured</span>
-                  </span>
+                  <div className="shrink-0">
+                    <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C8891A] text-white text-xs font-bold font-sans shadow-sm">
+                      <span>{campaignProducts.length} Sacred Items Featured</span>
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Horizontally Scrollable Campaign Products */}
           {campaignProducts.length > 0 ? (

@@ -4,7 +4,8 @@ import crypto from "crypto";
 import path from "path";
 import fs from "fs";
 import { verifyAdminCaller } from "@/lib/auth/admin";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/server";
+import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
@@ -83,8 +84,10 @@ export async function uploadAdminImageAction(
   // If Supabase is configured and not in local demo mode, upload to Supabase Storage
   if (isSupabaseConfigured() && authResult && !authResult.isDemo) {
     try {
-      const { supabase } = authResult;
-      const { data, error } = await supabase.storage
+      const uploadClient = isSupabaseServiceConfigured()
+        ? createServiceClient()
+        : authResult.supabase;
+      const { data, error } = await uploadClient.storage
         .from(bucket)
         .upload(storagePath, buffer, {
           contentType: file.type,
@@ -93,8 +96,14 @@ export async function uploadAdminImageAction(
 
       if (error) {
         console.error("[uploadAdminImageAction] Supabase Storage upload error:", error.message);
+        if (process.env.NODE_ENV === "production" || process.env.VERCEL === "1") {
+          return {
+            success: false,
+            error: `Storage upload failed (${error.message}). Please check bucket '${bucket}' permissions.`,
+          };
+        }
       } else if (data?.path) {
-        const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(data.path);
+        const { data: urlData } = uploadClient.storage.from(bucket).getPublicUrl(data.path);
         return {
           success: true,
           url: urlData.publicUrl,
@@ -103,6 +112,12 @@ export async function uploadAdminImageAction(
       }
     } catch (err: any) {
       console.warn("[uploadAdminImageAction] Exception in Supabase storage:", err?.message);
+      if (process.env.NODE_ENV === "production" || process.env.VERCEL === "1") {
+        return {
+          success: false,
+          error: err?.message || "Failed to upload image to Supabase Storage.",
+        };
+      }
     }
   }
 

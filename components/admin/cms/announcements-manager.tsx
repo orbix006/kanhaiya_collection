@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import {
   Megaphone,
   Plus,
@@ -25,13 +26,6 @@ import {
 } from "lucide-react";
 import type { Announcement } from "@/lib/data/cms";
 import {
-  loadMockAnnouncements,
-  saveMockAnnouncement,
-  deleteMockAnnouncement,
-  toggleMockAnnouncementStatus,
-  reorderMockAnnouncements,
-} from "@/lib/mock-data/admin-store";
-import {
   saveAnnouncementAction,
   deleteAnnouncementAction,
   toggleAnnouncementStatusAction,
@@ -43,6 +37,7 @@ interface AnnouncementsManagerProps {
 }
 
 export function AnnouncementsManager({ initialAnnouncements = [] }: AnnouncementsManagerProps) {
+  const router = useRouter();
   const [announcements, setAnnouncements] = useState<Announcement[]>(() => {
     return [...initialAnnouncements].sort((a, b) => a.display_order - b.display_order);
   });
@@ -153,9 +148,13 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
 
     setAnnouncements(updated);
     const orderedIds = updated.map((a) => a.id);
-    reorderMockAnnouncements(orderedIds);
-    await reorderAnnouncementsAction(orderedIds);
-    showToast("Announcement sequence reordered successfully.");
+    const res = await reorderAnnouncementsAction(orderedIds);
+    if (res?.error) {
+      showToast(res.error, "error");
+    } else {
+      showToast("Announcement sequence reordered successfully.");
+      router.refresh();
+    }
   };
 
   // Submit Add / Edit
@@ -196,16 +195,23 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
         return;
       }
 
-      // 2. Synchronize local store only on confirmed save
-      const savedAnnouncement = res.announcement || payload;
-      saveMockAnnouncement({
+      const savedAnnouncement = (res.announcement || {
         ...payload,
-        id: (savedAnnouncement as any).id || payload.id,
+        id: payload.id || `ann-${Date.now()}`,
+      }) as Announcement;
+
+      setAnnouncements((prev) => {
+        const exists = prev.some((a) => a.id === savedAnnouncement.id);
+        const next = exists
+          ? prev.map((a) => (a.id === savedAnnouncement.id ? savedAnnouncement : a))
+          : [...prev, savedAnnouncement];
+        return [...next].sort((a, b) => a.display_order - b.display_order);
       });
 
       refreshFromStore();
       showToast(activeItem ? "Announcement updated successfully." : "New announcement created.");
       setModalOpen(false);
+      router.refresh();
     } catch (err: any) {
       setFormError(err.message || "Failed to save announcement. Please check form inputs.");
     } finally {
@@ -217,13 +223,16 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
   const handleToggle = async (item: Announcement) => {
     const nextStatus = !item.is_active;
     try {
-      toggleMockAnnouncementStatus(item.id);
       const res = await toggleAnnouncementStatusAction(item.id, nextStatus);
       if (res.error) {
         showToast(res.error, "error");
       } else {
+        setAnnouncements((prev) =>
+          prev.map((a) => (a.id === item.id ? { ...a, is_active: nextStatus } : a))
+        );
         refreshFromStore();
         showToast(`Announcement ${nextStatus ? "activated" : "deactivated"} successfully.`);
+        router.refresh();
       }
     } catch {
       showToast("Failed to toggle announcement status.", "error");
@@ -242,12 +251,13 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
         showToast(res.error, "error");
         setIsDeleting(false);
       } else {
-        deleteMockAnnouncement(itemToDelete.id);
+        setAnnouncements((prev) => prev.filter((a) => a.id !== itemToDelete.id));
         refreshFromStore();
         showToast("Announcement removed successfully.");
         setIsDeleting(false);
         setDeleteModalOpen(false);
         setItemToDelete(null);
+        router.refresh();
       }
     } catch (err: any) {
       setIsDeleting(false);

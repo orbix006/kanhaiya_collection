@@ -2,6 +2,7 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { getLocalSession } from "@/lib/auth/local-auth";
 import { resolveUserRole } from "@/lib/auth/role-check";
 import { getActiveCategories } from "@/lib/store";
+import { getActiveAnnouncements } from "@/lib/data/cms";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { BrandStatement } from "@/components/layout/brand-statement";
@@ -72,11 +73,17 @@ export default async function PublicLayout({
   }
 
   let categories: any[] = [];
+  let announcements: any[] = [];
   try {
-    const fetched = await getActiveCategories();
-    categories = Array.isArray(fetched) ? fetched : [];
+    const [fetchedCategories, fetchedAnnouncements] = await Promise.all([
+      getActiveCategories(),
+      getActiveAnnouncements(),
+    ]);
+    categories = Array.isArray(fetchedCategories) ? fetchedCategories : [];
+    announcements = Array.isArray(fetchedAnnouncements) ? fetchedAnnouncements : [];
   } catch {
     categories = [];
+    announcements = [];
   }
 
   let initialCartItems: Record<string, number> = {};
@@ -100,7 +107,7 @@ export default async function PublicLayout({
     <LocationProvider>
       <CartProvider initialItems={initialCartItems} initialCount={initialCartCount}>
         <div className="flex min-h-screen flex-col bg-background text-foreground w-full max-w-full overflow-x-clip">
-          <Header user={user} profile={profile} categories={categories} />
+          <Header user={user} profile={profile} categories={categories} announcements={announcements} />
           <main className="flex-1 min-w-0 w-full">{children}</main>
           {/* Dedicated Visual Brand Section Immediately Before Footer */}
           <BrandStatement />

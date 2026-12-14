@@ -2,12 +2,28 @@
 
 import { revalidatePath as nextRevalidatePath } from "next/cache";
 import { verifyAdminCaller } from "@/lib/auth/admin";
+import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 
 function revalidatePath(path: string, type?: "layout" | "page") {
   try {
     nextRevalidatePath(path, type);
   } catch {
     // Ignore static generation store missing error outside request context (e.g. tests)
+  }
+}
+
+function mapUiStatusToDbLeadStatus(status: string): "unread" | "read" | "responded" {
+  switch (status) {
+    case "unread":
+    case "new":
+      return "unread";
+    case "responded":
+    case "resolved":
+    case "converted":
+    case "closed":
+      return "responded";
+    default:
+      return "read";
   }
 }
 
@@ -74,7 +90,7 @@ export async function deleteContactSubmissionAction(id: string) {
 
 export async function updateLeadStatusAction(
   id: string,
-  status: "new" | "contacted" | "converted" | "closed"
+  status: string
 ) {
   const auth = await verifyAdminCaller();
   if (!auth.authorized) {
@@ -83,16 +99,30 @@ export async function updateLeadStatusAction(
 
   if (auth.isDemo) {
     const { updateMockLeadStatus } = await import("@/lib/mock-data/admin-store");
-    const res = updateMockLeadStatus(id, status);
+    const res = updateMockLeadStatus(id, status as any);
     if (!res.success) return { error: res.error || "Failed to update lead status." };
     revalidatePath("/admin/inbox");
     revalidatePath("/admin/inbox/leads");
     return { success: true, message: `Lead status updated to '${status}'.`, lead: res.lead };
   }
 
-  const { error } = await auth.supabase
+  const dbStatus = mapUiStatusToDbLeadStatus(status);
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+
+  const updatePayload: Record<string, any> = {
+    status: dbStatus,
+    updated_at: new Date().toISOString(),
+  };
+  if (dbStatus === "responded") {
+    updatePayload.responded_at = new Date().toISOString();
+    updatePayload.responded_by = auth.user?.id || null;
+  } else if (dbStatus === "unread") {
+    updatePayload.responded_at = null;
+  }
+
+  const { error } = await (dbClient as any)
     .from("leads")
-    .update({ status, updated_at: new Date().toISOString() })
+    .update(updatePayload)
     .eq("id", id);
 
   if (error) {
@@ -101,7 +131,7 @@ export async function updateLeadStatusAction(
 
   revalidatePath("/admin/inbox");
   revalidatePath("/admin/inbox/leads");
-  return { success: true, message: `Lead status updated to '${status}'.` };
+  return { success: true, dbStatus, message: `Lead status updated to '${dbStatus}'.` };
 }
 
 export async function deleteLeadAction(id: string) {
@@ -119,7 +149,8 @@ export async function deleteLeadAction(id: string) {
     return { success: true, message: "Lead record removed successfully." };
   }
 
-  const { error } = await auth.supabase
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+  const { error } = await (dbClient as any)
     .from("leads")
     .delete()
     .eq("id", id);
@@ -174,27 +205,40 @@ export async function markInquiryReadAction(
     return { success: true, message: "Record marked as reviewed.", newStatus: res.newStatus };
   }
 
-  const { supabase } = auth;
-  // If updating a lead in Supabase, mark as read
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
   if (entityType === "lead") {
-    // Try admin_update_lead RPC first
-    const { error: rpcErr } = await (supabase as any).rpc("admin_update_lead", {
+    const { error: rpcErr } = await (auth.supabase as any).rpc("admin_update_lead", {
       p_id: id,
       p_status: "read",
     });
 
     if (rpcErr) {
-      await supabase
+      const { error: updateErr } = await (dbClient as any)
         .from("leads")
         .update({ status: "read", updated_at: new Date().toISOString() })
         .eq("id", id);
+      if (updateErr) {
+        return { error: `Failed to mark lead as read: ${updateErr.message}` };
+      }
+    }
+  } else {
+    const { error: subErr } = await (dbClient as any)
+      .from("contact_submissions")
+      .update({ status: "in_progress", updated_at: new Date().toISOString() })
+      .eq("id", id);
+    if (subErr) {
+      return { error: `Failed to mark inquiry as read: ${subErr.message}` };
     }
   }
 
   revalidatePath("/admin/inbox");
   revalidatePath("/admin/inbox/contact");
   revalidatePath("/admin/inbox/leads");
-  return { success: true, message: "Record marked as read." };
+  return {
+    success: true,
+    message: "Record marked as read.",
+    newStatus: entityType === "lead" ? "read" : "in_progress",
+  };
 }
 
 export async function markLeadUnreadAction(id: string) {
@@ -222,18 +266,29 @@ export async function markLeadUnreadAction(id: string) {
     return { success: true, message: "Record marked as unread." };
   }
 
-  const { supabase } = auth;
-  await (supabase as any).rpc("admin_update_lead", {
-    p_id: id,
-    p_status: "unread",
-  }).catch(() => null);
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+  const { error: rpcErr } = await (auth.supabase as any)
+    .rpc("admin_update_lead", {
+      p_id: id,
+      p_status: "unread",
+    });
 
-  await supabase
-    .from("leads")
-    .update({ status: "unread", updated_at: new Date().toISOString() })
-    .eq("id", id);
+  if (rpcErr) {
+    const { error: updateErr } = await (dbClient as any)
+      .from("leads")
+      .update({
+        status: "unread",
+        responded_at: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+    if (updateErr) {
+      return { error: `Failed to mark lead as unread: ${updateErr.message}` };
+    }
+  }
 
   revalidatePath("/admin/inbox");
+  revalidatePath("/admin/inbox/leads");
   return { success: true, message: "Lead marked as unread." };
 }
 
@@ -258,25 +313,30 @@ export async function toggleLeadResponseAction(id: string, markResponded: boolea
     return { success: true, message: `Lead marked as ${markResponded ? "responded" : "unresponded"}.` };
   }
 
-  const { supabase } = auth;
-  const { error: rpcErr } = await (supabase as any).rpc("admin_update_lead", {
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+  const { error: rpcErr } = await (auth.supabase as any).rpc("admin_update_lead", {
     p_id: id,
     p_status: targetStatus,
   });
 
   if (rpcErr) {
-    await supabase
+    const { error: updateErr } = await (dbClient as any)
       .from("leads")
       .update({
         status: targetStatus,
         responded_at: markResponded ? new Date().toISOString() : null,
+        responded_by: markResponded ? auth.user?.id || null : null,
         updated_at: new Date().toISOString(),
       })
       .eq("id", id);
+    if (updateErr) {
+      return { error: `Failed to update response status: ${updateErr.message}` };
+    }
   }
 
   revalidatePath("/admin/inbox");
-  return { success: true, message: `Lead marked as ${markResponded ? "responded" : "unresponded"}.` };
+  revalidatePath("/admin/inbox/leads");
+  return { success: true, dbStatus: targetStatus, message: `Lead marked as ${markResponded ? "responded" : "unresponded"}.` };
 }
 
 export async function updateUnifiedInquiryStatusAction(
@@ -289,14 +349,57 @@ export async function updateUnifiedInquiryStatusAction(
     return { error: auth.error || "Forbidden: Administrator privileges required." };
   }
 
-  const { updateUnifiedInquiryStatus } = await import("@/lib/mock-data/admin-store");
-  const res = updateUnifiedInquiryStatus(id, entityType, status);
-  if (!res.success) return { error: res.error || "Failed to update status." };
+  if (auth.isDemo) {
+    const { updateUnifiedInquiryStatus } = await import("@/lib/mock-data/admin-store");
+    const res = updateUnifiedInquiryStatus(id, entityType, status);
+    if (!res.success) return { error: res.error || "Failed to update status." };
+
+    revalidatePath("/admin/inbox");
+    revalidatePath("/admin/inbox/contact");
+    revalidatePath("/admin/inbox/leads");
+    return { success: true, dbStatus: status, message: `Status updated to '${status.replace("_", " ")}'.` };
+  }
+
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+
+  if (entityType === "contact_submission") {
+    const { error } = await (dbClient as any)
+      .from("contact_submissions")
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq("id", id);
+    if (error) return { error: `Failed to update inquiry status: ${error.message}` };
+
+    revalidatePath("/admin/inbox");
+    revalidatePath("/admin/inbox/contact");
+    return { success: true, dbStatus: status, message: `Status updated to '${status.replace("_", " ")}'.` };
+  }
+
+  const dbStatus = mapUiStatusToDbLeadStatus(status);
+  const { error: rpcErr } = await (auth.supabase as any).rpc("admin_update_lead", {
+    p_id: id,
+    p_status: dbStatus,
+  });
+
+  if (rpcErr) {
+    const { error: updateErr } = await (dbClient as any)
+      .from("leads")
+      .update({
+        status: dbStatus,
+        responded_at: dbStatus === "responded" ? new Date().toISOString() : null,
+        responded_by: dbStatus === "responded" ? auth.user?.id || null : null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+
+    if (updateErr) {
+      return { error: `Failed to update lead status: ${updateErr.message}` };
+    }
+  }
 
   revalidatePath("/admin/inbox");
   revalidatePath("/admin/inbox/contact");
   revalidatePath("/admin/inbox/leads");
-  return { success: true, message: `Status updated to '${status.replace("_", " ")}'.` };
+  return { success: true, dbStatus, message: `Lead status updated to '${dbStatus}'.` };
 }
 
 export async function deleteUnifiedInquiryAction(
@@ -308,9 +411,24 @@ export async function deleteUnifiedInquiryAction(
     return { error: auth.error || "Forbidden: Administrator privileges required." };
   }
 
-  const { deleteUnifiedInquiry } = await import("@/lib/mock-data/admin-store");
-  const res = deleteUnifiedInquiry(id, entityType);
-  if (!res.success) return { error: res.error || "Failed to delete record." };
+  if (auth.isDemo) {
+    const { deleteUnifiedInquiry } = await import("@/lib/mock-data/admin-store");
+    const res = deleteUnifiedInquiry(id, entityType);
+    if (!res.success) return { error: res.error || "Failed to delete record." };
+
+    revalidatePath("/admin/inbox");
+    revalidatePath("/admin/inbox/contact");
+    revalidatePath("/admin/inbox/leads");
+    return { success: true, message: "Inquiry record deleted successfully." };
+  }
+
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+  const tableName = entityType === "contact_submission" ? "contact_submissions" : "leads";
+  const { error } = await (dbClient as any).from(tableName).delete().eq("id", id);
+
+  if (error) {
+    return { error: `Failed to delete record: ${error.message}` };
+  }
 
   revalidatePath("/admin/inbox");
   revalidatePath("/admin/inbox/contact");

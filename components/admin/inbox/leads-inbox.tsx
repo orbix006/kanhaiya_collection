@@ -44,22 +44,10 @@ export function LeadsInbox({ initialLeads }: LeadsInboxProps) {
     type: "success" | "error";
   } | null>(null);
 
-  // Client hydration from mock store
+  // Sync with fresh server props on refresh
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("kanhaiya_admin_mock_store_v6");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.leads) && parsed.leads.length > 0) {
-          setLeads(
-            [...parsed.leads].sort(
-              (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-            )
-          );
-        }
-      }
-    } catch {}
-  }, []);
+    setLeads(initialLeads);
+  }, [initialLeads]);
 
   const sources = useMemo(() => {
     const set = new Set<string>();

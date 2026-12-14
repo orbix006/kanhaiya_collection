@@ -3,10 +3,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import type { Announcement } from "@/lib/data/cms";
-import { loadMockAnnouncements } from "@/lib/mock-data/admin-store";
-
-const DEFAULT_ANNOUNCEMENT_TEXT =
-  "Shubh Deepavali Special: Complimentary Brass Diya Set with sacred orders above ₹2,499. Use code DIWALI108.";
 
 interface AnnouncementRibbonProps {
   initialAnnouncements?: Announcement[];
@@ -33,7 +29,7 @@ export function AnnouncementRibbon({ initialAnnouncements }: AnnouncementRibbonP
 
   const activeAnnouncements = useMemo(() => {
     return announcements
-      .filter((a) => a.is_active)
+      .filter((a) => a.is_active && !(a as any).deleted_at)
       .sort((a, b) => a.display_order - b.display_order);
   }, [announcements]);
 
@@ -56,10 +52,11 @@ export function AnnouncementRibbon({ initialAnnouncements }: AnnouncementRibbonP
   }, [mounted, activeAnnouncements.length, isPaused]);
 
   // 4. SSR and Initial Hydration Placeholder:
-  // Render matching static structure with identical accessibility attributes (role="region", aria-label="...")
+  // Strictly database-driven: if no active announcements exist, render nothing.
   if (!mounted) {
-    const fallbackText =
-      (initialAnnouncements && initialAnnouncements[0]?.text) || DEFAULT_ANNOUNCEMENT_TEXT;
+    if (activeAnnouncements.length === 0) {
+      return null;
+    }
 
     return (
       <div
@@ -73,7 +70,7 @@ export function AnnouncementRibbon({ initialAnnouncements }: AnnouncementRibbonP
           </div>
           <div className="flex-1 text-center min-w-0 px-1 sm:px-4">
             <p className="text-[11px] sm:text-xs md:text-[13px] font-medium leading-snug tracking-wide text-[#FDF8EE] break-words line-clamp-2 sm:line-clamp-1">
-              {fallbackText}
+              {activeAnnouncements[0].text}
             </p>
           </div>
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">

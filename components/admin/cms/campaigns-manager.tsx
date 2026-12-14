@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -32,14 +33,6 @@ import type { FestiveCampaign } from "@/lib/data/cms";
 import type { Product } from "@/lib/store";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import {
-  loadMockFestiveCampaigns,
-  saveMockFestiveCampaign,
-  deleteMockFestiveCampaign,
-  toggleMockFestiveCampaignStatus,
-  reorderMockFestiveCampaigns,
-  loadMockProducts,
-} from "@/lib/mock-data/admin-store";
-import {
   saveFestiveCampaignAction,
   deleteFestiveCampaignAction,
   toggleFestiveCampaignStatusAction,
@@ -52,6 +45,7 @@ interface CampaignsManagerProps {
 }
 
 export function CampaignsManager({ initialCampaigns = [], products: initialProducts }: CampaignsManagerProps) {
+  const router = useRouter();
   const [campaigns, setCampaigns] = useState<FestiveCampaign[]>(() => {
     return [...initialCampaigns].sort((a, b) => a.display_order - b.display_order);
   });
@@ -156,9 +150,9 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
   const openEditModal = (item: FestiveCampaign) => {
     setActiveItem(item);
     setFormName(item.name);
-    setFormDescription(item.description);
-    setFormImageUrl(item.image_url || "");
-    setFormProductIds([...item.product_ids]);
+    setFormDescription(item.description || "");
+    setFormImageUrl(item.image_url || item.banner_image_url || "");
+    setFormProductIds([...(item.product_ids || [])]);
     setFormDiscountTag(item.discount_tag || "");
     setFormDiscountPercent(item.discount_percent ? String(item.discount_percent) : "");
     setFormIsActive(item.is_active);
@@ -186,9 +180,13 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
 
     setCampaigns(updated);
     const orderedIds = updated.map((c) => c.id);
-    reorderMockFestiveCampaigns(orderedIds);
-    await reorderFestiveCampaignsAction(orderedIds);
-    showToast("Festive campaigns reordered successfully.");
+    const res = await reorderFestiveCampaignsAction(orderedIds);
+    if (res?.error) {
+      showToast(res.error, "error");
+    } else {
+      showToast("Festive campaigns reordered successfully.");
+      router.refresh();
+    }
   };
 
   // Product toggle in modal
@@ -212,10 +210,6 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
     }
 
     const cleanDescription = formDescription.trim();
-    if (!cleanDescription) {
-      setFormError("Offer or discount description is required.");
-      return;
-    }
 
     let discountPercent: number | null = null;
     if (formDiscountPercent.trim()) {
@@ -261,16 +255,35 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
         return;
       }
 
-      // 2. Synchronize local store only on confirmed save
-      const savedCampaign = res.campaign || payload;
-      saveMockFestiveCampaign({
+      const savedCampaign: FestiveCampaign = {
         ...payload,
-        id: (savedCampaign as any).id || payload.id,
+        ...(res.campaign || {}),
+        id: String((res.campaign as any)?.id || payload.id || `camp-${Date.now()}`),
+        image_url:
+          (res.campaign as any)?.image_url ||
+          (res.campaign as any)?.banner_image_url ||
+          cleanImageUrl,
+        banner_image_url:
+          (res.campaign as any)?.banner_image_url ||
+          (res.campaign as any)?.image_url ||
+          cleanImageUrl,
+        product_ids: Array.isArray((res.campaign as any)?.product_ids)
+          ? (res.campaign as any).product_ids
+          : formProductIds,
+      };
+
+      setCampaigns((prev) => {
+        const exists = prev.some((c) => c.id === savedCampaign.id);
+        const next = exists
+          ? prev.map((c) => (c.id === savedCampaign.id ? savedCampaign : c))
+          : [...prev, savedCampaign];
+        return [...next].sort((a, b) => a.display_order - b.display_order);
       });
 
       refreshFromStore();
       showToast(activeItem ? "Campaign updated successfully." : "New festive campaign created.");
       setModalOpen(false);
+      router.refresh();
     } catch (err: any) {
       setFormError(err.message || "Failed to save campaign. Please check your form inputs.");
     } finally {
@@ -282,13 +295,15 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
   const handleToggle = async (item: FestiveCampaign) => {
     const nextStatus = !item.is_active;
     try {
-      toggleMockFestiveCampaignStatus(item.id);
       const res = await toggleFestiveCampaignStatusAction(item.id, nextStatus);
       if (res.error) {
         showToast(res.error, "error");
       } else {
-        refreshFromStore();
+        setCampaigns((prev) =>
+          prev.map((c) => (c.id === item.id ? { ...c, is_active: nextStatus } : c))
+        );
         showToast(`Campaign ${nextStatus ? "activated" : "deactivated"} successfully.`);
+        router.refresh();
       }
     } catch {
       showToast("Failed to toggle campaign status.", "error");
@@ -307,12 +322,12 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
         showToast(res.error, "error");
         setIsDeleting(false);
       } else {
-        deleteMockFestiveCampaign(itemToDelete.id);
-        refreshFromStore();
+        setCampaigns((prev) => prev.filter((c) => c.id !== itemToDelete.id));
         showToast(res.message || "Campaign deleted successfully. Linked catalog products remain intact.");
         setIsDeleting(false);
         setDeleteModalOpen(false);
         setItemToDelete(null);
+        router.refresh();
       }
     } catch (err: any) {
       setIsDeleting(false);
@@ -372,7 +387,7 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
         <div className="space-y-1">
           <p className="font-semibold text-foreground">Accurate Pricing & Architecture Standard</p>
           <p>
-            Campaigns are stored in the local development mock store. The PostgreSQL schema does not define a dedicated campaign table.
+            Campaigns and selected product links are persisted in Supabase (`festive_campaigns` &amp; `festive_campaign_products`).
             Promotional badge text is purely informative; calculated numerical price discounts are applied strictly when an explicit percentage (1-90%) is entered. Deleting a campaign never deletes catalog products.
           </p>
         </div>
@@ -454,11 +469,11 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
           <div className="rounded-2xl border border-[#E8DCC8] bg-gradient-to-b from-[#FFFDF7] via-[#FDF8EE] to-[#FFFDF7] p-6 sm:p-8 space-y-6 shadow-xs">
             {/* Campaign Header / Banner Showcase */}
             <div className="relative rounded-2xl overflow-hidden border border-[#E8DCC8]/80 shadow-md">
-              {currentPreviewCampaign.image_url ? (
+              {(currentPreviewCampaign.image_url || currentPreviewCampaign.banner_image_url) ? (
                 /* WITH BANNER IMAGE */
                 <div className="relative w-full aspect-[21/9] min-h-[220px] max-h-[340px] bg-black">
                   <img
-                    src={currentPreviewCampaign.image_url}
+                    src={currentPreviewCampaign.image_url || currentPreviewCampaign.banner_image_url || ""}
                     alt={currentPreviewCampaign.name}
                     className="w-full h-full object-cover"
                   />
@@ -685,9 +700,9 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
 
                   {/* Thumbnail / Image Preview */}
                   <div className="h-14 w-20 rounded-xl overflow-hidden bg-muted border border-border/80 shrink-0 relative flex items-center justify-center">
-                    {item.image_url ? (
+                    {(item.image_url || item.banner_image_url) ? (
                       <img
-                        src={item.image_url}
+                        src={item.image_url || item.banner_image_url || ""}
                         alt={item.name}
                         className="w-full h-full object-cover"
                       />
@@ -843,15 +858,14 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
               {/* Offer Description (Preserve Admin's Custom Copy) */}
               <div className="space-y-1.5">
                 <label className="font-bold text-foreground">
-                  Custom Offer / Discount Description <span className="text-destructive">*</span>
+                  Custom Offer / Discount Description <span className="text-[11px] font-normal text-muted-foreground">(Optional)</span>
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="e.g. Bless your home mandir this season with consecrated brassware and auspicious puja essentials. Enjoy complimentary brass diya with select festival items."
+                  placeholder="e.g. Bless your home mandir this season with consecrated brassware and auspicious puja essentials."
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background focus:outline-hidden focus:ring-2 focus:ring-primary/20 text-xs resize-none"
-                  required
                 />
               </div>
 
@@ -880,10 +894,6 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
                     src={formImageUrl.trim()}
                     alt="Pre-save campaign preview"
                     className="h-full w-full object-cover"
-                    onError={(e) => {
-                      (e.target as any).src =
-                        "https://images.unsplash.com/photo-1606293926075-69a00dbfde81?auto=format&fit=crop&w=800&q=80";
-                    }}
                   />
                   <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/75 text-white text-[10px] font-mono">
                     Pre-save Banner Preview

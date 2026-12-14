@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
   Users,
   Mail,
@@ -30,7 +31,6 @@ import {
 } from "lucide-react";
 import type { ContactSubmission, Lead } from "@/lib/data/cms";
 import type { MockResponseNote, UnifiedInquiry } from "@/lib/mock-data/admin-store";
-import { ADMIN_STORE_STORAGE_KEY } from "@/lib/mock-data/admin-store";
 import {
   addResponseNoteAction,
   markInquiryReadAction,
@@ -51,9 +51,13 @@ export function UnifiedInbox({
   initialLeads,
   initialNotes = [],
 }: UnifiedInboxProps) {
+  const router = useRouter();
   const [submissions, setSubmissions] = useState<ContactSubmission[]>(initialSubmissions);
   const [leads, setLeads] = useState<Lead[]>(initialLeads);
   const [responseNotes, setResponseNotes] = useState<MockResponseNote[]>(initialNotes);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const isUnreadStatus = (status: string) => status === "new" || status === "unread";
 
   // Table state
   const [searchTerm, setSearchTerm] = useState("");
@@ -91,29 +95,18 @@ export function UnifiedInbox({
     }
   }, [toastMessage]);
 
-  // Client hydration from mock store
+  // Sync directly with fresh database-backed server props
   useEffect(() => {
-    try {
-      const raw =
-        localStorage.getItem(ADMIN_STORE_STORAGE_KEY) ||
-        localStorage.getItem("kanhaiya_admin_mock_store_v7") ||
-        localStorage.getItem("kanhaiya_admin_mock_store_v6");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.contactSubmissions)) {
-          setSubmissions(parsed.contactSubmissions);
-        }
-        if (Array.isArray(parsed.leads)) {
-          setLeads(parsed.leads);
-        }
-        if (Array.isArray(parsed.responseNotes)) {
-          setResponseNotes(parsed.responseNotes);
-        }
-      }
-    } catch {
-      // Fallback to server initial props
-    }
-  }, []);
+    setSubmissions(initialSubmissions);
+    setLeads(initialLeads);
+    setResponseNotes(initialNotes);
+    setIsRefreshing(false);
+  }, [initialSubmissions, initialLeads, initialNotes]);
+
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    router.refresh();
+  };
 
   // Sync modal status when selectedInquiry changes
   useEffect(() => {
@@ -164,6 +157,7 @@ export function UnifiedInbox({
         updated_at: lead.updated_at || lead.created_at,
         has_response:
           notes.length > 0 ||
+          lead.status === "responded" ||
           lead.status === "contacted" ||
           lead.status === "converted" ||
           lead.status === "closed",
@@ -185,7 +179,7 @@ export function UnifiedInbox({
   // Responded Leads: records with a response recorded in local development workflow
   const kpiMetrics = useMemo(() => {
     const totalLeads = unifiedInquiries.length;
-    const unreadLeads = unifiedInquiries.filter((item) => item.status === "new").length;
+    const unreadLeads = unifiedInquiries.filter((item) => isUnreadStatus(item.status)).length;
     const respondedLeads = unifiedInquiries.filter((item) => item.has_response).length;
 
     return {
@@ -209,7 +203,7 @@ export function UnifiedInbox({
     return unifiedInquiries.filter((item) => {
       // Status filter
       if (statusFilter !== "all") {
-        if (statusFilter === "unread" && item.status !== "new") return false;
+        if (statusFilter === "unread" && !isUnreadStatus(item.status)) return false;
         if (statusFilter === "responded" && !item.has_response) return false;
         if (statusFilter !== "unread" && statusFilter !== "responded" && item.status !== statusFilter) {
           return false;
@@ -286,7 +280,7 @@ export function UnifiedInbox({
       if (res.error) {
         setToastMessage({ text: res.error, type: "error" });
       } else {
-        const newStatus = res.newStatus || (inquiry.entity_type === "contact_submission" ? "in_progress" : "contacted");
+        const newStatus = res.newStatus || (inquiry.entity_type === "contact_submission" ? "in_progress" : "read");
         const updatedTime = new Date().toISOString();
 
         if (inquiry.entity_type === "contact_submission") {
@@ -295,11 +289,12 @@ export function UnifiedInbox({
           );
         } else {
           setLeads((prev) =>
-            prev.map((l) => (l.id === inquiry.id ? { ...l, status: newStatus as any, updated_at: updatedTime } : l))
+            prev.map((l) => (l.id === inquiry.id ? { ...l, status: newStatus as any, is_read: true, updated_at: updatedTime } : l))
           );
         }
 
         setToastMessage({ text: `Marked "${inquiry.name}" as reviewed (${newStatus}).`, type: "success" });
+        router.refresh();
       }
     } catch {
       setToastMessage({ text: "Failed to mark as read.", type: "error" });
@@ -324,10 +319,11 @@ export function UnifiedInbox({
           );
         } else {
           setLeads((prev) =>
-            prev.map((l) => (l.id === inquiry.id ? { ...l, status: "new" as any, is_read: false, updated_at: updatedTime } : l))
+            prev.map((l) => (l.id === inquiry.id ? { ...l, status: "unread" as any, is_read: false, updated_at: updatedTime } : l))
           );
         }
         setToastMessage({ text: `Marked "${inquiry.name}" as unread.`, type: "success" });
+        router.refresh();
       }
     } catch {
       setToastMessage({ text: "Failed to mark as unread.", type: "error" });
@@ -365,11 +361,13 @@ export function UnifiedInbox({
             prev.map((s) => (s.id === inquiry.id ? { ...s, status: markResponded ? ("resolved" as any) : ("in_progress" as any), updated_at: updatedTime } : s))
           );
         } else {
+          const nextLeadStatus = (res as any).dbStatus || (markResponded ? "responded" : "read");
           setLeads((prev) =>
-            prev.map((l) => (l.id === inquiry.id ? { ...l, status: markResponded ? ("converted" as any) : ("contacted" as any), responded_at: markResponded ? updatedTime : null, updated_at: updatedTime } : l))
+            prev.map((l) => (l.id === inquiry.id ? { ...l, status: nextLeadStatus, responded_at: markResponded ? updatedTime : null, updated_at: updatedTime } : l))
           );
         }
         setToastMessage({ text: `Updated response status for "${inquiry.name}".`, type: "success" });
+        router.refresh();
       }
     } catch {
       setToastMessage({ text: "Failed to update response status.", type: "error" });
@@ -392,16 +390,19 @@ export function UnifiedInbox({
         setToastMessage({ text: res.error, type: "error" });
       } else {
         const updatedTime = new Date().toISOString();
+        const savedStatus = (res as any).dbStatus || modalStatus;
         if (selectedInquiry.entity_type === "contact_submission") {
           setSubmissions((prev) =>
-            prev.map((s) => (s.id === selectedInquiry.id ? { ...s, status: modalStatus as any, updated_at: updatedTime } : s))
+            prev.map((s) => (s.id === selectedInquiry.id ? { ...s, status: savedStatus as any, updated_at: updatedTime } : s))
           );
         } else {
           setLeads((prev) =>
-            prev.map((l) => (l.id === selectedInquiry.id ? { ...l, status: modalStatus as any, updated_at: updatedTime } : l))
+            prev.map((l) => (l.id === selectedInquiry.id ? { ...l, status: savedStatus as any, updated_at: updatedTime } : l))
           );
         }
-        setToastMessage({ text: `Status updated to '${modalStatus.replace("_", " ")}'.`, type: "success" });
+        setModalStatus(savedStatus);
+        setToastMessage({ text: `Status updated to '${savedStatus.replace("_", " ")}'.`, type: "success" });
+        router.refresh();
       }
     } catch {
       setToastMessage({ text: "Failed to update status.", type: "error" });
@@ -465,6 +466,7 @@ export function UnifiedInbox({
           setSelectedInquiry(null);
         }
         setToastMessage({ text: "Record removed successfully.", type: "success" });
+        router.refresh();
       }
     } catch {
       setToastMessage({ text: "Failed to delete record.", type: "error" });
@@ -499,11 +501,26 @@ export function UnifiedInbox({
   // Status badge renderer
   const renderStatusBadge = (status: string) => {
     switch (status) {
+      case "unread":
       case "new":
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-            New
+            Unread
+          </span>
+        );
+      case "read":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20">
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+            Read
+          </span>
+        );
+      case "responded":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+            <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+            Responded
           </span>
         );
       case "in_progress":
@@ -611,9 +628,16 @@ export function UnifiedInbox({
               <HelpCircle className="h-3.5 w-3.5" />
             </button>
           </div>
-          <span className="text-[11px] text-muted-foreground">
-            Authoritative Supabase &amp; Leads Hub
-          </span>
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground px-2.5 py-1 rounded-lg border border-border/60 bg-card transition-colors cursor-pointer disabled:opacity-50"
+            title="Refresh leads from database"
+          >
+            <RefreshCw className={`h-3 w-3 ${isRefreshing ? "animate-spin" : ""}`} />
+            <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
+          </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -752,14 +776,11 @@ export function UnifiedInbox({
                   className="h-10 rounded-xl border border-border bg-background px-3 text-xs text-foreground focus:border-primary focus:outline-hidden cursor-pointer"
                 >
                   <option value="all">All Statuses</option>
-                  <option value="unread">Unread (New only)</option>
-                  <option value="responded">Responded only</option>
-                  <option value="new">Status: New</option>
+                  <option value="unread">Unread / New</option>
+                  <option value="read">Read</option>
+                  <option value="responded">Responded</option>
                   <option value="in_progress">Status: In Progress</option>
-                  <option value="contacted">Status: Contacted</option>
-                  <option value="converted">Status: Converted</option>
                   <option value="resolved">Status: Resolved</option>
-                  <option value="closed">Status: Closed</option>
                 </select>
               </div>
 
@@ -943,7 +964,7 @@ export function UnifiedInbox({
                     <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
                         {/* Toggle Read / Unread */}
-                        {item.status === "new" ? (
+                        {isUnreadStatus(item.status) ? (
                           <button
                             type="button"
                             onClick={(e) => handleMarkAsRead(item, e)}
@@ -1017,7 +1038,7 @@ export function UnifiedInbox({
                       <p className="text-xs text-muted-foreground">
                         {searchTerm || statusFilter !== "all" || sourceFilter !== "all"
                           ? "Try modifying your search or clearing the active filters."
-                          : "No contact submissions or leads are currently recorded in the repository."}
+                          : "No customer inquiries or leads have been submitted yet."}
                       </p>
                       {(searchTerm || statusFilter !== "all" || sourceFilter !== "all") && (
                         <button
@@ -1198,7 +1219,7 @@ export function UnifiedInbox({
                   <span className="text-xs font-bold text-foreground">
                     Update Lead Status
                   </span>
-                  {selectedInquiry.status === "new" && (
+                  {isUnreadStatus(selectedInquiry.status) && (
                     <button
                       type="button"
                       onClick={() => handleMarkAsRead(selectedInquiry)}
@@ -1225,10 +1246,9 @@ export function UnifiedInbox({
                       </>
                     ) : (
                       <>
-                        <option value="new">New (Subscriber Inbound)</option>
-                        <option value="contacted">Contacted (Outreach Made)</option>
-                        <option value="converted">Converted (Customer Order Placed)</option>
-                        <option value="closed">Closed (Archived)</option>
+                        <option value="unread">Unread (New Lead)</option>
+                        <option value="read">Read (Reviewed)</option>
+                        <option value="responded">Responded (Actioned)</option>
                       </>
                     )}
                   </select>

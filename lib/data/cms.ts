@@ -1,4 +1,6 @@
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
+import { isUserAdmin } from "@/lib/auth/role-check";
 
 export interface HomepageSection {
   key: string;
@@ -31,11 +33,17 @@ export interface Announcement {
 export interface FestiveCampaign {
   id: string;
   name: string;
-  description: string;
+  description?: string;
   image_url: string | null;
+  banner_image_url?: string | null;
+  banner_path?: string | null;
   product_ids: string[];
   discount_tag?: string | null;
   discount_percent?: number | null;
+  coupon_id?: string | null;
+  coupon_code?: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
   is_active: boolean;
   display_order: number;
   created_at?: string;
@@ -893,6 +901,14 @@ export async function getSiteSettings(key = "footer"): Promise<FooterSettings> {
   }
 }
 
+function inferLeadSource(l: any): string {
+  if (typeof l?.source === "string" && l.source.trim()) return l.source.trim();
+  if (typeof l?.type === "string" && l.type.trim()) return l.type.trim();
+  const msg = typeof l?.message === "string" ? l.message.toLowerCase() : "";
+  if (msg.includes("newsletter")) return "Newsletter";
+  return "Contact Form";
+}
+
 export async function getContactSubmissionsAdmin(): Promise<ContactSubmission[]> {
   if (!isSupabaseConfigured()) {
     const { loadMockContactSubmissions } = await import("@/lib/mock-data/admin-store");
@@ -901,19 +917,30 @@ export async function getContactSubmissionsAdmin(): Promise<ContactSubmission[]>
 
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return [];
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+    if (!isUserAdmin(user, profile)) return [];
+
+    const queryClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+    const { data, error } = await (queryClient as any)
       .from("contact_submissions")
       .select("*")
       .order("created_at", { ascending: false });
 
-    if (error || !data || data.length === 0) {
-      const { loadMockContactSubmissions } = await import("@/lib/mock-data/admin-store");
-      return loadMockContactSubmissions() as ContactSubmission[];
+    if (error || !Array.isArray(data)) {
+      return [];
     }
     return data as ContactSubmission[];
   } catch {
-    const { loadMockContactSubmissions } = await import("@/lib/mock-data/admin-store");
-    return loadMockContactSubmissions() as ContactSubmission[];
+    return [];
   }
 }
 
@@ -925,14 +952,26 @@ export async function getLeadsAdmin(): Promise<Lead[]> {
 
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return [];
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+    if (!isUserAdmin(user, profile)) return [];
+
+    const queryClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+    const { data, error } = await (queryClient as any)
       .from("leads")
       .select("*")
       .order("received_at", { ascending: false });
 
-    if (error || !data || data.length === 0) {
-      const { loadMockLeads } = await import("@/lib/mock-data/admin-store");
-      return loadMockLeads() as Lead[];
+    if (error || !Array.isArray(data)) {
+      return [];
     }
 
     return data.map((l: any) => ({
@@ -940,9 +979,9 @@ export async function getLeadsAdmin(): Promise<Lead[]> {
       name: l.name,
       email: l.email,
       phone: l.phone,
-      source: l.source || "Contact Form",
+      source: inferLeadSource(l),
       message: l.message,
-      status: l.status,
+      status: l.status || "unread",
       is_read: l.status !== "unread",
       received_at: l.received_at || l.created_at,
       responded_at: l.responded_at,
@@ -951,12 +990,14 @@ export async function getLeadsAdmin(): Promise<Lead[]> {
       updated_at: l.updated_at || l.received_at || new Date().toISOString(),
     })) as Lead[];
   } catch {
-    const { loadMockLeads } = await import("@/lib/mock-data/admin-store");
-    return loadMockLeads() as Lead[];
+    return [];
   }
 }
 
 export async function getResponseNotesAdmin() {
+  if (isSupabaseConfigured()) {
+    return [];
+  }
   const { loadMockResponseNotes } = await import("@/lib/mock-data/admin-store");
   return loadMockResponseNotes();
 }
@@ -966,38 +1007,113 @@ export async function getResponseNotesAdmin() {
 // -----------------------------------------------------------------------------
 
 export async function getAnnouncementsAdmin(): Promise<Announcement[]> {
+  if (!isSupabaseConfigured()) {
+    const { loadMockAnnouncements } = await import("@/lib/mock-data/admin-store");
+    return loadMockAnnouncements() as Announcement[];
+  }
+
   try {
-    if (isSupabaseConfigured()) {
-      const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("announcements")
-        .select("*")
-        .order("display_order", { ascending: true });
-      if (!error && data) {
-        return data as Announcement[];
-      }
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return [];
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+    if (!isUserAdmin(user, profile)) return [];
+
+    const queryClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+    const { data, error } = await (queryClient as any)
+      .from("announcements")
+      .select("*")
+      .order("display_order", { ascending: true });
+
+    if (!error && Array.isArray(data)) {
+      return data.filter((a: any) => !a.deleted_at) as Announcement[];
     }
   } catch {}
-  const { loadMockAnnouncements } = await import("@/lib/mock-data/admin-store");
-  return loadMockAnnouncements() as Announcement[];
+  return [];
 }
 
 export async function getActiveAnnouncements(): Promise<Announcement[]> {
+  if (!isSupabaseConfigured()) {
+    const { loadMockAnnouncements } = await import("@/lib/mock-data/admin-store");
+    return loadMockAnnouncements().filter((a) => a.is_active) as Announcement[];
+  }
+
   try {
-    if (isSupabaseConfigured()) {
-      const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("announcements")
-        .select("*")
-        .eq("is_active", true)
-        .order("display_order", { ascending: true });
-      if (!error && data && data.length > 0) {
-        return data as Announcement[];
-      }
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("announcements")
+      .select("*")
+      .eq("is_active", true)
+      .order("display_order", { ascending: true });
+
+    if (!error && Array.isArray(data)) {
+      return data.filter((a: any) => !a.deleted_at) as Announcement[];
     }
   } catch {}
-  const { loadMockAnnouncements } = await import("@/lib/mock-data/admin-store");
-  return loadMockAnnouncements().filter((a) => a.is_active) as Announcement[];
+  return [];
+}
+
+function normalizeFestiveCampaignRow(
+  c: any,
+  defaultIsActive = false
+): FestiveCampaign {
+  const resolvedImage =
+    typeof c?.image_url === "string" && c.image_url.trim()
+      ? c.image_url.trim()
+      : typeof c?.banner_image_url === "string" && c.banner_image_url.trim()
+        ? c.banner_image_url.trim()
+        : null;
+
+  const productIds = Array.isArray(c?.product_ids)
+    ? c.product_ids.filter(Boolean)
+    : Array.isArray(c?.products)
+      ? c.products.map((p: any) => p?.product_id).filter(Boolean)
+      : [];
+
+  return {
+    id: String(c?.id || ""),
+    name: String(c?.name || ""),
+    description: typeof c?.description === "string" ? c.description : "",
+    image_url: resolvedImage,
+    banner_image_url: resolvedImage,
+    banner_path: c?.banner_path || null,
+    product_ids: productIds,
+    discount_tag: c?.discount_tag || null,
+    discount_percent:
+      c?.discount_percent !== undefined && c?.discount_percent !== null
+        ? Number(c.discount_percent)
+        : null,
+    coupon_id: c?.coupon_id || null,
+    coupon_code: c?.coupon_code || null,
+    starts_at: c?.starts_at || null,
+    ends_at: c?.ends_at || null,
+    is_active:
+      typeof c?.is_active === "boolean" ? c.is_active : defaultIsActive,
+    display_order: Number(c?.display_order ?? 0),
+    created_at: c?.created_at,
+    updated_at: c?.updated_at,
+  };
+}
+
+function isCampaignCurrentlyEligible(c: any, nowMs: number): boolean {
+  if (!c || c.deleted_at) return false;
+  if (c.is_active === false) return false;
+  if (c.starts_at) {
+    const startMs = new Date(c.starts_at).getTime();
+    if (Number.isFinite(startMs) && startMs > nowMs) return false;
+  }
+  if (c.ends_at) {
+    const endMs = new Date(c.ends_at).getTime();
+    if (Number.isFinite(endMs) && endMs < nowMs) return false;
+  }
+  return true;
 }
 
 export async function getFestiveCampaignsAdmin(): Promise<FestiveCampaign[]> {
@@ -1012,10 +1128,9 @@ export async function getFestiveCampaignsAdmin(): Promise<FestiveCampaign[]> {
         `)
         .order("display_order", { ascending: true });
       if (!error && data) {
-        return data.map((c: any) => ({
-          ...c,
-          product_ids: (c.products || []).map((p: any) => p.product_id),
-        })) as FestiveCampaign[];
+        return data
+          .filter((c: any) => !c.deleted_at)
+          .map((c: any) => normalizeFestiveCampaignRow(c, true));
       }
     }
   } catch {}
@@ -1026,17 +1141,20 @@ export async function getActiveFestiveCampaigns(): Promise<FestiveCampaign[]> {
   try {
     if (isSupabaseConfigured()) {
       const supabase = await createClient();
+      const nowMs = Date.now();
+
       // Try schema-defined get_active_campaigns RPC if available
-      const { data: rpcData, error: rpcError } = await (supabase.rpc as any)("get_active_campaigns");
-      if (!rpcError && rpcData && Array.isArray(rpcData)) {
-        return rpcData.map((c: any) => ({
-          ...c,
-          product_ids: Array.isArray(c.product_ids) ? c.product_ids : [],
-        })) as FestiveCampaign[];
+      const { data: rpcData, error: rpcError } = await (supabase.rpc as any)(
+        "get_active_campaigns"
+      );
+      if (!rpcError && Array.isArray(rpcData)) {
+        return rpcData
+          .filter((c: any) => isCampaignCurrentlyEligible(c, nowMs))
+          .map((c: any) => normalizeFestiveCampaignRow(c, true))
+          .sort((a, b) => a.display_order - b.display_order);
       }
 
       // Direct table query fallback adhering to starts_at and ends_at
-      const now = new Date().toISOString();
       const { data, error } = await supabase
         .from("festive_campaigns")
         .select(`
@@ -1046,18 +1164,11 @@ export async function getActiveFestiveCampaigns(): Promise<FestiveCampaign[]> {
         .eq("is_active", true)
         .order("display_order", { ascending: true });
 
-      if (!error && data && data.length > 0) {
-        const eligible = data.filter((c: any) => {
-          if (c.deleted_at) return false;
-          if (c.starts_at && new Date(c.starts_at).toISOString() > now) return false;
-          if (c.ends_at && new Date(c.ends_at).toISOString() < now) return false;
-          return true;
-        });
-
-        return eligible.map((c: any) => ({
-          ...c,
-          product_ids: (c.products || []).map((p: any) => p.product_id),
-        })) as FestiveCampaign[];
+      if (!error && Array.isArray(data)) {
+        return data
+          .filter((c: any) => isCampaignCurrentlyEligible(c, nowMs))
+          .map((c: any) => normalizeFestiveCampaignRow(c, true))
+          .sort((a, b) => a.display_order - b.display_order);
       }
     }
   } catch {}

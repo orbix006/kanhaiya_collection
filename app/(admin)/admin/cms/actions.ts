@@ -2,6 +2,8 @@
 
 import { revalidatePath as nextRevalidatePath } from "next/cache";
 import { verifyAdminCaller } from "@/lib/auth/admin";
+import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
+import { isSupabaseConfigured } from "@/lib/supabase/server";
 import {
   type PolicyType,
   mapPolicyTypeToDatabase,
@@ -885,7 +887,7 @@ export async function saveAnnouncementAction(payload: AnnouncementPayload) {
     };
   }
 
-  const { supabase } = auth;
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
   const record = {
     text,
     display_order: Number(payload.display_order) || 0,
@@ -894,7 +896,7 @@ export async function saveAnnouncementAction(payload: AnnouncementPayload) {
   };
 
   if (payload.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload.id)) {
-    const { data, error } = await supabase
+    const { data, error } = await (dbClient as any)
       .from("announcements")
       .update(record)
       .eq("id", payload.id)
@@ -903,10 +905,12 @@ export async function saveAnnouncementAction(payload: AnnouncementPayload) {
 
     if (error) return { error: `Failed to update announcement: ${error.message}` };
     revalidatePath("/", "layout");
+    revalidatePath("/");
     revalidatePath("/admin/cms/homepage");
+    revalidatePath("/admin/offers");
     return { success: true, message: "Announcement updated successfully.", announcement: data };
   } else {
-    const { data, error } = await supabase
+    const { data, error } = await (dbClient as any)
       .from("announcements")
       .insert(record)
       .select()
@@ -914,7 +918,9 @@ export async function saveAnnouncementAction(payload: AnnouncementPayload) {
 
     if (error) return { error: `Failed to create announcement: ${error.message}` };
     revalidatePath("/", "layout");
+    revalidatePath("/");
     revalidatePath("/admin/cms/homepage");
+    revalidatePath("/admin/offers");
     return { success: true, message: "Announcement created successfully.", announcement: data };
   }
 }
@@ -939,7 +945,8 @@ export async function toggleAnnouncementStatusAction(id: string, is_active: bool
     };
   }
 
-  const { error } = await auth.supabase
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+  const { error } = await (dbClient as any)
     .from("announcements")
     .update({ is_active, updated_at: new Date().toISOString() })
     .eq("id", id);
@@ -947,7 +954,9 @@ export async function toggleAnnouncementStatusAction(id: string, is_active: bool
   if (error) return { error: `Failed to toggle announcement: ${error.message}` };
 
   revalidatePath("/", "layout");
+  revalidatePath("/");
   revalidatePath("/admin/cms/homepage");
+  revalidatePath("/admin/offers");
   return {
     success: true,
     message: `Announcement ${is_active ? "activated" : "deactivated"} successfully.`,
@@ -984,15 +993,17 @@ export async function deleteAnnouncementAction(id: string) {
     }
   }
 
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+
   // Soft-delete announcement from Supabase
-  const { error } = await auth.supabase
+  const { error } = await (dbClient as any)
     .from("announcements")
     .update({ is_active: false, deleted_at: new Date().toISOString() })
     .eq("id", id);
 
   if (error) {
     // Fallback without deleted_at if column not present
-    const { error: fallbackError } = await auth.supabase
+    const { error: fallbackError } = await (dbClient as any)
       .from("announcements")
       .update({ is_active: false })
       .eq("id", id);
@@ -1003,13 +1014,37 @@ export async function deleteAnnouncementAction(id: string) {
   }
 
   revalidatePath("/", "layout");
+  revalidatePath("/");
   revalidatePath("/admin/cms/homepage");
+  revalidatePath("/admin/offers");
   return { success: true, message: "Announcement soft-deleted successfully." };
 }
 
 export async function reorderAnnouncementsAction(orderedIds: string[]) {
   const auth = await verifyAdminCaller();
   if (!auth.authorized) return { error: auth.error };
+
+  if (isSupabaseConfigured() && !auth.isDemo) {
+    const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+    const uuidIds = (orderedIds || []).filter((id) =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    );
+
+    await Promise.all(
+      uuidIds.map((id, index) =>
+        (dbClient as any)
+          .from("announcements")
+          .update({ display_order: index + 1, updated_at: new Date().toISOString() })
+          .eq("id", id)
+      )
+    );
+
+    revalidatePath("/", "layout");
+    revalidatePath("/");
+    revalidatePath("/admin/cms/homepage");
+    revalidatePath("/admin/offers");
+    return { success: true, message: "Announcement sequence updated." };
+  }
 
   const { reorderMockAnnouncements } = await import("@/lib/mock-data/admin-store");
   const res = reorderMockAnnouncements(orderedIds);
@@ -1064,48 +1099,71 @@ export async function saveFestiveCampaignAction(payload: FestiveCampaignPayload)
   }
 
   const { supabase } = auth;
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
   const isUUID = payload.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload.id);
+  const validProductIds = (payload.product_ids || []).filter((id) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+  );
+  const cleanBannerUrl = payload.image_url?.trim() || "";
+  const resolvedDiscount = Number(payload.discount_percent) || 0;
 
   // Use schema defined admin_save_campaign RPC
   const rpcPayload: Record<string, any> = {
     id: isUUID ? payload.id : undefined,
     name,
     description: payload.description?.trim() || "",
-    banner_image_url: payload.image_url?.trim() || "",
-    discount_percent: Number(payload.discount_percent) || 10,
+    banner_image_url: cleanBannerUrl,
+    discount_percent: resolvedDiscount,
     display_order: Number(payload.display_order) || 0,
     is_active: Boolean(payload.is_active ?? true),
-    product_ids: (payload.product_ids || []).filter((id) =>
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-    ),
+    product_ids: validProductIds,
   };
 
-  const { data: rpcData, error: rpcError } = await supabase.rpc("admin_save_campaign", {
+  const { data: rpcData, error: rpcError } = await (supabase.rpc as any)("admin_save_campaign", {
     p: rpcPayload,
   });
 
-  if (!rpcError && rpcData) {
+  const revalidateCampaignRoutes = () => {
+    revalidatePath("/", "layout");
     revalidatePath("/");
+    revalidatePath("/shop");
     revalidatePath("/admin/cms/homepage");
+    revalidatePath("/admin/offers");
+  };
+
+  if (!rpcError && rpcData) {
+    const normalizedImage =
+      (rpcData as any).image_url || (rpcData as any).banner_image_url || cleanBannerUrl || null;
+    revalidateCampaignRoutes();
     return {
       success: true,
       message: `Festive campaign '${name}' saved successfully to Supabase.`,
-      campaign: rpcData,
+      campaign: {
+        ...rpcData,
+        description: (rpcData as any).description ?? (payload.description?.trim() || ""),
+        discount_tag: (rpcData as any).discount_tag ?? (payload.discount_tag || null),
+        image_url: normalizedImage,
+        banner_image_url: normalizedImage,
+        product_ids: Array.isArray((rpcData as any).product_ids)
+          ? (rpcData as any).product_ids
+          : validProductIds,
+      },
     };
   }
 
-  // Fallback direct table upsert on festive_campaigns
+  // Fallback direct table upsert on festive_campaigns + festive_campaign_products
   const record = {
     name,
-    banner_image_url: payload.image_url?.trim() || "",
-    discount_percent: Number(payload.discount_percent) || 10,
+    banner_image_url: cleanBannerUrl,
+    discount_percent: resolvedDiscount,
     display_order: Number(payload.display_order) || 0,
     is_active: Boolean(payload.is_active ?? true),
     updated_at: new Date().toISOString(),
   };
 
+  let savedRow: any = null;
   if (isUUID) {
-    const { data, error } = await supabase
+    const { data, error } = await (dbClient as any)
       .from("festive_campaigns")
       .update(record)
       .eq("id", payload.id)
@@ -1113,21 +1171,49 @@ export async function saveFestiveCampaignAction(payload: FestiveCampaignPayload)
       .single();
 
     if (error) return { error: `Failed to update campaign: ${rpcError?.message || error.message}` };
-    revalidatePath("/");
-    revalidatePath("/admin/cms/homepage");
-    return { success: true, message: `Festive campaign '${name}' updated successfully.`, campaign: data };
+    savedRow = data;
   } else {
-    const { data, error } = await supabase
+    const { data, error } = await (dbClient as any)
       .from("festive_campaigns")
       .insert(record)
       .select()
       .single();
 
     if (error) return { error: `Failed to create campaign: ${rpcError?.message || error.message}` };
-    revalidatePath("/");
-    revalidatePath("/admin/cms/homepage");
-    return { success: true, message: `Festive campaign '${name}' created successfully.`, campaign: data };
+    savedRow = data;
   }
+
+  if (savedRow?.id) {
+    await (dbClient as any)
+      .from("festive_campaign_products")
+      .delete()
+      .eq("campaign_id", savedRow.id);
+
+    if (validProductIds.length > 0) {
+      await (dbClient as any).from("festive_campaign_products").insert(
+        validProductIds.map((pid) => ({
+          campaign_id: savedRow.id,
+          product_id: pid,
+        }))
+      );
+    }
+  }
+
+  const normalizedImage =
+    savedRow?.image_url || savedRow?.banner_image_url || cleanBannerUrl || null;
+  revalidateCampaignRoutes();
+  return {
+    success: true,
+    message: `Festive campaign '${name}' ${isUUID ? "updated" : "created"} successfully.`,
+    campaign: {
+      ...savedRow,
+      description: payload.description?.trim() || "",
+      discount_tag: payload.discount_tag || null,
+      image_url: normalizedImage,
+      banner_image_url: normalizedImage,
+      product_ids: validProductIds,
+    },
+  };
 }
 
 export async function toggleFestiveCampaignStatusAction(id: string, is_active: boolean) {
@@ -1141,6 +1227,7 @@ export async function toggleFestiveCampaignStatusAction(id: string, is_active: b
     const res = toggleMockFestiveCampaignStatus(id);
     if (!res.success) return { error: res.error || "Failed to toggle campaign." };
 
+    revalidatePath("/", "layout");
     revalidatePath("/");
     revalidatePath("/admin/cms/homepage");
     return {
@@ -1150,15 +1237,19 @@ export async function toggleFestiveCampaignStatusAction(id: string, is_active: b
     };
   }
 
-  const { error } = await auth.supabase
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+  const { error } = await (dbClient as any)
     .from("festive_campaigns")
     .update({ is_active, updated_at: new Date().toISOString() })
     .eq("id", id);
 
   if (error) return { error: `Failed to toggle campaign: ${error.message}` };
 
+  revalidatePath("/", "layout");
   revalidatePath("/");
+  revalidatePath("/shop");
   revalidatePath("/admin/cms/homepage");
+  revalidatePath("/admin/offers");
   return {
     success: true,
     message: `Festive campaign ${is_active ? "activated" : "deactivated"} successfully.`,
@@ -1189,20 +1280,23 @@ export async function deleteFestiveCampaignAction(id: string) {
       campaign.is_active = false;
       (campaign as any).deleted_at = new Date().toISOString();
       saveMockStore(store);
+      revalidatePath("/", "layout");
       revalidatePath("/");
       revalidatePath("/admin/cms/homepage");
       return { success: true, message: "Festive campaign soft-deleted successfully. Linked products and coupons remain intact." };
     }
   }
 
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+
   // Soft-delete festive campaign: set is_active=false and deleted_at
-  const { error: updateError } = await auth.supabase
+  const { error: updateError } = await (dbClient as any)
     .from("festive_campaigns")
     .update({ is_active: false, deleted_at: new Date().toISOString() })
     .eq("id", id);
 
   if (updateError) {
-    const { error: fallbackError } = await auth.supabase
+    const { error: fallbackError } = await (dbClient as any)
       .from("festive_campaigns")
       .update({ is_active: false })
       .eq("id", id);
@@ -1212,8 +1306,11 @@ export async function deleteFestiveCampaignAction(id: string) {
     }
   }
 
+  revalidatePath("/", "layout");
   revalidatePath("/");
+  revalidatePath("/shop");
   revalidatePath("/admin/cms/homepage");
+  revalidatePath("/admin/offers");
   return { success: true, message: "Festive campaign soft-deleted successfully. Linked products and coupons remain intact." };
 }
 
@@ -1221,10 +1318,34 @@ export async function reorderFestiveCampaignsAction(orderedIds: string[]) {
   const auth = await verifyAdminCaller();
   if (!auth.authorized) return { error: auth.error };
 
+  if (isSupabaseConfigured() && !auth.isDemo) {
+    const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+    const uuidIds = (orderedIds || []).filter((id) =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    );
+
+    await Promise.all(
+      uuidIds.map((id, index) =>
+        (dbClient as any)
+          .from("festive_campaigns")
+          .update({ display_order: index + 1, updated_at: new Date().toISOString() })
+          .eq("id", id)
+      )
+    );
+
+    revalidatePath("/", "layout");
+    revalidatePath("/");
+    revalidatePath("/shop");
+    revalidatePath("/admin/cms/homepage");
+    revalidatePath("/admin/offers");
+    return { success: true, message: "Festive campaign sequence updated." };
+  }
+
   const { reorderMockFestiveCampaigns } = await import("@/lib/mock-data/admin-store");
   const res = reorderMockFestiveCampaigns(orderedIds);
   if (!res.success) return { error: res.error || "Failed to reorder campaigns." };
 
+  revalidatePath("/", "layout");
   revalidatePath("/");
   revalidatePath("/admin/cms/homepage");
   return { success: true, message: "Festive campaign sequence updated.", campaigns: res.campaigns };

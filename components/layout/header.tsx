@@ -21,6 +21,7 @@ import { useLocation } from "./location-context";
 import { SearchBar } from "./search-bar";
 import { AnnouncementRibbon } from "./announcement-ribbon";
 import type { Category } from "@/lib/data/homepage";
+import type { Announcement } from "@/lib/data/cms";
 import { isUserAdmin } from "@/lib/auth/role-check";
 import { createClient, isBrowserSupabaseConfigured } from "@/lib/supabase/client";
 import { useCart } from "@/components/cart/cart-context";
@@ -37,9 +38,10 @@ interface HeaderProps {
     role?: string;
   } | null;
   categories?: Category[];
+  announcements?: Announcement[];
 }
 
-export function Header({ user, profile, categories = [] }: HeaderProps) {
+export function Header({ user, profile, categories = [], announcements = [] }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [categoriesDropdownOpen, setCategoriesDropdownOpen] = useState(false);
@@ -283,7 +285,7 @@ export function Header({ user, profile, categories = [] }: HeaderProps) {
   return (
     <header className="sticky top-0 z-40 w-full bg-white backdrop-blur-md shadow-[0_2px_14px_rgba(59,36,22,0.04)] border-b border-[#E8DCC8] transition-colors">
       {/* Announcement Strip */}
-      <AnnouncementRibbon />
+      <AnnouncementRibbon initialAnnouncements={announcements} />
 
       <div className="container mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         {/* Main Desktop & Tablet Header Bar */}
