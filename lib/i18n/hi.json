@@ -62,7 +62,11 @@
     "termsOfService": "सेवा की शर्तें",
     "privacyPolicy": "गोपनीयता नीति",
     "cancellationPolicy": "रद्दीकरण नीति",
-    "returnPolicy": "रिटर्न एवं रिफंड नीति"
+    "returnPolicy": "रिटर्न एवं रिफंड नीति",
+    "calmMode": "शांत मोड",
+    "calmModeOn": "चालू",
+    "calmModeOff": "बंद",
+    "calmModeAria": "परिवेशी गति शांत मोड बदलें"
   },
   "home": {
     "sacredCollections": "पावन संग्रह",

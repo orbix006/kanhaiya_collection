@@ -62,7 +62,11 @@
     "termsOfService": "Terms of Service",
     "privacyPolicy": "Privacy Policy",
     "cancellationPolicy": "Cancellation Policy",
-    "returnPolicy": "Return & Refund Policy"
+    "returnPolicy": "Return & Refund Policy",
+    "calmMode": "Calm mode",
+    "calmModeOn": "On",
+    "calmModeOff": "Off",
+    "calmModeAria": "Toggle ambient motion calm mode"
   },
   "home": {
     "sacredCollections": "Sacred Collections",

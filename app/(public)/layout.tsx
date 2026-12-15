@@ -1,12 +1,15 @@
+import { cookies } from "next/headers";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { getLocalSession } from "@/lib/auth/local-auth";
 import { resolveUserRole } from "@/lib/auth/role-check";
 import { getActiveCategories } from "@/lib/store";
-import { getActiveAnnouncements } from "@/lib/data/cms";
+import { getActiveAnnouncements, getActiveFestiveCampaigns } from "@/lib/data/cms";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { PageTransition } from "@/components/layout/page-transition";
 import { BrandStatement } from "@/components/layout/brand-statement";
+import { AmbientBackground } from "@/components/layout/ambient-background";
+import { CALM_MODE_COOKIE_NAME, isAmbientBgEnabled } from "@/lib/ambient-config";
 import { LocationProvider } from "@/components/layout/location-context";
 import { LocationModal } from "@/components/layout/location-modal";
 import { WhatsAppStickyButton } from "@/components/layout/whatsapp-sticky-button";
@@ -83,18 +86,33 @@ export default async function PublicLayout({
     return { user: null, profile: null };
   };
 
+  const ambientEnabled = isAmbientBgEnabled();
+  const cookieStore = ambientEnabled ? await cookies() : null;
+  const initialCalmMode =
+    cookieStore?.get(CALM_MODE_COOKIE_NAME)?.value === "1";
+
   const resolveCms = async () => {
     try {
-      const [fetchedCategories, fetchedAnnouncements] = await Promise.all([
-        getActiveCategories(),
-        getActiveAnnouncements(),
-      ]);
+      const [fetchedCategories, fetchedAnnouncements, fetchedCampaigns] =
+        await Promise.all([
+          getActiveCategories(),
+          getActiveAnnouncements(),
+          ambientEnabled ? getActiveFestiveCampaigns() : Promise.resolve([]),
+        ]);
       return {
         categories: Array.isArray(fetchedCategories) ? fetchedCategories : [],
         announcements: Array.isArray(fetchedAnnouncements) ? fetchedAnnouncements : [],
+        activeFestivalName:
+          Array.isArray(fetchedCampaigns) && fetchedCampaigns[0]
+            ? (fetchedCampaigns[0] as any).name || (fetchedCampaigns[0] as any).title || null
+            : null,
       };
     } catch {
-      return { categories: [] as any[], announcements: [] as any[] };
+      return {
+        categories: [] as any[],
+        announcements: [] as any[],
+        activeFestivalName: null as string | null,
+      };
     }
   };
 
@@ -118,21 +136,33 @@ export default async function PublicLayout({
     return { initialCartItems: itemsMap, initialCartCount: count };
   };
 
-  const [lang, { user, profile }, { categories, announcements }, { initialCartItems, initialCartCount }] =
+  const [lang, { user, profile }, { categories, announcements, activeFestivalName }, { initialCartItems, initialCartCount }] =
     await Promise.all([getServerLocale(), resolveUserAndProfile(), resolveCms(), resolveCart()]);
 
   return (
     <I18nProvider initialLang={lang}>
       <LocationProvider>
         <CartProvider initialItems={initialCartItems} initialCount={initialCartCount}>
-          <div className="flex min-h-screen flex-col bg-background text-foreground w-full max-w-full overflow-x-clip">
+          <div
+            className={`relative flex min-h-screen flex-col ${
+              ambientEnabled ? "bg-transparent" : "bg-background"
+            } text-foreground w-full max-w-full overflow-x-clip`}
+          >
+            {ambientEnabled ? (
+              <AmbientBackground
+                initialCalmMode={initialCalmMode}
+                activeFestivalName={activeFestivalName}
+              />
+            ) : null}
             <Header user={user} profile={profile} categories={categories} announcements={announcements} />
-            <main className="flex-1 min-w-0 w-full">
+            <main className="relative z-10 flex-1 min-w-0 w-full">
               <PageTransition>{children}</PageTransition>
             </main>
             {/* Dedicated Visual Brand Section Immediately Before Footer */}
-            <BrandStatement />
-            <Footer />
+            <div className="relative z-10">
+              <BrandStatement />
+              <Footer />
+            </div>
             <LocationModal />
             {/* Floating WhatsApp CTA */}
             <WhatsAppStickyButton />

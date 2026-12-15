@@ -14,6 +14,7 @@ import {
   MAX_LOVED_PRODUCTS,
   MIN_LOVED_SECTION_PRODUCTS,
 } from "@/lib/constants";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 import { getActiveFestiveCampaigns } from "@/lib/data/cms";
 import { getActiveTestimonials } from "@/lib/data/homepage";
 import { HeroBanner } from "@/components/home/hero-banner";
@@ -176,8 +177,13 @@ async function HomeDiscoverySection() {
 }
 
 export default function HomePage() {
+  const ambientEnabled = isAmbientBgEnabled();
   return (
-    <div className="flex flex-col min-h-screen bg-[#FFFDF7] text-[#3B2416] font-sans w-full max-w-full overflow-x-hidden">
+    <div
+      className={`flex flex-col min-h-screen ${
+        ambientEnabled ? "bg-transparent" : "bg-[#FFFDF7]"
+      } text-[#3B2416] font-sans w-full max-w-full overflow-x-hidden`}
+    >
       {/* 1. Dynamic Multi-Banner Section */}
       <Suspense fallback={<HeroBannerSkeleton />}>
         <HomeHeroSection />

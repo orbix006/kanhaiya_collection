@@ -379,4 +379,128 @@ html {
     transition: none !important;
     transform: none !important;
   }
+  .ambient-drift-a,
+  .ambient-drift-b,
+  .ambient-drift-c {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
+   Layered Ambient Background (Token-Derived Temple Light & Static Depth)
+   ============================================================================ */
+.ambient-layer-base {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 52%, var(--background)) 0%,
+    var(--background) 34%,
+    color-mix(in srgb, var(--secondary) 86%, var(--accent)) 68%,
+    color-mix(in srgb, var(--accent) 62%, var(--background)) 100%
+  );
+}
+
+.ambient-layer-jaali {
+  background-color: var(--primary);
+  opacity: 0.048;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.1'%3E%3Cpath d='M32 4 L60 32 L32 60 L4 32 Z'/%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Cpath d='M32 0 V14 M32 50 V64 M0 32 H14 M50 32 H64'/%3E%3Cpath d='M16 16 Q32 24 48 16 Q40 32 48 48 Q32 40 16 48 Q24 32 16 16 Z'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.1'%3E%3Cpath d='M32 4 L60 32 L32 60 L4 32 Z'/%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Cpath d='M32 0 V14 M32 50 V64 M0 32 H14 M50 32 H64'/%3E%3Cpath d='M16 16 Q32 24 48 16 Q40 32 48 48 Q32 40 16 48 Q24 32 16 16 Z'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-size: 64px 64px;
+  mask-size: 64px 64px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+}
+
+.ambient-glow-gold {
+  background: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--primary) 28%, transparent) 0%,
+    color-mix(in srgb, var(--primary) 10%, transparent) 44%,
+    transparent 72%
+  );
+  opacity: 0.72;
+  will-change: transform, opacity;
+}
+
+.ambient-glow-saffron {
+  background: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--accent) 82%, var(--primary)) 0%,
+    color-mix(in srgb, var(--primary) 12%, transparent) 45%,
+    transparent 72%
+  );
+  opacity: 0.48;
+  will-change: transform, opacity;
+}
+
+.ambient-glow-accent {
+  background: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--foreground) 11%, var(--primary) 16%) 0%,
+    color-mix(in srgb, var(--primary) 7%, transparent) 46%,
+    transparent 72%
+  );
+  opacity: 0.55;
+  will-change: transform, opacity;
+}
+
+@keyframes ambient-drift-a {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.66;
+  }
+  100% {
+    transform: translate3d(7vw, 6vh, 0) scale(1.06);
+    opacity: 0.84;
+  }
+}
+
+@keyframes ambient-drift-b {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate3d(-8vw, 5vh, 0) scale(1.05);
+    opacity: 0.58;
+  }
+}
+
+@keyframes ambient-drift-c {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.46;
+  }
+  100% {
+    transform: translate3d(6vw, -7vh, 0) scale(1.05);
+    opacity: 0.64;
+  }
+}
+
+.ambient-drift-a {
+  animation: ambient-drift-a 66s ease-in-out infinite alternate;
+}
+
+.ambient-drift-b {
+  animation: ambient-drift-b 78s ease-in-out infinite alternate;
+}
+
+.ambient-drift-c {
+  animation: ambient-drift-c 88s ease-in-out infinite alternate;
+}
+
+/* Alternating translucent section bands over ambient background */
+.ambient-band-ivory {
+  background-color: color-mix(in srgb, var(--background) 44%, transparent);
+}
+
+.ambient-band-saffron {
+  background-color: color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.ambient-band-gold {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--secondary) 52%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 32%, transparent) 100%
+  );
 }
