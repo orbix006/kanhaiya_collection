@@ -71,6 +71,10 @@ export interface ProductDetail {
   is_active: boolean;
   is_featured_top_seller: boolean;
   top_seller_display_order: number | null;
+  is_loved?: boolean;
+  loved_rank?: number | null;
+  loved_at?: string | null;
+  low_stock_threshold?: number;
   avg_rating: number;
   review_count: number;
   image_url?: string | null;

@@ -57,6 +57,16 @@ function mapDbProductToAdminDetail(p: any): ProductDetail {
     top_seller_display_order: p.top_seller_display_order
       ? Number(p.top_seller_display_order)
       : null,
+    is_loved: Boolean(p.is_loved),
+    loved_rank:
+      p.loved_rank !== null && p.loved_rank !== undefined
+        ? Number(p.loved_rank)
+        : null,
+    loved_at: p.loved_at || null,
+    low_stock_threshold:
+      p.low_stock_threshold !== null && p.low_stock_threshold !== undefined
+        ? Number(p.low_stock_threshold)
+        : 5,
     avg_rating: Number(p.avg_rating ?? 0),
     review_count: Number(p.review_count ?? 0),
     meta_title: p.meta_title || null,
@@ -105,7 +115,8 @@ export default async function AdminProductsPage() {
                 .from("products")
                 .select(`
                   id, name, slug, description, category_id, subcategory_id, sub_subcategory_id,
-                  sku, batch_no, hsn_code, price, stock, low_stock_threshold, is_active, created_at,
+                  sku, batch_no, hsn_code, price, stock, low_stock_threshold, is_active,
+                  is_loved, loved_rank, loved_at, created_at,
                   category:categories!products_category_id_fkey(id, name, slug, parent_id),
                   images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
                 `)
@@ -113,7 +124,8 @@ export default async function AdminProductsPage() {
             : (supabase as any)
                 .from("products")
                 .select(`
-                  id, name, slug, description, category_id, subcategory_id, sku, price, stock, is_active, created_at,
+                  id, name, slug, description, category_id, subcategory_id, sku, price, stock, is_active,
+                  is_loved, loved_rank, loved_at, created_at,
                   category:categories!products_category_id_fkey(id, name, slug, parent_id),
                   images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
                 `)
@@ -140,13 +152,16 @@ export default async function AdminProductsPage() {
         let dbProducts: any[] | null = prodResInitial?.data ?? null;
         let prodError: any = prodResInitial?.error ?? null;
 
-        // Fallback if sub_subcategory_id column does not exist yet
+        // Fallback if sub_subcategory_id or Most Loved columns do not exist yet
         if (
-          isSupabaseServiceConfigured() &&
           prodError &&
-          (prodError.message || "").includes("sub_subcategory_id")
+          ((prodError.message || "").includes("sub_subcategory_id") ||
+            (prodError.message || "").includes("is_loved") ||
+            (prodError.message || "").includes("loved_rank") ||
+            (prodError.message || "").includes("loved_at"))
         ) {
-          const retry = await (queryClient as any)
+          const fallbackClient = isSupabaseServiceConfigured() ? queryClient : supabase;
+          const retry = await (fallbackClient as any)
             .from("products")
             .select(`
               id, name, slug, description, category_id, subcategory_id,

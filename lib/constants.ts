@@ -4,6 +4,14 @@ const whatsappDigits =
   process.env.NEXT_PUBLIC_BUSINESS_WHATSAPP?.trim() ||
   cleanBusinessPhone.replace(/^\+/, "");
 
+export const MAX_LOVED_PRODUCTS = 8;
+export const MIN_LOVED_SECTION_PRODUCTS = 3;
+export const LOVED_PRODUCTS_CACHE_TAG = "loved-products";
+
+export function isLovedSectionEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_LOVED_SECTION === "true";
+}
+
 export const CONTACT_CONFIG = {
   // Centralized brand contact channels (Kanhaiya Collection official details)
   instagramUrl:

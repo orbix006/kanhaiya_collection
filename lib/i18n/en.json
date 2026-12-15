@@ -91,7 +91,13 @@
     "continueBrowsingSubtitle": "Items you recently viewed — pick up right where you left off.",
     "swipeItemsHint": "Swipe to see all {count} items →",
     "patronStories": "Patron Reflections",
-    "testimonialsHeading": "Words of Devotion"
+    "testimonialsHeading": "Words of Devotion",
+    "mostLovedHeading": "Our Most Loved",
+    "mostLovedSubtitle": "Treasured pieces handpicked from our sanctum for timeless daily devotion.",
+    "mostLovedFeaturedLabel": "Featured Pick",
+    "mostLovedView": "View",
+    "mostLovedChooseSize": "Choose size",
+    "mostLovedLowStock": "Low Stock"
   },
   "product": {
     "soldOut": "Sold Out",

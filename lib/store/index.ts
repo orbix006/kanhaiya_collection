@@ -1,6 +1,9 @@
 import fs from "fs";
 import path from "path";
+import { unstable_cache } from "next/cache";
+import { createClient as createSupabaseJsClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { LOVED_PRODUCTS_CACHE_TAG, MAX_LOVED_PRODUCTS } from "@/lib/constants";
 
 export interface Banner {
   id: string;
@@ -45,10 +48,16 @@ export interface Product {
   base_price: number;
   compare_at_price?: number | null;
   stock_quantity: number;
+  low_stock_threshold?: number;
   sold_count: number;
   is_active: boolean;
   is_featured_top_seller: boolean;
   top_seller_display_order?: number | null;
+  is_loved?: boolean;
+  loved_rank?: number | null;
+  loved_at?: string | null;
+  has_sizes?: boolean;
+  size_label?: string | null;
   image_url: string;
   deleted_at?: string | null;
   created_at: string;
@@ -397,10 +406,22 @@ function normalizeStoreProduct(p: any): Product {
     base_price: Number(p.price ?? p.base_price ?? 0),
     compare_at_price: p.compare_at_price || p.mrp ? Number(p.compare_at_price || p.mrp) : null,
     stock_quantity: Number(p.stock ?? p.stock_quantity ?? 0),
+    low_stock_threshold:
+      p.low_stock_threshold !== undefined && p.low_stock_threshold !== null
+        ? Number(p.low_stock_threshold)
+        : 5,
     sold_count: Number(p.sold_count || 0),
     is_active: Boolean(p.is_active ?? true),
     is_featured_top_seller: Boolean(p.is_featured_top_seller ?? false),
     top_seller_display_order: p.top_seller_display_order ?? null,
+    is_loved: Boolean(p.is_loved ?? false),
+    loved_rank:
+      p.loved_rank !== undefined && p.loved_rank !== null
+        ? Number(p.loved_rank)
+        : null,
+    loved_at: p.loved_at || null,
+    has_sizes: Boolean(p.has_sizes ?? false),
+    size_label: p.size_label || null,
     image_url: primaryImg,
     deleted_at: p.deleted_at || null,
     created_at: p.created_at || new Date().toISOString(),
@@ -693,4 +714,170 @@ export async function getFestiveOffer(): Promise<{
     },
     products: [],
   };
+}
+
+const fetchCachedLovedProducts = unstable_cache(
+  async (limit: number): Promise<Product[]> => {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+
+    if (
+      !supabaseUrl ||
+      !anonKey ||
+      supabaseUrl === "https://placeholder-project.supabase.co"
+    ) {
+      return [];
+    }
+
+    const supabase = createSupabaseJsClient(supabaseUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const { data, error } = await supabase
+      .from("products")
+      .select(`
+        id,
+        category_id,
+        subcategory_id,
+        sub_subcategory_id,
+        name,
+        slug,
+        description,
+        sku,
+        price,
+        stock,
+        low_stock_threshold,
+        is_active,
+        is_loved,
+        loved_rank,
+        loved_at,
+        created_at,
+        product_images (
+          id,
+          product_id,
+          url,
+          storage_path,
+          sort_order,
+          is_primary
+        )
+      `)
+      .eq("is_loved", true)
+      .eq("is_active", true)
+      .gt("stock", 0)
+      .order("loved_rank", { ascending: true, nullsFirst: false })
+      .order("loved_at", { ascending: true, nullsFirst: false })
+      .limit(limit);
+
+    if (error) {
+      throw new Error(error.message || "Failed to query loved products");
+    }
+
+    if (!data || data.length === 0) {
+      return [];
+    }
+
+    const productIds = data.map((row: any) => String(row.id));
+
+    // Check optional size variants & real compare-at price (non-fatal if migration not applied)
+    const variantMetaMap = new Map<
+      string,
+      { hasSizes: boolean; compareAtPrice: number | null }
+    >();
+    try {
+      const { data: variantRows, error: variantError } = await supabase
+        .from("product_variants")
+        .select("product_id, price, compare_at_price, is_active")
+        .in("product_id", productIds)
+        .eq("is_active", true);
+
+      if (!variantError && Array.isArray(variantRows)) {
+        for (const v of variantRows as any[]) {
+          const pid = String(v.product_id);
+          const existing = variantMetaMap.get(pid) || {
+            hasSizes: false,
+            compareAtPrice: null,
+          };
+          existing.hasSizes = true;
+          const cPrice =
+            v.compare_at_price !== null && v.compare_at_price !== undefined
+              ? Number(v.compare_at_price)
+              : null;
+          if (cPrice && (!existing.compareAtPrice || cPrice > existing.compareAtPrice)) {
+            existing.compareAtPrice = cPrice;
+          }
+          variantMetaMap.set(pid, existing);
+        }
+      }
+    } catch {
+      // product_variants table is optional
+    }
+
+    // Check real approved reviews without fabricating counts or ratings
+    const ratingMetaMap = new Map<string, { sum: number; count: number }>();
+    try {
+      const { data: reviewRows, error: reviewError } = await supabase
+        .from("product_reviews")
+        .select("product_id, rating")
+        .in("product_id", productIds)
+        .eq("is_approved", true);
+
+      if (!reviewError && Array.isArray(reviewRows)) {
+        for (const r of reviewRows as any[]) {
+          const pid = String(r.product_id);
+          const ratingVal = Number(r.rating);
+          if (!Number.isFinite(ratingVal) || ratingVal <= 0) continue;
+          const current = ratingMetaMap.get(pid) || { sum: 0, count: 0 };
+          current.sum += ratingVal;
+          current.count += 1;
+          ratingMetaMap.set(pid, current);
+        }
+      }
+    } catch {
+      // product_reviews lookup is non-fatal
+    }
+
+    return data.map((row: any) => {
+      const pid = String(row.id);
+      const vMeta = variantMetaMap.get(pid);
+      const rMeta = ratingMetaMap.get(pid);
+      const normalized = normalizeStoreProduct(row);
+
+      return {
+        ...normalized,
+        has_sizes: vMeta?.hasSizes ?? normalized.has_sizes ?? false,
+        compare_at_price:
+          normalized.compare_at_price ??
+          (vMeta?.compareAtPrice && vMeta.compareAtPrice > normalized.base_price
+            ? vMeta.compareAtPrice
+            : null),
+        avg_rating:
+          rMeta && rMeta.count > 0
+            ? Math.round((rMeta.sum / rMeta.count) * 10) / 10
+            : 0,
+        review_count: rMeta?.count ?? 0,
+      };
+    });
+  },
+  ["most-loved-products"],
+  {
+    revalidate: 300,
+    tags: [LOVED_PRODUCTS_CACHE_TAG],
+  }
+);
+
+/**
+ * Fetches curated "Our Most Loved" products for the homepage.
+ * Cached for 300s (ISR) and invalidated on demand via LOVED_PRODUCTS_CACHE_TAG.
+ * Logs server-side errors cleanly and never throws to avoid breaking the homepage.
+ */
+export async function getLovedProducts(
+  limit = MAX_LOVED_PRODUCTS
+): Promise<Product[]> {
+  try {
+    const safeLimit = Math.min(Math.max(1, Number(limit) || MAX_LOVED_PRODUCTS), MAX_LOVED_PRODUCTS);
+    return await fetchCachedLovedProducts(safeLimit);
+  } catch (err) {
+    console.error("[getLovedProducts] Failed to load Most Loved products:", err);
+    return [];
+  }
 }

@@ -279,6 +279,9 @@ export type Database = {
           stock: number
           low_stock_threshold: number
           is_active: boolean
+          is_loved?: boolean
+          loved_rank?: number | null
+          loved_at?: string | null
           created_by: string | null
           created_at: string
           updated_at: string
@@ -299,6 +302,9 @@ export type Database = {
           stock?: number
           low_stock_threshold?: number
           is_active?: boolean
+          is_loved?: boolean
+          loved_rank?: number | null
+          loved_at?: string | null
           created_by?: string | null
           created_at?: string
           updated_at?: string
@@ -319,6 +325,9 @@ export type Database = {
           stock?: number
           low_stock_threshold?: number
           is_active?: boolean
+          is_loved?: boolean
+          loved_rank?: number | null
+          loved_at?: string | null
           created_by?: string | null
           created_at?: string
           updated_at?: string
@@ -1645,6 +1654,9 @@ export type Database = {
           stock: number
           low_stock_threshold: number
           is_active: boolean
+          is_loved?: boolean
+          loved_rank?: number | null
+          loved_at?: string | null
           created_by: string | null
           created_at: string
           updated_at: string

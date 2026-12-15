@@ -91,7 +91,13 @@
     "continueBrowsingSubtitle": "आपके द्वारा हाल ही में देखे गए उत्पाद — वहीं से आगे बढ़ें।",
     "swipeItemsHint": "सभी {count} आइटम देखने के लिए स्वाइप करें →",
     "patronStories": "श्रद्धालुओं के अनुभव",
-    "testimonialsHeading": "भक्ति के शब्द"
+    "testimonialsHeading": "भक्ति के शब्द",
+    "mostLovedHeading": "हमारे सबसे पसंदीदा",
+    "mostLovedSubtitle": "आपके घर के मंदिर के लिए विशेष रूप से चुनी गई पावन एवं कलात्मक कृतियाँ।",
+    "mostLovedFeaturedLabel": "विशेष चयन",
+    "mostLovedView": "देखें",
+    "mostLovedChooseSize": "साइज़ चुनें",
+    "mostLovedLowStock": "सीमित स्टॉक"
   },
   "product": {
     "soldOut": "स्टॉक समाप्त",

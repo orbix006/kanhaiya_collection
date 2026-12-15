@@ -7,7 +7,13 @@ import {
   getNewlyAddedProducts,
   getExploreProducts,
   getFestiveOffer,
+  getLovedProducts,
 } from "@/lib/store";
+import {
+  isLovedSectionEnabled,
+  MAX_LOVED_PRODUCTS,
+  MIN_LOVED_SECTION_PRODUCTS,
+} from "@/lib/constants";
 import { getActiveFestiveCampaigns } from "@/lib/data/cms";
 import { getActiveTestimonials } from "@/lib/data/homepage";
 import { HeroBanner } from "@/components/home/hero-banner";
@@ -18,6 +24,7 @@ import { ExploreProductsSection } from "@/components/home/explore-products-secti
 import { MathuraBrandBanner } from "@/components/home/mathura-brand-banner";
 import { FestiveOfferSection } from "@/components/home/festive-offer-section";
 import { CategoriesSection } from "@/components/home/categories-section";
+import { MostLovedSection } from "@/components/home/most-loved-section";
 import { TestimonialsSection } from "@/components/home/testimonials-section";
 import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 import { getServerI18n } from "@/lib/i18n/server";
@@ -146,14 +153,23 @@ async function HomeFestiveSection() {
 }
 
 async function HomeDiscoverySection() {
-  const [categories, testimonials] = await Promise.all([
+  const lovedEnabled = isLovedSectionEnabled();
+
+  const [categories, lovedProducts, testimonials] = await Promise.all([
     getActiveCategories(),
+    lovedEnabled ? getLovedProducts(MAX_LOVED_PRODUCTS) : Promise.resolve([]),
     getActiveTestimonials(),
   ]);
+
+  const showMostLoved =
+    lovedEnabled &&
+    Array.isArray(lovedProducts) &&
+    lovedProducts.length >= MIN_LOVED_SECTION_PRODUCTS;
 
   return (
     <>
       <CategoriesSection categories={categories} />
+      {showMostLoved ? <MostLovedSection products={lovedProducts} /> : null}
       <TestimonialsSection testimonials={testimonials} />
     </>
   );

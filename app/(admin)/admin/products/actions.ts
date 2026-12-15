@@ -1,6 +1,9 @@
 "use server";
 
-import { revalidatePath as nextRevalidatePath } from "next/cache";
+import {
+  revalidatePath as nextRevalidatePath,
+  updateTag as nextUpdateTag,
+} from "next/cache";
 
 function revalidatePath(path: string, type?: "layout" | "page") {
   try {
@@ -9,10 +12,33 @@ function revalidatePath(path: string, type?: "layout" | "page") {
     // Safely ignore static generation store missing when run outside Next.js request context
   }
 }
+
+function expireCacheTag(tag: string) {
+  try {
+    nextUpdateTag(tag);
+  } catch {
+    // Safely ignore cache store missing when run outside Server Action context
+  }
+}
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { generateSlug, resolveUniqueProductSlug } from "@/lib/data/categories";
 import { isUserAdmin } from "@/lib/auth/role-check";
+import { LOVED_PRODUCTS_CACHE_TAG, MAX_LOVED_PRODUCTS } from "@/lib/constants";
+
+function revalidateLovedStorefront(slug?: string) {
+  expireCacheTag(LOVED_PRODUCTS_CACHE_TAG);
+  revalidatePath("/admin/products");
+  revalidatePath("/admin/inventory");
+  revalidatePath("/shop");
+  revalidatePath("/categories");
+  revalidatePath("/");
+  if (slug) {
+    revalidatePath(`/shop/product/${slug}`);
+    revalidatePath(`/product/${slug}`);
+    revalidatePath(`/products/${slug}`);
+  }
+}
 
 export interface ProductImageInput {
   id?: string;
@@ -56,6 +82,8 @@ export interface ProductSavePayload {
   is_active: boolean;
   is_featured_top_seller: boolean;
   top_seller_display_order?: number | null;
+  is_loved?: boolean;
+  loved_rank?: number | null;
   meta_title?: string | null;
   meta_description?: string | null;
   images: ProductImageInput[];
@@ -249,6 +277,57 @@ export async function saveProductAction(payload: ProductSavePayload) {
       slug = resolveUniqueProductSlug(slug, payload.id, matchingSlugProducts);
     }
 
+    // Resolve Most Loved fields and enforce MAX_LOVED_PRODUCTS limit on the server
+    const wantsLoved = payload.is_loved === true;
+    const normalizedLovedRank =
+      wantsLoved &&
+      payload.loved_rank !== undefined &&
+      payload.loved_rank !== null &&
+      Number.isFinite(Number(payload.loved_rank)) &&
+      Number(payload.loved_rank) >= 1
+        ? Math.floor(Number(payload.loved_rank))
+        : null;
+
+    let resolvedLovedAt: string | null = null;
+    if (payload.is_loved !== undefined && wantsLoved) {
+      try {
+        const { data: lovedRows, error: lovedCheckError } = await (dbClient as any)
+          .from("products")
+          .select("id, loved_at")
+          .eq("is_loved", true);
+
+        if (lovedCheckError) {
+          if (
+            (lovedCheckError.message || "").includes("is_loved") ||
+            lovedCheckError.code === "42703"
+          ) {
+            return {
+              error:
+                "Most Loved database columns do not exist yet. Please run the 20261215_most_loved_products.sql migration first.",
+            };
+          }
+        } else if (Array.isArray(lovedRows)) {
+          const otherLovedCount = lovedRows.filter(
+            (r: any) => String(r.id) !== String(payload.id || "")
+          ).length;
+          if (otherLovedCount >= MAX_LOVED_PRODUCTS) {
+            return {
+              error: `${MAX_LOVED_PRODUCTS} of ${MAX_LOVED_PRODUCTS} selected. Remove one to add another`,
+            };
+          }
+          const existingRow = lovedRows.find(
+            (r: any) => String(r.id) === String(payload.id || "")
+          );
+          resolvedLovedAt = existingRow?.loved_at || new Date().toISOString();
+        }
+      } catch {
+        // Proceed if pre-check fails unexpectedly; DB update will validate
+      }
+      if (!resolvedLovedAt) {
+        resolvedLovedAt = new Date().toISOString();
+      }
+    }
+
     // 1. Try schema-defined security definer RPC public.admin_save_product
     const rpcImages = sanitizedImages.map((img, idx) => ({
       url: img.image_url,
@@ -281,20 +360,39 @@ export async function saveProductAction(payload: ProductSavePayload) {
     } else if (rpcResult) {
       const resProd = rpcResult.product || rpcResult;
       if (resProd?.id) {
-        revalidatePath("/admin/products");
-        revalidatePath("/admin/inventory");
-        revalidatePath("/shop");
-        revalidatePath("/categories");
-        revalidatePath(`/shop/product/${resProd.slug || slug}`);
-        revalidatePath(`/product/${resProd.slug || slug}`);
-        revalidatePath(`/products/${resProd.slug || slug}`);
-        revalidatePath("/");
+        if (payload.is_loved !== undefined) {
+          const lovedUpdate = wantsLoved
+            ? {
+                is_loved: true,
+                loved_rank: normalizedLovedRank,
+                loved_at: resolvedLovedAt,
+              }
+            : {
+                is_loved: false,
+                loved_rank: null,
+                loved_at: null,
+              };
+          const { error: lovedUpdateErr } = await (dbClient as any)
+            .from("products")
+            .update(lovedUpdate)
+            .eq("id", resProd.id);
+
+          if (lovedUpdateErr && wantsLoved) {
+            console.error("[saveProductAction] Failed to update loved fields:", lovedUpdateErr.message);
+            return { error: `Saved product, but failed to update Most Loved status: ${lovedUpdateErr.message}` };
+          }
+        }
+
+        revalidateLovedStorefront(resProd.slug || slug);
 
         const normalizedRpcProduct = {
           ...resProd,
           brand: payload.brand || "Kanhaiya Collection",
           base_price: Number(resProd.base_price ?? resProd.price ?? payload.base_price),
           stock_quantity: Number(resProd.stock_quantity ?? resProd.stock ?? payload.stock_quantity),
+          is_loved: payload.is_loved ?? Boolean(resProd.is_loved),
+          loved_rank: wantsLoved ? normalizedLovedRank : null,
+          loved_at: wantsLoved ? resolvedLovedAt : null,
           image_url:
             resProd.image_url ||
             sanitizedImages.find((i) => i.is_primary)?.image_url ||
@@ -332,6 +430,12 @@ export async function saveProductAction(payload: ProductSavePayload) {
       stock: Number(payload.stock_quantity),
       is_active: Boolean(payload.is_active),
     };
+
+    if (payload.is_loved !== undefined) {
+      productRecord.is_loved = wantsLoved;
+      productRecord.loved_rank = wantsLoved ? normalizedLovedRank : null;
+      productRecord.loved_at = wantsLoved ? resolvedLovedAt : null;
+    }
 
     if (payload.sku?.trim()) {
       productRecord.sku = payload.sku.trim();
@@ -545,14 +649,7 @@ export async function saveProductAction(payload: ProductSavePayload) {
       }
     }
 
-    revalidatePath("/admin/products");
-    revalidatePath("/admin/inventory");
-    revalidatePath("/shop");
-    revalidatePath("/categories");
-    revalidatePath(`/shop/product/${slug}`);
-    revalidatePath(`/product/${slug}`);
-    revalidatePath(`/products/${slug}`);
-    revalidatePath("/");
+    revalidateLovedStorefront(slug);
 
     const primaryImgUrl =
       sanitizedImages.find((i) => i.is_primary)?.image_url ||
@@ -574,6 +671,9 @@ export async function saveProductAction(payload: ProductSavePayload) {
         brand: payload.brand || "Kanhaiya Collection",
         base_price: Number(payload.base_price),
         stock_quantity: Number(payload.stock_quantity),
+        is_loved: payload.is_loved ?? false,
+        loved_rank: wantsLoved ? normalizedLovedRank : null,
+        loved_at: wantsLoved ? resolvedLovedAt : null,
         image_url: primaryImgUrl,
         images: sanitizedImages,
         variants: sanitizedVariants,
@@ -644,11 +744,7 @@ export async function archiveProductAction(productId: string, shouldArchive: boo
       return { error: updateError.message };
     }
 
-    revalidatePath("/admin/products");
-    revalidatePath("/admin/inventory");
-    revalidatePath("/shop");
-    revalidatePath("/categories");
-    revalidatePath("/");
+    revalidateLovedStorefront();
     revalidatePath("/shop/product", "layout");
 
     return {
@@ -725,9 +821,7 @@ export async function adjustProductStockAction(productId: string, delta: number)
       return { error: updateError.message };
     }
 
-    revalidatePath("/admin/products");
-    revalidatePath("/admin/inventory");
-    revalidatePath("/shop");
+    revalidateLovedStorefront();
 
     return {
       success: true,
@@ -807,11 +901,7 @@ export async function deleteProductAction(
       }
     }
 
-    revalidatePath("/admin/products");
-    revalidatePath("/admin/inventory");
-    revalidatePath("/shop");
-    revalidatePath("/categories");
-    revalidatePath("/");
+    revalidateLovedStorefront();
     revalidatePath("/shop/product", "layout");
 
     return {
@@ -821,5 +911,157 @@ export async function deleteProductAction(
     };
   } catch (err: any) {
     return { error: err.message || "Failed to delete product." };
+  }
+}
+
+/**
+ * Toggles whether a product is curated into "Our Most Loved" (max 8 items).
+ * Verifies admin authorization strictly on the server and triggers homepage cache revalidation.
+ */
+export async function toggleProductLovedAction(
+  productId: string,
+  nextLoved: boolean,
+  desiredRank?: number | null
+) {
+  if (!productId || typeof productId !== "string") {
+    return { error: "Valid product ID is required." };
+  }
+
+  const authCheck = await verifyAdminCaller();
+  if (!authCheck.authorized) {
+    return { error: authCheck.error || "Unauthorized" };
+  }
+
+  const { supabase, isDemo } = authCheck;
+
+  if (isDemo) {
+    return {
+      error: "Most Loved updates require a connected Supabase admin session.",
+    };
+  }
+
+  try {
+    const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+
+    const { data: lovedRows, error: listErr } = await (dbClient as any)
+      .from("products")
+      .select("id, loved_rank, loved_at")
+      .eq("is_loved", true);
+
+    if (listErr) {
+      if ((listErr.message || "").includes("is_loved") || listErr.code === "42703") {
+        return {
+          error:
+            "Most Loved database columns do not exist yet. Please run the 20261215_most_loved_products.sql migration first.",
+        };
+      }
+      return { error: `Failed to verify Most Loved list: ${listErr.message}` };
+    }
+
+    const otherLoved = Array.isArray(lovedRows)
+      ? lovedRows.filter((row: any) => String(row.id) !== String(productId))
+      : [];
+
+    if (nextLoved && otherLoved.length >= MAX_LOVED_PRODUCTS) {
+      return {
+        error: `${MAX_LOVED_PRODUCTS} of ${MAX_LOVED_PRODUCTS} selected. Remove one to add another`,
+      };
+    }
+
+    let nextRank: number | null = null;
+    let nextLovedAt: string | null = null;
+
+    if (nextLoved) {
+      if (
+        desiredRank !== undefined &&
+        desiredRank !== null &&
+        Number.isFinite(Number(desiredRank)) &&
+        Number(desiredRank) >= 1
+      ) {
+        nextRank = Math.floor(Number(desiredRank));
+      } else {
+        const maxRank = otherLoved.reduce((max: number, row: any) => {
+          const r = Number(row.loved_rank);
+          return Number.isFinite(r) && r > max ? r : max;
+        }, 0);
+        nextRank = maxRank > 0 ? maxRank + 1 : otherLoved.length + 1;
+      }
+      const currentRow = Array.isArray(lovedRows)
+        ? lovedRows.find((row: any) => String(row.id) === String(productId))
+        : null;
+      nextLovedAt = currentRow?.loved_at || new Date().toISOString();
+    }
+
+    const { data: updated, error: updateErr } = await (dbClient as any)
+      .from("products")
+      .update({
+        is_loved: nextLoved,
+        loved_rank: nextRank,
+        loved_at: nextLovedAt,
+      })
+      .eq("id", productId)
+      .select("id, slug, is_loved, loved_rank, loved_at")
+      .single();
+
+    if (updateErr) {
+      return { error: `Failed to update Most Loved status: ${updateErr.message}` };
+    }
+
+    revalidateLovedStorefront(updated?.slug);
+
+    return {
+      success: true,
+      is_loved: Boolean(updated?.is_loved),
+      loved_rank: updated?.loved_rank ?? nextRank,
+      loved_at: updated?.loved_at ?? nextLovedAt,
+    };
+  } catch (err: any) {
+    console.error("[toggleProductLovedAction] Unexpected error:", err);
+    return { error: err?.message || "Failed to update Most Loved status." };
+  }
+}
+
+/**
+ * Reorders curated "Our Most Loved" items cleanly by updating loved_rank (1..N) server-side.
+ */
+export async function reorderLovedProductsAction(orderedIds: string[]) {
+  if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+    return { error: "Ordered product list is required." };
+  }
+
+  const authCheck = await verifyAdminCaller();
+  if (!authCheck.authorized) {
+    return { error: authCheck.error || "Unauthorized" };
+  }
+
+  const { supabase, isDemo } = authCheck;
+  if (isDemo) {
+    return { error: "Reordering Most Loved requires a live Supabase connection." };
+  }
+
+  try {
+    const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+    const uniqueIds = Array.from(new Set(orderedIds)).slice(0, MAX_LOVED_PRODUCTS);
+
+    const results = await Promise.all(
+      uniqueIds.map((id, idx) =>
+        (dbClient as any)
+          .from("products")
+          .update({ loved_rank: idx + 1 })
+          .eq("id", id)
+      )
+    );
+
+    const failed = results.find((r: any) => Boolean(r?.error));
+    if (failed?.error) {
+      return { error: `Failed to save order: ${failed.error.message}` };
+    }
+
+    revalidateLovedStorefront();
+
+    return { success: true };
+  } catch (err: any) {
+    console.error("[reorderLovedProductsAction] Unexpected error:", err);
+    return { error: err?.message || "Failed to reorder Most Loved products." };
   }
 }
