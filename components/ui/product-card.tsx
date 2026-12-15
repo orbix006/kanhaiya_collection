@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { SkeletonImage } from "@/components/ui/skeleton-image";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
+import { useI18n } from "@/lib/i18n/client";
 
 interface ProductCardItem {
   id: string;
@@ -33,6 +34,7 @@ export function ProductCard<T extends ProductCardItem>({
   priority = false,
   onView,
 }: ProductCardProps<T>) {
+  const { t } = useI18n();
   const effectiveBasePrice = Number(product.base_price ?? (product as any).price ?? 0);
   const effectiveComparePrice =
     product.compare_at_price !== undefined && product.compare_at_price !== null
@@ -173,7 +175,7 @@ export function ProductCard<T extends ProductCardItem>({
         {/* Quiet Out-of-Stock Marker (only when unavailable) */}
         {isOutOfStock && (
           <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 rounded-full bg-[#2C1D13]/80 backdrop-blur-xs px-3 py-0.5 text-[10px] font-sans font-medium uppercase tracking-[0.14em] text-[#FFFDF7] pointer-events-none">
-            Sold Out
+            {t("product.soldOut")}
           </span>
         )}
 
@@ -221,7 +223,7 @@ export function ProductCard<T extends ProductCardItem>({
           ) : null}
           {discountPercent ? (
             <span className="text-[10px] sm:text-[11px] font-medium tracking-wide text-[#9A5E25]">
-              ({discountPercent}% off)
+              {t("product.discountOff", { percent: discountPercent })}
             </span>
           ) : null}
         </div>

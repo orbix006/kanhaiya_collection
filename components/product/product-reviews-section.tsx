@@ -118,7 +118,11 @@ export function ProductReviewsSection({
   const avgRating = summary.avgRating;
 
   return (
-    <section aria-label="Customer Reviews" className="flex flex-col gap-8 pt-8">
+    <section
+      id="reviews"
+      aria-label="Customer Reviews"
+      className="flex flex-col gap-8 pt-8 scroll-mt-24"
+    >
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border/70">
         <div>

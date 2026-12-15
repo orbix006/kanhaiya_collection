@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Category } from "@/lib/store";
 import { ChevronDown, ChevronRight, Compass } from "lucide-react";
+import { useI18n } from "@/lib/i18n/client";
 
 interface CategoriesSectionProps {
   categories?: Category[];
@@ -12,6 +13,7 @@ interface CategoriesSectionProps {
 export function CategoriesSection({ categories = [] }: CategoriesSectionProps) {
   const safeCategories = Array.isArray(categories) ? categories : [];
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
+  const { t } = useI18n();
 
   if (safeCategories.length === 0) return null;
 
@@ -40,13 +42,13 @@ export function CategoriesSection({ categories = [] }: CategoriesSectionProps) {
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs uppercase tracking-widest text-[#C8891A] font-semibold font-sans mb-1.5">
               <Compass className="h-3.5 w-3.5" />
-              <span>Sacred Collections</span>
+              <span>{t("home.sacredCollections")}</span>
             </div>
             <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#3B2416]">
-              Sacred Categories
+              {t("home.sacredCategories")}
             </h2>
             <p className="mt-1.5 text-xs sm:text-sm text-[#806B57] font-sans font-normal max-w-md">
-              Discover artisan murtis, puja essentials, temple brassware, and altar textiles.
+              {t("home.sacredCategoriesSubtitle")}
             </p>
           </div>
 
@@ -54,7 +56,7 @@ export function CategoriesSection({ categories = [] }: CategoriesSectionProps) {
             href="/categories"
             className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#C8891A] hover:text-[#B37814] transition-colors py-1 font-sans shrink-0"
           >
-            <span>View All Categories</span>
+            <span>{t("home.viewAllCategories")}</span>
             <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1 stroke-[2.2]" />
           </Link>
         </div>

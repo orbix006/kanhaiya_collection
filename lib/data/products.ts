@@ -11,6 +11,7 @@ export interface ProductVariant {
   price: number | null;
   compare_at_price: number | null;
   stock_quantity: number;
+  max_order_quantity?: number;
   in_stock?: boolean;
   image_url: string | null;
   is_active: boolean;
@@ -64,6 +65,7 @@ export interface ProductDetail {
   base_price: number;
   compare_at_price: number | null;
   stock_quantity: number;
+  max_order_quantity?: number;
   in_stock?: boolean;
   sold_count: number;
   is_active: boolean;
@@ -72,6 +74,14 @@ export interface ProductDetail {
   avg_rating: number;
   review_count: number;
   image_url?: string | null;
+  material?: string | null;
+  colour?: string | null;
+  size_label?: string | null;
+  deity?: string | null;
+  dimensions?: string | null;
+  whats_included?: string | null;
+  country_of_origin?: string | null;
+  cod_available?: boolean | null;
   meta_title: string | null;
   meta_description: string | null;
   created_at: string;
@@ -84,6 +94,13 @@ export interface ProductDetail {
    * Flagged for persistent database migration approval.
    */
   batch_number?: string | null;
+}
+
+export interface StorePdpConfig {
+  codAvailable: boolean;
+  shippingFlatFee: number;
+  freeShippingThreshold: number | null;
+  returnWindowDays: number | null;
 }
 
 export interface ShopFilterParams {
@@ -617,6 +634,43 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         }));
 
       const rawStock = Number(prod.stock ?? prod.stock_quantity ?? 0);
+
+      // Load active variants safely if product_variants table exists in this deployment
+      let variants: ProductVariant[] = [];
+      try {
+        const { data: variantRows, error: variantError } = await supabase
+          .from("product_variants" as any)
+          .select("*")
+          .eq("product_id", prod.id)
+          .eq("is_active", true)
+          .order("sort_order", { ascending: true });
+
+        if (!variantError && Array.isArray(variantRows)) {
+          variants = variantRows.map((v: any) => {
+            const vStock = Number(v.stock ?? v.stock_quantity ?? 0);
+            return {
+              id: v.id,
+              product_id: v.product_id,
+              variant_name: String(v.size_label || v.variant_name || "").trim(),
+              sku: v.sku || null,
+              attributes: (v.attributes && typeof v.attributes === "object" ? v.attributes : {}) as Record<string, unknown>,
+              price: v.price !== null && v.price !== undefined ? Number(v.price) : null,
+              compare_at_price:
+                v.compare_at_price !== null && v.compare_at_price !== undefined
+                  ? Number(v.compare_at_price)
+                  : null,
+              stock_quantity: vStock > 0 ? 1 : 0,
+              max_order_quantity: vStock > 0 ? Math.min(10, vStock) : 0,
+              in_stock: vStock > 0,
+              image_url: v.image_url || null,
+              is_active: Boolean(v.is_active ?? true),
+            };
+          }).filter((v) => v.variant_name.length > 0);
+        }
+      } catch {
+        variants = [];
+      }
+
       return {
         id: prod.id,
         category_id: prod.category_id,
@@ -632,6 +686,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
           ? Number(prod.compare_at_price)
           : null,
         stock_quantity: rawStock > 0 ? 1 : 0,
+        max_order_quantity: rawStock > 0 ? Math.min(10, rawStock) : 0,
         in_stock: rawStock > 0,
         sold_count: 0,
         is_active: prod.is_active,
@@ -639,12 +694,21 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         top_seller_display_order: prod.top_seller_display_order || null,
         avg_rating: Number(prod.avg_rating || 0),
         review_count: Number(prod.review_count || 0),
+        material: prod.material || null,
+        colour: prod.colour || null,
+        size_label: prod.size_label || null,
+        deity: prod.deity || null,
+        dimensions: prod.dimensions || null,
+        whats_included: prod.whats_included || null,
+        country_of_origin: prod.country_of_origin || prod.origin || null,
+        cod_available:
+          typeof prod.cod_available === "boolean" ? prod.cod_available : null,
         meta_title: prod.meta_title || prod.name,
         meta_description: prod.meta_description || prod.description,
         created_at: prod.created_at,
         category: prod.category || null,
         images: sortedImages,
-        variants: [],
+        variants,
       };
     }
   } catch {
@@ -672,6 +736,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         base_price: p.base_price,
         compare_at_price: p.compare_at_price || null,
         stock_quantity: rawFallbackStock > 0 ? 1 : 0,
+        max_order_quantity: rawFallbackStock > 0 ? Math.min(10, rawFallbackStock) : 0,
         in_stock: rawFallbackStock > 0,
         sold_count: 0,
         is_active: p.is_active,
@@ -679,6 +744,15 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         top_seller_display_order: p.top_seller_display_order || null,
         avg_rating: p.avg_rating || 0,
         review_count: p.review_count || 0,
+        material: (p as any).material || null,
+        colour: (p as any).colour || null,
+        size_label: (p as any).size_label || null,
+        deity: (p as any).deity || null,
+        dimensions: (p as any).dimensions || null,
+        whats_included: (p as any).whats_included || null,
+        country_of_origin: (p as any).country_of_origin || (p as any).origin || null,
+        cod_available:
+          typeof (p as any).cod_available === "boolean" ? (p as any).cod_available : null,
         meta_title: p.name,
         meta_description: p.description,
         created_at: p.created_at,
@@ -702,7 +776,9 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
           const vStock = Number(v.stock_quantity ?? v.stock ?? 0);
           return {
             ...v,
+            variant_name: String(v.size_label || v.variant_name || "").trim(),
             stock_quantity: vStock > 0 ? 1 : 0,
+            max_order_quantity: vStock > 0 ? Math.min(10, vStock) : 0,
             in_stock: vStock > 0,
           };
         }),
@@ -986,5 +1062,56 @@ export async function checkUserReviewEligibility(
       existingReview: null,
       qualifyingOrderItemId: null,
     };
+  }
+}
+
+/**
+ * Fetches authoritative delivery, COD, and return settings from store_settings.
+ * Uses cart calculation defaults for shipping fees if the DB row is unavailable.
+ */
+export async function getStorePdpConfig(): Promise<StorePdpConfig> {
+  const defaults: StorePdpConfig = {
+    codAvailable: true,
+    shippingFlatFee: 99,
+    freeShippingThreshold: 999,
+    returnWindowDays: null,
+  };
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("store_settings")
+      .select("shipping_flat_fee, free_shipping_threshold, return_window_days, cod_invoice_on")
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) {
+      return defaults;
+    }
+
+    const row = data as Record<string, unknown>;
+    const codDisabled =
+      row.cod_enabled === false ||
+      String(row.cod_invoice_on || "").toLowerCase() === "disabled";
+
+    return {
+      codAvailable: !codDisabled,
+      shippingFlatFee:
+        typeof row.shipping_flat_fee === "number" && row.shipping_flat_fee >= 0
+          ? row.shipping_flat_fee
+          : defaults.shippingFlatFee,
+      freeShippingThreshold:
+        typeof row.free_shipping_threshold === "number" && row.free_shipping_threshold > 0
+          ? row.free_shipping_threshold
+          : row.free_shipping_threshold === null
+          ? null
+          : defaults.freeShippingThreshold,
+      returnWindowDays:
+        typeof row.return_window_days === "number" && row.return_window_days > 0
+          ? row.return_window_days
+          : null,
+    };
+  } catch {
+    return defaults;
   }
 }

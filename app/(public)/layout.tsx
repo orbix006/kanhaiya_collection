@@ -15,6 +15,8 @@ import { CartDrawer } from "@/components/cart/cart-drawer";
 import { WelcomeConnectModal } from "@/components/layout/welcome-connect-modal";
 import { CartProvider } from "@/components/cart/cart-context";
 import { getCartUserId, getUserCart } from "@/lib/data/cart";
+import { I18nProvider } from "@/lib/i18n/client";
+import { getServerLocale } from "@/lib/i18n/server";
 
 export default async function PublicLayout({
   children,
@@ -116,29 +118,31 @@ export default async function PublicLayout({
     return { initialCartItems: itemsMap, initialCartCount: count };
   };
 
-  const [{ user, profile }, { categories, announcements }, { initialCartItems, initialCartCount }] =
-    await Promise.all([resolveUserAndProfile(), resolveCms(), resolveCart()]);
+  const [lang, { user, profile }, { categories, announcements }, { initialCartItems, initialCartCount }] =
+    await Promise.all([getServerLocale(), resolveUserAndProfile(), resolveCms(), resolveCart()]);
 
   return (
-    <LocationProvider>
-      <CartProvider initialItems={initialCartItems} initialCount={initialCartCount}>
-        <div className="flex min-h-screen flex-col bg-background text-foreground w-full max-w-full overflow-x-clip">
-          <Header user={user} profile={profile} categories={categories} announcements={announcements} />
-          <main className="flex-1 min-w-0 w-full">
-            <PageTransition>{children}</PageTransition>
-          </main>
-          {/* Dedicated Visual Brand Section Immediately Before Footer */}
-          <BrandStatement />
-          <Footer />
-          <LocationModal />
-          {/* Floating WhatsApp CTA */}
-          <WhatsAppStickyButton />
-          {/* Global Cart Slide-In Drawer, Welcome Popup & Toast Notifications */}
-          <WelcomeConnectModal />
-          <CartDrawer />
-          <CartToast />
-        </div>
-      </CartProvider>
-    </LocationProvider>
+    <I18nProvider initialLang={lang}>
+      <LocationProvider>
+        <CartProvider initialItems={initialCartItems} initialCount={initialCartCount}>
+          <div className="flex min-h-screen flex-col bg-background text-foreground w-full max-w-full overflow-x-clip">
+            <Header user={user} profile={profile} categories={categories} announcements={announcements} />
+            <main className="flex-1 min-w-0 w-full">
+              <PageTransition>{children}</PageTransition>
+            </main>
+            {/* Dedicated Visual Brand Section Immediately Before Footer */}
+            <BrandStatement />
+            <Footer />
+            <LocationModal />
+            {/* Floating WhatsApp CTA */}
+            <WhatsAppStickyButton />
+            {/* Global Cart Slide-In Drawer, Welcome Popup & Toast Notifications */}
+            <WelcomeConnectModal />
+            <CartDrawer />
+            <CartToast />
+          </div>
+        </CartProvider>
+      </LocationProvider>
+    </I18nProvider>
   );
 }

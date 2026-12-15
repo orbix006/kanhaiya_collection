@@ -20,6 +20,7 @@ import { FestiveOfferSection } from "@/components/home/festive-offer-section";
 import { CategoriesSection } from "@/components/home/categories-section";
 import { TestimonialsSection } from "@/components/home/testimonials-section";
 import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
+import { getServerI18n } from "@/lib/i18n/server";
 import {
   HeroBannerSkeleton,
   ProductRowSkeleton,
@@ -31,11 +32,14 @@ import {
 export const dynamic = "force-dynamic";
 export const revalidate = 0; // Dynamic server rendering for live admin updates
 
-export const metadata = {
-  title: "Kanhaiya Collection — Sacred Devotion & Craft",
-  description:
-    "Explore handcrafted brass idols, akhand diyas, artisan puja thalis, and sacred temple offerings for your home mandir.",
-};
+export async function generateMetadata() {
+  const { t } = await getServerI18n();
+  return {
+    title: `${t("brand.name")} — ${t("header.brandTagline")}`,
+    description:
+      "Explore handcrafted brass idols, akhand diyas, artisan puja thalis, and sacred temple offerings for your home mandir.",
+  };
+}
 
 async function HomeHeroSection() {
   const banners = await getActiveBanners();

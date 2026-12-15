@@ -7,6 +7,7 @@ import { Search, X, Package, Layers, AlertCircle, RotateCw } from "lucide-react"
 import { SkeletonImage } from "@/components/ui/skeleton-image";
 import { SearchDropdownSkeleton } from "@/components/skeletons/storefront-skeletons";
 import { useDelayedLoading } from "@/components/ui/use-delayed-loading";
+import { useI18n } from "@/lib/i18n/client";
 
 interface SearchBarProps {
   isMobile?: boolean;
@@ -35,6 +36,8 @@ const PLACEHOLDERS = ["Search sacred idols & diyas", "Search by category or SKU"
 
 export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
   const router = useRouter();
+  const { t } = useI18n();
+  const placeholders = [t("search.placeholder1"), t("search.placeholder2")];
   const [query, setQuery] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
@@ -53,7 +56,7 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
     const interval = setInterval(() => {
       setIsFading(true);
       setTimeout(() => {
-        setPlaceholderIndex((prev) => (prev + 1) % PLACEHOLDERS.length);
+        setPlaceholderIndex((prev) => (prev + 1) % 2);
         setIsFading(false);
       }, 250);
     }, 3200);
@@ -222,7 +225,7 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
                 isFading ? "opacity-0 -translate-y-1.5" : "opacity-100 translate-y-0"
               }`}
             >
-              {PLACEHOLDERS[placeholderIndex]}
+              {placeholders[placeholderIndex]}
             </span>
           )}
         </div>
@@ -252,7 +255,7 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
             showDelayedSkeleton ? (
               <SearchDropdownSkeleton />
             ) : (
-              <div className="min-h-[120px]" aria-busy="true" aria-label="Searching catalog..." />
+              <div className="min-h-[120px]" aria-busy="true" aria-label={t("search.searchingCatalog")} />
             )
           ) : searchError ? (
             <div className="py-5 px-4 text-center space-y-2.5">
@@ -266,7 +269,7 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8DCC8] bg-[#FFFDF7] px-3 py-1.5 text-xs font-semibold text-[#C8891A] hover:bg-[#F8F1E3] transition-colors cursor-pointer"
               >
                 <RotateCw className="h-3 w-3" />
-                <span>Retry</span>
+                <span>{t("common.retry")}</span>
               </button>
             </div>
           ) : hasResults ? (
@@ -276,7 +279,7 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
                 <div>
                   <div className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium tracking-wider uppercase text-[#C8891A]">
                     <Layers className="h-3.5 w-3.5" />
-                    <span>Categories</span>
+                    <span>{t("search.categoriesHeading")}</span>
                   </div>
                   <div className="mt-1 space-y-1">
                     {matchedCategories.map((cat) => (
@@ -307,14 +310,14 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
                   <div className="flex items-center justify-between px-2 py-1 text-[11px] font-medium tracking-wider uppercase text-[#C8891A]">
                     <span className="inline-flex items-center gap-1.5">
                       <Package className="h-3.5 w-3.5" />
-                      <span>Products ({visibleProducts.length})</span>
+                      <span>{t("search.productsHeading")} ({visibleProducts.length})</span>
                     </span>
                     <Link
                       href={`/shop?q=${encodeURIComponent(query.trim())}`}
                       onClick={handleItemClick}
                       className="text-[11px] font-semibold underline hover:text-[#B37814]"
                     >
-                      View all
+                      {t("header.viewAll")}
                     </Link>
                   </div>
                   <div className="mt-1 space-y-1">

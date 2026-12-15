@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MapPin, Phone } from "lucide-react";
 import { CONTACT_CONFIG } from "@/lib/constants";
 import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
+import { getServerI18n } from "@/lib/i18n/server";
 
 function LineInstagramIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -38,7 +39,9 @@ function LineWhatsAppIcon({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
-export function Footer() {
+export async function Footer() {
+  const { t } = await getServerI18n();
+
   return (
     <footer className="w-full bg-[#FFF8EC] border-t border-[rgba(200,137,26,0.15)] transition-colors text-[#3B2416] font-sans">
       <RevealOnScroll className="container mx-auto max-w-[1280px] px-4 sm:px-8 lg:px-12 py-10 sm:py-16 lg:py-24">
@@ -47,7 +50,7 @@ export function Footer() {
           {/* LEFT COLUMN: Brand Logo, Description, Line Icons */}
           <div className="flex flex-col items-start max-w-md space-y-5">
             {/* Brand Logo & Name */}
-            <Link href="/" className="group flex items-center gap-3" aria-label="Kanhaiya Collection Home">
+            <Link href="/" className="group flex items-center gap-3" aria-label={t("brand.name")}>
               <div className="flex h-11 w-11 items-center justify-center rounded-full bg-card border border-border text-primary shadow-xs transition-transform group-hover:scale-105 p-1 shrink-0 overflow-hidden">
                 <img
                   src="/logo.png"
@@ -56,14 +59,14 @@ export function Footer() {
                 />
               </div>
 
-              <span className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#3B2416] transition-colors group-hover:text-[#C8891A]">
-                Kanhaiya Collection
+              <span className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#3B2416] leading-[1.35] transition-colors group-hover:text-[#C8891A]">
+                {t("brand.name")}
               </span>
             </Link>
 
             {/* Short Brand Description */}
             <p className="font-sans text-sm sm:text-[15px] font-normal text-[#806B57] leading-relaxed">
-              Kanhaiya Collection brings together devotion, tradition and timeless Indian craftsmanship.
+              {t("footer.brandDescription")}
             </p>
 
             {/* Clean Line-Style Icon Row */}
@@ -121,7 +124,7 @@ export function Footer() {
             {/* STORE Group */}
             <div className="flex flex-col space-y-4">
               <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-[#C8891A]">
-                Store
+                {t("footer.storeHeading")}
               </span>
               <ul className="flex flex-col space-y-3 text-sm font-normal text-[#806B57]">
                 <li>
@@ -129,7 +132,7 @@ export function Footer() {
                     href="/about"
                     className="hover:text-[#C8891A] transition-colors inline-block"
                   >
-                    About Us
+                    {t("footer.aboutUs")}
                   </Link>
                 </li>
                 <li>
@@ -137,7 +140,7 @@ export function Footer() {
                     href="/about#story"
                     className="hover:text-[#C8891A] transition-colors inline-block"
                   >
-                    Our Story
+                    {t("footer.ourStory")}
                   </Link>
                 </li>
                 <li>
@@ -145,7 +148,7 @@ export function Footer() {
                     href="/categories"
                     className="hover:text-[#C8891A] transition-colors inline-block"
                   >
-                    Categories
+                    {t("footer.categories")}
                   </Link>
                 </li>
               </ul>
@@ -154,7 +157,7 @@ export function Footer() {
             {/* CONTACT US Group */}
             <div className="flex flex-col space-y-4">
               <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-[#C8891A]">
-                Contact Us
+                {t("footer.contactUsHeading")}
               </span>
               <ul className="flex flex-col space-y-3 text-sm font-normal text-[#806B57]">
                 <li>
@@ -164,7 +167,7 @@ export function Footer() {
                     rel="noopener noreferrer"
                     className="hover:text-[#C8891A] transition-colors inline-block"
                   >
-                    Instagram
+                    {t("footer.instagram")}
                   </a>
                 </li>
                 <li>
@@ -174,7 +177,7 @@ export function Footer() {
                     rel="noopener noreferrer"
                     className="hover:text-[#C8891A] transition-colors inline-block"
                   >
-                    WhatsApp
+                    {t("footer.whatsapp")}
                   </a>
                 </li>
                 <li>
@@ -184,7 +187,7 @@ export function Footer() {
                     rel="noopener noreferrer"
                     className="hover:text-[#C8891A] transition-colors inline-block"
                   >
-                    Google Maps
+                    {t("footer.googleMaps")}
                   </a>
                 </li>
                 <li>
@@ -204,30 +207,30 @@ export function Footer() {
         <div className="mt-16 sm:mt-20 pt-8 border-t border-[rgba(200,137,26,0.12)] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-normal text-[#806B57]">
           {/* Left: Copyright */}
           <p className="order-3 sm:order-1 text-center sm:text-left">
-            © 2026 Kanhaiya Collection. All rights reserved.
+            {t("footer.copyright")}
           </p>
 
           {/* Center: Exact Requested Orbix Credit */}
           <p className="order-1 sm:order-2 text-xs font-normal text-[#806B57] text-center">
-            Made with 💜 by Orbix
+            {t("footer.madeWith")}
           </p>
 
           {/* Right: Policy Links */}
           <div className="order-2 sm:order-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
             <Link href="/terms" className="hover:text-[#C8891A] transition-colors">
-              Terms of Service
+              {t("footer.termsOfService")}
             </Link>
             <span className="text-[#C8891A]/30">•</span>
             <Link href="/privacy" className="hover:text-[#C8891A] transition-colors">
-              Privacy Policy
+              {t("footer.privacyPolicy")}
             </Link>
             <span className="text-[#C8891A]/30">•</span>
             <Link href="/cancellation" className="hover:text-[#C8891A] transition-colors">
-              Cancellation Policy
+              {t("footer.cancellationPolicy")}
             </Link>
             <span className="text-[#C8891A]/30">•</span>
             <Link href="/return" className="hover:text-[#C8891A] transition-colors">
-              Return & Refund Policy
+              {t("footer.returnPolicy")}
             </Link>
           </div>
         </div>

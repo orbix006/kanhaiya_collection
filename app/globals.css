@@ -1,8 +1,9 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Noto+Sans+Devanagari:wght@400..700&family=Noto+Serif+Devanagari:wght@400..700&family=Playfair+Display:ital,wght@0,400..800;1,400..700&display=swap");
 @import "tailwindcss";
 
 :root {
-  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
-  --font-serif: "Cormorant Garamond", Garamond, Georgia, "Times New Roman", serif;
+  --font-sans: "DM Sans", "Noto Sans Devanagari", "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  --font-serif: "Playfair Display", "Noto Serif Devanagari", "Cormorant Garamond", Garamond, Georgia, "Times New Roman", serif;
   --background: #FFFDF7;
   --foreground: #3B2416;
   --card: #FFFFFF;

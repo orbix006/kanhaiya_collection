@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Product, Category } from "@/lib/store";
 import { HorizontalProductRow } from "@/components/ui/horizontal-product-row";
 import { History } from "lucide-react";
+import { useI18n } from "@/lib/i18n/client";
 
 interface RecentlyViewedProps {
   allProducts: Product[];
@@ -11,6 +12,7 @@ interface RecentlyViewedProps {
 }
 
 export function RecentlyViewed({ allProducts, categories }: RecentlyViewedProps) {
+  const { t } = useI18n();
   const [viewedProducts, setViewedProducts] = useState<Product[]>([]);
   const [isClient, setIsClient] = useState(false);
 
@@ -80,14 +82,14 @@ export function RecentlyViewed({ allProducts, categories }: RecentlyViewedProps)
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs uppercase tracking-widest text-[#C8891A] font-medium font-sans mb-1">
               <History className="h-3.5 w-3.5" />
-              <span>Continue Exploring</span>
+              <span>{t("home.continueExploring")}</span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl font-medium tracking-tight text-[#3B2416]">
-              Recently Viewed
+              {t("home.recentlyViewedHeading")}
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-[#806B57] font-sans font-normal">
-            Swipe to see all {viewedProducts.length} items →
+            {t("home.swipeItemsHint", { count: viewedProducts.length })}
           </p>
         </div>
 

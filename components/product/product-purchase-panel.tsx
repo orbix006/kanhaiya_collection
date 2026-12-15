@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ShoppingBag,
+  ArrowRight,
   Plus,
   Minus,
   CheckCircle2,
@@ -12,36 +13,154 @@ import {
   Loader2,
   MessageCircle,
   Phone,
+  Mail,
+  Star,
+  Banknote,
+  MapPin,
+  ChevronDown,
+  Truck,
 } from "lucide-react";
 import { CONTACT_CONFIG } from "@/lib/constants";
-import type { ProductDetail, ProductVariant } from "@/lib/data/products";
+import type {
+  ProductDetail,
+  ProductRatingSummary,
+  ProductVariant,
+  StorePdpConfig,
+} from "@/lib/data/products";
 import { addToCartAction } from "@/app/(public)/cart/actions";
+import { useLocation } from "@/components/layout/location-context";
+import { useCart } from "@/components/cart/cart-context";
+import { useI18n } from "@/lib/i18n/client";
+import { GopalJiSizeGuideModal } from "./gopal-ji-size-guide-modal";
 
 interface ProductPurchasePanelProps {
   product: ProductDetail;
+  reviewSummary: ProductRatingSummary;
+  storeConfig: StorePdpConfig;
   onVariantChange?: (variant: ProductVariant | null) => void;
+}
+
+const NON_INDIA_LOCATIONS = [
+  "united states",
+  "usa",
+  "united kingdom",
+  "uk",
+  "canada",
+  "australia",
+  "singapore",
+  "uae",
+  "dubai",
+  "germany",
+  "france",
+  "japan",
+];
+
+function isVerifiedIndiaOrigin(
+  product: ProductDetail,
+  variant: ProductVariant | null
+): boolean {
+  const variantOrigin = variant?.attributes?.origin ?? variant?.attributes?.country_of_origin;
+  const variantMadeInIndia = variant?.attributes?.made_in_india;
+  if (variantMadeInIndia === true) return true;
+
+  const rawOrigin = String(variantOrigin ?? product.country_of_origin ?? "").trim();
+  if (!rawOrigin) return false;
+  return /^(india|in|bharat)$/i.test(rawOrigin) || /made in india/i.test(rawOrigin);
+}
+
+function formatSpecLabel(key: string): string {
+  return key
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+const POSHAK_SIZE_PATTERN =
+  /(poshak|vastra|laddu[\s-]*gopal|gopal[\s-]*ji|kanha|thakur[\s-]*ji|bal[\s-]*gopal|lehenga|patka|dhoti|pagdi|size[\s-]*\d+|\d+[\s-]*no\b)/i;
+
+function isApplicableSizeGuideProduct(product: ProductDetail): boolean {
+  if (product.variants.length > 0) return true;
+  if (product.size_label && product.size_label.trim().length > 0) return true;
+
+  const haystack = [
+    product.name,
+    product.slug,
+    product.category?.name,
+    product.category?.slug,
+    product.deity,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return POSHAK_SIZE_PATTERN.test(haystack);
 }
 
 export function ProductPurchasePanel({
   product,
+  reviewSummary,
+  storeConfig,
   onVariantChange,
 }: ProductPurchasePanelProps) {
   const router = useRouter();
+  const { t } = useI18n();
+  const { location } = useLocation();
+  const { cartDetails, cartCount, refreshCart } = useCart();
+  const hasVariants = product.variants.length > 0;
+  const showSizeGuide = isApplicableSizeGuideProduct(product);
 
-  // Selected variant state (defaults to first active variant if exists)
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(
-    product.variants.length > 0 ? product.variants[0] : null
-  );
+  // Require explicit selection when multiple variants exist; auto-select only if single variant is in stock
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
+    if (product.variants.length === 1) {
+      const onlyVariant = product.variants[0];
+      const available = Boolean(onlyVariant.in_stock ?? onlyVariant.stock_quantity > 0);
+      return available ? onlyVariant : null;
+    }
+    return null;
+  });
 
-  // Quantity state
   const [quantity, setQuantity] = useState<number>(1);
-
-  // Add to cart action state
-  const [isPending, setIsPending] = useState(false);
+  const [isBuyingNow, setIsBuyingNow] = useState(false);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successFeedback, setSuccessFeedback] = useState<string | null>(null);
+  const [openAccordion, setOpenAccordion] = useState<string | null>("details");
+  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
+  const [showStickyMobileBar, setShowStickyMobileBar] = useState(false);
 
-  // Accurate active pricing
+  const handleCloseSizeGuide = useCallback(() => {
+    setIsSizeGuideOpen(false);
+  }, []);
+
+  const primaryActionsRef = useRef<HTMLDivElement | null>(null);
+  const sizeSectionRef = useRef<HTMLDivElement | null>(null);
+  const hasSyncedCartRef = useRef(false);
+
+  const isSubmitting = isBuyingNow || isAddingToCart;
+
+  // Hydrate cart subtotal once if visitor already has bag items so free-delivery threshold is accurate
+  useEffect(() => {
+    if (cartCount > 0 && !cartDetails && !hasSyncedCartRef.current) {
+      hasSyncedCartRef.current = true;
+      void refreshCart();
+    }
+  }, [cartCount, cartDetails, refreshCart]);
+
+  // Observe main CTA visibility to show mobile sticky purchase bar cleanly only when off-screen
+  useEffect(() => {
+    const el = primaryActionsRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowStickyMobileBar(!entry.isIntersecting);
+      },
+      { threshold: 0.15 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Pricing & stock update dynamically with selected size/variant
   const activeBasePrice = selectedVariant?.price ?? product.base_price;
   const activeComparePrice =
     selectedVariant?.compare_at_price ?? product.compare_at_price;
@@ -51,18 +170,34 @@ export function ProductPurchasePanel({
       ? Math.round(((activeComparePrice - activeBasePrice) / activeComparePrice) * 100)
       : null;
 
-  // Binary stock availability only (exact inventory count never exposed to storefront)
+  const allVariantsOutOfStock =
+    hasVariants &&
+    product.variants.every((v) => !(v.in_stock ?? v.stock_quantity > 0));
+
   const isInStock = selectedVariant
     ? Boolean(selectedVariant.in_stock ?? selectedVariant.stock_quantity > 0)
-    : Boolean((product as any).in_stock ?? product.stock_quantity > 0);
+    : hasVariants
+    ? !allVariantsOutOfStock
+    : Boolean(product.in_stock ?? product.stock_quantity > 0);
 
   const isOutOfStock = !isInStock;
-  const maxAllowedQuantity = 10;
+
+  const maxAllowedQuantity = !isInStock
+    ? 0
+    : selectedVariant
+    ? Math.max(1, selectedVariant.max_order_quantity ?? 10)
+    : Math.max(1, product.max_order_quantity ?? 10);
 
   const handleVariantSelect = (variant: ProductVariant) => {
+    const available = Boolean(variant.in_stock ?? variant.stock_quantity > 0);
+    if (!available) return;
+
     setSelectedVariant(variant);
     setErrorMessage(null);
     setSuccessFeedback(null);
+
+    const variantMax = Math.max(1, variant.max_order_quantity ?? 10);
+    setQuantity((prev) => Math.min(Math.max(1, prev), variantMax));
 
     if (onVariantChange) {
       onVariantChange(variant);
@@ -72,16 +207,22 @@ export function ProductPurchasePanel({
   const handleIncrement = () => {
     if (!isOutOfStock && quantity < maxAllowedQuantity) {
       setQuantity((q) => q + 1);
+      setErrorMessage(null);
     }
   };
 
   const handleDecrement = () => {
     if (quantity > 1) {
       setQuantity((q) => q - 1);
+      setErrorMessage(null);
     }
   };
 
   const handleQuantityChange = (val: string) => {
+    if (isOutOfStock || maxAllowedQuantity <= 0) {
+      setQuantity(1);
+      return;
+    }
     const parsed = parseInt(val, 10);
     if (isNaN(parsed) || parsed < 1) {
       setQuantity(1);
@@ -92,9 +233,28 @@ export function ProductPurchasePanel({
     }
   };
 
+  const validateBeforePurchase = (): boolean => {
+    if (hasVariants && !selectedVariant) {
+      setErrorMessage(t("pdp.selectSizeError"));
+      sizeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return false;
+    }
+    if (isOutOfStock || maxAllowedQuantity <= 0) {
+      setErrorMessage(t("pdp.outOfStockError"));
+      return false;
+    }
+    if (quantity < 1 || quantity > maxAllowedQuantity) {
+      setErrorMessage(t("pdp.stockExceededError"));
+      return false;
+    }
+    return true;
+  };
+
   const handleAddToCart = async () => {
-    if (isOutOfStock) return;
-    setIsPending(true);
+    if (isSubmitting) return;
+    if (!validateBeforePurchase()) return;
+
+    setIsAddingToCart(true);
     setErrorMessage(null);
     setSuccessFeedback(null);
 
@@ -118,14 +278,57 @@ export function ProductPurchasePanel({
           );
         }
         router.refresh();
-        setSuccessFeedback(
-          res.message || "Added to your shopping bag successfully!"
-        );
+        setSuccessFeedback(res.message || "Added to your shopping bag.");
       }
     } catch {
-      setErrorMessage("Something went wrong while adding to cart.");
+      setErrorMessage("Something went wrong while adding to bag.");
     } finally {
-      setIsPending(false);
+      setIsAddingToCart(false);
+    }
+  };
+
+  const handleBuyNow = async () => {
+    if (isSubmitting) return;
+    if (!validateBeforePurchase()) return;
+
+    setIsBuyingNow(true);
+    setErrorMessage(null);
+    setSuccessFeedback(null);
+
+    try {
+      const res = await addToCartAction({
+        productId: product.id,
+        variantId: selectedVariant?.id || null,
+        quantity,
+      });
+
+      if (res.error) {
+        if (res.requiresAuth) {
+          router.push("/login?redirect=/checkout");
+          return;
+        }
+        setErrorMessage(res.error);
+        setIsBuyingNow(false);
+        return;
+      }
+
+      if (typeof res.newCartCount === "number" && typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("cart:updated", { detail: { count: res.newCartCount } })
+        );
+      }
+      router.refresh();
+      router.push("/checkout");
+    } catch {
+      setErrorMessage("Unable to proceed to checkout. Please try again.");
+      setIsBuyingNow(false);
+    }
+  };
+
+  const scrollToReviews = () => {
+    const target = document.getElementById("reviews");
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
 
@@ -143,223 +346,601 @@ export function ProductPurchasePanel({
       }).format(activeComparePrice)
     : null;
 
+  // Genuine trust indicator evaluation
+  const normalizedLocation = (location || "").trim().toLowerCase();
+  const isNonIndiaLocation =
+    normalizedLocation.length > 0 &&
+    !normalizedLocation.includes("india") &&
+    NON_INDIA_LOCATIONS.some((country) => normalizedLocation.includes(country));
+
+  const variantCodFlag = selectedVariant?.attributes?.cod_available;
+  const isCodAvailable =
+    storeConfig.codAvailable &&
+    product.cod_available !== false &&
+    variantCodFlag !== false &&
+    !isOutOfStock &&
+    !isNonIndiaLocation;
+
+  const isMadeInIndiaVerified = isVerifiedIndiaOrigin(product, selectedVariant);
+
+  // Genuine specification rows (strictly only fields that actually exist)
+  const specRows: Array<{ label: string; value: string }> = [];
+  if (product.brand) specRows.push({ label: "Brand", value: product.brand });
+  if (product.category?.name) specRows.push({ label: "Category", value: product.category.name });
+  const activeSku = selectedVariant?.sku || product.sku;
+  if (activeSku) specRows.push({ label: "SKU", value: activeSku });
+  if (product.material) specRows.push({ label: "Material / Fabric", value: product.material });
+  if (product.colour) specRows.push({ label: "Colour", value: product.colour });
+  if (selectedVariant?.variant_name || product.size_label) {
+    specRows.push({
+      label: "Size",
+      value: selectedVariant?.variant_name || product.size_label || "",
+    });
+  }
+  if (product.dimensions) specRows.push({ label: "Dimensions", value: product.dimensions });
+  if (product.deity) specRows.push({ label: "Suitable For", value: product.deity });
+  if (product.whats_included) specRows.push({ label: "Package Contents", value: product.whats_included });
+
+  if (selectedVariant?.attributes) {
+    const excludedKeys = new Set(["cod_available", "made_in_india", "origin", "country_of_origin"]);
+    for (const [key, val] of Object.entries(selectedVariant.attributes)) {
+      if (excludedKeys.has(key) || val === null || val === undefined || val === "") continue;
+      specRows.push({ label: formatSpecLabel(key), value: String(val) });
+    }
+  }
+
+  const filledStars = Math.round(reviewSummary.avgRating);
+  const reviewCount = reviewSummary.reviewCount;
+
+  const toggleAccordion = (key: string) => {
+    setOpenAccordion((prev) => (prev === key ? null : key));
+  };
+
+  // Dynamic complimentary delivery qualification aligned strictly with storeConfig.freeShippingThreshold
+  const freeThreshold = storeConfig.freeShippingThreshold;
+  const cartNetSubtotal = cartDetails
+    ? Math.max(0, Number(cartDetails.subtotal || 0) - Number(cartDetails.discount || 0))
+    : 0;
+  const currentSelectionTotal = activeBasePrice * quantity;
+  const combinedTotal = cartNetSubtotal + currentSelectionTotal;
+  const amountRemaining =
+    typeof freeThreshold === "number" && freeThreshold > 0
+      ? Math.max(0, Math.ceil(freeThreshold - combinedTotal))
+      : 0;
+
   return (
-    <div className="flex flex-col gap-6">
-      {/* Brand, Title, Rating */}
-      <div className="flex flex-col gap-1.5">
-        {product.brand && (
-          <span className="text-xs font-bold tracking-widest uppercase text-primary">
-            {product.brand}
-          </span>
-        )}
+    <>
+      <div className="flex flex-col gap-5">
+        {/* A. Product Name */}
+        <div>
+          <h1 className="font-serif text-2xl min-[380px]:text-[28px] sm:text-4xl font-medium text-[#2C1D13] tracking-tight leading-[1.18]">
+            {product.name}
+          </h1>
 
-        <h1 className="text-xl min-[380px]:text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight leading-tight">
-          {product.name}
-        </h1>
-
-        {product.sku && (
-          <span className="text-xs font-mono text-muted-foreground">
-            SKU: {selectedVariant?.sku || product.sku}
-          </span>
-        )}
-      </div>
-
-      {/* Price Block */}
-      <div className="flex flex-wrap items-baseline gap-3 pb-5 border-b border-border/70">
-        <span className="text-3xl sm:text-4xl font-extrabold text-foreground">
-          {formattedPrice}
-        </span>
-
-        {formattedComparePrice && (
-          <span className="text-lg sm:text-xl text-muted-foreground line-through">
-            {formattedComparePrice}
-          </span>
-        )}
-
-        {discountPercent && discountPercent > 0 && (
-          <span className="rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs font-bold px-2.5 py-1">
-            Save {discountPercent}% OFF
-          </span>
-        )}
-
-        <span className="text-[11px] text-muted-foreground ml-auto">
-          Inclusive of all taxes
-        </span>
-      </div>
-
-      {/* Stock Status Badge (strictly In Stock / Out of Stock) */}
-      <div className="flex items-center gap-2">
-        {isOutOfStock ? (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs font-bold">
-            <AlertCircle className="h-4 w-4" />
-            <span>Out of Stock</span>
-          </div>
-        ) : (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
-            <CheckCircle2 className="h-4 w-4" />
-            <span>In Stock</span>
-          </div>
-        )}
-      </div>
-
-      {/* Variant Selection */}
-      {product.variants.length > 0 && (
-        <div className="flex flex-col gap-3 pt-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Select Variant:
+          {/* B. Ratings & Reviews (immediately below Product Name) */}
+          <button
+            type="button"
+            onClick={scrollToReviews}
+            className="mt-2.5 inline-flex items-center gap-2 text-left group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] rounded-md"
+            aria-label={
+              reviewCount > 0
+                ? `${reviewSummary.avgRating.toFixed(1)} out of 5 stars from ${reviewCount} reviews. Jump to reviews.`
+                : "No reviews yet. Jump to reviews."
+            }
+          >
+            <div className="flex items-center gap-0.5" aria-hidden="true">
+              {[1, 2, 3, 4, 5].map((starIdx) => (
+                <Star
+                  key={starIdx}
+                  className={`h-3.5 w-3.5 ${
+                    reviewCount > 0 && starIdx <= filledStars
+                      ? "fill-[#C8891A] text-[#C8891A]"
+                      : "fill-[#EFE6D5] text-[#D7C7AE]"
+                  }`}
+                />
+              ))}
+            </div>
+            <span className="text-xs font-sans text-[#6B5744] group-hover:text-[#3B2416] group-hover:underline underline-offset-4 transition-colors">
+              {reviewCount === 0
+                ? t("pdp.reviewsCountZero")
+                : reviewCount === 1
+                ? t("pdp.reviewsCountSingle", { rating: reviewSummary.avgRating.toFixed(1) })
+                : t("pdp.reviewsCountPlural", {
+                    rating: reviewSummary.avgRating.toFixed(1),
+                    count: reviewCount,
+                  })}
             </span>
-            {selectedVariant && (
-              <span className="text-xs font-semibold text-primary">
-                {selectedVariant.variant_name}
+          </button>
+        </div>
+
+        {/* Active Price & Binary Stock Status */}
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 pb-4 border-b border-[#E8DCC8]">
+          <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#2C1D13] font-sans">
+            {formattedPrice}
+          </span>
+
+          {formattedComparePrice && (
+            <span className="text-base sm:text-lg text-[#8D7C6B] line-through font-sans">
+              {formattedComparePrice}
+            </span>
+          )}
+
+          {discountPercent && discountPercent > 0 && (
+            <span className="rounded-full bg-[#FAF2E4] border border-[#E8DCC8] text-[#9A5E25] text-[11px] font-medium px-2.5 py-0.5 font-sans">
+              {t("product.savePercent", { percent: discountPercent })}
+            </span>
+          )}
+
+          <div className="ml-auto flex items-center gap-2">
+            {isOutOfStock ? (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#B91C1C]">
+                <AlertCircle className="h-3.5 w-3.5" />
+                <span>{t("product.outOfStock")}</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>{t("product.inStock")}</span>
               </span>
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {product.variants.map((v) => {
-              const isSelected = selectedVariant?.id === v.id;
-              const isVariantOutOfStock = !(v.in_stock ?? v.stock_quantity > 0);
+          <p className="w-full text-[11px] text-[#806B57] font-sans">
+            {t("pdp.inclusiveTaxes")}
+          </p>
+        </div>
 
-              return (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => handleVariantSelect(v)}
-                  className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                    isSelected
-                      ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                      : isVariantOutOfStock
-                      ? "bg-muted/30 border-border/50 text-muted-foreground/60 line-through"
-                      : "bg-card border-border hover:border-foreground/60 text-foreground"
-                  }`}
-                >
-                  <span>{v.variant_name}</span>
-                  {v.price && v.price !== product.base_price && (
-                    <span
-                      className={`text-[10px] ${
-                        isSelected
-                          ? "text-primary-foreground/90"
-                          : "text-muted-foreground"
-                      }`}
-                    >
-                      (₹{v.price})
+        {/* 1. Complimentary Delivery Message (aligned with live free_shipping_threshold rule) */}
+        {typeof freeThreshold === "number" && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#E8DCC8] bg-[#FFFDF7] px-3.5 py-2.5 text-xs text-[#5C4938] font-sans">
+            <Truck className="h-4 w-4 text-[#806B57] shrink-0 mt-0.5 stroke-[1.75]" />
+            <div className="leading-relaxed">
+              {freeThreshold === 0 ? (
+                <span className="font-medium text-[#2C1D13]">
+                  {t("pdp.complimentaryIncluded")}
+                </span>
+              ) : (
+                <>
+                  <span className="font-medium text-[#2C1D13]">
+                    {t("pdp.complimentaryAbove", {
+                      amount: freeThreshold.toLocaleString("en-IN"),
+                    })}
+                  </span>
+                  {cartNetSubtotal >= freeThreshold ? (
+                    <span className="text-[#806B57]"> {t("pdp.unlockedInBag")}</span>
+                  ) : amountRemaining === 0 ? (
+                    <span className="text-[#806B57]"> {t("pdp.qualifiesSelection")}</span>
+                  ) : (
+                    <span className="text-[#806B57]">
+                      {" "}
+                      {t("pdp.addMoreQualify", {
+                        amount: amountRemaining.toLocaleString("en-IN"),
+                      })}
                     </span>
                   )}
-                </button>
-              );
-            })}
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* 2. Size Check Recommendation (shown on products with size variants or applicable Poshak offerings) */}
+        {showSizeGuide && (
+          <div className="rounded-xl border border-[#E8DCC8] bg-[#FAF5EB]/70 px-3.5 py-2.5 space-y-1 font-sans">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9A6612]">
+              {t("pdp.sizeCheckHeading")}
+            </p>
+            <p className="text-xs text-[#5C4938] leading-relaxed">
+              {t("pdp.sizeCheckCopy")}
+            </p>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsSizeGuideOpen(true);
+              }}
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#3B2416] hover:text-[#9A6612] underline underline-offset-4 transition-colors cursor-pointer pt-0.5"
+            >
+              <span>{t("pdp.findGopalSizeCta")}</span>
+            </button>
+          </div>
+        )}
+
+        {/* C. Size Selection (immediately below Ratings/Price/Size Guidance; hidden if no size variants exist) */}
+        {hasVariants && (
+          <div ref={sizeSectionRef} className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#3B2416] font-sans">
+                {t("pdp.selectSize")}
+              </span>
+              {selectedVariant ? (
+                <span className="text-xs font-medium text-[#9A6612] font-sans">
+                  {t("pdp.selectedPrefix", { size: selectedVariant.variant_name })}
+                </span>
+              ) : (
+                <span className="text-[11px] text-[#806B57] font-sans">
+                  {t("pdp.chooseSize")}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {product.variants.map((v) => {
+                const isSelected = selectedVariant?.id === v.id;
+                const isAvailable = Boolean(v.in_stock ?? v.stock_quantity > 0);
+
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    disabled={!isAvailable}
+                    aria-pressed={isSelected}
+                    aria-disabled={!isAvailable}
+                    onClick={() => handleVariantSelect(v)}
+                    className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-medium border transition-all duration-200 font-sans ${
+                      isSelected
+                        ? "bg-[#3B2416] text-[#FFFDF7] border-[#3B2416] ring-2 ring-[#C8891A]/35 shadow-xs cursor-pointer"
+                        : isAvailable
+                        ? "bg-white text-[#3B2416] border-[#E8DCC8] hover:border-[#C8891A] hover:bg-[#FFFDF7] cursor-pointer"
+                        : "bg-[#F7F3EB]/75 text-[#8D7C6B] border-[#E8DCC8]/70 line-through opacity-60 cursor-not-allowed"
+                    }`}
+                  >
+                    <span>{v.variant_name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* D. Quantity Selector */}
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#3B2416] font-sans">
+            {t("pdp.quantity")}
+          </span>
+          <div className="flex items-center gap-3">
+            <div className="inline-flex items-center h-11 rounded-xl border border-[#E8DCC8] bg-white p-1 shadow-2xs">
+              <button
+                type="button"
+                onClick={handleDecrement}
+                disabled={quantity <= 1 || isOutOfStock || isSubmitting}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#3B2416] hover:bg-[#FFF8EC] disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
+                aria-label="Decrease quantity"
+              >
+                <Minus className="h-3.5 w-3.5" />
+              </button>
+
+              <input
+                type="number"
+                min={1}
+                max={Math.max(1, maxAllowedQuantity)}
+                value={quantity}
+                onChange={(e) => handleQuantityChange(e.target.value)}
+                disabled={isOutOfStock || isSubmitting}
+                className="w-11 text-center text-sm font-semibold bg-transparent text-[#3B2416] focus:outline-hidden font-sans [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                aria-label="Quantity"
+              />
+
+              <button
+                type="button"
+                onClick={handleIncrement}
+                disabled={quantity >= maxAllowedQuantity || isOutOfStock || isSubmitting}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#3B2416] hover:bg-[#FFF8EC] disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
+                aria-label="Increase quantity"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* E. Buy Now Button + Retained Add to Shopping Bag */}
+        <div ref={primaryActionsRef} className="flex flex-col gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            disabled={isSubmitting || isOutOfStock}
+            className="w-full h-12 rounded-xl bg-[#3B2416] text-[#FFFDF7] font-medium text-sm tracking-wide shadow-sm hover:bg-[#2C1D13] hover:shadow-md active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer font-sans"
+          >
+            {isBuyingNow ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>{t("pdp.proceedingCheckout")}</span>
+              </>
+            ) : isOutOfStock ? (
+              <span>{t("product.outOfStock")}</span>
+            ) : (
+              <>
+                <span>{t("pdp.buyNow")}</span>
+                <ArrowRight className="h-4 w-4" />
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={isSubmitting || isOutOfStock}
+            className="w-full h-11 rounded-xl border border-[#C8891A] bg-[#FFFDF7] text-[#3B2416] font-medium text-sm hover:bg-[#FFF8EC] active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer font-sans"
+          >
+            {isAddingToCart ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin text-[#C8891A]" />
+                <span>{t("pdp.addingToBag")}</span>
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="h-4 w-4 text-[#C8891A]" />
+                <span>{t("pdp.addToBag")}</span>
+              </>
+            )}
+          </button>
+
+          {/* Inline Error / Success Feedback */}
+          {errorMessage && (
+            <div
+              role="alert"
+              className="mt-1 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-xs font-medium text-destructive flex items-center gap-2 animate-in fade-in"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
+          {successFeedback && (
+            <div className="mt-1 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium text-emerald-800 flex items-center justify-between gap-2 animate-in fade-in">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                <span>{successFeedback}</span>
+              </div>
+              <Link
+                href="/cart"
+                className="font-semibold underline text-[#3B2416] hover:text-[#C8891A] transition-colors shrink-0"
+              >
+                {t("pdp.viewBagArrow")}
+              </Link>
+            </div>
+          )}
+        </div>
+
+        {/* 3. Trust Indicators (strictly verified against actual store config & product origin) */}
+        {(isCodAvailable || isMadeInIndiaVerified) && (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-2 text-xs text-[#6B5744] font-sans">
+            {isCodAvailable && (
+              <div className="inline-flex items-center gap-1.5">
+                <Banknote className="h-4 w-4 text-[#806B57] stroke-[1.75]" />
+                <span>{t("pdp.codAvailable")}</span>
+              </div>
+            )}
+            {isMadeInIndiaVerified && (
+              <div className="inline-flex items-center gap-1.5">
+                <MapPin className="h-4 w-4 text-[#806B57] stroke-[1.75]" />
+                <span>{t("pdp.madeInIndia")}</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 2. Three Clean Expandable Accordions */}
+        <div className="divide-y divide-[#E8DCC8] border-y border-[#E8DCC8] font-sans">
+          {/* Accordion 1: Product Details & Specifications */}
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleAccordion("details")}
+              aria-expanded={openAccordion === "details"}
+              aria-controls="pdp-acc-details"
+              className="w-full py-4 flex items-center justify-between text-left text-sm font-medium text-[#2C1D13] hover:text-[#9A6612] transition-colors cursor-pointer"
+            >
+              <span>{t("pdp.detailsAccordion")}</span>
+              <ChevronDown
+                className={`h-4 w-4 text-[#806B57] transition-transform duration-300 ${
+                  openAccordion === "details" ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            <div
+              id="pdp-acc-details"
+              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                openAccordion === "details"
+                  ? "grid-rows-[1fr] opacity-100 pb-4"
+                  : "grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="overflow-hidden space-y-3 text-xs sm:text-sm text-[#5C4938] leading-relaxed">
+                {product.description ? (
+                  <p className="whitespace-pre-line">{product.description}</p>
+                ) : null}
+
+                {specRows.length > 0 ? (
+                  <dl className="divide-y divide-[#E8DCC8]/70 rounded-xl border border-[#E8DCC8] bg-[#FAF5EB]/60 px-3.5 text-xs">
+                    {specRows.map((row) => (
+                      <div key={row.label} className="py-2 flex items-center justify-between gap-4">
+                        <dt className="text-[#806B57]">{row.label}</dt>
+                        <dd className="font-medium text-[#2C1D13] text-right">{row.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : !product.description ? (
+                  <p className="text-xs text-[#806B57]">
+                    No additional product specifications have been added.
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          {/* Accordion 2: Delivery & Returns */}
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleAccordion("delivery")}
+              aria-expanded={openAccordion === "delivery"}
+              aria-controls="pdp-acc-delivery"
+              className="w-full py-4 flex items-center justify-between text-left text-sm font-medium text-[#2C1D13] hover:text-[#9A6612] transition-colors cursor-pointer"
+            >
+              <span>{t("pdp.deliveryAccordion")}</span>
+              <ChevronDown
+                className={`h-4 w-4 text-[#806B57] transition-transform duration-300 ${
+                  openAccordion === "delivery" ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            <div
+              id="pdp-acc-delivery"
+              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                openAccordion === "delivery"
+                  ? "grid-rows-[1fr] opacity-100 pb-4"
+                  : "grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="overflow-hidden space-y-3 text-xs text-[#5C4938] leading-relaxed">
+                <p>
+                  {storeConfig.freeShippingThreshold
+                    ? `Standard shipping fee of ₹${storeConfig.shippingFlatFee} applies on orders below ₹${storeConfig.freeShippingThreshold}; shipping is complimentary on orders of ₹${storeConfig.freeShippingThreshold} or more.`
+                    : `Standard shipping fee: ₹${storeConfig.shippingFlatFee}.`}
+                </p>
+
+                {storeConfig.returnWindowDays ? (
+                  <p>
+                    Eligible returns may be requested within {storeConfig.returnWindowDays} days of delivery in original condition as outlined in our policies below.
+                  </p>
+                ) : (
+                  <p>
+                    Eligibility for returns, replacements, and order cancellations is governed by our official store policies.
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-4 pt-1">
+                  <Link
+                    href="/refund"
+                    className="font-medium text-[#9A6612] underline underline-offset-4 hover:text-[#3B2416] transition-colors"
+                  >
+                    {t("pdp.refundPolicy")}
+                  </Link>
+                  <Link
+                    href="/cancellation"
+                    className="font-medium text-[#9A6612] underline underline-offset-4 hover:text-[#3B2416] transition-colors"
+                  >
+                    {t("pdp.cancellationPolicy")}
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Accordion 3: Support */}
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleAccordion("support")}
+              aria-expanded={openAccordion === "support"}
+              aria-controls="pdp-acc-support"
+              className="w-full py-4 flex items-center justify-between text-left text-sm font-medium text-[#2C1D13] hover:text-[#9A6612] transition-colors cursor-pointer"
+            >
+              <span>{t("pdp.supportAccordion")}</span>
+              <ChevronDown
+                className={`h-4 w-4 text-[#806B57] transition-transform duration-300 ${
+                  openAccordion === "support" ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            <div
+              id="pdp-acc-support"
+              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                openAccordion === "support"
+                  ? "grid-rows-[1fr] opacity-100 pb-4"
+                  : "grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="overflow-hidden space-y-3 text-xs text-[#5C4938] leading-relaxed">
+                <p>
+                  Need help with sizing, custom shringar requests, or order assistance? Reach our team directly:
+                </p>
+                <div className="flex flex-col gap-2">
+                  <a
+                    href={`${CONTACT_CONFIG.whatsappUrl}?text=${encodeURIComponent(
+                      `Namaste, I have an enquiry about ${product.name}.`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 text-[#2C1D13] hover:text-[#1F9E4E] font-medium transition-colors w-fit"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" />
+                    <span>WhatsApp Concierge</span>
+                  </a>
+                  <a
+                    href={CONTACT_CONFIG.phoneUrl}
+                    className="inline-flex items-center gap-2 text-[#2C1D13] hover:text-[#9A6612] font-medium transition-colors w-fit"
+                  >
+                    <Phone className="h-3.5 w-3.5 text-[#C8891A]" />
+                    <span>{CONTACT_CONFIG.phoneDisplay}</span>
+                  </a>
+                  <a
+                    href={`mailto:${CONTACT_CONFIG.email}`}
+                    className="inline-flex items-center gap-2 text-[#2C1D13] hover:text-[#9A6612] font-medium transition-colors w-fit"
+                  >
+                    <Mail className="h-3.5 w-3.5 text-[#806B57]" />
+                    <span>{CONTACT_CONFIG.email}</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Responsive Mobile Sticky Purchase Bar (only when primary CTA leaves viewport) */}
+      {showStickyMobileBar && (
+        <div className="fixed bottom-0 inset-x-0 z-30 border-t border-[#E8DCC8] bg-[#FFFDF7]/95 backdrop-blur-md shadow-[0_-8px_24px_rgba(59,36,22,0.08)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+          <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
+            <div className="min-w-0">
+              <p className="text-xs text-[#806B57] truncate font-serif">{product.name}</p>
+              <div className="flex items-baseline gap-1.5 font-sans">
+                <span className="text-base font-semibold text-[#2C1D13]">
+                  {formattedPrice}
+                </span>
+                {selectedVariant && (
+                  <span className="text-[11px] text-[#9A6612] truncate">
+                    · {selectedVariant.variant_name}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              disabled={isSubmitting || isOutOfStock}
+              className="shrink-0 h-10 px-5 rounded-xl bg-[#3B2416] text-[#FFFDF7] text-xs font-medium tracking-wide hover:bg-[#2C1D13] disabled:opacity-50 disabled:pointer-events-none transition-all flex items-center gap-1.5 cursor-pointer font-sans"
+            >
+              {isBuyingNow ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>{t("pdp.processing")}</span>
+                </>
+              ) : isOutOfStock ? (
+                <span>{t("product.outOfStock")}</span>
+              ) : (
+                <>
+                  <span>{t("pdp.buyNow")}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </>
+              )}
+            </button>
           </div>
         </div>
       )}
 
-      {/* Quantity Selector and Add to Cart Button */}
-      <div className="flex flex-col gap-3 pt-3">
-        <div className="flex items-center gap-3">
-          {/* Quantity Counter */}
-          <div className="flex items-center h-12 rounded-2xl border border-border/80 bg-muted/30 p-1">
-            <button
-              type="button"
-              onClick={handleDecrement}
-              disabled={quantity <= 1 || isOutOfStock}
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-card text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
-              aria-label="Decrease quantity"
-            >
-              <Minus className="h-4 w-4" />
-            </button>
-
-            <input
-              type="number"
-              min="1"
-              max={maxAllowedQuantity}
-              value={quantity}
-              onChange={(e) => handleQuantityChange(e.target.value)}
-              disabled={isOutOfStock}
-              className="w-12 text-center text-sm font-bold bg-transparent text-foreground focus:outline-hidden"
-              aria-label="Quantity"
-            />
-
-            <button
-              type="button"
-              onClick={handleIncrement}
-              disabled={quantity >= maxAllowedQuantity || isOutOfStock}
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-card text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
-              aria-label="Increase quantity"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-          </div>
-
-          {/* Add to Bag Button */}
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={isPending || isOutOfStock}
-            className="flex-1 flex items-center justify-center gap-2 h-12 rounded-2xl bg-primary text-primary-foreground font-bold text-sm shadow-md hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-all cursor-pointer"
-          >
-            {isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Adding to Bag...</span>
-              </>
-            ) : isOutOfStock ? (
-              <span>Out of Stock</span>
-            ) : (
-              <>
-                <ShoppingBag className="h-4 w-4" />
-                <span className="hidden min-[420px]:inline">Add to Shopping Bag</span>
-                <span className="min-[420px]:hidden">Add to Bag</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        {/* Feedback Alerts */}
-        {errorMessage && (
-          <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-xs font-semibold text-destructive flex items-center gap-2 animate-in fade-in">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
-
-        {successFeedback && (
-          <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium text-emerald-700 dark:text-emerald-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-in fade-in">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-              <span>{successFeedback}</span>
-            </div>
-            <Link
-              href="/cart"
-              className="font-bold underline text-foreground hover:text-primary transition-colors text-right"
-            >
-              View Cart →
-            </Link>
-          </div>
-        )}
-
-        {/* Concierge WhatsApp & Call Assistance */}
-        <div className="pt-2 flex flex-wrap items-center gap-2">
-          <a
-            href={`${CONTACT_CONFIG.whatsappUrl}?text=${encodeURIComponent(
-              `Namaste, I have an enquiry about ${product.name}.`
-            )}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl border border-[#E8DCC8] bg-[#FFFDF7] hover:border-[#25D366] text-xs font-semibold text-[#3B2416] hover:text-[#1F9E4E] transition-colors"
-          >
-            <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" />
-            <span>Enquire on WhatsApp</span>
-          </a>
-          <a
-            href={CONTACT_CONFIG.phoneUrl}
-            className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl border border-[#E8DCC8] bg-[#FFFDF7] hover:border-[#C8891A] text-xs font-semibold text-[#3B2416] hover:text-[#C8891A] transition-colors"
-          >
-            <Phone className="h-3.5 w-3.5 text-[#C8891A]" />
-            <span>{CONTACT_CONFIG.phoneDisplay}</span>
-          </a>
-        </div>
-      </div>
-
-    </div>
+      {/* Reusable Interactive Gopal Ji Size Guide Modal */}
+      {showSizeGuide && (
+        <GopalJiSizeGuideModal
+          isOpen={isSizeGuideOpen}
+          onClose={handleCloseSizeGuide}
+          availableVariantNames={product.variants.map((v) => v.variant_name)}
+        />
+      )}
+    </>
   );
 }

@@ -1,26 +1,55 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { MessageCircle, X } from "lucide-react";
 import { CONTACT_CONFIG } from "@/lib/constants";
+import { useI18n } from "@/lib/i18n/client";
 
 export function WhatsAppStickyButton() {
+  const { t } = useI18n();
   const [showTooltip, setShowTooltip] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const pathname = usePathname();
+  const isPdpRoute =
+    pathname?.startsWith("/shop/product/") ||
+    pathname?.startsWith("/product/") ||
+    pathname?.startsWith("/products/");
+
+  useEffect(() => {
+    if (typeof document !== "undefined" && document.body.dataset.mobileDrawerOpen === "true") {
+      setDrawerOpen(true);
+    }
+
+    const onDrawerToggle = (e: Event) => {
+      const custom = e as CustomEvent<{ open?: boolean }>;
+      setDrawerOpen(Boolean(custom.detail?.open));
+    };
+
+    window.addEventListener("mobile-drawer:toggle", onDrawerToggle);
+    return () => {
+      window.removeEventListener("mobile-drawer:toggle", onDrawerToggle);
+    };
+  }, []);
+
+  if (drawerOpen) return null;
 
   return (
     <aside
       aria-label="WhatsApp Support Assistance"
-      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-2 print:hidden"
+      className={`fixed right-4 sm:right-6 z-40 flex items-center gap-2 print:hidden ${
+        isPdpRoute ? "bottom-22 lg:bottom-6" : "bottom-4 sm:bottom-6"
+      }`}
     >
       {/* Floating Prompt Pill (dismissible) */}
       {showTooltip && (
         <div className="hidden sm:flex items-center gap-2 bg-[#FFFDF7] text-[#3B2416] text-xs font-semibold px-3 py-2 rounded-2xl shadow-lg border border-[#E8DCC8] animate-in fade-in slide-in-from-right-3 duration-300">
-          <span>Need help? Chat with us!</span>
+          <span>{t("common.needHelpChat")}</span>
           <button
             type="button"
             onClick={() => setShowTooltip(false)}
             aria-label="Dismiss chat prompt"
-            className="text-[#806B57] hover:text-[#3B2416] p-0.5 rounded-full hover:bg-[#F8F1E3] transition-colors"
+            className="text-[#806B57] hover:text-[#3B2416] p-0.5 rounded-full hover:bg-[#F8F1E3] transition-colors cursor-pointer"
           >
             <X className="h-3 w-3" />
           </button>

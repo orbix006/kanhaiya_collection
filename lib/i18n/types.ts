@@ -1,0 +1,15 @@
+export type Locale = "en" | "hi";
+
+export const DEFAULT_LOCALE: Locale = "en";
+export const LANG_COOKIE_NAME = "lang";
+export const LANG_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365; // 1 year
+
+export type TranslateVars = Record<string, string | number>;
+
+export function isI18nEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_I18N === "true";
+}
+
+export function normalizeLocale(raw?: string | null): Locale {
+  return raw === "hi" ? "hi" : "en";
+}

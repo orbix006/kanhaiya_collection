@@ -25,6 +25,7 @@ import {
   applyCouponAction,
   removeCouponAction,
 } from "@/app/(public)/cart/actions";
+import { useI18n } from "@/lib/i18n/client";
 
 interface CartViewProps {
   initialCart: CartSummary;
@@ -32,6 +33,7 @@ interface CartViewProps {
 
 export function CartView({ initialCart }: CartViewProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [cart, setCart] = useState<CartSummary>(initialCart);
 
   useEffect(() => {
@@ -245,13 +247,15 @@ export function CartView({ initialCart }: CartViewProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-3">
-            <span>Shopping Bag</span>
+            <span>{t("cart.shoppingBag")}</span>
             <span className="text-sm font-medium px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
-              {cart.item_count} {cart.item_count === 1 ? "item" : "items"}
+              {cart.item_count === 1
+                ? t("cart.itemsSelectedOne", { count: cart.item_count })
+                : t("cart.itemsSelectedMany", { count: cart.item_count })}
             </span>
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Carefully curated pieces reserved in your authenticated bag.
+            {t("cart.bagSubtitle")}
           </p>
         </div>
 
@@ -262,7 +266,7 @@ export function CartView({ initialCart }: CartViewProps) {
           className="self-start sm:self-auto text-xs font-semibold text-muted-foreground hover:text-destructive flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border/80 hover:border-destructive/30 hover:bg-destructive/5 transition-colors disabled:opacity-50"
         >
           <Trash2 className="h-3.5 w-3.5" />
-          <span>Empty Bag</span>
+          <span>{t("cart.emptyBagBtn")}</span>
         </button>
       </div>
 
@@ -274,15 +278,13 @@ export function CartView({ initialCart }: CartViewProps) {
             {cart.amount_for_free_shipping === 0 ? (
               <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4" />
-                Congratulations! You qualified for Free Standard Delivery
+                {t("cart.qualifiedFreeDelivery")}
               </span>
             ) : (
               <span>
-                Add{" "}
-                <strong className="text-primary font-bold">
-                  ₹{cart.amount_for_free_shipping.toLocaleString("en-IN")}
-                </strong>{" "}
-                more to unlock Free Standard Delivery
+                {t("cart.addMoreFreeDelivery", {
+                  amount: cart.amount_for_free_shipping.toLocaleString("en-IN"),
+                })}
               </span>
             )}
           </span>
@@ -465,12 +467,12 @@ export function CartView({ initialCart }: CartViewProps) {
         <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
           <div className="p-6 rounded-3xl bg-card border border-border shadow-md space-y-5">
             <h2 className="text-lg font-bold tracking-tight text-foreground border-b border-border pb-3">
-              Order Summary
+              {t("cart.orderSummary")}
             </h2>
 
             <div className="space-y-3 text-sm">
               <div className="flex justify-between text-muted-foreground">
-                <span>Subtotal ({cart.item_count} items)</span>
+                <span>{t("cart.subtotalItems", { count: cart.item_count })}</span>
                 <span className="font-semibold text-foreground">
                   ₹{cart.subtotal.toLocaleString("en-IN")}
                 </span>
@@ -478,10 +480,10 @@ export function CartView({ initialCart }: CartViewProps) {
 
               <div className="flex justify-between text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <span>Shipping Fee</span>
+                  <span>{t("cart.shippingFee")}</span>
                   {cart.shipping_fee === 0 && (
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-emerald-500/10 text-emerald-600">
-                      FREE
+                      {t("cart.freeShipping")}
                     </span>
                   )}
                 </span>
@@ -494,16 +496,16 @@ export function CartView({ initialCart }: CartViewProps) {
                 <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
                   <span className="flex items-center gap-1">
                     <Tag className="h-3.5 w-3.5" />
-                    <span>Coupon Discount {cart.applied_coupon ? `(${cart.applied_coupon.code})` : ""}</span>
+                    <span>{t("cart.couponDiscount")} {cart.applied_coupon ? `(${cart.applied_coupon.code})` : ""}</span>
                   </span>
                   <span className="font-semibold">-₹{cart.discount.toLocaleString("en-IN")}</span>
                 </div>
               )}
 
               <div className="flex justify-between text-muted-foreground">
-                <span>Taxes & GST</span>
+                <span>{t("cart.taxesGst")}</span>
                 <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  Inclusive (18% GST)
+                  {t("cart.inclusiveGst")}
                 </span>
               </div>
 
@@ -535,7 +537,7 @@ export function CartView({ initialCart }: CartViewProps) {
                   <form onSubmit={handleApplyCoupon} className="space-y-1.5">
                     <label htmlFor="cart-coupon-input" className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                       <Tag className="h-3.5 w-3.5 text-primary" />
-                      <span>Have a Promo Coupon?</span>
+                      <span>{t("cart.haveCoupon")}</span>
                     </label>
                     <div className="flex gap-2">
                       <input
@@ -551,7 +553,7 @@ export function CartView({ initialCart }: CartViewProps) {
                         disabled={isApplyingCoupon || !couponCodeInput.trim()}
                         className="h-9 px-3.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 disabled:opacity-50 transition-colors shadow-2xs cursor-pointer flex items-center justify-center gap-1"
                       >
-                        {isApplyingCoupon ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Apply"}
+                        {isApplyingCoupon ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t("cart.apply")}
                       </button>
                     </div>
                     {couponError && (
@@ -565,7 +567,7 @@ export function CartView({ initialCart }: CartViewProps) {
               </div>
 
               <div className="pt-3 border-t border-border flex justify-between items-baseline">
-                <span className="text-base font-bold text-foreground">Total Amount</span>
+                <span className="text-base font-bold text-foreground">{t("cart.totalAmount")}</span>
                 <div className="text-right">
                   <span className="text-2xl font-black text-primary tracking-tight">
                     ₹{cart.total.toLocaleString("en-IN")}
@@ -587,7 +589,7 @@ export function CartView({ initialCart }: CartViewProps) {
                   : "bg-primary text-primary-foreground hover:bg-primary/90 hover:scale-[1.01]"
               }`}
             >
-              <span>Proceed to Checkout</span>
+              <span>{t("cart.proceedToCheckout")}</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

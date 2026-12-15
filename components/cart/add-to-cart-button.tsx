@@ -3,6 +3,7 @@
 import React from "react";
 import { ShoppingCart, Plus, Minus, Loader2 } from "lucide-react";
 import { useCart } from "@/components/cart/cart-context";
+import { useI18n } from "@/lib/i18n/client";
 
 export interface AddToCartButtonProps {
   productId: string;
@@ -20,6 +21,7 @@ export function AddToCartButton({
   isOutOfStock,
   className = "",
 }: AddToCartButtonProps) {
+  const { t } = useI18n();
   const { getItemQuantity, incrementItem, decrementItem, isBusy } = useCart();
 
   const quantity = getItemQuantity(productId);
@@ -55,11 +57,11 @@ export function AddToCartButton({
           e.preventDefault();
           e.stopPropagation();
         }}
-        aria-label={`${productName} is out of stock`}
+        aria-label={t("product.outOfStockAria", { name: productName })}
         className={`inline-flex items-center justify-center px-2 py-1 min-[380px]:px-2.5 min-[380px]:py-1.5 rounded-lg text-[10px] min-[380px]:text-xs font-medium bg-[#F1EAE0] text-[#9A8B7D] cursor-not-allowed select-none shrink-0 ${className}`}
-        title="Out of Stock"
+        title={t("product.outOfStock")}
       >
-        <span>Out of Stock</span>
+        <span>{t("product.outOfStock")}</span>
       </button>
     );
   }
@@ -82,9 +84,9 @@ export function AddToCartButton({
           type="button"
           disabled={busy}
           onClick={handleDecrement}
-          aria-label={`Decrease quantity of ${productName}`}
+          aria-label={t("product.decreaseQty", { name: productName })}
           className="h-8 w-7 min-[380px]:h-9 min-[380px]:w-8 flex items-center justify-center text-[#C8891A] hover:bg-[#C8891A] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-          title={quantity === 1 ? "Remove from cart" : "Decrease quantity"}
+          title={quantity === 1 ? t("product.removeFromCart") : t("product.decreaseQty", { name: productName })}
         >
           <Minus className="h-3 w-3 min-[380px]:h-3.5 min-[380px]:w-3.5 stroke-[2.5]" />
         </button>
@@ -105,9 +107,9 @@ export function AddToCartButton({
           type="button"
           disabled={busy || isAtMaxStock}
           onClick={handleIncrement}
-          aria-label={`Increase quantity of ${productName}`}
+          aria-label={t("product.increaseQty", { name: productName })}
           className="h-8 w-7 min-[380px]:h-9 min-[380px]:w-8 flex items-center justify-center text-[#C8891A] hover:bg-[#C8891A] hover:text-white transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#C8891A] disabled:cursor-not-allowed cursor-pointer"
-          title={isAtMaxStock ? "Maximum stock reached" : "Increase quantity"}
+          title={isAtMaxStock ? t("product.maxStockReached") : t("product.increaseQty", { name: productName })}
         >
           <Plus className="h-3 w-3 min-[380px]:h-3.5 min-[380px]:w-3.5 stroke-[2.5]" />
         </button>
@@ -121,20 +123,20 @@ export function AddToCartButton({
       type="button"
       disabled={busy}
       onClick={handleIncrement}
-      aria-label={`Add ${productName} to cart`}
+      aria-label={t("product.addedToCartAria", { name: productName })}
       className={`group/btn relative inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 py-1 min-[380px]:px-2.5 min-[380px]:py-1.5 sm:px-3 sm:py-2 rounded-xl text-[11px] min-[380px]:text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer shadow-xs active:scale-95 disabled:cursor-not-allowed disabled:opacity-75 bg-[#C8891A] text-white hover:bg-[#B37814] hover:shadow-md hover:shadow-[#C8891A]/20 shrink-0 ${className}`}
     >
       {busy ? (
         <>
           <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-          <span className="hidden min-[420px]:inline">Adding...</span>
+          <span className="hidden min-[420px]:inline">{t("product.adding")}</span>
           <span className="min-[420px]:hidden">...</span>
         </>
       ) : (
         <>
           <ShoppingCart className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover/btn:scale-110" />
-          <span className="hidden min-[420px]:inline">Add to Cart</span>
-          <span className="min-[420px]:hidden">Add</span>
+          <span className="hidden min-[420px]:inline">{t("product.addToCart")}</span>
+          <span className="min-[420px]:hidden">{t("product.addShort")}</span>
         </>
       )}
     </button>

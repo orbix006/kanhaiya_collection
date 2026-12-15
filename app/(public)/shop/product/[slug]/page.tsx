@@ -7,6 +7,7 @@ import {
   checkUserReviewEligibility,
   recordProductView,
   getShopProducts,
+  getStorePdpConfig,
 } from "@/lib/data/products";
 import { ProductDetailView } from "@/components/product/product-detail-view";
 
@@ -72,13 +73,14 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     await recordProductView(product.id, user.id);
   }
 
-  // 4. Fetch reviews & eligibility in parallel
-  const [reviewsData, eligibility, relatedResult] = await Promise.all([
+  // 4. Fetch reviews, eligibility, store delivery config, and related items in parallel
+  const [reviewsData, eligibility, relatedResult, storeConfig] = await Promise.all([
     getProductReviews(product.id, user?.id),
     checkUserReviewEligibility(product.id, user?.id),
     product.category?.slug
       ? getShopProducts({ categorySlug: product.category.slug, pageSize: 8 })
       : Promise.resolve({ products: [] }),
+    getStorePdpConfig(),
   ]);
   const relatedProducts = relatedResult.products
     .filter((item) => item.slug !== product.slug)
@@ -96,6 +98,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       reviewIneligibilityReason={eligibility.reason}
       isAuthenticated={Boolean(user)}
       currentUserId={user?.id || null}
+      storeConfig={storeConfig}
     />
   );
 }

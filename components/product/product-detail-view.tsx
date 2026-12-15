@@ -5,8 +5,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Share2,
-  Sparkles,
-  Info,
   Check,
 } from "lucide-react";
 import type {
@@ -14,12 +12,14 @@ import type {
   ProductVariant,
   ProductReviewItem,
   ProductRatingSummary,
+  StorePdpConfig,
 } from "@/lib/data/products";
 import type { ProductItem } from "@/lib/data/homepage";
 import { ProductGallery } from "./product-gallery";
 import { ProductPurchasePanel } from "./product-purchase-panel";
 import { ProductReviewsSection } from "./product-reviews-section";
 import { ProductCard } from "@/components/ui/product-card";
+import { useI18n } from "@/lib/i18n/client";
 
 interface ProductDetailViewProps {
   product: ProductDetail;
@@ -32,6 +32,7 @@ interface ProductDetailViewProps {
   reviewIneligibilityReason?: string;
   isAuthenticated: boolean;
   currentUserId?: string | null;
+  storeConfig: StorePdpConfig;
 }
 
 export function ProductDetailView({
@@ -45,7 +46,9 @@ export function ProductDetailView({
   reviewIneligibilityReason,
   isAuthenticated,
   currentUserId,
+  storeConfig,
 }: ProductDetailViewProps) {
+  const { t } = useI18n();
   const [selectedVariantImage, setSelectedVariantImage] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -86,37 +89,37 @@ export function ProductDetailView({
       : null;
 
   return (
-    <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-24 lg:pb-14">
       {/* Breadcrumb Navigation & Share */}
-      <div className="flex items-center justify-between gap-4 mb-6">
+      <div className="flex items-center justify-between gap-4 mb-6 sm:mb-8">
         <nav
           aria-label="Breadcrumb"
-          className="flex items-center gap-2 text-xs font-medium text-muted-foreground overflow-x-auto whitespace-nowrap scrollbar-none"
+          className="flex items-center gap-2 text-xs font-medium text-[#806B57] overflow-x-auto whitespace-nowrap scrollbar-none font-sans"
         >
           <Link
             href="/"
-            className="hover:text-foreground flex items-center gap-1 transition-colors"
+            className="hover:text-[#3B2416] flex items-center gap-1 transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Home</span>
+            <span>{t("pdp.home")}</span>
           </Link>
           <span>/</span>
-          <Link href="/shop" className="hover:text-foreground transition-colors">
-            Shop
+          <Link href="/shop" className="hover:text-[#3B2416] transition-colors">
+            {t("pdp.shop")}
           </Link>
           {product.category && (
             <>
               <span>/</span>
               <Link
                 href={`/shop?category=${encodeURIComponent(product.category.slug)}`}
-                className="hover:text-primary transition-colors"
+                className="hover:text-[#C8891A] transition-colors"
               >
                 {product.category.name}
               </Link>
             </>
           )}
           <span>/</span>
-          <span className="text-foreground font-bold truncate max-w-[200px]">
+          <span className="text-[#2C1D13] font-medium truncate max-w-[200px]">
             {product.name}
           </span>
         </nav>
@@ -124,27 +127,27 @@ export function ProductDetailView({
         <button
           type="button"
           onClick={handleShare}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border/80 bg-card hover:bg-muted text-xs font-semibold text-foreground transition-colors shrink-0 cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E8DCC8] bg-white hover:bg-[#FFF8EC] text-xs font-medium text-[#3B2416] transition-colors shrink-0 cursor-pointer font-sans"
           title="Share this product"
         >
           {copiedLink ? (
             <>
               <Check className="h-3.5 w-3.5 text-emerald-600" />
-              <span className="text-emerald-600">Copied!</span>
+              <span className="text-emerald-700">{t("pdp.copied")}</span>
             </>
           ) : (
             <>
-              <Share2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Share</span>
+              <Share2 className="h-3.5 w-3.5 text-[#806B57]" />
+              <span className="hidden sm:inline">{t("pdp.share")}</span>
             </>
           )}
         </button>
       </div>
 
-      {/* Main Product Presentation (Gallery on Left, Purchasing Panel on Right) */}
+      {/* Main Product Presentation (Gallery on Left, Boutique Purchase Panel on Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         {/* Gallery Column */}
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-7 lg:sticky lg:top-28">
           <ProductGallery
             images={product.images}
             productName={product.name}
@@ -158,66 +161,22 @@ export function ProductDetailView({
         <div className="lg:col-span-5">
           <ProductPurchasePanel
             product={product}
+            reviewSummary={reviewSummary}
+            storeConfig={storeConfig}
             onVariantChange={handleVariantChange}
           />
         </div>
       </div>
 
-      {/* Product Description & Specification Details */}
-      <div className="mt-16 pt-12 border-t border-border/70 grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 flex flex-col gap-6">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary mb-1">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Product Information</span>
-            </div>
-            <h2 className="text-2xl font-bold tracking-tight text-foreground">
-              Product Overview & Description
-            </h2>
-          </div>
-
-          <p className="text-sm sm:text-base text-foreground/80 leading-relaxed whitespace-pre-line">
-            {product.description || "Product details have not been added yet."}
-          </p>
-
-
-        </div>
-
-        {/* Specifications Table */}
-        <div className="rounded-3xl border border-border/70 bg-muted/20 p-6 flex flex-col gap-4">
-          <div className="flex items-center gap-2 font-bold text-sm text-foreground">
-            <Info className="h-4 w-4 text-primary" />
-            <span>Specifications</span>
-          </div>
-
-          <dl className="divide-y divide-border/60 text-xs">
-            <div className="py-2.5 flex justify-between">
-              <dt className="text-muted-foreground">Brand</dt>
-              <dd className="font-semibold text-foreground">
-                {product.brand || "Kanhaiya Collection"}
-              </dd>
-            </div>
-            <div className="py-2.5 flex justify-between">
-              <dt className="text-muted-foreground">Category</dt>
-              <dd className="font-semibold text-foreground">
-                {product.category?.name || "Uncategorized"}
-              </dd>
-            </div>
-            <div className="py-2.5 flex justify-between">
-              <dt className="text-muted-foreground">SKU Code</dt>
-              <dd className="font-mono text-foreground">
-                {product.sku || "Not assigned"}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </div>
-
       {relatedProducts.length > 0 && (
-        <section className="mt-16 border-t border-border/70 pt-12" aria-label="Related products">
+        <section className="mt-16 border-t border-[#E8DCC8] pt-12" aria-label="Related products">
           <div className="mb-6">
-            <h2 className="text-2xl font-bold tracking-tight text-foreground">Related Products</h2>
-            <p className="mt-1 text-sm text-muted-foreground">More items from this category.</p>
+            <h2 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#2C1D13]">
+              {t("pdp.youMayAlsoLike")}
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-[#806B57] font-sans">
+              {t("pdp.moreFromCollection")}
+            </p>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 sm:gap-6 md:grid-cols-4">
             {relatedProducts.map((item) => (

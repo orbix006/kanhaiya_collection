@@ -71,7 +71,7 @@ export function ProductGallery({
     <div className="flex flex-col-reverse sm:flex-row gap-4 w-full">
       {/* Thumbnails list (vertical on desktop, horizontal on mobile) */}
       {galleryList.length > 1 && (
-        <div className="flex sm:flex-col gap-3 overflow-x-auto sm:overflow-y-auto max-h-[520px] scrollbar-none pb-2 sm:pb-0 shrink-0">
+        <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-y-auto max-h-[560px] scrollbar-none pb-1 sm:pb-0 shrink-0">
           {galleryList.map((imgUrl, index) => {
             const isSelected = activeImageUrl === imgUrl;
             return (
@@ -79,10 +79,11 @@ export function ProductGallery({
                 key={`${imgUrl}-${index}`}
                 type="button"
                 onClick={() => setSelectedImage(imgUrl)}
-                className={`relative h-18 w-18 sm:h-20 sm:w-20 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
+                aria-label={`View ${productName} image ${index + 1}`}
+                className={`relative h-16 w-16 sm:h-20 sm:w-20 rounded-xl overflow-hidden border transition-all shrink-0 cursor-pointer bg-[#FAF5EB] ${
                   isSelected
-                    ? "border-primary ring-2 ring-primary/20 scale-102"
-                    : "border-border/70 hover:border-foreground/50 opacity-80 hover:opacity-100"
+                    ? "border-[#C8891A] ring-2 ring-[#C8891A]/25"
+                    : "border-[#E8DCC8] hover:border-[#C8891A]/60 opacity-75 hover:opacity-100"
                 }`}
               >
                 <SkeletonImage
@@ -99,44 +100,57 @@ export function ProductGallery({
       )}
 
       {/* Main Showcase Image */}
-      <div className="relative flex-1 aspect-[3/4] rounded-3xl overflow-hidden border border-border/80 bg-muted/30 shadow-md group">
+      <div className="relative flex-1 aspect-[3/4] rounded-2xl sm:rounded-3xl overflow-hidden border border-[#E8DCC8] bg-[#FAF5EB] shadow-[0_12px_36px_rgba(59,36,22,0.06)] group">
         {activeImageUrl ? (
           <>
-            <SkeletonImage
-              src={activeImageUrl}
-              alt={productName}
-              fill
-              priority
-              className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-103"
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 40vw"
-            />
+            <button
+              type="button"
+              onClick={() => openLightbox(activeImageUrl)}
+              aria-label={`Open full view of ${productName}`}
+              className="relative block h-full w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+            >
+              <SkeletonImage
+                src={activeImageUrl}
+                alt={productName}
+                fill
+                priority
+                className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:transform-none"
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 40vw"
+              />
+            </button>
 
-            {/* Badges on top of image */}
-            <div className="absolute top-4 left-4 flex flex-col gap-2 z-10 pointer-events-none">
+            {/* Minimal Boutique Badges */}
+            <div className="absolute top-3.5 left-3.5 flex flex-col gap-1.5 z-10 pointer-events-none">
               {discountPercent && discountPercent > 0 && (
-                <span className="inline-flex items-center rounded-lg bg-destructive px-2.5 py-1 text-xs font-extrabold text-destructive-foreground shadow-md tracking-tight">
+                <span className="inline-flex items-center rounded-full bg-[#3B2416]/90 backdrop-blur-xs px-3 py-1 text-[11px] font-medium text-[#FFFDF7] tracking-wide shadow-xs">
                   Save {discountPercent}%
                 </span>
               )}
               {isTopSeller && (
-                <span className="inline-flex items-center rounded-lg bg-amber-500 text-amber-950 font-extrabold px-2.5 py-1 text-xs shadow-md">
-                  Top Seller
+                <span className="inline-flex items-center rounded-full bg-[#FFFDF7]/92 backdrop-blur-xs border border-[#E8DCC8] text-[#9A6612] font-medium px-3 py-1 text-[11px] tracking-wide shadow-xs">
+                  Collector&apos;s Favourite
                 </span>
               )}
             </div>
 
-            {/* Lightbox / Zoom Button */}
+            {/* Subtle Image Counter & Lightbox Trigger */}
+            {galleryList.length > 1 && (
+              <span className="pointer-events-none absolute bottom-3.5 left-3.5 z-10 rounded-full bg-[#FFFDF7]/90 backdrop-blur-xs border border-[#E8DCC8] px-2.5 py-1 text-[11px] font-medium text-[#3B2416]">
+                {Math.max(1, galleryList.indexOf(activeImageUrl) + 1)} / {galleryList.length}
+              </span>
+            )}
+
             <button
               type="button"
               onClick={() => openLightbox(activeImageUrl)}
-              className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-background/90 backdrop-blur-md border border-border/80 flex items-center justify-center text-foreground shadow-md opacity-90 sm:opacity-0 sm:translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all duration-300 hover:bg-primary hover:text-primary-foreground hover:border-primary cursor-pointer"
+              className="absolute bottom-3.5 right-3.5 z-10 h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-[#FFFDF7]/90 backdrop-blur-xs border border-[#E8DCC8] flex items-center justify-center text-[#3B2416] shadow-xs opacity-90 sm:opacity-0 sm:translate-y-1.5 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all duration-300 hover:bg-[#3B2416] hover:text-[#FFFDF7] hover:border-[#3B2416] cursor-pointer"
               aria-label="Enlarge image"
             >
               <Maximize2 className="h-4 w-4" />
             </button>
           </>
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-muted/60 text-muted-foreground">
+          <div className="flex h-full w-full items-center justify-center bg-[#FAF5EB] text-[#806B57]">
             <ShoppingBag className="h-16 w-16 opacity-30 stroke-[1.5]" />
           </div>
         )}

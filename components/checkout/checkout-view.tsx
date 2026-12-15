@@ -30,6 +30,7 @@ import {
 } from "@/app/(public)/checkout/actions";
 import { addAddressAction } from "@/app/(public)/account/actions";
 import { resolveCountryIso, validateAndNormalizePhone } from "@/lib/utils/phone";
+import { useI18n } from "@/lib/i18n/client";
 
 const RAZORPAY_CHECKOUT_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
 
@@ -81,6 +82,7 @@ export function CheckoutView({
   userEmail,
 }: CheckoutViewProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [isPending, startTransition] = useTransition();
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -585,20 +587,20 @@ export function CheckoutView({
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
             <Link href="/cart" className="hover:text-primary transition-colors flex items-center gap-1">
               <ArrowLeft className="h-3 w-3" />
-              <span>Back to Bag</span>
+              <span>{t("checkout.backToBag")}</span>
             </Link>
             <span>/</span>
-            <span className="font-semibold text-foreground">Secure Checkout</span>
+            <span className="font-semibold text-foreground">{t("checkout.secureCheckoutTitle")}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
-            <span>Checkout</span>
+            <span>{t("checkout.checkoutHeading")}</span>
             <Lock className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
           </h1>
         </div>
 
         <div className="hidden sm:flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
           <ShieldCheck className="h-4 w-4" />
-          <span>256-Bit SSL Encrypted Checkout</span>
+          <span>{t("checkout.encryptedBadge")}</span>
         </div>
       </div>
 
@@ -607,7 +609,7 @@ export function CheckoutView({
         <div className="mt-6 p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-sm flex items-start gap-3">
           <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
           <div>
-            <p className="font-semibold">Checkout Alert</p>
+            <p className="font-semibold">{t("checkout.checkoutAlert")}</p>
             <p className="text-xs mt-0.5 opacity-90">{errorMessage}</p>
           </div>
         </div>
@@ -624,7 +626,7 @@ export function CheckoutView({
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-black">
                   1
                 </span>
-                <span>Shipping Address</span>
+                <span>{t("checkout.shippingAddress")}</span>
               </h2>
 
               {savedAddresses.length > 0 && (
@@ -637,7 +639,7 @@ export function CheckoutView({
                   className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>New Address</span>
+                  <span>{t("checkout.newAddress")}</span>
                 </button>
               )}
             </div>
@@ -645,7 +647,7 @@ export function CheckoutView({
             {/* Saved Addresses Selector */}
             {savedAddresses.length > 0 && (
               <div className="space-y-3">
-                <p className="text-xs font-medium text-muted-foreground">Select delivery address:</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("checkout.selectDeliveryAddress")}</p>
                 <div className="grid grid-cols-1 gap-3">
                   {savedAddresses.map((addr) => {
                     const isSelected = selectedAddressId === addr.id;
