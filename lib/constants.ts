@@ -12,6 +12,10 @@ export function isLovedSectionEnabled(): boolean {
   return process.env.NEXT_PUBLIC_LOVED_SECTION === "true";
 }
 
+export function isHeroResponsiveEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_HERO_RESPONSIVE === "true";
+}
+
 export const CONTACT_CONFIG = {
   // Centralized brand contact channels (Kanhaiya Collection official details)
   instagramUrl:

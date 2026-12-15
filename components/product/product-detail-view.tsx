@@ -10,43 +10,43 @@ import {
 import type {
   ProductDetail,
   ProductVariant,
-  ProductReviewItem,
   ProductRatingSummary,
   StorePdpConfig,
 } from "@/lib/data/products";
 import type { ProductItem } from "@/lib/data/homepage";
 import { ProductGallery } from "./product-gallery";
 import { ProductPurchasePanel } from "./product-purchase-panel";
-import { ProductReviewsSection } from "./product-reviews-section";
+import { Testimonials, type CustomerTestimonial } from "@/components/home/testimonials-section";
+import { FrequentlyBoughtTogether } from "./frequently-bought-together";
 import { ProductCard } from "@/components/ui/product-card";
+import type { Product } from "@/lib/store";
 import { useI18n } from "@/lib/i18n/client";
 
 interface ProductDetailViewProps {
   product: ProductDetail;
   relatedProducts: ProductItem[];
-  reviews: ProductReviewItem[];
-  userPendingReview: ProductReviewItem | null;
+  reviews?: unknown[];
+  userPendingReview?: unknown | null;
   reviewSummary: ProductRatingSummary;
-  canReview: boolean;
-  alreadyReviewed: boolean;
+  canReview?: boolean;
+  alreadyReviewed?: boolean;
   reviewIneligibilityReason?: string;
-  isAuthenticated: boolean;
+  isAuthenticated?: boolean;
   currentUserId?: string | null;
   storeConfig: StorePdpConfig;
+  productTestimonials?: CustomerTestimonial[];
+  frequentlyBoughtAccessories?: Product[];
+  initialSize?: string | null;
 }
 
 export function ProductDetailView({
   product,
   relatedProducts,
-  reviews,
-  userPendingReview,
   reviewSummary,
-  canReview,
-  alreadyReviewed,
-  reviewIneligibilityReason,
-  isAuthenticated,
-  currentUserId,
   storeConfig,
+  productTestimonials,
+  frequentlyBoughtAccessories = [],
+  initialSize = null,
 }: ProductDetailViewProps) {
   const { t } = useI18n();
   const [selectedVariantImage, setSelectedVariantImage] = useState<string | null>(null);
@@ -164,9 +164,12 @@ export function ProductDetailView({
             reviewSummary={reviewSummary}
             storeConfig={storeConfig}
             onVariantChange={handleVariantChange}
+            initialSize={initialSize}
           />
         </div>
       </div>
+
+      <FrequentlyBoughtTogether accessories={frequentlyBoughtAccessories} />
 
       {relatedProducts.length > 0 && (
         <section className="mt-16 border-t border-[#E8DCC8] pt-12" aria-label="Related products">
@@ -190,21 +193,12 @@ export function ProductDetailView({
         </section>
       )}
 
-      {/* Customer Reviews & Moderation Section */}
-      <div className="mt-16">
-        <ProductReviewsSection
-          productId={product.id}
-          productSlug={product.slug}
-          reviews={reviews}
-          userPendingReview={userPendingReview}
-          summary={reviewSummary}
-          canReview={canReview}
-          alreadyReviewed={alreadyReviewed}
-          reviewIneligibilityReason={reviewIneligibilityReason}
-          isAuthenticated={isAuthenticated}
-          currentUserId={currentUserId}
-        />
-      </div>
+      {/* Curated Product Testimonials (reads data/testimonials.json, hidden when none match) */}
+      <Testimonials
+        testimonials={productTestimonials}
+        productFilter={{ name: product.name, slug: product.slug }}
+        compact
+      />
     </div>
   );
 }

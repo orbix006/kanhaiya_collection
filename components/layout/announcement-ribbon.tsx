@@ -1,18 +1,20 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import type { Announcement } from "@/lib/data/cms";
+import { filterActiveAnnouncements } from "@/lib/offers/engine";
+import { useI18n } from "@/lib/i18n/client";
 
 interface AnnouncementRibbonProps {
   initialAnnouncements?: Announcement[];
 }
 
 export function AnnouncementRibbon({ initialAnnouncements }: AnnouncementRibbonProps) {
-  // 1. Deterministic mount guard to guarantee SSR and client hydration markup match 100%
   const [mounted, setMounted] = useState<boolean>(false);
+  const { lang } = useI18n();
 
-  // 2. Initialize with deterministic data across Server and Client (no mock fallback in production)
   const [announcements, setAnnouncements] = useState<Announcement[]>(
     initialAnnouncements && initialAnnouncements.length > 0 ? initialAnnouncements : []
   );
@@ -28,19 +30,15 @@ export function AnnouncementRibbon({ initialAnnouncements }: AnnouncementRibbonP
   }, [initialAnnouncements]);
 
   const activeAnnouncements = useMemo(() => {
-    return announcements
-      .filter((a) => a.is_active && !(a as any).deleted_at)
-      .sort((a, b) => a.display_order - b.display_order);
+    return filterActiveAnnouncements(announcements);
   }, [announcements]);
 
-  // Adjust current index if it exceeds active items
   useEffect(() => {
     if (currentIndex >= activeAnnouncements.length && activeAnnouncements.length > 0) {
       setCurrentIndex(0);
     }
   }, [activeAnnouncements.length, currentIndex]);
 
-  // Auto-advance rotation timer
   useEffect(() => {
     if (!mounted || activeAnnouncements.length <= 1 || isPaused) return;
 
@@ -51,42 +49,22 @@ export function AnnouncementRibbon({ initialAnnouncements }: AnnouncementRibbonP
     return () => clearInterval(interval);
   }, [mounted, activeAnnouncements.length, isPaused]);
 
-  // 4. SSR and Initial Hydration Placeholder:
-  // Strictly database-driven: if no active announcements exist, render nothing.
-  if (!mounted) {
-    if (activeAnnouncements.length === 0) {
-      return null;
-    }
-
-    return (
-      <div
-        role="region"
-        aria-label="Announcements & Special Offers"
-        className="relative z-50 w-full bg-gradient-to-r from-[#2A180E] via-[#3B2416] to-[#2A180E] text-[#FFFDF7] border-b border-[#C8891A]/30 py-2 px-3 sm:px-6 transition-all font-sans select-none"
-      >
-        <div className="container mx-auto max-w-7xl flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center shrink-0">
-            <div className="w-5" />
-          </div>
-          <div className="flex-1 text-center min-w-0 px-1 sm:px-4">
-            <p className="text-[11px] sm:text-xs md:text-[13px] font-medium leading-snug tracking-wide text-[#FDF8EE] break-words line-clamp-2 sm:line-clamp-1">
-              {activeAnnouncements[0].text}
-            </p>
-          </div>
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            <div className="w-5" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 5. Post-mount: if no announcements exist or are all inactive, hide cleanly
+  // Empty or inactive DB announcements -> render nothing cleanly (no empty bar, no reserved height)
   if (activeAnnouncements.length === 0) {
     return null;
   }
 
-  const current = activeAnnouncements[currentIndex] || activeAnnouncements[0];
+  const current =
+    mounted && activeAnnouncements[currentIndex]
+      ? activeAnnouncements[currentIndex]
+      : activeAnnouncements[0];
+
+  const localizedText =
+    lang === "hi"
+      ? current.text_hi?.trim() || current.text_en?.trim() || current.text
+      : current.text_en?.trim() || current.text_hi?.trim() || current.text;
+
+  const href = current.link?.trim() || null;
 
   const handlePrev = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -101,15 +79,14 @@ export function AnnouncementRibbon({ initialAnnouncements }: AnnouncementRibbonP
   return (
     <div
       role="region"
-      aria-label="Announcements & Special Offers"
-      className="relative z-50 w-full bg-gradient-to-r from-[#2A180E] via-[#3B2416] to-[#2A180E] text-[#FFFDF7] border-b border-[#C8891A]/30 py-2 px-3 sm:px-6 transition-all font-sans select-none"
+      aria-label="Store Announcements"
+      className="relative z-50 w-full bg-gradient-to-r from-[#2A180E] via-[#3B2416] to-[#2A180E] text-[#FFFDF7] border-b border-[#C8891A]/30 py-1.5 px-3 sm:px-6 transition-all font-sans select-none"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
       <div className="container mx-auto max-w-7xl flex items-center justify-between gap-2 sm:gap-4">
-        {/* Left: Previous Navigation Control (rendered when multiple announcements exist) */}
         <div className="flex items-center shrink-0">
-          {activeAnnouncements.length > 1 ? (
+          {mounted && activeAnnouncements.length > 1 ? (
             <button
               type="button"
               onClick={handlePrev}
@@ -123,16 +100,34 @@ export function AnnouncementRibbon({ initialAnnouncements }: AnnouncementRibbonP
           )}
         </div>
 
-        {/* Center: Text-Only Announcement Content */}
         <div className="flex-1 text-center min-w-0 px-1 sm:px-4">
-          <p className="text-[11px] sm:text-xs md:text-[13px] font-medium leading-snug tracking-wide text-[#FDF8EE] break-words line-clamp-2 sm:line-clamp-1">
-            {current.text}
-          </p>
+          {href ? (
+            href.startsWith("http") ? (
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block text-[11px] sm:text-xs font-medium leading-snug tracking-wide text-[#FDF8EE] hover:text-[#F5CC7D] underline-offset-4 hover:underline break-words line-clamp-2 sm:line-clamp-1 transition-colors"
+              >
+                {localizedText}
+              </a>
+            ) : (
+              <Link
+                href={href}
+                className="inline-block text-[11px] sm:text-xs font-medium leading-snug tracking-wide text-[#FDF8EE] hover:text-[#F5CC7D] underline-offset-4 hover:underline break-words line-clamp-2 sm:line-clamp-1 transition-colors"
+              >
+                {localizedText}
+              </Link>
+            )
+          ) : (
+            <p className="text-[11px] sm:text-xs font-medium leading-snug tracking-wide text-[#FDF8EE] break-words line-clamp-2 sm:line-clamp-1">
+              {localizedText}
+            </p>
+          )}
         </div>
 
-        {/* Right: Pause/Resume Toggle + Next Navigation Control */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          {activeAnnouncements.length > 1 && (
+          {mounted && activeAnnouncements.length > 1 ? (
             <>
               <button
                 type="button"
@@ -152,6 +147,8 @@ export function AnnouncementRibbon({ initialAnnouncements }: AnnouncementRibbonP
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </>
+          ) : (
+            <div className="w-5" />
           )}
         </div>
       </div>

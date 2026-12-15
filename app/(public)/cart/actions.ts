@@ -12,12 +12,16 @@ import {
   readGuestCartCookie,
   writeGuestCartCookie,
   clearGuestCartCookies,
+  readAppliedBundlesCookie,
+  writeAppliedBundlesCookie,
   mergeGuestCartToAuthenticatedUser,
   GUEST_ID_COOKIE,
   type AddToCartInput,
   type UpdateQuantityInput,
 } from "@/lib/data/cart";
 import { getProductById } from "@/lib/store";
+import { getResolvedBundles } from "@/lib/offers/bundles";
+import { getServerOffersConfig } from "@/lib/offers/config.server";
 
 function safeRevalidate(path: string, type?: "layout" | "page") {
   try {
@@ -485,6 +489,7 @@ export async function clearCartAction() {
     } catch {
       // Continue
     }
+    await writeAppliedBundlesCookie([]);
 
     safeRevalidate("/cart");
     safeRevalidate("/checkout");
@@ -511,7 +516,8 @@ export async function applyCouponAction(couponCode: string) {
     }
 
     const { validateCoupon } = await import("@/lib/data/coupons");
-    const result = validateCoupon(couponCode, cart.subtotal);
+    const couponBase = Math.max(0, cart.subtotal - (cart.bundle_discount || 0));
+    const result = validateCoupon(couponCode, couponBase, getServerOffersConfig());
 
     if (!result.valid || !result.coupon) {
       return { error: result.error || "Invalid coupon code." };
@@ -568,6 +574,135 @@ export async function removeCouponAction() {
     return { success: true, message: "Coupon removed." };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Failed to remove coupon.";
+    return { error: msg };
+  }
+}
+
+/**
+ * Adds a curated bundle/combo kit (e.g. Laddu Gopal Starter Kit) into the cart,
+ * applying the chosen size to the poshak slot and persisting server-verified bundle savings.
+ */
+export async function addBundleToCartAction(input: {
+  bundleId: string;
+  selectedSize: string;
+}): Promise<{
+  success?: boolean;
+  message?: string;
+  bundleName?: string;
+  savings?: number;
+  newCartCount?: number;
+  freeDeliveryQualified?: boolean;
+  error?: string;
+}> {
+  try {
+    const bundles = await getResolvedBundles();
+    const bundle = bundles.find((b) => b.id === input.bundleId);
+    if (!bundle) {
+      return { error: "Selected bundle offer was not found." };
+    }
+
+    const matchedSlots = bundle.slots.filter((s) => Boolean(s.matchedProduct?.id));
+    if (matchedSlots.length === 0) {
+      return {
+        error:
+          "Kit products are not yet linked in the active catalog. Add matching poshak & accessories in admin first.",
+      };
+    }
+
+    const selectedSize = (input.selectedSize || bundle.defaultSize || "2").trim();
+    const isConfigured =
+      Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+      process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co";
+
+    const addedProductIds: string[] = [];
+    let latestCartCount: number | undefined = undefined;
+
+    for (const slot of matchedSlots) {
+      const prod = slot.matchedProduct!;
+      let matchedVariantId: string | null = null;
+
+      if (slot.appliesSelectedSize && isConfigured) {
+        try {
+          const supabase = await createClient();
+          const { data: variants } = await supabase
+            .from("product_variants")
+            .select("id, variant_name, attributes, is_active, stock_quantity")
+            .eq("product_id", prod.id)
+            .eq("is_active", true);
+
+          if (Array.isArray(variants) && variants.length > 0) {
+            const sizeToken = selectedSize.toLowerCase();
+            const matchedVar = variants.find((v: any) => {
+              const attrSize =
+                typeof v?.attributes?.size === "string"
+                  ? v.attributes.size.toLowerCase()
+                  : "";
+              const varName = (v?.variant_name || "").toLowerCase();
+              return (
+                attrSize === sizeToken ||
+                varName === sizeToken ||
+                varName.includes(`size ${sizeToken}`) ||
+                varName.includes(`no. ${sizeToken}`) ||
+                varName.includes(`no ${sizeToken}`)
+              );
+            });
+            if (matchedVar?.id) {
+              matchedVariantId = matchedVar.id;
+            }
+          }
+        } catch {
+          // Non-fatal variant resolution
+        }
+      }
+
+      const addResult = await addToCartAction({
+        productId: prod.id,
+        variantId: matchedVariantId,
+        quantity: 1,
+      });
+
+      if (addResult?.error) {
+        return {
+          error: `${slot.label}: ${addResult.error}`,
+        };
+      }
+
+      addedProductIds.push(prod.id);
+      if (typeof addResult?.newCartCount === "number") {
+        latestCartCount = addResult.newCartCount;
+      }
+    }
+
+    const existingBundles = await readAppliedBundlesCookie();
+    const nextBundles = existingBundles.filter((b) => b.bundleId !== bundle.id);
+    nextBundles.push({
+      bundleId: bundle.id,
+      bundleName: `${bundle.name} (Size ${selectedSize})`,
+      selectedSize,
+      productIds: addedProductIds,
+      savings: bundle.pricing.savings,
+    });
+    await writeAppliedBundlesCookie(nextBundles);
+
+    const userId = await getCartUserId();
+    const updatedCart = await getUserCart(userId);
+
+    safeRevalidate("/cart");
+    safeRevalidate("/checkout");
+    safeRevalidate("/combos");
+    safeRevalidate("/", "layout");
+
+    return {
+      success: true,
+      bundleName: bundle.name,
+      savings: bundle.pricing.savings,
+      newCartCount: latestCartCount ?? updatedCart.item_count,
+      freeDeliveryQualified: updatedCart.free_delivery_qualified,
+      message: `${bundle.name} (Size ${selectedSize}) added to your bag! You save ₹${bundle.pricing.savings.toLocaleString("en-IN")}.`,
+    };
+  } catch (err: unknown) {
+    const msg =
+      err instanceof Error ? err.message : "Failed to add bundle to cart.";
     return { error: msg };
   }
 }

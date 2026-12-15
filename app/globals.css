@@ -94,6 +94,17 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: -0.01em;
 }
 
+/* Comfortable Devanagari line-height so upper/lower matras never clip */
+html[lang="hi"] body {
+  line-height: 1.65;
+}
+
+html[lang="hi"] h1,
+html[lang="hi"] h2,
+html[lang="hi"] h3 {
+  line-height: 1.34;
+}
+
 /* Devotional decorative subtle patterns */
 .bg-devotional-pattern {
   background-color: #FFFDF7;

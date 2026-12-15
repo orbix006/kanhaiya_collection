@@ -3,30 +3,18 @@
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X, Ruler, Info } from "lucide-react";
+import sizeGuideData from "@/data/size-guide.json";
 
 export interface GopalJiSizeRow {
   size: string;
-  idolHeightInches: string;
+  label: string;
+  heightInches: string;
+  heightCm: string;
+  chestMeasurement: string;
   poshakDiameterInches: string;
 }
 
-export const GOPAL_JI_SIZE_CHART: readonly GopalJiSizeRow[] = [
-  { size: "0 No.", idolHeightInches: "1.75", poshakDiameterInches: "4" },
-  { size: "1 No.", idolHeightInches: "2.4", poshakDiameterInches: "5" },
-  { size: "2 No.", idolHeightInches: "2.8", poshakDiameterInches: "6" },
-  { size: "3 No.", idolHeightInches: "3.5", poshakDiameterInches: "7" },
-  { size: "4 No.", idolHeightInches: "4", poshakDiameterInches: "8" },
-  { size: "5 No.", idolHeightInches: "5", poshakDiameterInches: "10" },
-  { size: "6 No.", idolHeightInches: "6", poshakDiameterInches: "12" },
-  { size: "7 No.", idolHeightInches: "7", poshakDiameterInches: "14" },
-  { size: "8 No.", idolHeightInches: "8", poshakDiameterInches: "16" },
-  { size: "9 No.", idolHeightInches: "9", poshakDiameterInches: "18" },
-  { size: "10 No.", idolHeightInches: "10", poshakDiameterInches: "20" },
-  { size: "11 No.", idolHeightInches: "11", poshakDiameterInches: "22" },
-  { size: "12 No.", idolHeightInches: "12", poshakDiameterInches: "24" },
-  { size: "13 No.", idolHeightInches: "13", poshakDiameterInches: "26" },
-  { size: "14 No.", idolHeightInches: "14", poshakDiameterInches: "28" },
-] as const;
+export const GOPAL_JI_SIZE_CHART: readonly GopalJiSizeRow[] = sizeGuideData.rows;
 
 interface GopalJiSizeGuideModalProps {
   isOpen: boolean;
@@ -260,7 +248,7 @@ export function GopalJiSizeGuideModal({
                 Standard Size Reference Chart
               </h3>
               <span className="text-[11px] text-[#806B57]">
-                All measurements in inches
+                Sizes 0–14 &amp; Free size (in / cm)
               </span>
             </div>
 
@@ -270,21 +258,25 @@ export function GopalJiSizeGuideModal({
                   <thead>
                     <tr className="bg-[#FAF5EB] border-b border-[#E8DCC8] text-[#3B2416]">
                       <th scope="col" className="py-3 px-4 font-semibold">
-                        Size
+                        Size No.
                       </th>
                       <th scope="col" className="py-3 px-4 font-semibold text-right">
-                        Idol Height (inches)
+                        Height (in / cm)
                       </th>
                       <th scope="col" className="py-3 px-4 font-semibold text-right">
-                        Poshak Diameter (inches)
+                        Chest / Body
+                      </th>
+                      <th scope="col" className="py-3 px-4 font-semibold text-right">
+                        Poshak Diameter
                       </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E8DCC8]/70">
                     {GOPAL_JI_SIZE_CHART.map((row, idx) => {
-                      const matchesVariant = normalizedAvailable.has(
-                        normalizeSizeToken(row.size)
-                      );
+                      const matchesVariant =
+                        normalizedAvailable.has(normalizeSizeToken(row.size)) ||
+                        normalizedAvailable.has(normalizeSizeToken(row.label)) ||
+                        normalizedAvailable.has(`size${normalizeSizeToken(row.size)}`);
                       return (
                         <tr
                           key={row.size}
@@ -296,18 +288,27 @@ export function GopalJiSizeGuideModal({
                               : "bg-white"
                           }
                         >
-                          <td className="py-2.5 px-4 font-medium text-[#2C1D13]">
-                            <span>{row.size}</span>
+                          <td className="py-2.5 px-4 font-medium text-[#2C1D13] whitespace-nowrap">
+                            <span>{row.label}</span>
                             {matchesVariant && (
                               <span className="ml-2 inline-block rounded-full border border-[#C8891A]/40 bg-white px-2 py-0.5 text-[10px] font-medium text-[#9A6612]">
-                                Available on item
+                                Available
                               </span>
                             )}
                           </td>
-                          <td className="py-2.5 px-4 text-right tabular-nums text-[#5C4938]">
-                            {row.idolHeightInches}
+                          <td className="py-2.5 px-4 text-right tabular-nums text-[#5C4938] whitespace-nowrap">
+                            {row.heightInches} ({row.heightCm})
                           </td>
-                          <td className="py-2.5 px-4 text-right tabular-nums text-[#5C4938]">
+                          <td className="py-2.5 px-4 text-right tabular-nums text-[#806B57] whitespace-nowrap">
+                            {row.chestMeasurement === "TODO_CONFIRM" ? (
+                              <span className="inline-block rounded-md bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-mono text-amber-800">
+                                TODO_CONFIRM
+                              </span>
+                            ) : (
+                              row.chestMeasurement
+                            )}
+                          </td>
+                          <td className="py-2.5 px-4 text-right tabular-nums text-[#5C4938] whitespace-nowrap">
                             {row.poshakDiameterInches}
                           </td>
                         </tr>
@@ -317,6 +318,21 @@ export function GopalJiSizeGuideModal({
                 </table>
               </div>
             </div>
+          </div>
+
+          {/* How to Measure Note */}
+          <div className="rounded-2xl border border-[#E8DCC8] bg-white px-4 py-3.5 space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#3B2416]">
+              How to Measure Your Laddu Gopal
+            </h4>
+            <p className="text-xs text-[#6B5744] leading-relaxed">
+              {sizeGuideData.unitNote}
+            </p>
+            <ul className="list-disc pl-4 space-y-1 text-xs text-[#5C4938]">
+              {sizeGuideData.howToMeasure.map((step, idx) => (
+                <li key={idx}>{step}</li>
+              ))}
+            </ul>
           </div>
 
           {/* Important Sizing Note */}

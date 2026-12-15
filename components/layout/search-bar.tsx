@@ -11,6 +11,7 @@ import { useI18n } from "@/lib/i18n/client";
 
 interface SearchBarProps {
   isMobile?: boolean;
+  autoFocus?: boolean;
   onNavigate?: () => void;
 }
 
@@ -34,12 +35,12 @@ interface SearchCategory {
 
 const PLACEHOLDERS = ["Search sacred idols & diyas", "Search by category or SKU"];
 
-export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
+export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: SearchBarProps) {
   const router = useRouter();
   const { t } = useI18n();
   const placeholders = [t("search.placeholder1"), t("search.placeholder2")];
   const [query, setQuery] = useState("");
-  const [isFocused, setIsFocused] = useState(false);
+  const [isFocused, setIsFocused] = useState(autoFocus);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [isFading, setIsFading] = useState(false);
   const [products, setProducts] = useState<SearchProduct[]>([]);
@@ -47,7 +48,15 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const showDelayedSkeleton = useDelayedLoading(isSearching, 120);
+
+  useEffect(() => {
+    if (autoFocus) {
+      const id = requestAnimationFrame(() => inputRef.current?.focus());
+      return () => cancelAnimationFrame(id);
+    }
+  }, [autoFocus]);
 
   // Dynamic rotating placeholder
   useEffect(() => {
@@ -186,7 +195,7 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
   return (
     <div
       ref={containerRef}
-      className={`relative font-sans ${isMobile ? "w-full" : "w-full max-w-md lg:max-w-lg"}`}
+      className={`relative font-sans ${isMobile ? "w-full" : "w-full"}`}
     >
       {/* Search Input Container */}
       <form
@@ -202,6 +211,7 @@ export function SearchBar({ isMobile = false, onNavigate }: SearchBarProps) {
         {/* Text Input with Dynamic Animated Rotating Placeholder */}
         <div className="relative flex-1 h-full mx-2 flex items-center overflow-hidden">
           <input
+            ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => {

@@ -72,7 +72,7 @@ export function LiveProductGrid({
   // Loading Skeleton State (delayed slightly to avoid flashing on fast responses)
   if (loading) {
     if (!showDelayedSkeleton) {
-      return <div className="min-h-[360px]" aria-busy="true" aria-label="Loading products..." />;
+      return <div className="min-h-[360px]" aria-busy="true" aria-label="Product catalog placeholder" />;
     }
     return <ProductCardSkeletonGrid count={8} />;
   }

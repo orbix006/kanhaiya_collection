@@ -1,0 +1,59 @@
+{
+  "_note": "PLACEHOLDER FILE: Owner should review and fill upcoming festival dates and daily seva ideas. Entries marked SAMPLE are illustrative examples.",
+  "dailySevaSchedule": [
+    {
+      "timeSlot": "Mangala / Shringar (Morning)",
+      "guidance": "Bathe Gopal Ji gently with lukewarm panchamrit/water, dress in clean daily cotton/silk poshak, and offer butter-mishri.",
+      "guidanceHi": "प्रातः स्नान के पश्चात स्वच्छ सूती या रेशमी पोशाक पहनाकर माखन-मिश्री भोग अर्पित करें।"
+    },
+    {
+      "timeSlot": "Sandhya Aarti (Evening)",
+      "guidance": "Switch from light daytime vastra to lighter resting attire after evening aarti; light a pure ghee diya.",
+      "guidanceHi": "संध्या आरती के बाद आरामदायक पोशाक बदलें और शुद्ध घी का दीपक प्रज्वलित करें।"
+    }
+  ],
+  "shringarColorOfDay": [
+    { "day": "Monday (सोमवार)", "color": "White / Pearl", "swatch": "#F7F4ED" },
+    { "day": "Tuesday (मंगलवार)", "color": "Vermilion / Red", "swatch": "#B91C1C" },
+    { "day": "Wednesday (बुधवार)", "color": "Emerald Green", "swatch": "#15803D" },
+    { "day": "Thursday (गुरुवार)", "color": "Saffron / Yellow", "swatch": "#D97706" },
+    { "day": "Friday (शुक्रवार)", "color": "Rose Pink", "swatch": "#DB2777" },
+    { "day": "Saturday (शनिवार)", "color": "Royal Blue", "swatch": "#1D4ED8" },
+    { "day": "Sunday (रविवार)", "color": "Golden Maroon", "swatch": "#9A3412" }
+  ],
+  "festivals": [
+    {
+      "id": "sample-janmashtami",
+      "SAMPLE": true,
+      "name": "Shri Krishna Janmashtami (SAMPLE)",
+      "nameHi": "श्री कृष्ण जन्माष्टमी (उदाहरण)",
+      "dateLabel": "TODO_CONFIRM_DATE (Bhadrapada Ashtami)",
+      "collectionSlug": "janmashtami",
+      "recommendedColor": "Peacock Blue & Gold",
+      "sevaTip": "Mid-night Panchamrit Abhishek followed by heavy zari poshak, kundan mukut, and fresh bansuri.",
+      "ctaLabel": "Shop this festival"
+    },
+    {
+      "id": "sample-radhashtami",
+      "SAMPLE": true,
+      "name": "Shri Radhashtami (SAMPLE)",
+      "nameHi": "श्री राधाष्टमी (उदाहरण)",
+      "dateLabel": "TODO_CONFIRM_DATE (Bhadrapada Shukla Ashtami)",
+      "collectionSlug": "radhashtami",
+      "recommendedColor": "Soft Pink & Pearl",
+      "sevaTip": "Offer rose-petal shringar, pearl kantha mala, and floral bansuri after morning Abhishek.",
+      "ctaLabel": "Shop this festival"
+    },
+    {
+      "id": "sample-holi",
+      "SAMPLE": true,
+      "name": "Rangbhari Ekadashi & Holi (SAMPLE)",
+      "nameHi": "रंगभरी एकादशी एवं होली (उदाहरण)",
+      "dateLabel": "TODO_CONFIRM_DATE (Phalguna Purnima)",
+      "collectionSlug": "holi",
+      "recommendedColor": "White Cotton & Bright Floral",
+      "sevaTip": "Dress Gopal Ji in white breathable cotton poshak with gentle organic gulal tilak before midday aarti.",
+      "ctaLabel": "Shop this festival"
+    }
+  ]
+}

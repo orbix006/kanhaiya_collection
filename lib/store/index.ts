@@ -13,7 +13,15 @@ export interface Banner {
   cta_link: string;
   link_url?: string | null;
   image_url: string;
+  image_path?: string | null;
   mobile_image_url?: string | null;
+  mobile_image_path?: string | null;
+  focal_x?: number | null;
+  focal_y?: number | null;
+  desktop_width?: number | null;
+  desktop_height?: number | null;
+  mobile_width?: number | null;
+  mobile_height?: number | null;
   is_active: boolean;
   display_order: number;
   start_date?: string | null;
@@ -177,7 +185,28 @@ export async function getActiveBanners(): Promise<Banner[]> {
           link_url: b.link_url || null,
           image_url: b.image_url || "",
           mobile_image_url: b.mobile_image_url || null,
+          mobile_image_path: b.mobile_image_path || null,
           image_path: b.image_path || null,
+          focal_x:
+            b.focal_x !== null && b.focal_x !== undefined ? Number(b.focal_x) : 50,
+          focal_y:
+            b.focal_y !== null && b.focal_y !== undefined ? Number(b.focal_y) : 50,
+          desktop_width:
+            b.desktop_width !== null && b.desktop_width !== undefined
+              ? Number(b.desktop_width)
+              : null,
+          desktop_height:
+            b.desktop_height !== null && b.desktop_height !== undefined
+              ? Number(b.desktop_height)
+              : null,
+          mobile_width:
+            b.mobile_width !== null && b.mobile_width !== undefined
+              ? Number(b.mobile_width)
+              : null,
+          mobile_height:
+            b.mobile_height !== null && b.mobile_height !== undefined
+              ? Number(b.mobile_height)
+              : null,
           is_active: Boolean(b.is_active),
           display_order: Number(b.display_order) || 0,
           created_at: b.created_at,
@@ -203,7 +232,16 @@ export async function getActiveBanners(): Promise<Banner[]> {
         link_url: b.link_url || null,
         image_url: b.image_url || "",
         mobile_image_url: b.mobile_image_url || null,
+        mobile_image_path: b.mobile_image_path || null,
         image_path: b.image_path || null,
+        focal_x:
+          b.focal_x !== null && b.focal_x !== undefined ? Number(b.focal_x) : 50,
+        focal_y:
+          b.focal_y !== null && b.focal_y !== undefined ? Number(b.focal_y) : 50,
+        desktop_width: b.desktop_width ?? null,
+        desktop_height: b.desktop_height ?? null,
+        mobile_width: b.mobile_width ?? null,
+        mobile_height: b.mobile_height ?? null,
         is_active: Boolean(b.is_active),
         display_order: Number(b.display_order) || 0,
         created_at: b.created_at,
@@ -227,7 +265,16 @@ export async function getActiveBanners(): Promise<Banner[]> {
       link_url: b.link_url || null,
       image_url: b.image_url || "",
       mobile_image_url: b.mobile_image_url || null,
+      mobile_image_path: b.mobile_image_path || null,
       image_path: b.image_path || null,
+      focal_x:
+        b.focal_x !== null && b.focal_x !== undefined ? Number(b.focal_x) : 50,
+      focal_y:
+        b.focal_y !== null && b.focal_y !== undefined ? Number(b.focal_y) : 50,
+      desktop_width: b.desktop_width ?? null,
+      desktop_height: b.desktop_height ?? null,
+      mobile_width: b.mobile_width ?? null,
+      mobile_height: b.mobile_height ?? null,
       is_active: Boolean(b.is_active),
       display_order: Number(b.display_order) || 0,
       created_at: b.created_at,
@@ -255,7 +302,28 @@ export async function getAllBanners(): Promise<Banner[]> {
           link_url: b.link_url || null,
           image_url: b.image_url || "",
           mobile_image_url: b.mobile_image_url || null,
+          mobile_image_path: b.mobile_image_path || null,
           image_path: b.image_path || null,
+          focal_x:
+            b.focal_x !== null && b.focal_x !== undefined ? Number(b.focal_x) : 50,
+          focal_y:
+            b.focal_y !== null && b.focal_y !== undefined ? Number(b.focal_y) : 50,
+          desktop_width:
+            b.desktop_width !== null && b.desktop_width !== undefined
+              ? Number(b.desktop_width)
+              : null,
+          desktop_height:
+            b.desktop_height !== null && b.desktop_height !== undefined
+              ? Number(b.desktop_height)
+              : null,
+          mobile_width:
+            b.mobile_width !== null && b.mobile_width !== undefined
+              ? Number(b.mobile_width)
+              : null,
+          mobile_height:
+            b.mobile_height !== null && b.mobile_height !== undefined
+              ? Number(b.mobile_height)
+              : null,
           is_active: Boolean(b.is_active),
           display_order: Number(b.display_order) || 0,
           created_at: b.created_at,

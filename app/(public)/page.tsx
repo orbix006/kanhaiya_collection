@@ -1,4 +1,4 @@
-import React, { Suspense } from "react";
+import React from "react";
 import {
   getActiveBanners,
   getActiveCategories,
@@ -16,7 +16,7 @@ import {
 } from "@/lib/constants";
 import { isAmbientBgEnabled } from "@/lib/ambient-config";
 import { getActiveFestiveCampaigns } from "@/lib/data/cms";
-import { getActiveTestimonials } from "@/lib/data/homepage";
+import { readTestimonialsJson } from "@/lib/data/testimonials";
 import { HeroBanner } from "@/components/home/hero-banner";
 import { RecentlyViewed } from "@/components/home/recently-viewed";
 import { BestsellerSection } from "@/components/home/bestseller-section";
@@ -26,27 +26,27 @@ import { MathuraBrandBanner } from "@/components/home/mathura-brand-banner";
 import { FestiveOfferSection } from "@/components/home/festive-offer-section";
 import { CategoriesSection } from "@/components/home/categories-section";
 import { MostLovedSection } from "@/components/home/most-loved-section";
-import { TestimonialsSection } from "@/components/home/testimonials-section";
+import { Testimonials } from "@/components/home/testimonials-section";
+import { DevoteeToolsStrip } from "@/components/home/devotee-tools-strip";
 import { GopalShringarVideoBanner } from "@/components/home/gopal-shringar-video-banner";
 import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 import { getServerI18n } from "@/lib/i18n/server";
-import {
-  HeroBannerSkeleton,
-  ProductRowSkeleton,
-  FestiveOfferSkeleton,
-  CategoriesSectionSkeleton,
-  TestimonialsSectionSkeleton,
-} from "@/components/skeletons/storefront-skeletons";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0; // Dynamic server rendering for live admin updates
 
 export async function generateMetadata() {
   const { t } = await getServerI18n();
+  const title = `${t("brand.name")} — ${t("header.brandTagline")}`;
   return {
-    title: `${t("brand.name")} — ${t("header.brandTagline")}`,
+    title: {
+      absolute: title,
+    },
     description:
-      "Explore handcrafted brass idols, akhand diyas, artisan puja thalis, and sacred temple offerings for your home mandir.",
+      "Shop handcrafted Laddu Gopal poshak, sringar, mukut, bansuri, jhula, singhasan, and sacred temple offerings across India.",
+    alternates: {
+      canonical: "/",
+    },
   };
 }
 
@@ -157,11 +157,11 @@ async function HomeFestiveSection() {
 async function HomeDiscoverySection() {
   const lovedEnabled = isLovedSectionEnabled();
 
-  const [categories, lovedProducts, testimonials] = await Promise.all([
+  const [categories, lovedProducts] = await Promise.all([
     getActiveCategories(),
     lovedEnabled ? getLovedProducts(MAX_LOVED_PRODUCTS) : Promise.resolve([]),
-    getActiveTestimonials(),
   ]);
+  const testimonials = readTestimonialsJson();
 
   const showMostLoved =
     lovedEnabled &&
@@ -171,15 +171,25 @@ async function HomeDiscoverySection() {
   return (
     <>
       <CategoriesSection categories={categories} />
+      <DevoteeToolsStrip />
       {showMostLoved ? <MostLovedSection products={lovedProducts} /> : null}
-      <TestimonialsSection testimonials={testimonials} />
+      <Testimonials testimonials={testimonials} />
       <GopalShringarVideoBanner />
     </>
   );
 }
 
-export default function HomePage() {
+export default async function HomePage() {
   const ambientEnabled = isAmbientBgEnabled();
+  const [heroSection, productsShowcase, mathuraBanner, festiveSection, discoverySection] =
+    await Promise.all([
+      HomeHeroSection(),
+      HomeProductsShowcase(),
+      HomeMathuraBannerSection(),
+      HomeFestiveSection(),
+      HomeDiscoverySection(),
+    ]);
+
   return (
     <div
       className={`flex flex-col min-h-screen ${
@@ -187,47 +197,19 @@ export default function HomePage() {
       } text-[#3B2416] font-sans w-full max-w-full overflow-x-hidden`}
     >
       {/* 1. Dynamic Multi-Banner Section */}
-      <Suspense fallback={<HeroBannerSkeleton />}>
-        <HomeHeroSection />
-      </Suspense>
+      {heroSection}
 
       {/* 2-5. Merchandising Product Rows */}
-      <RevealOnScroll>
-        <Suspense
-          fallback={
-            <>
-              <ProductRowSkeleton count={4} />
-              <ProductRowSkeleton count={4} />
-            </>
-          }
-        >
-          <HomeProductsShowcase />
-        </Suspense>
-      </RevealOnScroll>
+      <RevealOnScroll>{productsShowcase}</RevealOnScroll>
 
       {/* 5.5 Mathura Heritage Campaign Banner (Between Build/Explore & Festive Campaign) */}
-      <Suspense fallback={null}>
-        <HomeMathuraBannerSection />
-      </Suspense>
+      {mathuraBanner}
 
       {/* 6. Festive Discount Campaigns */}
-      <RevealOnScroll delayMs={60}>
-        <Suspense fallback={<FestiveOfferSkeleton />}>
-          <HomeFestiveSection />
-        </Suspense>
-      </RevealOnScroll>
+      <RevealOnScroll delayMs={60}>{festiveSection}</RevealOnScroll>
 
-      {/* 7-8. Categories & Customer Reviews */}
-      <Suspense
-        fallback={
-          <>
-            <CategoriesSectionSkeleton />
-            <TestimonialsSectionSkeleton />
-          </>
-        }
-      >
-        <HomeDiscoverySection />
-      </Suspense>
+      {/* 7-8. Categories, Most Loved, Customer Reviews & Video Banner */}
+      <RevealOnScroll delayMs={100}>{discoverySection}</RevealOnScroll>
     </div>
   );
 }

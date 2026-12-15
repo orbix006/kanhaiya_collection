@@ -4,8 +4,11 @@ import { PolicyView } from "@/components/public/policy-view";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Shipping & Delivery Policy | Kanhaiya Collection",
+  title: "Shipping & Delivery Policy",
   description: "Shipping timelines, free shipping thresholds, and domestic carrier delivery policies.",
+  alternates: {
+    canonical: "/shipping",
+  },
 };
 
 export default async function ShippingPolicyPage() {

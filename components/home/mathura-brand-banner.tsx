@@ -19,8 +19,7 @@ interface MathuraBrandBannerProps {
 }
 
 export function MathuraBrandBanner({
-  poshakHref = "/shop?category=poshak",
-  featuredProducts = [],
+  poshakHref = "/shop",
 }: MathuraBrandBannerProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -48,7 +47,7 @@ export function MathuraBrandBanner({
           }
         }
       },
-      { threshold: 0.2, rootMargin: "0px" }
+      { threshold: 0.16, rootMargin: "0px" }
     );
 
     observer.observe(el);
@@ -56,259 +55,195 @@ export function MathuraBrandBanner({
   }, []);
 
   const revealBase =
-    "transition-[opacity,transform] duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none motion-reduce:transform-none motion-reduce:opacity-100";
+    "transition-[opacity,transform] duration-[850ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none motion-reduce:transform-none motion-reduce:opacity-100";
   const revealState = isVisible
     ? "opacity-100 translate-y-0"
-    : "opacity-0 translate-y-[35px] will-change-[opacity,transform]";
-  const imageRevealClass = isVisible
-    ? "opacity-100 translate-y-0 scale-100"
-    : "opacity-0 translate-y-[18px] scale-[1.03] will-change-[opacity,transform]";
-
-  const previewItems = featuredProducts
-    .filter((p) => Boolean(p.image_url) && Boolean(p.slug))
-    .slice(0, 3);
+    : "opacity-0 translate-y-6 will-change-[opacity,transform]";
 
   return (
     <section
       ref={sectionRef}
-      aria-label="Mathura Inspired Krishna Poshak Campaign"
-      className="relative w-full overflow-hidden border-y border-[#C8891A]/25 bg-[#0E2833] text-[#FFFDF7]"
+      aria-label="Experience the Divine Braj — Kanhaiya Collection"
+      className="relative w-full overflow-hidden bg-[#071422] text-[#F9F3E6] border-y border-[#C9A47B]/20"
     >
-      {/* Subtle antique gold top hair-accent */}
+      {/* Muted antique gold architectural hairline rules */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-transparent via-[#D99B26]/80 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-[#D4A243]/55 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-px bg-gradient-to-r from-transparent via-[#C9A47B]/45 to-transparent"
       />
 
       {/* =====================================================================
-          DESKTOP & TABLET EDITORIAL LAYOUT (md and above)
-          Full-width widescreen artwork with peacock-blue editorial copy left
-          & handcrafted poshak + bansuri + mor-pankh spotlight right.
+          DESKTOP & TABLET PANORAMIC BRAJ DHAM EXPERIENCE (md+)
+          Full-bleed twilight Vishram Ghat photography with floating editorial
+          copy nestled over the calm Yamuna reflection zone.
       ====================================================================== */}
-      <div className="relative hidden md:block w-full min-h-[470px] lg:min-h-[540px] xl:min-h-[580px]">
-        {/* Full-bleed background campaign photography with smooth fade-in & subtle upward depth */}
+      <div className="relative hidden md:flex w-full min-h-[500px] lg:min-h-[600px] xl:min-h-[650px] items-end lg:items-center">
         <div
-          className={`absolute inset-0 transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none motion-reduce:transform-none motion-reduce:opacity-100 ${imageRevealClass}`}
+          className={`absolute inset-0 transition-[opacity,transform] duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none motion-reduce:transform-none motion-reduce:opacity-100 ${
+            isVisible ? "opacity-100 scale-100" : "opacity-0 scale-[1.03]"
+          }`}
         >
           <Image
-            src="/images/mathura-poshak-campaign.jpg"
-            alt="Handcrafted embroidered Krishna poshak with brass bansuri, peacock feather, and mogra flowers beside Mathura ghats"
+            src="/images/braj-dham-desktop.jpg"
+            alt="Twilight view of Vishram Ghat and carved sandstone temple domes along the tranquil Yamuna river in Braj Dham, with Kadamb foliage, a peacock, a bamboo flute, and glowing diya"
             fill
             sizes="100vw"
-            quality={85}
-            className="object-cover object-[70%_52%] lg:object-center"
+            quality={90}
+            className="object-cover object-[72%_48%] lg:object-center"
           />
         </div>
 
-        {/* Directional atmospheric lighting & legibility gradients (peacock blue + antique warmth) */}
+        {/* Soft atmospheric twilight depth gradients — deep midnight blue + warm dusk shadow */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#091D26]/95 via-[#0E2833]/78 via-45% to-transparent"
+          className="absolute inset-0 bg-gradient-to-r from-[#06121E]/92 via-[#081726]/65 via-45% to-[#06121E]/15"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#091D26]/80 via-transparent to-[#091D26]/25"
+          className="absolute inset-0 bg-gradient-to-t from-[#06121E]/90 via-[#071422]/25 via-45% to-[#06121E]/30"
         />
 
-        {/* Editorial Content Container */}
-        <div className="relative z-10 container mx-auto max-w-7xl px-6 lg:px-10 h-full min-h-[470px] lg:min-h-[540px] xl:min-h-[580px] flex flex-col justify-center py-12 lg:py-16">
-          <div className="max-w-xl lg:max-w-2xl space-y-5 lg:space-y-6">
-            {/* Editorial Eyebrow */}
+        {/* Subtle editorial frame lines */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-5 lg:inset-7 z-10 rounded-[28px] border border-[#EBD6B9]/12"
+        />
+
+        {/* Floating Editorial Composition */}
+        <div className="relative z-10 container mx-auto max-w-7xl px-10 lg:px-14 py-14 lg:py-20">
+          <div className="max-w-[540px] lg:max-w-[600px] space-y-5 lg:space-y-6">
+            {/* Eyebrow */}
             <div
-              className={`inline-flex items-center gap-2.5 text-[11px] lg:text-xs font-sans font-semibold uppercase tracking-[0.22em] text-[#E5B85B] ${revealBase} ${revealState}`}
+              className={`flex items-center gap-3 text-[11px] lg:text-xs font-sans font-semibold uppercase tracking-[0.26em] text-[#E5C27A] ${revealBase} ${revealState}`}
             >
-              <span className="h-px w-7 bg-[#E5B85B]/70" />
-              <span>Braj &amp; Mathura Shringar Atelier</span>
+              <span aria-hidden="true" className="h-px w-8 bg-[#D4A243]/80" />
+              <span>THE DIVINE LAND OF SHRI KRISHNA</span>
             </div>
 
-            {/* Staggered Main Hindi + English Headline (120ms stagger) */}
+            {/* Main Devanagari Serif Headline */}
             <h2
               style={{
                 transitionDelay: isVisible ? "120ms" : "0ms",
                 fontFamily:
-                  '"Cormorant Garamond", "Noto Serif Devanagari", "Noto Sans Devanagari", Georgia, serif',
+                  '"Noto Serif Devanagari", "Cormorant Garamond", "Noto Sans Devanagari", Georgia, serif',
               }}
-              className={`text-3xl lg:text-5xl xl:text-[54px] font-semibold tracking-tight leading-[1.18] text-[#FFFDF7] drop-shadow-[0_2px_16px_rgba(0,0,0,0.45)] ${revealBase} ${revealState}`}
+              className={`text-[38px] lg:text-[50px] xl:text-[56px] font-semibold tracking-tight leading-[1.28] text-[#FDF8EE] drop-shadow-[0_4px_24px_rgba(4,10,18,0.65)] ${revealBase} ${revealState}`}
             >
-              हर श्रृंगार में बसे{" "}
-              <span className="text-[#F0C165] italic font-medium">Mathura</span>{" "}
-              के रंग
+              जहाँ कण-कण में बसते हैं कान्हा
             </h2>
 
-            {/* Staggered Supporting Editorial Copy (240ms stagger) */}
+            {/* Supporting Editorial Line */}
             <p
-              style={{ transitionDelay: isVisible ? "240ms" : "0ms" }}
-              className={`max-w-lg text-sm lg:text-base font-sans font-normal leading-relaxed text-[#F5EAD6]/92 ${revealBase} ${revealState}`}
+              style={{
+                transitionDelay: isVisible ? "220ms" : "0ms",
+                fontFamily:
+                  '"Noto Sans Devanagari", "Cormorant Garamond", sans-serif',
+              }}
+              className={`max-w-lg text-base lg:text-[18px] font-normal leading-[1.75] text-[#EBD6B9]/92 drop-shadow-[0_2px_12px_rgba(4,10,18,0.55)] ${revealBase} ${revealState}`}
             >
-              Bringing the divine charm of Braj to your Kanha&apos;s beautiful
-              shringar. Discover thoughtfully curated poshaks and accessories.
+              बृज की पावन परंपरा और प्रेम से प्रेरित, कान्हा के श्रृंगार का अनुपम संग्रह।
             </p>
 
-            {/* Staggered CTA & Palette Accent (360ms stagger) */}
+            {/* Restrained Luxury CTA */}
             <div
-              style={{ transitionDelay: isVisible ? "360ms" : "0ms" }}
-              className={`pt-1 flex flex-wrap items-center gap-4 ${revealBase} ${revealState}`}
+              style={{ transitionDelay: isVisible ? "320ms" : "0ms" }}
+              className={`pt-2 ${revealBase} ${revealState}`}
             >
               <Link
                 href={poshakHref}
-                className="group inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#D68924] via-[#C8891A] to-[#B67614] px-7 py-3.5 text-sm font-semibold text-[#FFFDF7] shadow-[0_10px_28px_rgba(200,137,26,0.35)] ring-1 ring-[#F4D078]/40 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(214,137,36,0.48)] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F0C165]"
+                className="group inline-flex items-center gap-3 rounded-full border border-[#E5C27A]/55 bg-[#091928]/65 px-7 py-3.5 text-sm font-sans font-semibold tracking-wide text-[#FDF8EE] backdrop-blur-sm shadow-[0_12px_32px_rgba(4,10,18,0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#F0CE88] hover:bg-[#D4A243] hover:text-[#081523] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5C27A]"
               >
-                <span>Explore Krishna Poshaks</span>
+                <span>Explore the Collection</span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
-
-              {/* Subtle color-story swatch dot trio: Saffron, Peacock, Traditional Green */}
-              <div
-                aria-hidden="true"
-                className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFDF7]/8 border border-[#FFFDF7]/15 backdrop-blur-xs"
-              >
-                <span className="h-2.5 w-2.5 rounded-full bg-[#D9822B]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#1C5D70]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#2E6B4E]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#D4A243]" />
-              </div>
             </div>
-
-            {/* Real Catalog Poshak Preview Links (480ms stagger, shown only when matching live DB products exist) */}
-            {previewItems.length > 0 && (
-              <div
-                style={{ transitionDelay: isVisible ? "480ms" : "0ms" }}
-                className={`pt-3 flex items-center gap-3 ${revealBase} ${revealState}`}
-              >
-                <span className="text-[11px] font-sans uppercase tracking-widest text-[#E5B85B]/85 shrink-0">
-                  Featured Pieces:
-                </span>
-                <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar">
-                  {previewItems.map((item) => (
-                    <Link
-                      key={item.id}
-                      href={`/shop/product/${encodeURIComponent(item.slug)}`}
-                      className="group/chip flex items-center gap-2 rounded-full border border-[#F0C165]/25 bg-[#091D26]/75 hover:bg-[#133542] hover:border-[#F0C165]/60 pr-3 pl-1 py-1 transition-all backdrop-blur-xs shrink-0"
-                    >
-                      <div className="relative h-7 w-7 rounded-full overflow-hidden border border-[#F0C165]/40 shrink-0 bg-[#1B3A46]">
-                        {item.image_url && (
-                          <Image
-                            src={item.image_url}
-                            alt={item.name}
-                            fill
-                            sizes="28px"
-                            className="object-cover"
-                          />
-                        )}
-                      </div>
-                      <span className="text-xs font-medium text-[#FFFDF7] max-w-[140px] truncate group-hover/chip:text-[#F0C165] transition-colors">
-                        {item.name}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>
 
       {/* =====================================================================
-          SEPARATELY OPTIMIZED MOBILE LAYOUT (below md: < 768px)
-          Showcases the handcrafted poshak & bansuri craft cleanly in the top
-          frame without text overlap, paired with an editorial dark-peacock block.
+          MOBILE PORTRAIT BRAJ DHAM EXPERIENCE (< md)
+          Dedicated vertical photography keeping Kadamb boughs, sandstone jharokha,
+          peacock, and Yamuna diya cleanly visible above calm editorial text.
       ====================================================================== */}
-      <div className="md:hidden flex flex-col">
-        {/* Top Visual Showcase focused tightly on Poshak, Mor-Pankh & Bansuri */}
-        <div className="relative w-full aspect-[4/3] min-[420px]:aspect-[16/11] overflow-hidden bg-[#102B36]">
-          <div
-            className={`absolute inset-0 transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none motion-reduce:transform-none motion-reduce:opacity-100 ${imageRevealClass}`}
-          >
-            <Image
-              src="/images/mathura-poshak-campaign.jpg"
-              alt="Handcrafted embroidered Krishna poshak with brass bansuri and peacock feather"
-              fill
-              sizes="100vw"
-              quality={85}
-              className="object-cover object-[76%_56%]"
-            />
-          </div>
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0E2833] via-[#0E2833]/65 to-transparent"
+      <div className="relative md:hidden w-full min-h-[560px] min-[400px]:min-h-[620px] flex flex-col justify-end">
+        <div
+          className={`absolute inset-0 transition-[opacity,transform] duration-[1000ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none motion-reduce:transform-none motion-reduce:opacity-100 ${
+            isVisible ? "opacity-100 scale-100" : "opacity-0 scale-[1.03]"
+          }`}
+        >
+          <Image
+            src="/images/braj-dham-mobile.jpg"
+            alt="Vertical twilight view of Braj Dham sandstone jharokha with peacock, Kadamb tree, and Yamuna river reflections"
+            fill
+            sizes="100vw"
+            quality={88}
+            className="object-cover object-top"
           />
-          <div
-            className={`absolute top-3.5 left-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-[#091D26]/80 border border-[#E5B85B]/35 px-3 py-1 backdrop-blur-xs text-[10px] font-sans font-semibold uppercase tracking-[0.18em] text-[#F0C165] ${revealBase} ${revealState}`}
-          >
-            <span>Mathura Shringar</span>
-          </div>
         </div>
 
-        {/* Bottom Dedicated Mobile Editorial Copy Panel */}
-        <div className="relative px-5 pt-2 pb-8 bg-gradient-to-b from-[#0E2833] to-[#0A1F28] text-left space-y-4">
+        {/* Lower twilight gradient protecting typography while leaving upper jharokha clear */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#05101B] via-[#061320]/82 via-42% to-transparent"
+        />
+
+        {/* Delicate inner top accent on mobile */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-3 z-10 rounded-2xl border border-[#EBD6B9]/12"
+        />
+
+        {/* Editorial Content Centered in Calm River/Lower Twilight Space */}
+        <div className="relative z-10 px-6 pt-48 pb-10 text-center space-y-4">
+          <div
+            className={`inline-flex items-center justify-center gap-2 text-[10px] font-sans font-semibold uppercase tracking-[0.22em] text-[#E5C27A] ${revealBase} ${revealState}`}
+          >
+            <span aria-hidden="true" className="h-px w-5 bg-[#D4A243]/75" />
+            <span>THE DIVINE LAND OF SHRI KRISHNA</span>
+            <span aria-hidden="true" className="h-px w-5 bg-[#D4A243]/75" />
+          </div>
+
           <h2
             style={{
               transitionDelay: isVisible ? "120ms" : "0ms",
               fontFamily:
-                '"Cormorant Garamond", "Noto Serif Devanagari", "Noto Sans Devanagari", Georgia, serif',
+                '"Noto Serif Devanagari", "Cormorant Garamond", "Noto Sans Devanagari", Georgia, serif',
             }}
-            className={`text-[28px] min-[390px]:text-[32px] font-semibold leading-[1.2] tracking-tight text-[#FFFDF7] ${revealBase} ${revealState}`}
+            className={`text-[30px] min-[390px]:text-[34px] font-semibold tracking-tight leading-[1.32] text-[#FDF8EE] drop-shadow-[0_3px_18px_rgba(4,10,18,0.8)] ${revealBase} ${revealState}`}
           >
-            हर श्रृंगार में बसे{" "}
-            <span className="text-[#F0C165] italic font-medium">Mathura</span>{" "}
-            के रंग
+            जहाँ कण-कण में बसते हैं कान्हा
           </h2>
 
           <p
-            style={{ transitionDelay: isVisible ? "240ms" : "0ms" }}
-            className={`text-[13px] min-[390px]:text-sm font-sans leading-relaxed text-[#F5EAD6]/90 ${revealBase} ${revealState}`}
+            style={{
+              transitionDelay: isVisible ? "220ms" : "0ms",
+              fontFamily:
+                '"Noto Sans Devanagari", "Cormorant Garamond", sans-serif',
+            }}
+            className={`mx-auto max-w-sm text-[14px] leading-[1.7] text-[#EBD6B9]/92 drop-shadow-[0_2px_10px_rgba(4,10,18,0.7)] ${revealBase} ${revealState}`}
           >
-            Bringing the divine charm of Braj to your Kanha&apos;s beautiful
-            shringar. Discover thoughtfully curated poshaks and accessories.
+            बृज की पावन परंपरा और प्रेम से प्रेरित, कान्हा के श्रृंगार का अनुपम संग्रह।
           </p>
 
           <div
-            style={{ transitionDelay: isVisible ? "360ms" : "0ms" }}
-            className={`pt-1 ${revealBase} ${revealState}`}
+            style={{ transitionDelay: isVisible ? "320ms" : "0ms" }}
+            className={`pt-2 ${revealBase} ${revealState}`}
           >
             <Link
               href={poshakHref}
-              className="group w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#D68924] via-[#C8891A] to-[#B67614] px-6 py-3 text-sm font-semibold text-[#FFFDF7] shadow-[0_8px_22px_rgba(200,137,26,0.32)] ring-1 ring-[#F4D078]/35 transition-all active:scale-[0.98]"
+              className="group inline-flex w-full max-w-xs min-h-[48px] items-center justify-center gap-2.5 rounded-full border border-[#E5C27A]/60 bg-[#091928]/75 px-6 py-3 text-sm font-sans font-semibold tracking-wide text-[#FDF8EE] backdrop-blur-sm shadow-[0_10px_28px_rgba(4,10,18,0.5)] transition-all active:scale-[0.98] hover:bg-[#D4A243] hover:text-[#081523]"
             >
-              <span>Explore Krishna Poshaks</span>
+              <span>Explore the Collection</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
-
-          {previewItems.length > 0 && (
-            <div className="pt-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
-              {previewItems.map((item) => (
-                <Link
-                  key={item.id}
-                  href={`/shop/product/${encodeURIComponent(item.slug)}`}
-                  className="flex items-center gap-2 rounded-full border border-[#F0C165]/25 bg-[#091D26]/70 pr-3 pl-1 py-1 shrink-0"
-                >
-                  <div className="relative h-6 w-6 rounded-full overflow-hidden border border-[#F0C165]/40 shrink-0">
-                    {item.image_url && (
-                      <Image
-                        src={item.image_url}
-                        alt={item.name}
-                        fill
-                        sizes="24px"
-                        className="object-cover"
-                      />
-                    )}
-                  </div>
-                  <span className="text-[11px] font-medium text-[#FFFDF7] max-w-[130px] truncate">
-                    {item.name}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
         </div>
       </div>
-
-      {/* Subtle antique gold bottom hair-accent */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2px] bg-gradient-to-r from-transparent via-[#2E6B4E]/70 via-50% to-transparent"
-      />
     </section>
   );
 }

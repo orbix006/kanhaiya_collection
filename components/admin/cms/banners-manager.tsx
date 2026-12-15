@@ -24,6 +24,10 @@ import {
   ExternalLink,
   Play,
   Pause,
+  AlertTriangle,
+  Crosshair,
+  Laptop,
+  Smartphone,
 } from "lucide-react";
 import {
   saveBannerAction,
@@ -31,7 +35,7 @@ import {
   toggleBannerStatusAction,
   BannerPayload,
 } from "@/app/(admin)/admin/cms/actions";
-import { ImageUploader } from "@/components/ui/image-uploader";
+import { ImageUploader, type UploadedImageMeta } from "@/components/ui/image-uploader";
 import type { Banner } from "@/lib/data/cms";
 
 interface BannersManagerProps {
@@ -50,6 +54,20 @@ export function BannersManager({ initialBanners }: BannersManagerProps) {
   // Form State
   const [imageUrl, setImageUrl] = useState("");
   const [imagePath, setImagePath] = useState<string | null>(null);
+  const [mobileImageUrl, setMobileImageUrl] = useState("");
+  const [mobileImagePath, setMobileImagePath] = useState<string | null>(null);
+  const [focalX, setFocalX] = useState<number>(50);
+  const [focalY, setFocalY] = useState<number>(50);
+  const [desktopDims, setDesktopDims] = useState<{ w: number | null; h: number | null }>({
+    w: null,
+    h: null,
+  });
+  const [mobileDims, setMobileDims] = useState<{ w: number | null; h: number | null }>({
+    w: null,
+    h: null,
+  });
+  const [desktopWarning, setDesktopWarning] = useState<string | null>(null);
+  const [mobileWarning, setMobileWarning] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
   const [displayOrder, setDisplayOrder] = useState<number>(1);
@@ -142,6 +160,14 @@ export function BannersManager({ initialBanners }: BannersManagerProps) {
     setActiveBanner(null);
     setImageUrl("");
     setImagePath(null);
+    setMobileImageUrl("");
+    setMobileImagePath(null);
+    setFocalX(50);
+    setFocalY(50);
+    setDesktopDims({ w: null, h: null });
+    setMobileDims({ w: null, h: null });
+    setDesktopWarning(null);
+    setMobileWarning(null);
     setTitle("");
     setLinkUrl("");
     setDisplayOrder(banners.length + 1);
@@ -155,6 +181,20 @@ export function BannersManager({ initialBanners }: BannersManagerProps) {
     setActiveBanner(banner);
     setImageUrl(banner.image_url);
     setImagePath(banner.image_path || null);
+    setMobileImageUrl(banner.mobile_image_url || "");
+    setMobileImagePath(banner.mobile_image_path || null);
+    setFocalX(banner.focal_x ?? 50);
+    setFocalY(banner.focal_y ?? 50);
+    setDesktopDims({
+      w: banner.desktop_width ?? null,
+      h: banner.desktop_height ?? null,
+    });
+    setMobileDims({
+      w: banner.mobile_width ?? null,
+      h: banner.mobile_height ?? null,
+    });
+    setDesktopWarning(null);
+    setMobileWarning(null);
     setTitle(banner.title || "");
     setLinkUrl(banner.link_url || "");
     setDisplayOrder(banner.display_order);
@@ -162,6 +202,53 @@ export function BannersManager({ initialBanners }: BannersManagerProps) {
     setFormError(null);
     setModalObjectFit("cover");
     setModalOpen(true);
+  };
+
+  const buildImageWarning = (
+    target: "desktop" | "mobile",
+    meta?: UploadedImageMeta
+  ): string | null => {
+    if (!meta) return null;
+    const warnings: string[] = [];
+    if (meta.fileSizeBytes > 400 * 1024) {
+      warnings.push(
+        `File is ${Math.round(meta.fileSizeBytes / 1024)} KB (keep under 400 KB for fast LCP).`
+      );
+    }
+    if (meta.width > 0 && meta.height > 0) {
+      const ratio = meta.width / meta.height;
+      if (target === "desktop") {
+        // Recommended 2400x1000 = 2.4 ratio
+        if (ratio < 1.65 || ratio > 3.2) {
+          warnings.push(
+            `Image is ${meta.width}×${meta.height}px (${ratio.toFixed(2)}:1). Recommended desktop ratio is 2400×1000 (2.4:1).`
+          );
+        }
+      } else {
+        // Recommended 1080x1350 = 0.8 (4:5 portrait)
+        if (ratio < 0.58 || ratio > 1.05) {
+          warnings.push(
+            `Image is ${meta.width}×${meta.height}px (${ratio.toFixed(2)}:1). Recommended mobile portrait is 1080×1350 (4:5).`
+          );
+        }
+      }
+    }
+    return warnings.length > 0 ? warnings.join(" ") : null;
+  };
+
+  const handleFocalPick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nextX = Math.max(
+      0,
+      Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100))
+    );
+    const nextY = Math.max(
+      0,
+      Math.min(100, Math.round(((e.clientY - rect.top) / rect.height) * 100))
+    );
+    setFocalX(nextX);
+    setFocalY(nextY);
   };
 
   // Reorder banner quick handlers
@@ -225,6 +312,14 @@ export function BannersManager({ initialBanners }: BannersManagerProps) {
       id: activeBanner?.id,
       image_url: cleanImageUrl,
       image_path: imagePath || (activeBanner as any)?.image_path || null,
+      mobile_image_url: mobileImageUrl.trim() || null,
+      mobile_image_path: mobileImagePath || null,
+      focal_x: focalX,
+      focal_y: focalY,
+      desktop_width: desktopDims.w,
+      desktop_height: desktopDims.h,
+      mobile_width: mobileImageUrl.trim() ? mobileDims.w : null,
+      mobile_height: mobileImageUrl.trim() ? mobileDims.h : null,
       title: title.trim() || null,
       link_url: cleanLinkUrl || null,
       display_order: Number(displayOrder) || 1,
@@ -243,6 +338,20 @@ export function BannersManager({ initialBanners }: BannersManagerProps) {
         id: String((res.banner as any)?.id || payload.id || `banner-${Date.now()}`),
         image_url: (res.banner as any)?.image_url || payload.image_url,
         image_path: (res.banner as any)?.image_path ?? payload.image_path ?? null,
+        mobile_image_url:
+          (res.banner as any)?.mobile_image_url ?? payload.mobile_image_url ?? null,
+        mobile_image_path:
+          (res.banner as any)?.mobile_image_path ?? payload.mobile_image_path ?? null,
+        focal_x: (res.banner as any)?.focal_x ?? payload.focal_x ?? 50,
+        focal_y: (res.banner as any)?.focal_y ?? payload.focal_y ?? 50,
+        desktop_width:
+          (res.banner as any)?.desktop_width ?? payload.desktop_width ?? null,
+        desktop_height:
+          (res.banner as any)?.desktop_height ?? payload.desktop_height ?? null,
+        mobile_width:
+          (res.banner as any)?.mobile_width ?? payload.mobile_width ?? null,
+        mobile_height:
+          (res.banner as any)?.mobile_height ?? payload.mobile_height ?? null,
         title: (res.banner as any)?.title ?? payload.title ?? null,
         link_url: (res.banner as any)?.link_url ?? payload.link_url ?? null,
         display_order: Number((res.banner as any)?.display_order ?? payload.display_order),
@@ -822,7 +931,7 @@ export function BannersManager({ initialBanners }: BannersManagerProps) {
             }
           }}
         >
-          <div className="w-full max-w-lg max-h-[85vh] sm:max-h-[90vh] flex flex-col rounded-3xl border border-border/80 bg-card shadow-2xl animate-in zoom-in-95 my-auto overflow-hidden">
+          <div className="w-full max-w-4xl max-h-[88vh] sm:max-h-[92vh] flex flex-col rounded-3xl border border-border/80 bg-card shadow-2xl animate-in zoom-in-95 my-auto overflow-hidden">
             {/* Modal Header (Sticky) */}
             <div className="flex items-center justify-between p-5 sm:p-6 pb-4 border-b border-border/70 shrink-0 bg-card">
               <h3 className="font-black text-lg text-foreground">
@@ -849,26 +958,163 @@ export function BannersManager({ initialBanners }: BannersManagerProps) {
                   </div>
                 )}
 
-                {/* File Image Upload */}
-                <div className="space-y-1.5">
-                  <label className="font-bold text-foreground">
-                    Banner Image File <span className="text-destructive">*</span>
-                  </label>
-                  <ImageUploader
-                    bucket="hero-banners"
-                    folderPath="banners"
-                    aspectRatio="banner"
-                    currentImageUrl={imageUrl}
-                    onUploadComplete={(url, storagePath) => {
-                      setImageUrl(url);
-                      if (storagePath) setImagePath(storagePath);
-                    }}
-                    label=""
-                  />
-                  <span className="text-[11px] text-muted-foreground block">
-                    Select a high-resolution hero photo from your device (JPEG, PNG, WebP up to 8MB).
-                  </span>
+                {/* Desktop & Mobile Banner Image Uploads */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                  <div className="md:col-span-7 space-y-1.5">
+                    <label className="font-bold text-foreground block">
+                      Desktop Banner Image <span className="text-destructive">*</span>
+                    </label>
+                    <ImageUploader
+                      bucket="hero-banners"
+                      folderPath="banners"
+                      aspectRatio="banner"
+                      currentImageUrl={imageUrl}
+                      onUploadComplete={(url, storagePath, meta) => {
+                        setImageUrl(url);
+                        if (storagePath) setImagePath(storagePath);
+                        if (meta?.width && meta?.height) {
+                          setDesktopDims({ w: meta.width, h: meta.height });
+                        }
+                        setDesktopWarning(buildImageWarning("desktop", meta));
+                      }}
+                      onRemoveSingle={() => {
+                        setImageUrl("");
+                        setImagePath(null);
+                        setDesktopDims({ w: null, h: null });
+                        setDesktopWarning(null);
+                      }}
+                      label=""
+                    />
+                    <span className="text-[11px] text-muted-foreground block">
+                      Recommended: Desktop <strong>2400 × 1000 px</strong> (2.4:1), under 400 KB.
+                    </span>
+                    {desktopWarning && (
+                      <div className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] font-medium text-amber-800 dark:text-amber-200">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
+                        <span>{desktopWarning}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="md:col-span-5 space-y-1.5">
+                    <label className="font-bold text-foreground block">
+                      Mobile Image <span className="font-normal text-muted-foreground">(Optional)</span>
+                    </label>
+                    <ImageUploader
+                      bucket="hero-banners"
+                      folderPath="mobile"
+                      aspectRatio="portrait"
+                      currentImageUrl={mobileImageUrl || null}
+                      onUploadComplete={(url, storagePath, meta) => {
+                        setMobileImageUrl(url);
+                        if (storagePath) setMobileImagePath(storagePath);
+                        if (meta?.width && meta?.height) {
+                          setMobileDims({ w: meta.width, h: meta.height });
+                        }
+                        setMobileWarning(buildImageWarning("mobile", meta));
+                      }}
+                      onRemoveSingle={() => {
+                        setMobileImageUrl("");
+                        setMobileImagePath(null);
+                        setMobileDims({ w: null, h: null });
+                        setMobileWarning(null);
+                      }}
+                      label=""
+                    />
+                    <span className="text-[11px] text-muted-foreground block">
+                      Recommended: Mobile <strong>1080 × 1350 px</strong> (4:5 portrait), under 400 KB.
+                    </span>
+                    {mobileWarning && (
+                      <div className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] font-medium text-amber-800 dark:text-amber-200">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
+                        <span>{mobileWarning}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
+
+                {/* Optional Focal Point Picker + Live Dual-Device Previews */}
+                {imageUrl && (
+                  <div className="rounded-2xl border border-border/80 bg-muted/25 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <Crosshair className="h-3.5 w-3.5 text-primary" />
+                        <span className="font-bold text-foreground">
+                          Focal Point Picker ({focalX}%, {focalY}%)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFocalX(50);
+                          setFocalY(50);
+                        }}
+                        className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                      >
+                        Reset center (50%, 50%)
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Click on the desktop frame below to anchor the deity face or product subject that must always remain visible.
+                    </p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                      {/* Interactive Desktop Frame */}
+                      <div className="md:col-span-8 space-y-1.5">
+                        <div className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          <Laptop className="h-3 w-3" />
+                          <span>Desktop Frame (12:5) — Click to set focal point</span>
+                        </div>
+                        <div
+                          onClick={handleFocalPick}
+                          title="Click anywhere to set focal point"
+                          className="relative w-full aspect-[12/5] rounded-xl overflow-hidden border border-border bg-stone-950 cursor-crosshair select-none"
+                        >
+                          <img
+                            src={imageUrl}
+                            alt={title || "Desktop preview"}
+                            style={{ objectPosition: `${focalX}% ${focalY}%` }}
+                            className="w-full h-full object-cover pointer-events-none"
+                          />
+                          <span
+                            style={{ left: `${focalX}%`, top: `${focalY}%` }}
+                            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 h-6 w-6 rounded-full border-2 border-white bg-[#C8891A]/85 shadow-md flex items-center justify-center"
+                          >
+                            <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Phone Sized Preview Frame */}
+                      <div className="md:col-span-4 flex flex-col items-center space-y-1.5">
+                        <div className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          <Smartphone className="h-3 w-3" />
+                          <span>Phone Frame (4:5)</span>
+                        </div>
+                        <div className="w-[144px] aspect-[4/5] rounded-2xl overflow-hidden border-2 border-foreground/75 bg-stone-950 shadow-sm relative flex items-center justify-center">
+                          <img
+                            src={mobileImageUrl || imageUrl}
+                            alt={title || "Phone preview"}
+                            style={
+                              !mobileImageUrl && focalX === 50 && focalY === 50
+                                ? undefined
+                                : {
+                                    objectPosition: mobileImageUrl
+                                      ? "50% 50%"
+                                      : `${focalX}% ${focalY}%`,
+                                  }
+                            }
+                            className={
+                              !mobileImageUrl && focalX === 50 && focalY === 50
+                                ? "w-full h-auto object-contain"
+                                : "w-full h-full object-cover"
+                            }
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Title / Caption */}
                 <div className="space-y-1.5">

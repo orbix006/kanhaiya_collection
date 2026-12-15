@@ -23,9 +23,10 @@ import {
   Smartphone,
   Monitor,
 } from "lucide-react";
-import type { Announcement } from "@/lib/data/cms";
+import type { Announcement, StoreDeliverySettings } from "@/lib/data/cms";
 import {
   saveAnnouncementAction,
+  saveFreeDeliverySettingsAction,
   deleteAnnouncementAction,
   toggleAnnouncementStatusAction,
   reorderAnnouncementsAction,
@@ -33,12 +34,27 @@ import {
 
 interface AnnouncementsManagerProps {
   initialAnnouncements?: Announcement[];
+  initialDeliverySettings?: StoreDeliverySettings;
 }
 
-export function AnnouncementsManager({ initialAnnouncements = [] }: AnnouncementsManagerProps) {
+export function AnnouncementsManager({
+  initialAnnouncements = [],
+  initialDeliverySettings,
+}: AnnouncementsManagerProps) {
   const [announcements, setAnnouncements] = useState<Announcement[]>(() => {
     return [...initialAnnouncements].sort((a, b) => a.display_order - b.display_order);
   });
+
+  // Free Delivery Settings (DB store_settings)
+  const [freeDeliveryEnabled, setFreeDeliveryEnabled] = useState<boolean>(
+    Boolean(initialDeliverySettings?.freeDeliveryEnabled)
+  );
+  const [freeDeliveryThresholdInput, setFreeDeliveryThresholdInput] = useState<string>(
+    initialDeliverySettings?.freeDeliveryThreshold
+      ? String(initialDeliverySettings.freeDeliveryThreshold)
+      : ""
+  );
+  const [isSavingDelivery, setIsSavingDelivery] = useState(false);
 
   // Modal State
   const [modalOpen, setModalOpen] = useState(false);
@@ -48,6 +64,10 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
 
   // Form State
   const [formText, setFormText] = useState("");
+  const [formTextHi, setFormTextHi] = useState("");
+  const [formLink, setFormLink] = useState("");
+  const [formStartsAt, setFormStartsAt] = useState("");
+  const [formEndsAt, setFormEndsAt] = useState("");
   const [formIsActive, setFormIsActive] = useState(true);
   const [formOrder, setFormOrder] = useState<number>(1);
   const [formError, setFormError] = useState<string | null>(null);
@@ -113,6 +133,10 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
   const openCreateModal = () => {
     setActiveItem(null);
     setFormText("");
+    setFormTextHi("");
+    setFormLink("");
+    setFormStartsAt("");
+    setFormEndsAt("");
     setFormIsActive(true);
     setFormOrder(announcements.length + 1);
     setFormError(null);
@@ -121,11 +145,36 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
 
   const openEditModal = (item: Announcement) => {
     setActiveItem(item);
-    setFormText(item.text);
+    setFormText(item.text_en || item.text || "");
+    setFormTextHi(item.text_hi || "");
+    setFormLink(item.link || "");
+    setFormStartsAt(item.starts_at ? item.starts_at.slice(0, 16) : "");
+    setFormEndsAt(item.ends_at ? item.ends_at.slice(0, 16) : "");
     setFormIsActive(item.is_active);
     setFormOrder(item.display_order);
     setFormError(null);
     setModalOpen(true);
+  };
+
+  const handleSaveDeliverySettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingDelivery(true);
+    const parsedThreshold = freeDeliveryThresholdInput.trim()
+      ? Number(freeDeliveryThresholdInput.trim())
+      : null;
+    try {
+      const res = await saveFreeDeliverySettingsAction({
+        free_delivery_enabled: freeDeliveryEnabled,
+        free_shipping_threshold: parsedThreshold,
+      });
+      if (res?.error) {
+        showToast(res.error, "error");
+      } else {
+        showToast(res?.message || "Delivery threshold settings saved.");
+      }
+    } finally {
+      setIsSavingDelivery(false);
+    }
   };
 
   // Reorder announcements
@@ -158,17 +207,18 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanText = formText.trim();
-    if (!cleanText) {
-      setFormError("Announcement text is required.");
+    const cleanTextHi = formTextHi.trim();
+    if (!cleanText && !cleanTextHi) {
+      setFormError("Please enter announcement text in English or Hindi.");
       return;
     }
 
-    // Text-only strict validation
+    const checkText = `${cleanText} ${cleanTextHi}`;
     if (
-      cleanText.includes("<img") ||
-      cleanText.includes("<svg") ||
-      cleanText.includes("data:image") ||
-      /!\[.*?\]\(.*?\)/.test(cleanText)
+      checkText.includes("<img") ||
+      checkText.includes("<svg") ||
+      checkText.includes("data:image") ||
+      /!\[.*?\]\(.*?\)/.test(checkText)
     ) {
       setFormError("Announcements must contain text only. Images, icons, and HTML media are not allowed.");
       return;
@@ -179,7 +229,12 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
 
     const payload = {
       id: activeItem?.id,
-      text: cleanText,
+      text: cleanText || cleanTextHi,
+      text_en: cleanText || null,
+      text_hi: cleanTextHi || null,
+      link: formLink.trim() || null,
+      starts_at: formStartsAt ? new Date(formStartsAt).toISOString() : null,
+      ends_at: formEndsAt ? new Date(formEndsAt).toISOString() : null,
       is_active: formIsActive,
       display_order: Number(formOrder) || 1,
     };
@@ -290,6 +345,63 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
           <span>Add Announcement</span>
         </button>
       </div>
+
+      {/* Free Delivery Threshold Control (store_settings) */}
+      <form
+        onSubmit={handleSaveDeliverySettings}
+        className="rounded-2xl border border-border/80 bg-card p-5 shadow-xs space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-foreground">
+              Free Delivery Threshold (Database Store Settings)
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Controls the free-delivery progress bar in cart, mini-cart, product pages, and checkout. When off or empty, no free delivery threshold is displayed anywhere.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFreeDeliveryEnabled((prev) => !prev)}
+            className={`px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors shrink-0 ${
+              freeDeliveryEnabled
+                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                : "bg-muted text-muted-foreground border-border"
+            }`}
+          >
+            {freeDeliveryEnabled ? "Enabled" : "Disabled"}
+          </button>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+          <div className="flex-1 space-y-1">
+            <label
+              htmlFor="free-delivery-threshold-input"
+              className="text-xs font-semibold text-foreground"
+            >
+              Minimum Order Amount for Free Delivery (INR ₹)
+            </label>
+            <input
+              id="free-delivery-threshold-input"
+              type="number"
+              min="1"
+              disabled={!freeDeliveryEnabled}
+              placeholder="e.g. 999"
+              value={freeDeliveryThresholdInput}
+              onChange={(e) => setFreeDeliveryThresholdInput(e.target.value)}
+              className="w-full px-3.5 py-2 rounded-xl border border-border bg-background text-xs font-mono font-bold disabled:opacity-50"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={isSavingDelivery}
+            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold shadow-xs hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+          >
+            {isSavingDelivery && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            <span>Save Delivery Rule</span>
+          </button>
+        </div>
+      </form>
 
       {/* Schema / Local Model Notice */}
       <div className="p-4 rounded-2xl bg-muted/40 border border-border/80 flex items-start gap-3 text-xs text-muted-foreground">
@@ -619,22 +731,63 @@ export function AnnouncementsManager({ initialAnnouncements = [] }: Announcement
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-              {/* Text Input */}
+              {/* English & Hindi Inputs */}
               <div className="space-y-1.5">
                 <label className="font-bold text-foreground">
-                  Announcement Text <span className="text-destructive">*</span>
+                  Announcement Text (English) <span className="text-destructive">*</span>
                 </label>
                 <textarea
-                  rows={3}
-                  placeholder="e.g. Shubh Deepavali Special: Complimentary Brass Diya Set with orders above ₹2,499. Use code DIWALI108."
+                  rows={2}
+                  placeholder="Enter promotional or festive announcement text..."
                   value={formText}
                   onChange={(e) => setFormText(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background focus:outline-hidden focus:ring-2 focus:ring-primary/20 text-xs resize-none"
-                  required
+                  required={!formTextHi.trim()}
                 />
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                  <span>Plain text only. Media and image tags are strictly prohibited.</span>
-                  <span>{formText.length} characters</span>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-bold text-foreground">
+                  Announcement Text (Hindi / हिन्दी)
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="हिन्दी घोषणा लिखें (वैकल्पिक)"
+                  value={formTextHi}
+                  onChange={(e) => setFormTextHi(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background focus:outline-hidden focus:ring-2 focus:ring-primary/20 text-xs resize-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-bold text-foreground">Optional Destination Link</label>
+                <input
+                  type="text"
+                  placeholder="/collections/janmashtami"
+                  value={formLink}
+                  onChange={(e) => setFormLink(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-border bg-background text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-foreground">Starts At (Optional)</label>
+                  <input
+                    type="datetime-local"
+                    value={formStartsAt}
+                    onChange={(e) => setFormStartsAt(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-foreground">Ends At (Optional)</label>
+                  <input
+                    type="datetime-local"
+                    value={formEndsAt}
+                    onChange={(e) => setFormEndsAt(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs"
+                  />
                 </div>
               </div>
 

@@ -110,6 +110,8 @@ export interface StorePdpConfig {
 export interface ShopFilterParams {
   categorySlug?: string;
   searchQuery?: string;
+  size?: string;
+  collectionKeywords?: string[];
   minPrice?: number;
   maxPrice?: number;
   availability?: "in-stock" | "out-of-stock";
@@ -134,48 +136,8 @@ export interface ShopQueryResult {
 // Fallback product details purged in favor of live backend database and store
 export const FALLBACK_PRODUCT_DETAILS: ProductDetail[] = [];
 
-// Fallback seed reviews
-export const FALLBACK_REVIEWS: ProductReviewItem[] = [
-  {
-    id: "rev-1",
-    product_id: "prod-1",
-    user_id: "user-test-1",
-    order_item_id: "order-item-1",
-    rating: 5,
-    review_text: "The fabric breathability and finish are exceptional. Felt extraordinarily regal wearing this at our anniversary dinner. Highly recommend!",
-    images: [],
-    is_approved: true,
-    created_at: "2026-02-15T14:30:00.000Z",
-    author_name: "Rajesh K.",
-    author_avatar: null,
-  },
-  {
-    id: "rev-2",
-    product_id: "prod-1",
-    user_id: "user-test-2",
-    order_item_id: "order-item-2",
-    rating: 5,
-    review_text: "Perfect tailoring on the shoulders. Even after two gentle washes the linen retains its subtle sheen and softness.",
-    images: [],
-    is_approved: true,
-    created_at: "2026-02-18T10:15:00.000Z",
-    author_name: "Sunil V.",
-    author_avatar: null,
-  },
-  {
-    id: "rev-3",
-    product_id: "prod-7",
-    user_id: "user-test-3",
-    order_item_id: "order-item-3",
-    rating: 5,
-    review_text: "A truly royal Kanjeevaram Banarasi saree! The gold zari weave on the pallu looks heavenly in natural light.",
-    images: [],
-    is_approved: true,
-    created_at: "2026-02-20T16:00:00.000Z",
-    author_name: "Meera D.",
-    author_avatar: null,
-  },
-];
+// Seed reviews removed: product pages show only verified database / curated reviews
+export const FALLBACK_REVIEWS: ProductReviewItem[] = [];
 
 interface CatalogDbImage {
   image_url: string;
@@ -269,6 +231,8 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
   const {
     categorySlug,
     searchQuery,
+    size,
+    collectionKeywords,
     minPrice,
     maxPrice,
     availability,
@@ -372,11 +336,77 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
       dbQuery = dbQuery.lte("stock", 0);
     }
 
+    // 3a. Size filter (matches multi-variant product_variants rows OR size_label/name tokens)
+    if (size && size.trim()) {
+      const cleanSize = size.trim().replace(/[^a-zA-Z0-9 ._-]/g, "").trim();
+      const numMatch = cleanSize.match(/\d{1,2}/);
+      let variantProdIds: string[] = [];
+
+      try {
+        let varQuery = supabase
+          .from("product_variants")
+          .select("product_id")
+          .eq("is_active", true);
+
+        if (availability === "in-stock") {
+          varQuery = varQuery.gt("stock", 0);
+        }
+
+        if (numMatch) {
+          const n = numMatch[0];
+          varQuery = varQuery.or(
+            `size_label.ilike.Size ${n},size_label.ilike.${n} No%,size_label.eq.${n}`
+          );
+        } else {
+          varQuery = varQuery.ilike("size_label", `%${cleanSize}%`);
+        }
+
+        const { data: varRows } = await varQuery;
+        if (Array.isArray(varRows)) {
+          variantProdIds = Array.from(
+            new Set(varRows.map((v: any) => v.product_id).filter(Boolean))
+          );
+        }
+      } catch {
+        // Non-fatal if variants table is absent
+      }
+
+      if (numMatch) {
+        const n = numMatch[0];
+        const clauses = [
+          `size_label.ilike.%${n}%`,
+          `name.ilike.%Size ${n}%`,
+          `name.ilike.%${n} No%`,
+          ...(variantProdIds.length > 0 ? [`id.in.(${variantProdIds.join(",")})`] : []),
+        ];
+        dbQuery = dbQuery.or(clauses.join(","));
+      } else {
+        const clauses = [
+          `size_label.ilike.%${cleanSize}%`,
+          `name.ilike.%${cleanSize}%`,
+          ...(variantProdIds.length > 0 ? [`id.in.(${variantProdIds.join(",")})`] : []),
+        ];
+        dbQuery = dbQuery.or(clauses.join(","));
+      }
+    }
+
     // 3b. Festival filter
     if (festival && festival.trim()) {
       const festTerm = festival.trim().replace(/[^a-zA-Z0-9 _-]/g, " ").trim();
       if (festTerm) {
         dbQuery = dbQuery.or(`description.ilike.%${festTerm}%,name.ilike.%${festTerm}%`);
+      }
+    }
+
+    // 3b2. Tag/keyword collection filter
+    if (Array.isArray(collectionKeywords) && collectionKeywords.length > 0) {
+      const kwClauses = collectionKeywords
+        .map((kw) => kw.trim().replace(/[^a-zA-Z0-9 _-]/g, ""))
+        .filter(Boolean)
+        .slice(0, 8)
+        .flatMap((kw) => [`name.ilike.%${kw}%`, `description.ilike.%${kw}%`]);
+      if (kwClauses.length > 0) {
+        dbQuery = dbQuery.or(kwClauses.join(","));
       }
     }
 
@@ -507,6 +537,25 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
       filtered = filtered.filter((p) => p.stock_quantity > 0);
     } else if (availability === "out-of-stock") {
       filtered = filtered.filter((p) => p.stock_quantity <= 0);
+    }
+
+    if (size && size.trim()) {
+      const numMatch = size.trim().match(/\d{1,2}/);
+      filtered = filtered.filter((p) => {
+        const hay = `${p.name} ${p.slug} ${(p as any).size_label || ""}`.toLowerCase();
+        if (numMatch) {
+          const n = numMatch[0];
+          return new RegExp(`\\b(size\\s*${n}|no\\.?\\s*${n}|${n}\\s*no)\\b`, "i").test(hay);
+        }
+        return hay.includes(size.trim().toLowerCase());
+      });
+    }
+
+    if (Array.isArray(collectionKeywords) && collectionKeywords.length > 0) {
+      filtered = filtered.filter((p) => {
+        const hay = `${p.name} ${p.slug} ${p.description || ""}`.toLowerCase();
+        return collectionKeywords.some((kw) => hay.includes(kw.toLowerCase()));
+      });
     }
 
     switch (sort) {
@@ -919,7 +968,7 @@ export async function getProductReviews(
   });
 
   const total = matching.length;
-  const avg = total > 0 ? Number((ratingTotal / total).toFixed(1)) : 5.0;
+  const avg = total > 0 ? Number((ratingTotal / total).toFixed(1)) : 0;
 
   return {
     reviews: matching,
@@ -1071,13 +1120,13 @@ export async function checkUserReviewEligibility(
 
 /**
  * Fetches authoritative delivery, COD, and return settings from store_settings.
- * Uses cart calculation defaults for shipping fees if the DB row is unavailable.
+ * Returns freeShippingThreshold = null when disabled, missing, or unconfigured (never uses a hardcoded default).
  */
 export async function getStorePdpConfig(): Promise<StorePdpConfig> {
   const defaults: StorePdpConfig = {
     codAvailable: true,
     shippingFlatFee: 99,
-    freeShippingThreshold: 999,
+    freeShippingThreshold: null,
     returnWindowDays: null,
   };
 
@@ -1085,18 +1134,34 @@ export async function getStorePdpConfig(): Promise<StorePdpConfig> {
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("store_settings")
-      .select("shipping_flat_fee, free_shipping_threshold, return_window_days, cod_invoice_on")
+      .select("free_delivery_enabled, shipping_flat_fee, free_shipping_threshold, return_window_days, cod_invoice_on")
       .limit(1)
       .maybeSingle();
 
-    if (error || !data) {
+    let row: Record<string, unknown> | null = (data as Record<string, unknown> | null) ?? null;
+
+    if (error && /column .*free_delivery_enabled/i.test(error.message || "")) {
+      const legacyRes = await supabase
+        .from("store_settings")
+        .select("shipping_flat_fee, free_shipping_threshold, return_window_days, cod_invoice_on")
+        .limit(1)
+        .maybeSingle();
+      if (legacyRes.error || !legacyRes.data) return defaults;
+      row = legacyRes.data as Record<string, unknown>;
+    } else if (error || !row) {
       return defaults;
     }
 
-    const row = data as Record<string, unknown>;
     const codDisabled =
       row.cod_enabled === false ||
       String(row.cod_invoice_on || "").toLowerCase() === "disabled";
+
+    const rawThreshold =
+      typeof row.free_shipping_threshold === "number" && row.free_shipping_threshold > 0
+        ? row.free_shipping_threshold
+        : null;
+    const isFreeEnabled =
+      row.free_delivery_enabled === false ? false : rawThreshold !== null;
 
     return {
       codAvailable: !codDisabled,
@@ -1104,12 +1169,7 @@ export async function getStorePdpConfig(): Promise<StorePdpConfig> {
         typeof row.shipping_flat_fee === "number" && row.shipping_flat_fee >= 0
           ? row.shipping_flat_fee
           : defaults.shippingFlatFee,
-      freeShippingThreshold:
-        typeof row.free_shipping_threshold === "number" && row.free_shipping_threshold > 0
-          ? row.free_shipping_threshold
-          : row.free_shipping_threshold === null
-          ? null
-          : defaults.freeShippingThreshold,
+      freeShippingThreshold: isFreeEnabled ? rawThreshold : null,
       returnWindowDays:
         typeof row.return_window_days === "number" && row.return_window_days > 0
           ? row.return_window_days

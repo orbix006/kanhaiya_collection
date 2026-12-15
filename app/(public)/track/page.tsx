@@ -7,9 +7,12 @@ import type { OrderDetails } from "@/lib/data/order-types";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Track Your Order | Kanhaiya Collection",
+  title: "Track Your Order",
   description:
-    "Track your Kanhaiya Collection handcrafted idols and sacred couture orders through packaging, dispatch, and delivery milestones.",
+    "Track your Kanhaiya Collection devotional poshak, shringar, and mandir orders through packaging, dispatch, and delivery milestones.",
+  alternates: {
+    canonical: "/track",
+  },
 };
 
 interface TrackPageProps {

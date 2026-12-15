@@ -1,0 +1,111 @@
+{
+  "currency": "INR",
+  "freeDeliveryEnabled": false,
+  "freeDeliveryThreshold": null,
+  "standardShippingFee": 99,
+  "codFee": 49,
+  "prepaid": {
+    "enabled": true,
+    "extraPercent": 2,
+    "maxDiscount": 250,
+    "freeGiftName": "Mini Brass Bansuri & Chandan Tilak Set",
+    "freeGiftMinimumSubtotal": 0,
+    "headline": "Pay online and get a free gift"
+  },
+  "stacking": {
+    "maxCouponsPerOrder": 1,
+    "allowFreeDeliveryWithCoupon": true,
+    "allowPrepaidGiftWithCoupon": true,
+    "allowPrepaidDiscountWithCoupon": true
+  },
+  "coupons": [
+    {
+      "code": "KANHA5",
+      "minCart": 0,
+      "percent": 5,
+      "maxDiscount": 500,
+      "startsAt": "2026-01-01T00:00:00.000Z",
+      "endsAt": "2027-12-31T23:59:59.000Z",
+      "active": true,
+      "description": "5% off on all sacred offerings"
+    },
+    {
+      "code": "KANHA10",
+      "minCart": 1499,
+      "percent": 10,
+      "maxDiscount": 1200,
+      "startsAt": "2026-01-01T00:00:00.000Z",
+      "endsAt": "2027-12-31T23:59:59.000Z",
+      "active": true,
+      "description": "10% off above ₹1,499"
+    },
+    {
+      "code": "KANHA20",
+      "minCart": 2499,
+      "percent": 20,
+      "maxDiscount": 2500,
+      "startsAt": "2026-01-01T00:00:00.000Z",
+      "endsAt": "2027-12-31T23:59:59.000Z",
+      "active": true,
+      "description": "20% off above ₹2,499"
+    },
+    {
+      "code": "FESTIVAL20",
+      "minCart": 1999,
+      "percent": 20,
+      "maxDiscount": 2000,
+      "startsAt": "2026-01-01T00:00:00.000Z",
+      "endsAt": "2027-12-31T23:59:59.000Z",
+      "active": true,
+      "description": "20% festive campaign savings above ₹1,999",
+      "isCampaignCode": true
+    }
+  ],
+  "bundles": [
+    {
+      "id": "bundle-laddu-gopal-starter-kit",
+      "slug": "laddu-gopal-starter-kit",
+      "name": "Laddu Gopal Starter Kit",
+      "subtitle": "Complete 4-piece daily shringar kit with coordinated poshak, mukut, bansuri & garland.",
+      "badge": "Best Value Starter Kit",
+      "bundlePrice": 1199,
+      "sizeOptions": ["0", "1", "2", "3", "4", "5", "6"],
+      "defaultSize": "2",
+      "active": true,
+      "slots": [
+        {
+          "key": "poshak",
+          "label": "Designer Laddu Gopal Poshak",
+          "role": "Poshak",
+          "appliesSelectedSize": true,
+          "searchKeywords": ["poshak", "dress", "vastra", "kanha"],
+          "fallbackPrice": 649
+        },
+        {
+          "key": "mukut",
+          "label": "Handcrafted Kundan / Pearl Mukut",
+          "role": "Mukut",
+          "appliesSelectedSize": false,
+          "searchKeywords": ["mukut", "pagdi", "crown"],
+          "fallbackPrice": 329
+        },
+        {
+          "key": "bansuri",
+          "label": "Morpankh Bansuri (Flute)",
+          "role": "Bansuri",
+          "appliesSelectedSize": false,
+          "searchKeywords": ["bansuri", "flute"],
+          "fallbackPrice": 249
+        },
+        {
+          "key": "jewellery",
+          "label": "Kantha Mala & Shringar Accessory",
+          "role": "Jewellery / Accessory",
+          "appliesSelectedSize": false,
+          "searchKeywords": ["mala", "jewellery", "shringar", "haar", "accessory"],
+          "fallbackPrice": 349
+        }
+      ]
+    }
+  ]
+}

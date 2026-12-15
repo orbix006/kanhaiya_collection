@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation } from "./location-context";
 import { MapPin, Navigation, X, Loader2, Check, AlertCircle } from "lucide-react";
 
@@ -54,6 +54,15 @@ export function LocationModal() {
   const [showManualInput, setShowManualInput] = useState(false);
   const [isDetecting, setIsDetecting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeModal();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isModalOpen, closeModal]);
 
   if (!isModalOpen) return null;
 
@@ -120,7 +129,7 @@ export function LocationModal() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="location-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/35 backdrop-blur-xs animate-in fade-in duration-200 font-sans"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-black/35 backdrop-blur-xs animate-in fade-in duration-200 font-sans"
     >
       <div className="relative w-full max-w-md bg-[#FFFDF7] border border-[#E8DCC8] rounded-2xl shadow-2xl p-5 sm:p-7 max-h-[90vh] overflow-y-auto text-[#3B2416]">
         {/* Close Button */}

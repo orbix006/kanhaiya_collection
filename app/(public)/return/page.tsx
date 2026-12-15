@@ -5,7 +5,7 @@ import { PolicyView } from "@/components/public/policy-view";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Return & Refund Policy | Kanhaiya Collection",
+  title: "Return & Refund Policy",
   description: "Return, replacement, and refund guidelines for Kanhaiya Collection purchases.",
   alternates: {
     canonical: "/return",

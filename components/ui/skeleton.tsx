@@ -26,7 +26,7 @@ interface SkeletonRegionProps extends React.HTMLAttributes<HTMLDivElement> {
  * Accessible container for skeleton regions so screen readers announce active loading politely.
  */
 export function SkeletonRegion({
-  label = "Loading content...",
+  label = "Content placeholder",
   children,
   className = "",
   ...props
@@ -40,7 +40,6 @@ export function SkeletonRegion({
       className={className}
       {...props}
     >
-      <span className="sr-only">{label}</span>
       {children}
     </div>
   );

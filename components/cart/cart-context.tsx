@@ -14,6 +14,7 @@ import {
   removeCartItemAction,
   getCartAction,
 } from "@/app/(public)/cart/actions";
+import { trackOfferEvent } from "@/lib/analytics/events";
 
 interface CartDrawerItem {
   id: string;
@@ -33,14 +34,26 @@ interface CartDrawerDetails {
   items: CartDrawerItem[];
   subtotal: number;
   discount?: number;
+  bundle_discount?: number;
+  shipping_fee?: number;
   total: number;
   item_count: number;
+  free_delivery_enabled?: boolean;
+  free_shipping_threshold?: number | null;
+  amount_for_free_shipping?: number;
+  free_delivery_progress?: number;
+  free_delivery_qualified?: boolean;
+  free_gift_name?: string | null;
 }
 
 interface CartContextType {
   cartCount: number;
   itemsMap: Record<string, number>;
   cartDetails: CartDrawerDetails | null;
+  cartSubtotal: number;
+  freeDeliveryEnabled: boolean;
+  freeShippingThreshold: number;
+  amountForFreeShipping: number;
   isDrawerOpen: boolean;
   isDrawerLoading: boolean;
   openDrawer: () => void;
@@ -62,15 +75,33 @@ interface CartProviderProps {
   children: React.ReactNode;
   initialItems?: Record<string, number>;
   initialCount?: number;
+  initialSubtotal?: number;
+  initialFreeDeliveryEnabled?: boolean;
+  initialFreeShippingThreshold?: number;
+  initialAmountForFreeShipping?: number;
 }
 
 export function CartProvider({
   children,
   initialItems = {},
   initialCount = 0,
+  initialSubtotal = 0,
+  initialFreeDeliveryEnabled = false,
+  initialFreeShippingThreshold = 0,
+  initialAmountForFreeShipping = 0,
 }: CartProviderProps) {
   const [itemsMap, setItemsMap] = useState<Record<string, number>>(initialItems);
   const [cartCount, setCartCount] = useState<number>(initialCount);
+  const [cartSubtotal, setCartSubtotal] = useState<number>(initialSubtotal);
+  const [freeDeliveryEnabled, setFreeDeliveryEnabled] = useState<boolean>(
+    initialFreeDeliveryEnabled && initialFreeShippingThreshold > 0
+  );
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState<number>(
+    initialFreeDeliveryEnabled ? initialFreeShippingThreshold : 0
+  );
+  const [amountForFreeShipping, setAmountForFreeShipping] = useState<number>(
+    initialFreeDeliveryEnabled ? initialAmountForFreeShipping : 0
+  );
   const [busyMap, setBusyMap] = useState<Record<string, boolean>>({});
   const [cartDetails, setCartDetails] = useState<CartDrawerDetails | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -106,6 +137,28 @@ export function CartProvider({
         setCartDetails(res.cart as CartDrawerDetails);
         if (typeof res.cart.item_count === "number") {
           setCartCount(res.cart.item_count);
+        }
+        if (typeof res.cart.subtotal === "number") {
+          setCartSubtotal(res.cart.subtotal);
+        }
+        const enabled = Boolean(
+          res.cart.free_delivery_enabled &&
+            typeof res.cart.free_shipping_threshold === "number" &&
+            res.cart.free_shipping_threshold > 0
+        );
+        setFreeDeliveryEnabled(enabled);
+        setFreeShippingThreshold(enabled ? Number(res.cart.free_shipping_threshold || 0) : 0);
+        setAmountForFreeShipping(enabled ? Number(res.cart.amount_for_free_shipping || 0) : 0);
+        if (enabled && res.cart.free_delivery_qualified && res.cart.subtotal > 0) {
+          trackOfferEvent(
+            "free_delivery_reached",
+            {
+              threshold: res.cart.free_shipping_threshold ?? undefined,
+              subtotal: res.cart.subtotal,
+              source: "cart_sync",
+            },
+            { oncePerKey: String(res.cart.free_shipping_threshold) }
+          );
         }
       }
     } catch {
@@ -390,6 +443,10 @@ export function CartProvider({
         cartCount,
         itemsMap,
         cartDetails,
+        cartSubtotal,
+        freeDeliveryEnabled,
+        freeShippingThreshold,
+        amountForFreeShipping,
         isDrawerOpen,
         isDrawerLoading,
         openDrawer,
@@ -413,6 +470,10 @@ export function useCart(): CartContextType {
       cartCount: 0,
       itemsMap: {},
       cartDetails: null,
+      cartSubtotal: 0,
+      freeDeliveryEnabled: false,
+      freeShippingThreshold: 0,
+      amountForFreeShipping: 0,
       isDrawerOpen: false,
       isDrawerLoading: false,
       openDrawer: () => {},

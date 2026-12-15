@@ -9,10 +9,8 @@ import {
   Plus,
   CheckCircle2,
   AlertCircle,
-  Truck,
   CreditCard,
   Banknote,
-  ShieldCheck,
   ChevronRight,
   ArrowLeft,
   Loader2,
@@ -29,6 +27,8 @@ import {
   recordFailedRazorpayPaymentAction,
 } from "@/app/(public)/checkout/actions";
 import { addAddressAction } from "@/app/(public)/account/actions";
+import rawOffersConfig from "@/config/offers.json";
+import { computeOrderTotals, type OffersConfig } from "@/lib/offers/engine";
 import { resolveCountryIso, validateAndNormalizePhone } from "@/lib/utils/phone";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -533,7 +533,7 @@ export function CheckoutView({
               setIsProcessingPayment(false);
               setErrorMessage(
                 verifyRes?.error ||
-                  "Payment signature verification failed. Please contact support if amount was debited."
+                  "We could not confirm your payment yet. Please contact support if the amount was debited."
               );
               return;
             }
@@ -579,6 +579,19 @@ export function CheckoutView({
     });
   };
 
+  const activePricing = computeOrderTotals({
+    subtotal: cart.subtotal,
+    couponCode: cart.applied_coupon?.code || null,
+    bundleDiscount: cart.bundle_discount || 0,
+    paymentMethod,
+    hasItems: cart.items.length > 0,
+    config: {
+      ...(rawOffersConfig as OffersConfig),
+      freeDeliveryEnabled: cart.free_delivery_enabled,
+      freeDeliveryThreshold: cart.free_shipping_threshold,
+    },
+  });
+
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8">
       {/* Breadcrumb Header */}
@@ -590,17 +603,11 @@ export function CheckoutView({
               <span>{t("checkout.backToBag")}</span>
             </Link>
             <span>/</span>
-            <span className="font-semibold text-foreground">{t("checkout.secureCheckoutTitle")}</span>
+            <span className="font-semibold text-foreground">{t("checkout.checkoutHeading")}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
-            <span>{t("checkout.checkoutHeading")}</span>
-            <Lock className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+            {t("checkout.checkoutHeading")}
           </h1>
-        </div>
-
-        <div className="hidden sm:flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-          <ShieldCheck className="h-4 w-4" />
-          <span>{t("checkout.encryptedBadge")}</span>
         </div>
       </div>
 
@@ -1000,16 +1007,13 @@ export function CheckoutView({
                       {paymentMethod === "razorpay" && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center flex-wrap gap-2">
                         <span className="font-bold text-sm text-foreground">
-                          Online Payment (Razorpay Secure)
-                        </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                          RECOMMENDED
+                          Online Payment (UPI, Cards &amp; Netbanking)
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Pay safely using UPI (Google Pay, PhonePe, Paytm), Credit/Debit Cards, Netbanking, or Wallets.
+                        Pay using UPI (Google Pay, PhonePe, Paytm), Credit/Debit Cards, Netbanking, or Wallets.
                       </p>
                     </div>
                   </div>
@@ -1036,13 +1040,21 @@ export function CheckoutView({
                       {paymentMethod === "cod" && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center flex-wrap gap-2">
                         <span className="font-bold text-sm text-foreground">
                           Cash on Delivery (COD)
                         </span>
+                        {Number((rawOffersConfig as OffersConfig).codFee || 0) > 0 && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
+                            +₹{Number((rawOffersConfig as OffersConfig).codFee)} COD Fee
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Pay in cash upon doorstep delivery. Order status will be pending until delivered.
+                        Pay in cash upon doorstep delivery. Order status remains pending until delivered.
+                        {Number((rawOffersConfig as OffersConfig).codFee || 0) > 0
+                          ? ` A nominal ₹${Number((rawOffersConfig as OffersConfig).codFee)} COD handling charge applies (waived on prepaid orders).`
+                          : ""}
                       </p>
                     </div>
                   </div>
@@ -1104,19 +1116,28 @@ export function CheckoutView({
                 </span>
               </div>
 
-              {cart.discount > 0 && (
+              {activePricing.bundleDiscount > 0 && (
+                <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-400">
+                  <span className="font-medium">Bundle Kit Savings</span>
+                  <span className="font-semibold">
+                    -₹{activePricing.bundleDiscount.toLocaleString("en-IN")}
+                  </span>
+                </div>
+              )}
+
+              {activePricing.couponDiscount > 0 && (
                 <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-400">
                   <span className="flex items-center gap-1.5 font-medium">
                     <Tag className="h-3.5 w-3.5" />
                     <span>Coupon Discount</span>
-                    {cart.applied_coupon && (
+                    {activePricing.appliedCoupon && (
                       <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-sm bg-emerald-500/10 border border-emerald-500/20">
-                        {cart.applied_coupon.code}
+                        {activePricing.appliedCoupon.code}
                       </span>
                     )}
                   </span>
                   <span className="font-semibold">
-                    -₹{cart.discount.toLocaleString("en-IN")}
+                    -₹{activePricing.couponDiscount.toLocaleString("en-IN")}
                   </span>
                 </div>
               )}
@@ -1124,16 +1145,25 @@ export function CheckoutView({
               <div className="flex justify-between text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <span>Shipping Fee</span>
-                  {cart.shipping_fee === 0 && (
+                  {activePricing.shippingFee === 0 && (
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-emerald-500/10 text-emerald-600">
                       FREE
                     </span>
                   )}
                 </span>
                 <span className="font-semibold text-foreground">
-                  {cart.shipping_fee === 0 ? "₹0" : `₹${cart.shipping_fee}`}
+                  {activePricing.shippingFee === 0 ? "₹0" : `₹${activePricing.shippingFee}`}
                 </span>
               </div>
+
+              {paymentMethod === "cod" && activePricing.codFee > 0 && (
+                <div className="flex justify-between text-muted-foreground">
+                  <span>COD Handling Fee</span>
+                  <span className="font-semibold text-foreground">
+                    ₹{activePricing.codFee.toLocaleString("en-IN")}
+                  </span>
+                </div>
+              )}
 
               <div className="flex justify-between text-muted-foreground">
                 <span>Taxes & Duties</span>
@@ -1144,14 +1174,9 @@ export function CheckoutView({
 
               <div className="pt-3 border-t border-border flex justify-between items-baseline">
                 <span className="text-base font-bold text-foreground">Total Payable</span>
-                <div className="text-right">
-                  <span className="text-2xl font-black text-primary tracking-tight">
-                    ₹{cart.total.toLocaleString("en-IN")}
-                  </span>
-                  <p className="text-[10px] text-muted-foreground">
-                    Calculated strictly server-side
-                  </p>
-                </div>
+                <span className="text-2xl font-black text-primary tracking-tight">
+                  ₹{activePricing.total.toLocaleString("en-IN")}
+                </span>
               </div>
             </div>
 
@@ -1175,23 +1200,11 @@ export function CheckoutView({
                 </>
               ) : (
                 <>
-                  <span>Proceed to Pay ₹{cart.total.toLocaleString("en-IN")}</span>
+                  <span>Proceed to Pay ₹{activePricing.total.toLocaleString("en-IN")}</span>
                   <Lock className="h-4 w-4" />
                 </>
               )}
             </button>
-
-            {/* Trust Assurances */}
-            <div className="pt-4 border-t border-border/60 space-y-2 text-xs text-muted-foreground">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
-                <span>Zero payment outcome trust on client side</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Truck className="h-4 w-4 text-primary shrink-0" />
-                <span>Cart cleared only upon verified order confirmation</span>
-              </div>
-            </div>
           </div>
         </div>
       </div>

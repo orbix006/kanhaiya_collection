@@ -4,6 +4,7 @@ import {
   getBannersAdmin,
   getAnnouncementsAdmin,
   getFestiveCampaignsAdmin,
+  getStoreDeliverySettings,
 } from "@/lib/data/cms";
 import { getFestiveOffer, getAllProducts } from "@/lib/store";
 import { HomepageManager } from "@/components/admin/cms/homepage-manager";
@@ -18,13 +19,14 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminHomepageSectionsPage() {
-  const [sections, banners, announcements, campaigns, festiveData, products] = await Promise.all([
+  const [sections, banners, announcements, campaigns, festiveData, products, deliverySettings] = await Promise.all([
     getHomepageSectionsAdmin(),
     getBannersAdmin(),
     getAnnouncementsAdmin(),
     getFestiveCampaignsAdmin(),
     getFestiveOffer(),
     getAllProducts(),
+    getStoreDeliverySettings(),
   ]);
 
   return (
@@ -56,6 +58,7 @@ export default async function AdminHomepageSectionsPage() {
         initialAnnouncements={announcements}
         initialCampaigns={campaigns}
         initialFestiveOffer={festiveData.offer}
+        initialDeliverySettings={deliverySettings}
         products={products}
       />
     </div>

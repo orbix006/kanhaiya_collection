@@ -1,12 +1,13 @@
 import enDict from "./en.json";
 import hiDict from "./hi.json";
+import { EN_ADDITIONS, HI_ADDITIONS } from "./hi-new-strings";
 import type { Locale, TranslateVars } from "./types";
 
 type DictTree = Record<string, string | Record<string, string>>;
 
 const DICTIONARIES: Record<Locale, DictTree> = {
-  en: enDict as DictTree,
-  hi: hiDict as DictTree,
+  en: { ...(enDict as DictTree), ...EN_ADDITIONS },
+  hi: { ...(hiDict as DictTree), ...HI_ADDITIONS },
 };
 
 const warnedKeys = new Set<string>();

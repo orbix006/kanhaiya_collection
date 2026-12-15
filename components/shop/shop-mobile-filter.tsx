@@ -8,6 +8,7 @@ import { ShopSidebar } from "./shop-sidebar";
 interface ShopMobileFilterProps {
   categories?: Category[];
   currentCategorySlug?: string;
+  currentSize?: string;
   minPriceParam?: number;
   maxPriceParam?: number;
   currentAvailability?: "in-stock" | "out-of-stock";
@@ -19,6 +20,7 @@ interface ShopMobileFilterProps {
 export function ShopMobileFilter({
   categories = [],
   currentCategorySlug,
+  currentSize,
   minPriceParam,
   maxPriceParam,
   currentAvailability,
@@ -71,6 +73,7 @@ export function ShopMobileFilter({
             <ShopSidebar
               categories={categories}
               currentCategorySlug={currentCategorySlug}
+              currentSize={currentSize}
               minPriceParam={minPriceParam}
               maxPriceParam={maxPriceParam}
               currentAvailability={currentAvailability}

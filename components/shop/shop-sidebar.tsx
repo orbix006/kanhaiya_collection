@@ -13,10 +13,12 @@ import {
 } from "lucide-react";
 import type { Category } from "@/lib/data/homepage";
 import { buildCategoryTree, type CategoryTreeNode } from "@/lib/data/categories";
+import { LADDU_GOPAL_SIZES } from "@/lib/catalog/taxonomy";
 
 interface ShopSidebarProps {
   categories?: Category[];
   currentCategorySlug?: string;
+  currentSize?: string;
   minPriceParam?: number;
   maxPriceParam?: number;
   currentAvailability?: "in-stock" | "out-of-stock";
@@ -50,6 +52,7 @@ const MATERIAL_OPTIONS = [
 export function ShopSidebar({
   categories = [],
   currentCategorySlug,
+  currentSize,
   minPriceParam,
   maxPriceParam,
   currentAvailability,
@@ -148,6 +151,7 @@ export function ShopSidebar({
 
   const hasActiveFilters =
     Boolean(currentCategorySlug) ||
+    Boolean(currentSize) ||
     Boolean(searchParams.get("q")) ||
     Boolean(searchParams.get("minPrice")) ||
     Boolean(searchParams.get("maxPrice")) ||
@@ -269,6 +273,56 @@ export function ShopSidebar({
 
           {/* Render category tree with clean hierarchical text list */}
           {Array.isArray(tree) && tree.map((rootNode) => renderCategoryNode(rootNode))}
+        </div>
+      </div>
+
+      {/* Laddu Gopal Size Filter (0 to 14 + Free size) */}
+      <div className="flex flex-col gap-2.5 pt-4 border-t border-border/60">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            Laddu Gopal Size (0–14)
+          </span>
+          {currentSize && (
+            <button
+              type="button"
+              onClick={() => updateQuery({ size: null })}
+              className="text-[11px] font-medium text-destructive hover:underline cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {LADDU_GOPAL_SIZES.map((sz) => {
+            const active = currentSize === sz;
+            return (
+              <button
+                key={sz}
+                type="button"
+                onClick={() => updateQuery({ size: active ? null : sz })}
+                aria-pressed={active}
+                className={`h-8 min-w-[34px] px-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                  active
+                    ? "bg-primary text-primary-foreground border-primary shadow-2xs"
+                    : "bg-card text-foreground border-border hover:border-primary/60"
+                }`}
+              >
+                {sz}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => updateQuery({ size: currentSize === "Free size" ? null : "Free size" })}
+            aria-pressed={currentSize === "Free size"}
+            className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+              currentSize === "Free size"
+                ? "bg-primary text-primary-foreground border-primary shadow-2xs"
+                : "bg-card text-foreground border-border hover:border-primary/60"
+            }`}
+          >
+            Free size
+          </button>
         </div>
       </div>
 

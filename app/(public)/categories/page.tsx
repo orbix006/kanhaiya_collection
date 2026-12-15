@@ -3,9 +3,12 @@ import { getActiveCategories, getAllProducts } from "@/lib/store";
 import { CategoryDiscoveryClient } from "@/components/public/category-discovery-client";
 
 export const metadata = {
-  title: "Categories & Sacred Offerings | Kanhaiya Collection",
+  title: "Categories & Sacred Offerings",
   description:
-    "Explore sacred collections of handcrafted brass idols, puja essentials, temple brassware, and altar decor categorized for your rituals.",
+    "Explore Laddu Gopal poshak, sringar, mukut, bansuri, jhula, singhasan, and sacred mandir collections categorized for daily seva.",
+  alternates: {
+    canonical: "/categories",
+  },
 };
 
 export const dynamic = "force-dynamic";

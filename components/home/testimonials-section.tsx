@@ -1,105 +1,187 @@
-import Image from "next/image";
-import { Star, Heart, Quote, CheckCircle2 } from "lucide-react";
-import type { Testimonial } from "@/lib/data/homepage";
-import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
+"use client";
 
-interface TestimonialsSectionProps {
-  testimonials: Testimonial[];
+import React from "react";
+import { CheckCircle2, Quote, Star } from "lucide-react";
+import type { CustomerTestimonial, TestimonialSource } from "@/lib/data/testimonials";
+import bundledTestimonials from "@/data/testimonials.json";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
+
+export type { CustomerTestimonial, TestimonialSource };
+
+interface TestimonialsProps {
+  testimonials?: CustomerTestimonial[];
+  productFilter?: {
+    name: string;
+    slug?: string | null;
+  };
+  title?: string;
+  subtitle?: string;
+  compact?: boolean;
 }
 
-export function TestimonialsSection({
-  testimonials,
-}: TestimonialsSectionProps) {
-  if (!testimonials || testimonials.length === 0) {
-    return null;
+const SOURCE_LABELS: Record<TestimonialSource, string> = {
+  whatsapp: "Verified via WhatsApp",
+  google: "Verified via Google",
+  instagram: "Verified via Instagram",
+};
+
+function matchesProduct(
+  entry: CustomerTestimonial,
+  filter?: { name: string; slug?: string | null }
+): boolean {
+  if (!filter) return true;
+  const reviewProd = (entry.product || "").trim().toLowerCase();
+  if (!reviewProd) return false;
+  const targetName = filter.name.trim().toLowerCase();
+  const normalizedSlug = (filter.slug || "").replace(/[-_]+/g, " ").trim().toLowerCase();
+
+  if (reviewProd === targetName) return true;
+  if (targetName.includes(reviewProd) || reviewProd.includes(targetName)) return true;
+  if (normalizedSlug && (reviewProd.includes(normalizedSlug) || normalizedSlug.includes(reviewProd))) {
+    return true;
   }
+  return false;
+}
+
+function normalizeEntries(raw: unknown): CustomerTestimonial[] {
+  if (!Array.isArray(raw)) return [];
+  const validSources = new Set(["whatsapp", "google", "instagram"]);
+
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+    .map((item) => {
+      const sourceRaw = typeof item.source === "string" ? item.source.toLowerCase() : "";
+      const source: TestimonialSource = validSources.has(sourceRaw)
+        ? (sourceRaw as TestimonialSource)
+        : "whatsapp";
+      const ratingNum = Number(item.rating);
+
+      return {
+        name: typeof item.name === "string" ? item.name.trim() : "",
+        city: typeof item.city === "string" ? item.city.trim() : "",
+        rating: Number.isFinite(ratingNum)
+          ? Math.min(5, Math.max(1, Math.round(ratingNum)))
+          : 5,
+        text: typeof item.text === "string" ? item.text.trim() : "",
+        product: typeof item.product === "string" ? item.product.trim() : "",
+        source,
+        verified: item.verified !== false,
+        date: typeof item.date === "string" ? item.date.trim() : "",
+      };
+    })
+    .filter((item) => item.name.length > 0 && item.text.length > 0);
+}
+
+function TestimonialCard({ item }: { item: CustomerTestimonial }) {
+  const sourceLabel = SOURCE_LABELS[item.source] || "Verified via WhatsApp";
+  const authorLine = item.city ? `${item.name}, ${item.city}` : item.name;
 
   return (
-    <section
-      aria-label="Customer Testimonials"
-      className="py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
-    >
-      {/* Section Header */}
-      <div className="flex flex-col items-center text-center mb-12">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 text-xs font-bold uppercase tracking-wider mb-2 border border-rose-200 dark:border-rose-900/50">
-          <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
-          <span>Wall of Love</span>
+    <article className="snap-center min-w-[85%] sm:min-w-[340px] md:min-w-0 shrink-0 flex flex-col justify-between p-6 sm:p-7 rounded-2xl bg-white border border-[#E8DCC8] shadow-[0_8px_24px_rgba(59,36,22,0.04)] hover:border-[#C8891A]/45 transition-colors">
+      <div>
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <div className="flex items-center gap-0.5 text-[#C8891A]" aria-label={`${item.rating} out of 5 stars`}>
+            {Array.from({ length: 5 }).map((_, starIdx) => (
+              <Star
+                key={starIdx}
+                className={`h-4 w-4 ${
+                  starIdx < item.rating
+                    ? "fill-[#C8891A] text-[#C8891A]"
+                    : "fill-transparent text-[#D6C5B0]"
+                }`}
+              />
+            ))}
+          </div>
+          <Quote className="h-4 w-4 text-[#C8891A]/40 shrink-0" aria-hidden="true" />
         </div>
-        <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-          What Our Patrons Say
-        </h2>
-        <p className="text-sm sm:text-base text-muted-foreground mt-2 max-w-xl">
-          Discover why discerning connoisseurs of Indian handlooms and bespoke couture choose Kanhaiya Collection.
+
+        <p className="text-sm sm:text-[15px] text-[#3B2416] leading-relaxed mb-5 font-sans">
+          &ldquo;{item.text}&rdquo;
         </p>
       </div>
 
-      {/* Testimonials Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {testimonials.map((item, idx) => (
-          <RevealOnScroll
-            key={item.id}
-            delayMs={Math.min(idx, 3) * 70}
-            className="flex flex-col justify-between rounded-2xl border border-border/70 bg-card p-6 shadow-xs hover:shadow-md transition-shadow relative"
-          >
-            <div>
-              {/* Star Rating */}
-              <div className="flex items-center gap-1 mb-3 text-amber-500">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star
-                    key={i}
-                    className={`h-4 w-4 ${
-                      i < (item.rating || 5)
-                        ? "fill-amber-500 text-amber-500"
-                        : "text-neutral-300 dark:text-neutral-700"
-                    }`}
-                  />
-                ))}
-              </div>
+      <div className="pt-4 border-t border-[#E8DCC8]/70 space-y-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span className="font-serif text-sm font-semibold text-[#2C1D13]">
+            {authorLine}
+          </span>
+          {item.verified && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FBF4E4] border border-[#E8DCC8] px-2.5 py-0.5 text-[11px] font-medium text-[#7A5416]">
+              <CheckCircle2 className="h-3 w-3 text-[#C8891A] shrink-0" aria-hidden="true" />
+              <span>{sourceLabel}</span>
+            </span>
+          )}
+        </div>
 
-              {/* Quote icon */}
-              <Quote className="h-6 w-6 text-muted-foreground/30 mb-2 rotate-180" />
+        {item.product && (
+          <p className="text-xs text-[#806B57] font-medium truncate">
+            {item.product}
+          </p>
+        )}
+      </div>
+    </article>
+  );
+}
 
-              {/* Testimonial Content */}
-              <p className="text-sm text-foreground/90 leading-relaxed italic">
-                "{item.content}"
-              </p>
-            </div>
+export function Testimonials({
+  testimonials,
+  productFilter,
+  title,
+  subtitle,
+  compact = false,
+}: TestimonialsProps) {
+  const sourceList = normalizeEntries(
+    testimonials !== undefined ? testimonials : bundledTestimonials
+  );
+  const filtered = sourceList.filter((item) => matchesProduct(item, productFilter));
 
-            {/* Author Profile Footer */}
-            <div className="flex items-center gap-3 pt-6 mt-6 border-t border-border/40">
-              {item.avatar_url ? (
-                <div className="relative h-11 w-11 rounded-full overflow-hidden shrink-0 border border-border">
-                  <Image
-                    src={item.avatar_url}
-                    alt={item.customer_name}
-                    fill
-                    sizes="44px"
-                    className="object-cover"
-                  />
-                </div>
-              ) : (
-                <div className="h-11 w-11 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm shrink-0">
-                  {item.customer_name.charAt(0).toUpperCase()}
-                </div>
-              )}
+  if (filtered.length === 0) {
+    return null;
+  }
 
-              <div className="flex flex-col min-w-0">
-                <div className="flex items-center gap-1">
-                  <span className="font-semibold text-sm text-foreground truncate">
-                    {item.customer_name}
-                  </span>
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                </div>
-                {item.designation && (
-                  <span className="text-xs text-muted-foreground truncate">
-                    {item.designation}
-                  </span>
-                )}
-              </div>
-            </div>
-          </RevealOnScroll>
-        ))}
+  const headingText =
+    title || (productFilter ? "Customer Reviews for This Offering" : "Devotee Reviews");
+  const subtitleText =
+    subtitle ||
+    (productFilter
+      ? "Verified feedback shared with permission by our customers."
+      : "Real experiences shared by devotees across India.");
+
+  const wrapperClass = compact
+    ? "mt-14 pt-12 border-t border-[#E8DCC8]"
+    : `py-14 sm:py-20 ${
+        isAmbientBgEnabled() ? "ambient-band-ivory" : "bg-[#FFFDF7]"
+      } border-b border-[#E8DCC8]/60`;
+
+  return (
+    <section aria-label={headingText} className={wrapperClass}>
+      <div className={compact ? "" : "container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"}>
+        <div className={compact ? "mb-6" : "text-center max-w-2xl mx-auto mb-10 sm:mb-12"}>
+          <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl font-medium tracking-tight text-[#3B2416]">
+            {headingText}
+          </h2>
+          <p className="mt-2 text-xs sm:text-sm text-[#806B57] font-sans">
+            {subtitleText}
+          </p>
+        </div>
+
+        {/* Mobile Swipe Carousel */}
+        <div className="flex md:hidden gap-4 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 scrollbar-none">
+          {filtered.map((item, idx) => (
+            <TestimonialCard key={`${item.name}-${item.date}-${idx}`} item={item} />
+          ))}
+        </div>
+
+        {/* Desktop 3-Card Grid */}
+        <div className="hidden md:grid md:grid-cols-3 md:gap-6">
+          {filtered.map((item, idx) => (
+            <TestimonialCard key={`${item.name}-${item.date}-${idx}`} item={item} />
+          ))}
+        </div>
       </div>
     </section>
   );
 }
+
+export const TestimonialsSection = Testimonials;
+export default Testimonials;

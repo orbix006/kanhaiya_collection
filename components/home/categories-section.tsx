@@ -6,6 +6,7 @@ import { Category } from "@/lib/store";
 import { ChevronDown, ChevronRight, Compass } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { isAmbientBgEnabled } from "@/lib/ambient-config";
+import { CANONICAL_CATEGORIES } from "@/lib/catalog/taxonomy";
 
 interface CategoriesSectionProps {
   categories?: Category[];
@@ -14,9 +15,7 @@ interface CategoriesSectionProps {
 export function CategoriesSection({ categories = [] }: CategoriesSectionProps) {
   const safeCategories = Array.isArray(categories) ? categories : [];
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
-  const { t } = useI18n();
-
-  if (safeCategories.length === 0) return null;
+  const { t, lang } = useI18n();
 
   // Filter main root categories (parent_id is null)
   const rootCategories = safeCategories.filter((c) => !c.parent_id && c.is_active);
@@ -64,17 +63,54 @@ export function CategoriesSection({ categories = [] }: CategoriesSectionProps) {
           </Link>
         </div>
 
-        {/* Horizontal Category Directory List (Single large container, clean rows) */}
-        <div className="divide-y divide-[#E8DCC8] rounded-2xl sm:rounded-3xl border border-[#E8DCC8] bg-white shadow-sm overflow-hidden">
+        {/* Canonical Quick-Jump Category Tiles (each links to its own destination, never generic /categories) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 sm:gap-3 mb-7">
+          {CANONICAL_CATEGORIES.map((item) => {
+            const dbMatch = rootCategories.find(
+              (c) =>
+                c.slug.toLowerCase() === item.slug ||
+                c.name.toLowerCase().includes(item.name.split(" ")[0].toLowerCase())
+            );
+            const targetHref =
+              item.slug === "combos"
+                ? "/combos"
+                : dbMatch
+                  ? `/shop?category=${encodeURIComponent(dbMatch.slug)}`
+                  : item.href;
+
+            return (
+              <Link
+                key={item.slug}
+                href={targetHref}
+                className="group flex flex-col items-center justify-center text-center rounded-2xl border border-[#E8DCC8] bg-white hover:border-[#C8891A] hover:bg-[#FFFDF7] px-3 py-3.5 shadow-2xs transition-colors"
+              >
+                <span className="font-serif text-sm sm:text-[15px] font-semibold text-[#3B2416] group-hover:text-[#C8891A] transition-colors leading-snug">
+                  {lang === "hi" ? item.nameHi : item.name}
+                </span>
+                <span className="mt-1 text-[10px] font-medium text-[#806B57] inline-flex items-center gap-0.5">
+                  <span>{lang === "hi" ? "देखें" : "Explore"}</span>
+                  <ChevronRight className="h-3 w-3 text-[#C8891A]" />
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* Individual Category Directory Cards (integrated cleanly without enclosing container box) */}
+        {rootCategories.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
           {rootCategories.map((cat) => {
             const subcats = getSubcategories(cat.id);
             const hasSubs = subcats.length > 0;
             const isExpanded = Boolean(expandedCats[cat.id]);
 
             return (
-              <div key={cat.id} className="transition-colors hover:bg-[#FFFDF7]/60">
+              <div
+                key={cat.id}
+                className="rounded-2xl border border-[#E8DCC8] bg-white shadow-2xs transition-colors hover:border-[#C8891A]/60 hover:bg-[#FFFDF7] overflow-hidden"
+              >
                 {/* Main Category Row */}
-                <div className="flex items-center justify-between min-h-[76px] sm:min-h-[82px] px-5 sm:px-8 py-3">
+                <div className="flex items-center justify-between min-h-[76px] sm:min-h-[82px] px-5 sm:px-6 py-3">
                   {/* LEFT: [ ↓ / • ] Category Name (Navigates to /categories) */}
                   <div className="flex items-center gap-3.5 sm:gap-4 flex-1 min-w-0">
                     {hasSubs ? (
@@ -98,7 +134,7 @@ export function CategoriesSection({ categories = [] }: CategoriesSectionProps) {
 
                     <div className="flex flex-col min-w-0">
                       <Link
-                        href="/categories"
+                        href={`/shop?category=${encodeURIComponent(cat.slug)}`}
                         className="font-serif text-lg sm:text-[20px] font-bold text-[#3B2416] hover:text-[#C8891A] transition-colors truncate leading-snug"
                       >
                         {cat.name}
@@ -111,11 +147,11 @@ export function CategoriesSection({ categories = [] }: CategoriesSectionProps) {
                     </div>
                   </div>
 
-                  {/* RIGHT: Right-facing chevron ONLY (Navigates to /categories) */}
+                  {/* RIGHT: Right-facing chevron (Navigates directly to category listing) */}
                   <div className="flex items-center shrink-0 ml-4">
                     <Link
-                      href="/categories"
-                      aria-label={`View ${cat.name} on categories directory`}
+                      href={`/shop?category=${encodeURIComponent(cat.slug)}`}
+                      aria-label={`View ${cat.name} products`}
                       className="p-2 -mr-2 text-[#C8891A] hover:translate-x-1 transition-transform"
                     >
                       <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6 stroke-[2.2]" />
@@ -123,7 +159,7 @@ export function CategoriesSection({ categories = [] }: CategoriesSectionProps) {
                   </div>
                 </div>
 
-                {/* Subcategories (Smooth GPU-friendly accordion reveal, navigates to /categories) */}
+                {/* Subcategories (Navigates directly to /shop?category=sub.slug) */}
                 {hasSubs && (
                   <div
                     className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -136,7 +172,7 @@ export function CategoriesSection({ categories = [] }: CategoriesSectionProps) {
                           {subcats.map((sub) => (
                             <Link
                               key={sub.id}
-                              href="/categories"
+                              href={`/shop?category=${encodeURIComponent(sub.slug)}`}
                               tabIndex={isExpanded ? 0 : -1}
                               className="flex items-center justify-between py-1.5 px-3 rounded-xl hover:bg-white text-xs sm:text-sm font-semibold text-[#3B2416] hover:text-[#C8891A] transition-all group"
                             >
@@ -153,6 +189,7 @@ export function CategoriesSection({ categories = [] }: CategoriesSectionProps) {
             );
           })}
         </div>
+        )}
       </div>
     </section>
   );

@@ -119,6 +119,10 @@ export default async function PublicLayout({
   const resolveCart = async () => {
     const itemsMap: Record<string, number> = {};
     let count = 0;
+    let subtotal = 0;
+    let freeEnabled = false;
+    let threshold = 0;
+    let amountForFree = 0;
     try {
       const cartUserId = await getCartUserId();
       const userCart = await getUserCart(cartUserId);
@@ -129,20 +133,54 @@ export default async function PublicLayout({
           }
         });
         count = userCart.item_count || 0;
+        subtotal = userCart.subtotal || 0;
+        freeEnabled = Boolean(userCart.free_delivery_enabled && (userCart.free_shipping_threshold ?? 0) > 0);
+        threshold = freeEnabled ? Number(userCart.free_shipping_threshold || 0) : 0;
+        amountForFree = freeEnabled ? Number(userCart.amount_for_free_shipping ?? threshold) : 0;
       }
     } catch (cartErr) {
       console.warn("[PublicLayout] Initial cart fetch non-fatal warning:", cartErr);
     }
-    return { initialCartItems: itemsMap, initialCartCount: count };
+    return {
+      initialCartItems: itemsMap,
+      initialCartCount: count,
+      initialSubtotal: subtotal,
+      initialFreeDeliveryEnabled: freeEnabled,
+      initialFreeShippingThreshold: threshold,
+      initialAmountForFreeShipping: amountForFree,
+    };
   };
 
-  const [lang, { user, profile }, { categories, announcements, activeFestivalName }, { initialCartItems, initialCartCount }] =
-    await Promise.all([getServerLocale(), resolveUserAndProfile(), resolveCms(), resolveCart()]);
+  const [
+    lang,
+    { user, profile },
+    { categories, announcements, activeFestivalName },
+    {
+      initialCartItems,
+      initialCartCount,
+      initialSubtotal,
+      initialFreeDeliveryEnabled,
+      initialFreeShippingThreshold,
+      initialAmountForFreeShipping,
+    },
+  ] = await Promise.all([
+    getServerLocale(),
+    resolveUserAndProfile(),
+    resolveCms(),
+    resolveCart(),
+  ]);
 
   return (
     <I18nProvider initialLang={lang}>
       <LocationProvider>
-        <CartProvider initialItems={initialCartItems} initialCount={initialCartCount}>
+        <CartProvider
+          initialItems={initialCartItems}
+          initialCount={initialCartCount}
+          initialSubtotal={initialSubtotal}
+          initialFreeDeliveryEnabled={initialFreeDeliveryEnabled}
+          initialFreeShippingThreshold={initialFreeShippingThreshold}
+          initialAmountForFreeShipping={initialAmountForFreeShipping}
+        >
           <div
             className={`relative flex min-h-screen flex-col ${
               ambientEnabled ? "bg-transparent" : "bg-background"

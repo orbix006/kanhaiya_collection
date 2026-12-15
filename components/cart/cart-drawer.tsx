@@ -40,6 +40,22 @@ export function CartDrawer() {
 
   const items = cartDetails?.items || [];
   const totalAmount = Number(cartDetails?.total ?? cartDetails?.subtotal ?? 0);
+  const threshold = Number(cartDetails?.free_shipping_threshold ?? 0);
+  const isFreeDeliveryEnabled = Boolean(
+    cartDetails?.free_delivery_enabled && threshold > 0
+  );
+  const amountForFree = isFreeDeliveryEnabled
+    ? Number(
+        cartDetails?.amount_for_free_shipping ??
+          Math.max(0, threshold - Number(cartDetails?.subtotal ?? 0))
+      )
+    : 0;
+  const progressPercent = isFreeDeliveryEnabled
+    ? Number(
+        cartDetails?.free_delivery_progress ??
+          Math.min(100, Math.round((Number(cartDetails?.subtotal ?? 0) / threshold) * 100))
+      )
+    : 0;
 
   return (
     <div
@@ -92,6 +108,32 @@ export function CartDrawer() {
             <X className="h-4 w-4" />
           </button>
         </div>
+
+        {/* Free Delivery Progress Bar in Mini-Cart (only when enabled with DB threshold > 0) */}
+        {items.length > 0 && isFreeDeliveryEnabled && (
+          <div className="px-5 py-3 border-b border-[#E8DCC8] bg-[#FFF8EC]/80 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#3B2416]">
+              <span>
+                {amountForFree === 0
+                  ? t("cart.qualifiedFreeDelivery")
+                  : t("cart.addMoreFreeDelivery", {
+                      amount: amountForFree.toLocaleString("en-IN"),
+                    })}
+              </span>
+              <span className="text-[11px] font-bold text-[#9A6612] shrink-0">
+                {progressPercent}%
+              </span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-[#E8DCC8] overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  amountForFree === 0 ? "bg-emerald-600" : "bg-[#C8891A]"
+                }`}
+                style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         {/* Cart Items List */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">

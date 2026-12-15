@@ -559,6 +559,14 @@ export type Database = {
           id: string
           image_url: string
           image_path: string | null
+          mobile_image_url?: string | null
+          mobile_image_path?: string | null
+          focal_x?: number | null
+          focal_y?: number | null
+          desktop_width?: number | null
+          desktop_height?: number | null
+          mobile_width?: number | null
+          mobile_height?: number | null
           title: string | null
           display_order: number
           is_active: boolean
@@ -570,6 +578,14 @@ export type Database = {
           id?: string
           image_url?: string
           image_path?: string | null
+          mobile_image_url?: string | null
+          mobile_image_path?: string | null
+          focal_x?: number | null
+          focal_y?: number | null
+          desktop_width?: number | null
+          desktop_height?: number | null
+          mobile_width?: number | null
+          mobile_height?: number | null
           title?: string | null
           display_order?: number
           is_active?: boolean
@@ -581,6 +597,14 @@ export type Database = {
           id?: string
           image_url?: string
           image_path?: string | null
+          mobile_image_url?: string | null
+          mobile_image_path?: string | null
+          focal_x?: number | null
+          focal_y?: number | null
+          desktop_width?: number | null
+          desktop_height?: number | null
+          mobile_width?: number | null
+          mobile_height?: number | null
           title?: string | null
           display_order?: number
           is_active?: boolean

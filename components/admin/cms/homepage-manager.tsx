@@ -10,7 +10,7 @@ import {
 import { BannersManager } from "./banners-manager";
 import { AnnouncementsManager } from "./announcements-manager";
 import { CampaignsManager } from "./campaigns-manager";
-import type { Banner, Announcement, FestiveCampaign } from "@/lib/data/cms";
+import type { Banner, Announcement, FestiveCampaign, StoreDeliverySettings } from "@/lib/data/cms";
 import type { FestiveOffer, Product } from "@/lib/store";
 
 interface HomepageManagerProps {
@@ -19,6 +19,7 @@ interface HomepageManagerProps {
   initialAnnouncements?: Announcement[];
   initialCampaigns?: FestiveCampaign[];
   initialFestiveOffer?: FestiveOffer;
+  initialDeliverySettings?: StoreDeliverySettings;
   products: Product[];
 }
 
@@ -26,6 +27,7 @@ export function HomepageManager({
   initialBanners,
   initialAnnouncements = [],
   initialCampaigns = [],
+  initialDeliverySettings,
   products,
 }: HomepageManagerProps) {
   const searchParams = useSearchParams();
@@ -116,7 +118,10 @@ export function HomepageManager({
       ====================================================================== */}
       {activeArea === "announcements" && (
         <div className="space-y-6 animate-in fade-in duration-150">
-          <AnnouncementsManager initialAnnouncements={initialAnnouncements} />
+          <AnnouncementsManager
+            initialAnnouncements={initialAnnouncements}
+            initialDeliverySettings={initialDeliverySettings}
+          />
         </div>
       )}
 

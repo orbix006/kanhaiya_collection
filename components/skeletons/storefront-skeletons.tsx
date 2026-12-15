@@ -1,5 +1,6 @@
 import React from "react";
 import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
+import { isHeroResponsiveEnabled } from "@/lib/constants";
 
 export function ProductCardSkeleton() {
   return (
@@ -26,7 +27,7 @@ export function ProductCardSkeleton() {
 export function ProductCardSkeletonGrid({
   count = 8,
   columnsClass = "grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 xl:grid-cols-4",
-  label = "Loading products...",
+  label = "Product grid placeholder",
 }: {
   count?: number;
   columnsClass?: string;
@@ -42,12 +43,19 @@ export function ProductCardSkeletonGrid({
 }
 
 export function HeroBannerSkeleton() {
+  const responsiveHero = isHeroResponsiveEnabled();
   return (
     <SkeletonRegion
-      label="Loading featured collection banners..."
+      label="Collection banner placeholder"
       className="relative w-full overflow-hidden bg-[#F8F1E3]"
     >
-      <div className="relative w-full h-[240px] sm:h-[460px] md:h-[580px] lg:h-[75vh] lg:min-h-[540px] lg:max-h-[760px]">
+      <div
+        className={`relative w-full ${
+          responsiveHero
+            ? "aspect-[12/5] max-h-[75svh] md:aspect-[12/5] md:max-h-none lg:h-[70vh] lg:min-h-[500px] lg:max-h-[720px]"
+            : "h-[240px] sm:h-[460px] md:h-[580px] lg:h-[75vh] lg:min-h-[540px] lg:max-h-[760px]"
+        }`}
+      >
         <Skeleton className="h-full w-full rounded-none" />
         <div className="absolute inset-0 container mx-auto max-w-7xl px-4 sm:px-10 lg:px-14 flex items-end sm:items-center pb-8 sm:pb-0">
           <div className="max-w-xl w-full space-y-3">
@@ -174,7 +182,7 @@ export function TestimonialsSectionSkeleton() {
 export function HomePageSkeleton() {
   return (
     <SkeletonRegion
-      label="Loading Kanhaiya Collection homepage..."
+      label="Homepage section placeholder"
       className="flex flex-col min-h-screen bg-[#FFFDF7] w-full overflow-x-hidden"
     >
       <HeroBannerSkeleton />
@@ -189,7 +197,7 @@ export function HomePageSkeleton() {
 export function ShopPageSkeleton() {
   return (
     <SkeletonRegion
-      label="Loading store catalog..."
+      label="Catalog section placeholder"
       className="min-h-screen bg-[#FFFDF7] py-10 sm:py-16"
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">

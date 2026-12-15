@@ -12,7 +12,10 @@ import {
   Menu,
   X,
   ChevronDown,
-  Layers,
+  Sparkles,
+  Ruler,
+  CalendarDays,
+  Search,
 } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
 import { getCartAction } from "@/app/(public)/cart/actions";
@@ -42,18 +45,40 @@ interface HeaderProps {
   announcements?: Announcement[];
 }
 
-export function Header({ user, profile, categories = [], announcements = [] }: HeaderProps) {
+export function Header({
+  user,
+  profile,
+  categories = [],
+  announcements = [],
+}: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [categoriesDropdownOpen, setCategoriesDropdownOpen] = useState(false);
+  const [toolsDropdownOpen, setToolsDropdownOpen] = useState(false);
+  const [mobileAccordions, setMobileAccordions] = useState<Record<string, boolean>>({
+    categories: true,
+    tools: false,
+  });
+
   const categoriesDropdownRef = React.useRef<HTMLDivElement>(null);
+  const toolsDropdownRef = React.useRef<HTMLDivElement>(null);
+  const userMenuRef = React.useRef<HTMLDivElement>(null);
+  const searchPanelRef = React.useRef<HTMLDivElement>(null);
+  const searchButtonRef = React.useRef<HTMLButtonElement>(null);
   const categoriesCloseTimer = React.useRef<NodeJS.Timeout | null>(null);
+  const toolsCloseTimer = React.useRef<NodeJS.Timeout | null>(null);
+
+  const toggleMobileAccordion = (key: string) => {
+    setMobileAccordions((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const handleCategoriesMouseEnter = () => {
     if (categoriesCloseTimer.current) {
       clearTimeout(categoriesCloseTimer.current);
       categoriesCloseTimer.current = null;
     }
+    setToolsDropdownOpen(false);
     setCategoriesDropdownOpen(true);
   };
 
@@ -63,23 +88,57 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
     }
     categoriesCloseTimer.current = setTimeout(() => {
       setCategoriesDropdownOpen(false);
-    }, 200);
+    }, 180);
+  };
+
+  const handleToolsMouseEnter = () => {
+    if (toolsCloseTimer.current) {
+      clearTimeout(toolsCloseTimer.current);
+      toolsCloseTimer.current = null;
+    }
+    setCategoriesDropdownOpen(false);
+    setToolsDropdownOpen(true);
+  };
+
+  const handleToolsMouseLeave = () => {
+    if (toolsCloseTimer.current) {
+      clearTimeout(toolsCloseTimer.current);
+    }
+    toolsCloseTimer.current = setTimeout(() => {
+      setToolsDropdownOpen(false);
+    }, 180);
   };
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setCategoriesDropdownOpen(false);
+        setToolsDropdownOpen(false);
         setUserMenuOpen(false);
         setMobileMenuOpen(false);
+        setSearchOpen(false);
       }
     };
     const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
       if (
         categoriesDropdownRef.current &&
-        !categoriesDropdownRef.current.contains(e.target as Node)
+        !categoriesDropdownRef.current.contains(target)
       ) {
         setCategoriesDropdownOpen(false);
+      }
+      if (toolsDropdownRef.current && !toolsDropdownRef.current.contains(target)) {
+        setToolsDropdownOpen(false);
+      }
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
+        setUserMenuOpen(false);
+      }
+      if (
+        searchPanelRef.current &&
+        !searchPanelRef.current.contains(target) &&
+        !(searchButtonRef.current && searchButtonRef.current.contains(target))
+      ) {
+        setSearchOpen(false);
       }
     };
     document.addEventListener("keydown", handleKeyDown);
@@ -88,6 +147,7 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("mousedown", handleClickOutside);
       if (categoriesCloseTimer.current) clearTimeout(categoriesCloseTimer.current);
+      if (toolsCloseTimer.current) clearTimeout(toolsCloseTimer.current);
     };
   }, []);
 
@@ -115,13 +175,15 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
 
   const { cartCount: contextCartCount, openDrawer } = useCart();
   const [cartCount, setCartCount] = useState<number>(0);
-  const displayCartCount = typeof contextCartCount === "number" && contextCartCount >= 0 ? contextCartCount : cartCount;
+  const displayCartCount =
+    typeof contextCartCount === "number" && contextCartCount >= 0
+      ? contextCartCount
+      : cartCount;
   const [categoryList, setCategoryList] = useState<Category[]>(
     Array.isArray(categories) ? categories : []
   );
 
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
-
   const [mounted, setMounted] = useState<boolean>(false);
 
   React.useEffect(() => {
@@ -142,20 +204,19 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
   const getSubcategories = (parentId: string) =>
     categoryList.filter((c) => c.parent_id === parentId && c.is_active);
 
-  // Fallback API hydration for categories if empty or unpopulated
+  // Fallback API hydration for categories if empty
   React.useEffect(() => {
     if (categoryList.length === 0) {
       fetch("/api/categories")
         .then((res) => res.json())
         .then((data) => {
-          // Defensive schema parsing: res.data vs res.data.categories vs res.categories
           const cats = Array.isArray(data)
             ? data
-            : (Array.isArray(data?.data)
-              ? data.data
-              : (Array.isArray(data?.categories)
-                ? data.categories
-                : []));
+            : Array.isArray(data?.data)
+            ? data.data
+            : Array.isArray(data?.categories)
+            ? data.categories
+            : [];
           if (cats.length > 0) {
             setCategoryList(cats);
           }
@@ -197,19 +258,16 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
   const [currentProfile, setCurrentProfile] = useState(profile);
   const [profileLoading, setProfileLoading] = useState(false);
 
-  // Sync state if props change (e.g. server re-render on navigation)
   React.useEffect(() => {
     setCurrentUser(user);
     setCurrentProfile(profile);
   }, [user, profile]);
 
-  // Client-side authentication & role synchronization from public.users
   React.useEffect(() => {
     if (!isBrowserSupabaseConfigured()) return;
 
     const supabase = createClient();
 
-    // 1. Fetch current authenticated user & public.users role on mount
     const fetchUserAndRole = async () => {
       try {
         const {
@@ -241,12 +299,9 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
             role,
           }));
           setProfileLoading(false);
-        } else {
-          // If no authenticated user, ensure clean state
-          if (user) {
-            setCurrentUser(null);
-            setCurrentProfile(null);
-          }
+        } else if (user) {
+          setCurrentUser(null);
+          setCurrentProfile(null);
         }
       } catch {
         setProfileLoading(false);
@@ -255,7 +310,6 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
 
     fetchUserAndRole();
 
-    // 2. Listen to auth state changes (login, logout, token refresh)
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -282,7 +336,6 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
           }
         }
       } else if (event === "SIGNED_OUT") {
-        // Logout clears profile and role state cleanly
         setCurrentUser(null);
         setCurrentProfile(null);
       }
@@ -291,7 +344,7 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [user]);
 
   const pathname = usePathname();
   const { location, openModal } = useLocation();
@@ -302,7 +355,12 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
   const shortLocation = location ? location.split(",")[0].trim() : null;
 
   const isForYouActive = pathname === "/";
-  const isCategoriesActive = pathname.startsWith("/categories");
+  const isCategoriesActive =
+    pathname.startsWith("/categories") || pathname.startsWith("/shop");
+  const isToolsActive =
+    pathname.startsWith("/size-finder") ||
+    pathname.startsWith("/poshak-builder") ||
+    pathname.startsWith("/seva-calendar");
   const isOrdersActive =
     pathname.startsWith("/my-account/orders") ||
     pathname.startsWith("/account/orders");
@@ -319,147 +377,132 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
       ? t("header.openBagAriaOne")
       : t("header.openBagAria", { count: cartLabelCount });
 
+  const navLinkClass = (active: boolean) =>
+    `relative py-1.5 text-[13px] lg:text-sm whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
+      active
+        ? "font-semibold text-[#9A6612] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[1.5px] after:rounded-full after:bg-[#C8891A]"
+        : "font-medium text-[#6C5744] hover:text-[#2C1D13]"
+    }`;
+
   return (
     <>
-    <header className="sticky top-0 z-40 w-full bg-white backdrop-blur-md shadow-[0_2px_14px_rgba(59,36,22,0.04)] border-b border-[#E8DCC8] transition-colors">
-      {/* Announcement Strip */}
-      <AnnouncementRibbon initialAnnouncements={announcements} />
+      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md shadow-[0_1px_12px_rgba(44,29,19,0.05)] border-b border-[#E8DCC8] transition-colors">
+        {/* Announcement Strip (rendered only when DB announcements exist) */}
+        <AnnouncementRibbon initialAnnouncements={announcements} />
 
-      <div className="container mx-auto max-w-7xl px-2 min-[360px]:px-3 sm:px-6 lg:px-8">
-        {/* Main Mobile (5-item) & Desktop/Tablet Header Bar */}
-        <div className="flex h-16 sm:h-20 items-center justify-between gap-1.5 md:gap-6">
-          {/* 1. MOBILE LEFT: Menu Toggle */}
-          <div className="flex md:hidden items-center shrink-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label={mobileMenuOpen ? t("header.closeMenu") : t("header.openMenu")}
-              aria-expanded={mobileMenuOpen}
-              className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center -ml-1 rounded-xl text-[#3B2416] hover:bg-[#F8F1E3] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
+        <div className="container mx-auto max-w-7xl px-2.5 min-[360px]:px-3.5 sm:px-6 lg:px-8">
+          <div className="flex h-16 md:h-[74px] items-center justify-between gap-2 md:gap-4 lg:gap-6">
+            {/* LEFT: Mobile Hamburger + Brand Identity */}
+            <div className="flex items-center gap-1.5 min-w-0 flex-1 md:flex-initial md:shrink-0">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                aria-label={mobileMenuOpen ? t("header.closeMenu") : t("header.openMenu")}
+                aria-expanded={mobileMenuOpen}
+                className="flex md:hidden h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center -ml-1 rounded-xl text-[#3B2416] hover:bg-[#F8F1E3] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+              >
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
 
-          {/* 2. LOGO + FULL BRAND NAME (2-line wrap on mobile, single-line on desktop) */}
-          <div className="flex items-center min-w-0 flex-1 md:flex-initial md:shrink-0 md:w-[22%] lg:w-[24%]">
-            <Link
-              href="/"
-              className="group flex items-center gap-1.5 sm:gap-2.5 min-w-0 transition-opacity hover:opacity-95 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
-              aria-label={t("brand.name")}
-            >
-              <div className="flex h-7 w-7 min-[360px]:h-8 min-[360px]:w-8 md:h-11 md:w-11 items-center justify-center rounded-full bg-white border border-[#E8DCC8] shadow-xs transition-transform group-hover:scale-105 p-1 shrink-0 overflow-hidden">
-                <img
-                  src="/logo.png"
-                  alt="Kanhaiya Collection Logo"
-                  className="h-full w-full object-contain"
-                />
-              </div>
-
-              <div className="flex flex-col min-w-0">
-                <span className="font-serif text-[13px] min-[360px]:text-[14px] sm:text-base md:text-xl lg:text-2xl font-bold tracking-tight text-[#3B2416] group-hover:text-[#C8891A] transition-colors leading-[1.2] md:leading-[1.35] py-0.5 whitespace-normal break-words md:whitespace-nowrap md:truncate">
-                  {t("brand.name")}
-                </span>
-                <span className="hidden md:block text-[9px] uppercase tracking-widest text-[#806B57] font-medium mt-0.5">
-                  {t("header.brandTagline")}
-                </span>
-              </div>
-            </Link>
-          </div>
-
-          {/* CENTER: [ For You ] [ Categories with Dropdown ] [ My Orders ] [ Search Bar ] [ Language ] (Desktop) */}
-          <div className="hidden md:flex items-center flex-1 min-w-0 justify-center gap-3 lg:gap-5 max-w-3xl">
-            {/* Primary Discovery Navigation */}
-            <nav className="flex items-center gap-3.5 lg:gap-5 text-sm shrink-0 font-sans">
-              {/* For You */}
               <Link
                 href="/"
-                className={`py-1 text-sm whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
-                  isForYouActive
-                    ? "font-medium text-[#C8891A]"
-                    : "font-normal text-[#806B57] hover:text-[#3B2416]"
-                }`}
+                className="group flex items-center gap-2 sm:gap-2.5 min-w-0 transition-opacity hover:opacity-95 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+                aria-label={t("brand.name")}
               >
-                {t("header.forYou")}
-              </Link>
-
-              {/* Categories with Clean Minimal Text-based Hierarchical Dropdown */}
-              <div
-                ref={categoriesDropdownRef}
-                className="relative py-2"
-                onMouseEnter={handleCategoriesMouseEnter}
-                onMouseLeave={handleCategoriesMouseLeave}
-              >
-                <Link
-                  href="/categories"
-                  onClick={() => setCategoriesDropdownOpen(false)}
-                  className={`py-1 text-sm whitespace-nowrap rounded-md inline-flex items-center gap-1 transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
-                    isCategoriesActive
-                      ? "font-semibold text-primary"
-                      : "font-normal text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <span>{t("header.categories")}</span>
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                      categoriesDropdownOpen ? "rotate-180 text-primary" : ""
-                    }`}
+                <div className="flex h-8 w-8 md:h-10 md:w-10 items-center justify-center rounded-full bg-white border border-[#E8DCC8] shadow-2xs transition-transform duration-200 group-hover:scale-105 p-1 shrink-0 overflow-hidden">
+                  <Image
+                    src="/logo.png"
+                    alt="Kanhaiya Collection Logo"
+                    width={40}
+                    height={40}
+                    sizes="40px"
+                    priority
+                    className="h-full w-full object-contain"
                   />
+                </div>
+
+                <div className="flex flex-col min-w-0">
+                  <span className="font-serif text-[14px] min-[360px]:text-[15px] sm:text-base md:text-lg lg:text-xl font-bold tracking-tight text-[#2C1D13] group-hover:text-[#9A6612] transition-colors leading-[1.2] md:leading-[1.3] py-0.5 whitespace-normal break-words md:whitespace-nowrap">
+                    {t("brand.name")}
+                  </span>
+                  <span className="hidden lg:block text-[9px] uppercase tracking-[0.18em] text-[#806B57] font-medium">
+                    {t("header.brandTagline")}
+                  </span>
+                </div>
+              </Link>
+            </div>
+
+            {/* CENTER: Clean Essential Navigation (Desktop & Tablet) */}
+            <nav
+              aria-label="Primary Navigation"
+              className="hidden md:flex items-center justify-center flex-1 min-w-0 gap-5 lg:gap-8 font-sans"
+            >
+                {/* 1. For You */}
+                <Link href="/" className={navLinkClass(isForYouActive)}>
+                  {t("header.forYou")}
                 </Link>
 
+                {/* 2. Categories Dropdown */}
                 <div
+                  ref={categoriesDropdownRef}
+                  className="relative py-2"
                   onMouseEnter={handleCategoriesMouseEnter}
                   onMouseLeave={handleCategoriesMouseLeave}
-                  aria-hidden={!categoriesDropdownOpen}
-                  className={`absolute top-full left-0 pt-2 w-72 z-50 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-left ${
-                    categoriesDropdownOpen
-                      ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
-                      : "opacity-0 translate-y-1.5 scale-[0.98] pointer-events-none"
-                  }`}
                 >
-                    <div className="bg-card/98 backdrop-blur-md border border-border rounded-2xl shadow-[0_18px_42px_rgba(59,36,22,0.14)] py-2 overflow-hidden">
-                      <div className="px-3.5 py-2 border-b border-border/70 flex items-center justify-between">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                  <Link
+                    href="/categories"
+                    onClick={() => setCategoriesDropdownOpen(false)}
+                    aria-expanded={categoriesDropdownOpen}
+                    className={`${navLinkClass(isCategoriesActive)} inline-flex items-center gap-1 cursor-pointer`}
+                  >
+                    <span>{t("header.categories")}</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                        categoriesDropdownOpen ? "rotate-180 text-[#9A6612]" : ""
+                      }`}
+                    />
+                  </Link>
+
+                  <div
+                    onMouseEnter={handleCategoriesMouseEnter}
+                    onMouseLeave={handleCategoriesMouseLeave}
+                    aria-hidden={!categoriesDropdownOpen}
+                    className={`absolute top-full left-0 pt-2 w-72 z-50 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-left ${
+                      categoriesDropdownOpen
+                        ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
+                        : "opacity-0 translate-y-1.5 scale-[0.98] pointer-events-none"
+                    }`}
+                  >
+                    <div className="bg-white/98 backdrop-blur-md border border-[#E8DCC8] rounded-2xl shadow-[0_18px_42px_rgba(44,29,19,0.12)] py-2 overflow-hidden">
+                      <div className="px-4 py-2 border-b border-[#EFE3CE] flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#9A6612]">
                           {t("header.mainCollections")}
                         </span>
                         <Link
                           href="/categories"
                           onClick={() => setCategoriesDropdownOpen(false)}
                           tabIndex={categoriesDropdownOpen ? 0 : -1}
-                          className="text-[11px] font-medium text-muted-foreground hover:text-foreground hover:underline"
+                          className="text-[11px] font-medium text-[#806B57] hover:text-[#2C1D13] hover:underline"
                         >
                           {t("header.allCategories")}
                         </Link>
                       </div>
 
-                      <div className="max-h-80 overflow-y-auto py-1 divide-y divide-border/30">
+                      <div className="max-h-80 overflow-y-auto py-1 divide-y divide-[#EFE3CE]/60">
                         {mainCategories && mainCategories.length > 0 ? (
-                          mainCategories.map((cat, idx) => {
+                          mainCategories.map((cat) => {
                             const subcats = getSubcategories(cat.id);
                             const hasSubs = subcats.length > 0;
                             const isExpanded = Boolean(expandedCats[cat.id]);
 
                             return (
-                              <div
-                                key={cat.id}
-                                style={{
-                                  transitionDelay: categoriesDropdownOpen
-                                    ? `${Math.min(idx, 8) * 24}ms`
-                                    : "0ms",
-                                }}
-                                className={`flex flex-col transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                                  categoriesDropdownOpen
-                                    ? "opacity-100 translate-y-0"
-                                    : "opacity-0 translate-y-1"
-                                }`}
-                              >
-                                {/* Main Category Row */}
-                                <div className="flex items-center justify-between px-3.5 py-2 hover:bg-muted/60 transition-colors group">
+                              <div key={cat.id} className="flex flex-col">
+                                <div className="flex items-center justify-between px-4 py-2 hover:bg-[#FFF9EE] transition-colors group">
                                   <Link
                                     href={`/shop?category=${cat.slug}`}
                                     onClick={() => setCategoriesDropdownOpen(false)}
                                     tabIndex={categoriesDropdownOpen ? 0 : -1}
-                                    className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors flex-1 truncate"
+                                    className="text-xs font-semibold text-[#2C1D13] group-hover:text-[#9A6612] transition-colors flex-1 truncate"
                                   >
                                     {cat.name}
                                   </Link>
@@ -470,20 +513,19 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
                                       onClick={(e) => toggleCategoryExpand(cat.id, e)}
                                       tabIndex={categoriesDropdownOpen ? 0 : -1}
                                       aria-label={isExpanded ? `Collapse ${cat.name}` : `Expand ${cat.name}`}
-                                      className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors ml-1.5 cursor-pointer"
+                                      className="p-1 rounded-md text-[#806B57] hover:text-[#2C1D13] hover:bg-white transition-colors ml-1.5 cursor-pointer"
                                     >
                                       <ChevronDown
                                         className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                                          isExpanded ? "rotate-180 text-primary" : ""
+                                          isExpanded ? "rotate-180 text-[#9A6612]" : ""
                                         }`}
                                       />
                                     </button>
                                   )}
                                 </div>
 
-                                {/* Subcategories revealed on chevron click */}
                                 {hasSubs && isExpanded && (
-                                  <div className="bg-muted/30 pl-5 pr-3 py-1 flex flex-col space-y-1 border-l-2 border-primary/30 ml-3.5 my-0.5">
+                                  <div className="bg-[#FAF5EB]/60 pl-5 pr-3 py-1 flex flex-col space-y-1 border-l-2 border-[#C8891A]/40 ml-4 my-0.5">
                                     {subcats.map((sub) => {
                                       const subSubs = getSubcategories(sub.id);
                                       const hasSubSubs = subSubs.length > 0;
@@ -491,11 +533,11 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
 
                                       return (
                                         <div key={sub.id} className="flex flex-col">
-                                          <div className="flex items-center justify-between py-1 group/sub">
+                                          <div className="flex items-center justify-between py-1">
                                             <Link
                                               href={`/shop?category=${sub.slug}`}
                                               onClick={() => setCategoriesDropdownOpen(false)}
-                                              className="text-[11px] font-medium text-muted-foreground hover:text-primary transition-colors flex-1 truncate"
+                                              className="text-[11px] font-medium text-[#6C5744] hover:text-[#9A6612] transition-colors flex-1 truncate"
                                             >
                                               {sub.name}
                                             </Link>
@@ -503,24 +545,24 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
                                               <button
                                                 type="button"
                                                 onClick={(e) => toggleCategoryExpand(sub.id, e)}
-                                                className="p-0.5 rounded text-muted-foreground hover:text-foreground cursor-pointer"
+                                                className="p-0.5 rounded text-[#806B57] hover:text-[#2C1D13] cursor-pointer"
                                               >
                                                 <ChevronDown
                                                   className={`h-3 w-3 transition-transform ${
-                                                    isSubExpanded ? "rotate-180 text-primary" : ""
+                                                    isSubExpanded ? "rotate-180 text-[#9A6612]" : ""
                                                   }`}
                                                 />
                                               </button>
                                             )}
                                           </div>
                                           {hasSubSubs && isSubExpanded && (
-                                            <div className="pl-3 py-0.5 flex flex-col space-y-0.5 border-l border-primary/20 ml-2">
+                                            <div className="pl-3 py-0.5 flex flex-col space-y-0.5 border-l border-[#C8891A]/25 ml-2">
                                               {subSubs.map((ssc) => (
                                                 <Link
                                                   key={ssc.id}
                                                   href={`/shop?category=${ssc.slug}`}
                                                   onClick={() => setCategoriesDropdownOpen(false)}
-                                                  className="py-0.5 text-[10px] text-muted-foreground/80 hover:text-primary transition-colors truncate"
+                                                  className="py-0.5 text-[10px] text-[#806B57] hover:text-[#9A6612] transition-colors truncate"
                                                 >
                                                   • {ssc.name}
                                                 </Link>
@@ -536,414 +578,596 @@ export function Header({ user, profile, categories = [], announcements = [] }: H
                             );
                           })
                         ) : (
-                          <div className="px-3.5 py-4 text-xs text-muted-foreground text-center">
+                          <div className="px-4 py-4 text-xs text-[#806B57] text-center">
                             {t("header.loadingCategories")}
                           </div>
                         )}
                       </div>
 
-                      <div className="p-2 border-t border-border/70 bg-muted/20 rounded-b-2xl">
+                      <div className="p-2 border-t border-[#EFE3CE] bg-[#FFFDF7] rounded-b-2xl">
                         <Link
                           href="/categories"
                           onClick={() => setCategoriesDropdownOpen(false)}
                           tabIndex={categoriesDropdownOpen ? 0 : -1}
-                          className="block w-full py-1.5 text-center text-xs font-bold text-primary hover:text-primary/80 transition-colors"
+                          className="block w-full py-1.5 text-center text-xs font-semibold text-[#9A6612] hover:text-[#2C1D13] transition-colors"
                         >
                           {t("header.allCategoriesArrow")}
                         </Link>
                       </div>
                     </div>
                   </div>
+                </div>
+
+                {/* 3. Sacred Tools Dropdown */}
+                <div
+                  ref={toolsDropdownRef}
+                  className="relative py-2"
+                  onMouseEnter={handleToolsMouseEnter}
+                  onMouseLeave={handleToolsMouseLeave}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setToolsDropdownOpen((prev) => !prev)}
+                    aria-expanded={toolsDropdownOpen}
+                    className={`${navLinkClass(isToolsActive)} inline-flex items-center gap-1 cursor-pointer`}
+                  >
+                    <span>{t("header.sacredTools")}</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                        toolsDropdownOpen ? "rotate-180 text-[#9A6612]" : ""
+                      }`}
+                    />
+                  </button>
+
+                  <div
+                    onMouseEnter={handleToolsMouseEnter}
+                    onMouseLeave={handleToolsMouseLeave}
+                    aria-hidden={!toolsDropdownOpen}
+                    className={`absolute top-full left-0 pt-2 w-60 z-50 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-left ${
+                      toolsDropdownOpen
+                        ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
+                        : "opacity-0 translate-y-1.5 scale-[0.98] pointer-events-none"
+                    }`}
+                  >
+                    <div className="bg-white/98 backdrop-blur-md border border-[#E8DCC8] rounded-2xl shadow-[0_18px_42px_rgba(44,29,19,0.12)] p-2 space-y-1">
+                      <Link
+                        href="/size-finder"
+                        onClick={() => setToolsDropdownOpen(false)}
+                        tabIndex={toolsDropdownOpen ? 0 : -1}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#2C1D13] hover:bg-[#FFF9EE] hover:text-[#9A6612] transition-colors"
+                      >
+                        <Ruler className="h-4 w-4 text-[#C8891A] shrink-0" />
+                        <span>{t("header.sizeFinder")}</span>
+                      </Link>
+                      <Link
+                        href="/poshak-builder"
+                        onClick={() => setToolsDropdownOpen(false)}
+                        tabIndex={toolsDropdownOpen ? 0 : -1}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#2C1D13] hover:bg-[#FFF9EE] hover:text-[#9A6612] transition-colors"
+                      >
+                        <Sparkles className="h-4 w-4 text-[#C8891A] shrink-0" />
+                        <span>{t("header.poshakBuilder")}</span>
+                      </Link>
+                      <Link
+                        href="/seva-calendar"
+                        onClick={() => setToolsDropdownOpen(false)}
+                        tabIndex={toolsDropdownOpen ? 0 : -1}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#2C1D13] hover:bg-[#FFF9EE] hover:text-[#9A6612] transition-colors"
+                      >
+                        <CalendarDays className="h-4 w-4 text-[#C8891A] shrink-0" />
+                        <span>{t("header.sevaCalendar")}</span>
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. My Orders */}
+                <Link href={myOrdersHref} className={navLinkClass(isOrdersActive)}>
+                  {t("header.myOrders")}
+                </Link>
+              </nav>
+
+            {/* RIGHT: Minimal Luxury Icon Cluster (Search · Language · Location · Bag · Account) */}
+            <div className="flex items-center justify-end gap-0.5 sm:gap-1 md:gap-1.5 shrink-0">
+              {/* Search Icon Trigger */}
+              <button
+                ref={searchButtonRef}
+                type="button"
+                onClick={() => {
+                  setUserMenuOpen(false);
+                  setCategoriesDropdownOpen(false);
+                  setToolsDropdownOpen(false);
+                  setSearchOpen((prev) => !prev);
+                }}
+                aria-label="Search store"
+                aria-expanded={searchOpen}
+                title="Search offerings, categories or SKU"
+                className={`flex items-center justify-center h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 rounded-full transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
+                  searchOpen
+                    ? "bg-[#F8F1E3] text-[#9A6612]"
+                    : "text-[#3B2416] hover:bg-[#F8F1E3]/80 hover:text-[#9A6612]"
+                }`}
+              >
+                <Search className="h-[18px] w-[18px] stroke-[1.75]" aria-hidden="true" />
+              </button>
+
+              {/* Language Globe Icon + Popover */}
+              <LanguageSwitcher variant="mobile-compact" className="md:hidden" />
+              <div className="hidden md:flex items-center">
+                <LanguageSwitcher />
               </div>
 
-              {/* My Orders */}
+              {/* Location Pin Icon (opens LocationModal) */}
+              <button
+                type="button"
+                onClick={() => openModal(false)}
+                aria-label={t("header.locationSelector")}
+                title={
+                  location
+                    ? `${t("header.deliveryPrefix", { location })}`
+                    : t("header.selectLocation")
+                }
+                className="relative hidden min-[400px]:flex items-center justify-center h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 rounded-full text-[#3B2416] hover:bg-[#F8F1E3]/80 hover:text-[#9A6612] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+              >
+                <MapPin className="h-[18px] w-[18px] stroke-[1.75]" aria-hidden="true" />
+                {location && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-2 right-2 md:top-1.5 md:right-1.5 h-1.5 w-1.5 rounded-full bg-[#C8891A]"
+                  />
+                )}
+              </button>
+
+              {/* Shopping Bag Trigger + Live Badge */}
+              <button
+                type="button"
+                onClick={openDrawer}
+                aria-label={cartAriaLabel}
+                className="group relative flex h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 items-center justify-center rounded-full text-[#3B2416] hover:bg-[#F8F1E3]/80 hover:text-[#9A6612] active:scale-95 transition-all cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+              >
+                <ShoppingBag className="h-[18px] w-[18px] stroke-[1.75] transition-transform duration-200 group-hover:scale-105" />
+                {mounted && displayCartCount > 0 && (
+                  <span
+                    key={displayCartCount}
+                    className="pointer-events-none absolute top-1 right-0.5 md:top-0.5 md:right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#C8891A] px-1 text-[9px] font-bold text-white shadow-xs luxury-qty-pop"
+                  >
+                    {displayCartCount > 99 ? "99+" : displayCartCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Account / Auth Dropdown */}
+              <div ref={userMenuRef} className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setUserMenuOpen((prev) => !prev)}
+                  aria-label={t("header.accountMenu")}
+                  aria-expanded={userMenuOpen}
+                  className="flex items-center justify-center h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 rounded-full text-[#3B2416] hover:bg-[#F8F1E3]/80 hover:text-[#9A6612] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+                >
+                  {currentUser && avatarUrl ? (
+                    <div className="relative h-7 w-7 rounded-full overflow-hidden ring-1 ring-[#E8DCC8]">
+                      <Image
+                        src={avatarUrl}
+                        alt="User Avatar"
+                        fill
+                        sizes="28px"
+                        className="object-cover"
+                        unoptimized
+                      />
+                    </div>
+                  ) : currentUser ? (
+                    <div className="h-7 w-7 rounded-full bg-[#F8F1E3] text-[#9A6612] ring-1 ring-[#E8DCC8] flex items-center justify-center font-bold text-xs">
+                      {displayName.charAt(0).toUpperCase()}
+                    </div>
+                  ) : (
+                    <UserIcon className="h-[18px] w-[18px] stroke-[1.75]" />
+                  )}
+                </button>
+
+                {userMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-52 sm:w-56 bg-white border border-[#E8DCC8] rounded-2xl shadow-[0_18px_42px_rgba(44,29,19,0.14)] py-2 z-50 text-xs font-sans animate-in fade-in zoom-in-95 duration-150">
+                    {profileLoading ? (
+                      <div className="px-4 py-4 text-center text-[#806B57]">
+                        <span className="text-xs">{t("header.loadingProfile")}</span>
+                      </div>
+                    ) : currentUser ? (
+                      <>
+                        <div className="px-4 py-2.5 border-b border-[#EFE3CE]">
+                          <p className="font-semibold text-sm text-[#2C1D13] truncate">
+                            {displayName}
+                          </p>
+                          <p className="text-[#806B57] truncate text-[11px]">
+                            {currentUser.email}
+                          </p>
+                        </div>
+
+                        <div className="py-1">
+                          {isAdmin && (
+                            <Link
+                              href="/admin"
+                              onClick={() => setUserMenuOpen(false)}
+                              className="flex items-center gap-2 px-4 py-2.5 text-[#2C1D13] hover:bg-[#FFF9EE] hover:text-[#9A6612] transition-colors font-medium"
+                            >
+                              <svg
+                                className="h-4 w-4 text-[#C8891A]"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                              >
+                                <rect width="18" height="18" x="3" y="3" rx="2" />
+                                <path d="M3 9h18" />
+                                <path d="M9 21V9" />
+                              </svg>
+                              <span>{t("header.adminPanel")}</span>
+                            </Link>
+                          )}
+
+                          <Link
+                            href="/account"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2 px-4 py-2.5 text-[#2C1D13] hover:bg-[#FFF9EE] transition-colors"
+                          >
+                            <UserIcon className="h-4 w-4 text-[#806B57]" />
+                            <span>{t("header.myAccount")}</span>
+                          </Link>
+                        </div>
+
+                        <div className="pt-1 border-t border-[#EFE3CE]">
+                          <form action={logoutAction}>
+                            <button
+                              type="submit"
+                              className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-red-50 transition-colors text-left font-medium cursor-pointer"
+                            >
+                              <LogOut className="h-4 w-4" />
+                              <span>{t("header.logout")}</span>
+                            </button>
+                          </form>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="py-1">
+                        <Link
+                          href="/login"
+                          onClick={() => setUserMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-4 py-2.5 text-[#2C1D13] hover:bg-[#FFF9EE] hover:text-[#9A6612] transition-colors font-medium text-sm"
+                        >
+                          <UserIcon className="h-4 w-4 text-[#C8891A]" />
+                          <span>{t("header.login")}</span>
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Expandable Search Popover Bar (Desktop, Tablet & Mobile) */}
+        {searchOpen && (
+          <div
+            ref={searchPanelRef}
+            className="border-t border-[#EFE3CE] bg-white/98 backdrop-blur-md py-3 px-3 sm:px-6 shadow-[0_14px_34px_rgba(44,29,19,0.08)] animate-in fade-in slide-in-from-top-1 duration-150"
+          >
+            <div className="container mx-auto max-w-2xl flex items-center gap-2.5">
+              <div className="flex-1 min-w-0">
+                <SearchBar autoFocus onNavigate={() => setSearchOpen(false)} />
+              </div>
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                aria-label="Close search"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#806B57] hover:bg-[#F8F1E3] hover:text-[#2C1D13] transition-colors cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* MOBILE NAVIGATION DRAWER (Clean Slide-up Drawer without removed items) */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+          <button
+            type="button"
+            aria-label={t("header.toggleMenuAria")}
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 bg-[#23150C]/45 backdrop-blur-[2px] animate-in fade-in duration-200"
+          />
+          <div className="relative z-10 w-full rounded-t-3xl border-t border-[#E8DCC8] bg-white px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-h-[82dvh] overflow-y-auto overscroll-contain shadow-[0_-12px_40px_rgba(35,21,12,0.22)] animate-in slide-in-from-bottom duration-250">
+            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[#D7C7AE]" />
+            <div className="mb-3 flex items-center justify-between border-b border-[#EFE3CE] pb-2.5">
+              <span className="font-serif text-base font-bold text-[#2C1D13]">
+                {t("brand.name")}
+              </span>
+              <button
+                type="button"
+                aria-label={t("header.closeMenu")}
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E8DCC8] text-[#2C1D13] hover:bg-[#FFF9EE] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <nav aria-label="Mobile Navigation" className="flex flex-col gap-2 font-sans">
+              <Link
+                href="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`text-base font-medium py-1.5 rounded-md transition-colors ${
+                  isForYouActive ? "text-[#9A6612]" : "text-[#2C1D13] hover:text-[#9A6612]"
+                }`}
+              >
+                {t("header.forYouMobile")}
+              </Link>
+
+              {/* Mobile Categories Accordion */}
+              <div className="py-2 border-t border-[#EFE3CE]">
+                <div className="flex items-center justify-between py-1">
+                  <button
+                    type="button"
+                    onClick={() => toggleMobileAccordion("categories")}
+                    aria-expanded={Boolean(mobileAccordions.categories)}
+                    className="flex flex-1 items-center justify-between text-left py-1 text-sm font-semibold uppercase tracking-wider text-[#9A6612] cursor-pointer"
+                  >
+                    <span>{t("header.categories")}</span>
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform duration-200 ${
+                        mobileAccordions.categories ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                  <Link
+                    href="/categories"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="ml-3 text-xs text-[#806B57] hover:underline"
+                  >
+                    {t("header.viewAll")}
+                  </Link>
+                </div>
+
+                {mobileAccordions.categories && (
+                  <div className="flex flex-col gap-1 pl-1 pt-1 max-h-56 overflow-y-auto">
+                    {mainCategories && mainCategories.length > 0 ? (
+                      mainCategories.map((cat) => {
+                        const subcats = getSubcategories(cat.id);
+                        const hasSubs = subcats.length > 0;
+                        const isExpanded = Boolean(expandedCats[cat.id]);
+
+                        return (
+                          <div key={cat.id} className="flex flex-col py-0.5">
+                            <div className="flex items-center justify-between">
+                              <Link
+                                href={`/shop?category=${cat.slug}`}
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="flex items-center gap-2 py-1 text-xs font-semibold text-[#2C1D13] hover:text-[#9A6612] flex-1 truncate"
+                              >
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#C8891A]/70 shrink-0" />
+                                <span className="truncate">{cat.name}</span>
+                              </Link>
+                              {hasSubs && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => toggleCategoryExpand(cat.id, e)}
+                                  className="p-1 rounded text-[#806B57] hover:text-[#2C1D13] cursor-pointer"
+                                >
+                                  <ChevronDown
+                                    className={`h-3 w-3 transition-transform ${
+                                      isExpanded ? "rotate-180 text-[#9A6612]" : ""
+                                    }`}
+                                  />
+                                </button>
+                              )}
+                            </div>
+                            {hasSubs && isExpanded && (
+                              <div className="pl-4 py-0.5 flex flex-col space-y-1 border-l border-[#C8891A]/25 ml-2">
+                                {subcats.map((sub) => {
+                                  const subSubs = getSubcategories(sub.id);
+                                  const hasSubSubs = subSubs.length > 0;
+                                  const isSubExpanded = Boolean(expandedCats[sub.id]);
+
+                                  return (
+                                    <div key={sub.id} className="flex flex-col py-0.5">
+                                      <div className="flex items-center justify-between">
+                                        <Link
+                                          href={`/shop?category=${sub.slug}`}
+                                          onClick={() => setMobileMenuOpen(false)}
+                                          className="text-[11px] text-[#6C5744] hover:text-[#9A6612] py-0.5 truncate flex-1"
+                                        >
+                                          {sub.name}
+                                        </Link>
+                                        {hasSubSubs && (
+                                          <button
+                                            type="button"
+                                            onClick={(e) => toggleCategoryExpand(sub.id, e)}
+                                            className="p-1 rounded text-[#806B57] hover:text-[#2C1D13] cursor-pointer"
+                                          >
+                                            <ChevronDown
+                                              className={`h-2.5 w-2.5 transition-transform ${
+                                                isSubExpanded ? "rotate-180 text-[#9A6612]" : ""
+                                              }`}
+                                            />
+                                          </button>
+                                        )}
+                                      </div>
+                                      {hasSubSubs && isSubExpanded && (
+                                        <div className="pl-3 py-0.5 flex flex-col space-y-0.5 border-l border-[#C8891A]/20 ml-1.5">
+                                          {subSubs.map((ssc) => (
+                                            <Link
+                                              key={ssc.id}
+                                              href={`/shop?category=${ssc.slug}`}
+                                              onClick={() => setMobileMenuOpen(false)}
+                                              className="text-[10px] text-[#806B57] hover:text-[#9A6612] py-0.5 truncate"
+                                            >
+                                              • {ssc.name}
+                                            </Link>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <Link
+                        href="/categories"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="text-xs text-[#806B57] py-1"
+                      >
+                        {t("header.browseCategories")}
+                      </Link>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Mobile Sacred Tools Accordion */}
+              <div className="py-2 border-t border-[#EFE3CE]">
+                <button
+                  type="button"
+                  onClick={() => toggleMobileAccordion("tools")}
+                  aria-expanded={Boolean(mobileAccordions.tools)}
+                  className="flex w-full items-center justify-between py-1 text-sm font-semibold uppercase tracking-wider text-[#9A6612] cursor-pointer"
+                >
+                  <span>{t("header.sacredTools")}</span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform duration-200 ${
+                      mobileAccordions.tools ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {mobileAccordions.tools && (
+                  <div className="mt-2 grid grid-cols-1 gap-1.5 pl-1">
+                    <Link
+                      href="/size-finder"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-[42px] items-center gap-2.5 rounded-lg border border-[#EFE3CE] bg-[#FFFDF7] px-3 text-xs font-semibold text-[#2C1D13]"
+                    >
+                      <Ruler className="h-4 w-4 text-[#C8891A]" />
+                      <span>{t("header.sizeFinder")}</span>
+                    </Link>
+                    <Link
+                      href="/poshak-builder"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-[42px] items-center gap-2.5 rounded-lg border border-[#EFE3CE] bg-[#FFFDF7] px-3 text-xs font-semibold text-[#2C1D13]"
+                    >
+                      <Sparkles className="h-4 w-4 text-[#C8891A]" />
+                      <span>{t("header.poshakBuilder")}</span>
+                    </Link>
+                    <Link
+                      href="/seva-calendar"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-[42px] items-center gap-2.5 rounded-lg border border-[#EFE3CE] bg-[#FFFDF7] px-3 text-xs font-semibold text-[#2C1D13]"
+                    >
+                      <CalendarDays className="h-4 w-4 text-[#C8891A]" />
+                      <span>{t("header.sevaCalendar")}</span>
+                    </Link>
+                  </div>
+                )}
+              </div>
+
               <Link
                 href={myOrdersHref}
-                className={`py-1 text-sm whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
-                  isOrdersActive
-                    ? "font-medium text-[#C8891A]"
-                    : "font-normal text-[#806B57] hover:text-[#3B2416]"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`text-base font-medium py-1.5 rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
+                  isOrdersActive ? "text-[#9A6612]" : "text-[#6C5744] hover:text-[#2C1D13]"
                 }`}
               >
                 {t("header.myOrders")}
               </Link>
-            </nav>
 
-            {/* Prominent Search Bar with rotating placeholder */}
-            <div className="flex-1 min-w-0">
-              <SearchBar />
-            </div>
-
-            {/* Language Switcher directly after Search on Desktop */}
-            <LanguageSwitcher />
-          </div>
-
-          {/* RIGHT: Mobile [ Language Switcher ] [ Cart ] [ Profile ] | Desktop [ Location ] [ Cart ] [ Profile ] */}
-          <div className="flex items-center justify-end gap-1.5 md:gap-3 shrink-0">
-            {/* 3. Mobile Compact Language Switcher (hidden on md+ where desktop bar renders it after SearchBar) */}
-            <LanguageSwitcher variant="mobile-compact" className="md:hidden" />
-
-            {/* Desktop Location Selector (moved into mobile drawer on mobile) */}
-            <button
-              type="button"
-              onClick={() => openModal(false)}
-              aria-label={t("header.locationSelector")}
-              title={location ? `${t("header.deliveryPrefix", { location })}` : t("header.selectLocation")}
-              className="hidden md:flex items-center justify-center gap-1.5 h-10 w-auto px-3 rounded-full border border-[#E8DCC8] bg-white hover:bg-[#FFFDF7] hover:border-[#C8891A]/50 transition-all text-[#3B2416] shadow-2xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
-            >
-              <MapPin className="h-4 w-4 text-[#C8891A] shrink-0" />
-              {shortLocation ? (
-                <span className="hidden lg:inline text-xs font-semibold max-w-[100px] truncate text-[#3B2416]">
-                  {shortLocation}
-                </span>
-              ) : null}
-            </button>
-
-            {/* 4. CART DRAWER TRIGGER WITH LIVE BADGE (fixed button footprint so 2 digits never shift layout) */}
-            <button
-              type="button"
-              onClick={openDrawer}
-              aria-label={cartAriaLabel}
-              className="group relative flex h-11 w-11 min-h-[44px] min-w-[44px] md:h-10 md:w-10 md:min-h-0 md:min-w-0 items-center justify-center rounded-full border border-[#E8DCC8] bg-white text-[#3B2416] hover:bg-[#FFFDF7] hover:border-[#C8891A] hover:text-[#C8891A] active:scale-95 transition-all shadow-2xs cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
-            >
-              <ShoppingBag className="h-4 w-4 md:h-5 md:w-5 transition-transform duration-200 group-hover:scale-105" />
-              {mounted && displayCartCount > 0 && (
-                <span
-                  key={displayCartCount}
-                  className="pointer-events-none absolute top-0.5 right-0.5 md:-top-1 md:-right-1 flex h-4 min-w-[16px] md:h-5 md:min-w-[20px] items-center justify-center rounded-full bg-[#C8891A] px-1 text-[9px] md:text-[11px] font-bold text-white shadow-xs luxury-qty-pop"
-                >
-                  {displayCartCount > 99 ? "99+" : displayCartCount}
-                </span>
-              )}
-            </button>
-
-            {/* 5. LOGIN / ACCOUNT ICON (Authentication-aware Dropdown) */}
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setUserMenuOpen(!userMenuOpen)}
-                aria-label={t("header.accountMenu")}
-                className="flex items-center justify-center h-11 w-11 min-h-[44px] min-w-[44px] md:h-10 md:w-10 md:min-h-0 md:min-w-0 rounded-full border border-[#E8DCC8] bg-white text-[#3B2416] hover:bg-[#FFFDF7] hover:border-[#C8891A] hover:text-[#C8891A] transition-all shadow-2xs cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+              <Link
+                href="/shop"
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-base font-medium text-[#6C5744] hover:text-[#2C1D13] py-1.5 transition-colors"
               >
-                {currentUser && avatarUrl ? (
-                  <div className="relative h-7 w-7 sm:h-8 sm:w-8 rounded-full overflow-hidden">
-                    <Image
-                      src={avatarUrl}
-                      alt="User Avatar"
-                      fill
-                      className="object-cover"
-                      unoptimized
-                    />
-                  </div>
-                ) : currentUser ? (
-                  <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-[#F8F1E3] text-[#C8891A] flex items-center justify-center font-bold text-xs">
-                    {displayName.charAt(0).toUpperCase()}
-                  </div>
-                ) : (
-                  <UserIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-                )}
-              </button>
+                {t("header.allOfferings")}
+              </Link>
 
-              {/* Account Dropdown Menu */}
-              {userMenuOpen && (
-                <div className="absolute right-0 mt-2 w-52 sm:w-56 bg-white border border-[#E8DCC8] rounded-2xl shadow-xl py-2 z-50 text-xs font-sans">
-                  {profileLoading ? (
-                    <div className="px-4 py-4 text-center text-[#806B57]">
-                      <span className="text-xs">{t("header.loadingProfile")}</span>
-                    </div>
-                  ) : currentUser ? (
-                    /* Authenticated Menu Options */
-                    <>
-                      <div className="px-4 py-2.5 border-b border-[#E8DCC8]/70">
-                        <p className="font-semibold text-sm text-[#3B2416] truncate">{displayName}</p>
-                        <p className="text-[#806B57] truncate text-[11px]">{currentUser.email}</p>
-                      </div>
+              <LanguageSwitcher variant="drawer" />
 
-                      <div className="py-1">
-                        {/* Admin Panel strictly visible to user.role === 'admin' */}
-                        {isAdmin && (
-                          <Link
-                            href="/admin"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2 px-4 py-2.5 text-[#3B2416] hover:bg-[#F8F1E3] hover:text-[#C8891A] transition-colors font-medium"
-                          >
-                            <svg className="h-4 w-4 text-[#C8891A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <rect width="18" height="18" x="3" y="3" rx="2" />
-                              <path d="M3 9h18" />
-                              <path d="M9 21V9" />
-                            </svg>
-                            <span>{t("header.adminPanel")}</span>
-                          </Link>
-                        )}
+              <div className="pt-3 border-t border-[#EFE3CE] flex flex-col gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    openModal(false);
+                  }}
+                  className="w-full min-h-[44px] flex items-start gap-2.5 text-sm font-medium text-[#2C1D13] py-2 px-1 text-left rounded-lg hover:bg-[#FFF9EE] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+                >
+                  <MapPin className="h-4 w-4 text-[#C8891A] shrink-0 mt-0.5" />
+                  <span className="whitespace-normal break-words leading-snug line-clamp-2">
+                    {location
+                      ? t("header.deliveryPrefix", { location })
+                      : t("header.selectLocation")}
+                  </span>
+                </button>
 
-                        <Link
-                          href="/account"
-                          onClick={() => setUserMenuOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2.5 text-[#3B2416] hover:bg-[#F8F1E3] transition-colors"
-                        >
-                          <UserIcon className="h-4 w-4 text-[#806B57]" />
-                          <span>{t("header.myAccount")}</span>
-                        </Link>
-                      </div>
-
-                      <div className="pt-1 border-t border-[#E8DCC8]/70">
-                        <form action={logoutAction}>
-                          <button
-                            type="submit"
-                            className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-red-50 transition-colors text-left font-medium cursor-pointer"
-                          >
-                            <LogOut className="h-4 w-4" />
-                            <span>{t("header.logout")}</span>
-                          </button>
-                        </form>
-                      </div>
-                    </>
-                  ) : (
-                    /* Unauthenticated Menu Options: Login only - Zero visibility of admin panel */
-                    <div className="py-1">
+                {currentUser ? (
+                  <div className="flex flex-col gap-2 pt-2 border-t border-[#EFE3CE]">
+                    {isAdmin && (
                       <Link
-                        href="/login"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2.5 text-[#3B2416] hover:bg-[#F8F1E3] hover:text-[#C8891A] transition-colors font-medium text-sm"
+                        href="/admin"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center gap-2 text-sm font-semibold text-[#2C1D13] py-1"
                       >
-                        <UserIcon className="h-4 w-4 text-[#C8891A]" />
-                        <span>{t("header.login")}</span>
+                        <svg
+                          className="h-4 w-4 text-[#C8891A]"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <rect width="18" height="18" x="3" y="3" rx="2" />
+                          <path d="M3 9h18" />
+                          <path d="M9 21V9" />
+                        </svg>
+                        <span>{t("header.adminPanel")}</span>
                       </Link>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      {/* MOBILE FULL DRAWER NAVIGATION */}
-      {mobileMenuOpen && (
-        <div className="md:hidden border-t border-border bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain animate-in slide-in-from-top-2 duration-200">
-          <nav className="flex flex-col gap-3 font-sans">
-            <Link
-              href="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className="text-base font-medium text-foreground py-1.5 hover:text-primary transition-colors"
-            >
-              {t("header.forYouMobile")}
-            </Link>
-
-            {/* Mobile Categories Navigation List */}
-            <div className="py-2 border-t border-border/40">
-              <div className="flex items-center justify-between py-1.5">
-                <Link
-                  href="/categories"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-sm font-semibold uppercase tracking-wider text-primary"
-                >
-                  {t("header.categories")}
-                </Link>
-                <Link
-                  href="/categories"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-xs text-muted-foreground hover:underline"
-                >
-                  {t("header.viewAll")}
-                </Link>
-              </div>
-              <div className="flex flex-col gap-1 pl-1 pt-1 max-h-56 overflow-y-auto">
-                {mainCategories && mainCategories.length > 0 ? (
-                  mainCategories.map((cat) => {
-                    const subcats = getSubcategories(cat.id);
-                    const hasSubs = subcats.length > 0;
-                    const isExpanded = Boolean(expandedCats[cat.id]);
-
-                    return (
-                      <div key={cat.id} className="flex flex-col py-0.5">
-                        <div className="flex items-center justify-between">
-                          <Link
-                            href={`/shop?category=${cat.slug}`}
-                            onClick={() => setMobileMenuOpen(false)}
-                            className="flex items-center gap-2 py-1 text-xs font-semibold text-foreground hover:text-primary flex-1 truncate"
-                          >
-                            <span className="h-1.5 w-1.5 rounded-full bg-primary/60 shrink-0" />
-                            <span className="truncate">{cat.name}</span>
-                          </Link>
-                          {hasSubs && (
-                            <button
-                              type="button"
-                              onClick={(e) => toggleCategoryExpand(cat.id, e)}
-                              className="p-1 rounded text-muted-foreground hover:text-foreground"
-                            >
-                              <ChevronDown
-                                className={`h-3 w-3 transition-transform ${
-                                  isExpanded ? "rotate-180 text-primary" : ""
-                                }`}
-                              />
-                            </button>
-                          )}
-                        </div>
-                        {hasSubs && isExpanded && (
-                          <div className="pl-4 py-0.5 flex flex-col space-y-1 border-l border-primary/20 ml-2">
-                            {subcats.map((sub) => {
-                              const subSubs = getSubcategories(sub.id);
-                              const hasSubSubs = subSubs.length > 0;
-                              const isSubExpanded = Boolean(expandedCats[sub.id]);
-
-                              return (
-                                <div key={sub.id} className="flex flex-col py-0.5">
-                                  <div className="flex items-center justify-between">
-                                    <Link
-                                      href={`/shop?category=${sub.slug}`}
-                                      onClick={() => setMobileMenuOpen(false)}
-                                      className="text-[11px] text-muted-foreground hover:text-primary py-0.5 truncate flex-1"
-                                    >
-                                      {sub.name}
-                                    </Link>
-                                    {hasSubSubs && (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => toggleCategoryExpand(sub.id, e)}
-                                        className="p-1 rounded text-muted-foreground hover:text-foreground"
-                                      >
-                                        <ChevronDown
-                                          className={`h-2.5 w-2.5 transition-transform ${
-                                            isSubExpanded ? "rotate-180 text-primary" : ""
-                                          }`}
-                                        />
-                                      </button>
-                                    )}
-                                  </div>
-                                  {hasSubSubs && isSubExpanded && (
-                                    <div className="pl-3 py-0.5 flex flex-col space-y-0.5 border-l border-primary/20 ml-1.5">
-                                      {subSubs.map((ssc) => (
-                                        <Link
-                                          key={ssc.id}
-                                          href={`/shop?category=${ssc.slug}`}
-                                          onClick={() => setMobileMenuOpen(false)}
-                                          className="text-[10px] text-muted-foreground/80 hover:text-primary py-0.5 truncate"
-                                        >
-                                          • {ssc.name}
-                                        </Link>
-                                      ))}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
+                    )}
+                    <Link
+                      href="/account"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2 text-sm font-semibold text-[#2C1D13] py-1"
+                    >
+                      <UserIcon className="h-4 w-4 text-[#806B57]" />
+                      <span>{t("header.myAccountWithName", { name: displayName })}</span>
+                    </Link>
+                    <form action={logoutAction}>
+                      <button
+                        type="submit"
+                        className="flex items-center gap-2 text-sm text-red-600 font-medium py-1"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        <span>{t("header.logout")}</span>
+                      </button>
+                    </form>
+                  </div>
                 ) : (
-                  <Link
-                    href="/categories"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="text-xs text-muted-foreground py-1"
-                  >
-                    {t("header.browseCategories")}
-                  </Link>
+                  <div className="flex flex-col gap-2 pt-2 border-t border-[#EFE3CE]">
+                    <Link
+                      href="/login"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2 text-sm font-semibold text-[#2C1D13] py-1"
+                    >
+                      <UserIcon className="h-4 w-4 text-[#C8891A]" />
+                      <span>{t("header.login")}</span>
+                    </Link>
+                  </div>
                 )}
               </div>
-            </div>
-
-            <Link
-              href={myOrdersHref}
-              onClick={() => setMobileMenuOpen(false)}
-              className={`text-base font-medium py-1.5 rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
-                isOrdersActive
-                  ? "text-[#C8891A]"
-                  : "text-[#7C6753] hover:text-[#3B2416]"
-              }`}
-            >
-              {t("header.myOrders")}
-            </Link>
-
-            <Link
-              href="/shop"
-              onClick={() => setMobileMenuOpen(false)}
-              className="text-base font-medium text-[#7C6753] hover:text-[#3B2416] py-1.5 transition-colors"
-            >
-              {t("header.allOfferings")}
-            </Link>
-
-            <LanguageSwitcher variant="drawer" />
-
-            <div className="pt-3 border-t border-[#E8DCC8]/40 flex flex-col gap-3">
-              {/* Mobile Location Selector (Full-width, two-line wrap without truncation) */}
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  openModal(false);
-                }}
-                className="w-full min-h-[44px] flex items-start gap-2.5 text-sm font-medium text-[#3B2416] py-2 px-1 text-left rounded-lg hover:bg-[#FFF8EC] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
-              >
-                <MapPin className="h-4 w-4 text-[#C8891A] shrink-0 mt-0.5" />
-                <span className="whitespace-normal break-words leading-snug line-clamp-2">
-                  {location
-                    ? t("header.deliveryPrefix", { location })
-                    : t("header.selectLocation")}
-                </span>
-              </button>
-
-              {currentUser ? (
-                <div className="flex flex-col gap-2 pt-2 border-t border-[#E8DCC8]/30">
-                  {/* Strict Admin check in mobile drawer */}
-                  {isAdmin && (
-                    <Link
-                      href="/admin"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2 text-sm font-semibold text-[#3B2416] py-1"
-                    >
-                      <svg className="h-4 w-4 text-[#C8891A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <rect width="18" height="18" x="3" y="3" rx="2" />
-                        <path d="M3 9h18" />
-                        <path d="M9 21V9" />
-                      </svg>
-                      <span>{t("header.adminPanel")}</span>
-                    </Link>
-                  )}
-                  <Link
-                    href="/account"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2 text-sm font-semibold text-[#3B2416] py-1"
-                  >
-                    <UserIcon className="h-4 w-4 text-[#806B57]" />
-                    <span>{t("header.myAccountWithName", { name: displayName })}</span>
-                  </Link>
-                  <form action={logoutAction}>
-                    <button
-                      type="submit"
-                      className="flex items-center gap-2 text-sm text-red-600 font-medium py-1"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      <span>{t("header.logout")}</span>
-                    </button>
-                  </form>
-                </div>
-              ) : (
-                /* Unauthenticated Mobile - Zero visibility of admin panel */
-                <div className="flex flex-col gap-2 pt-2 border-t border-[#E8DCC8]/30">
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2 text-sm font-semibold text-[#3B2416] py-1"
-                  >
-                    <UserIcon className="h-4 w-4 text-[#C8891A]" />
-                    <span>{t("header.login")}</span>
-                  </Link>
-                </div>
-              )}
-            </div>
-          </nav>
+            </nav>
+          </div>
         </div>
       )}
-    </header>
 
-    {/* PART 2: Mobile-only Non-sticky Search Row directly beneath the sticky header */}
-    <div className="relative z-30 w-full border-b border-[#E8DCC8] bg-[#FFFDF7] px-3 py-2 md:hidden">
-      <SearchBar isMobile />
-    </div>
     </>
   );
 }

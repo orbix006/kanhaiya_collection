@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { FestiveOffer, Product, Category } from "@/lib/store";
 import type { FestiveCampaign } from "@/lib/data/cms";
 import { HorizontalProductRow } from "@/components/ui/horizontal-product-row";
@@ -276,10 +277,17 @@ export function FestiveOfferSection({
             if (bannerImageUrl) {
               return (
                 <div className="relative w-full aspect-[16/9] sm:aspect-[21/9] lg:aspect-[24/9] min-h-[180px] max-h-[340px] rounded-2xl overflow-hidden border border-[#E8DCC8]/70 shadow-xs bg-[#2A180E]">
-                  <img
+                  <Image
                     src={bannerImageUrl}
                     alt={currentCampaign.name}
-                    className="w-full h-full object-cover"
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 1200px"
+                    loading="lazy"
+                    unoptimized={
+                      bannerImageUrl.startsWith("http") ||
+                      bannerImageUrl.startsWith("data:")
+                    }
+                    className="object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent pointer-events-none" />
                   <div className="absolute bottom-3 left-4 right-4 sm:bottom-4 sm:left-6 sm:right-6 text-white flex flex-col sm:flex-row sm:items-end justify-between gap-2">

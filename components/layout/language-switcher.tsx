@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Globe, Languages } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, Globe, Languages } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 
 interface LanguageSwitcherProps {
@@ -14,6 +14,26 @@ export function LanguageSwitcher({
   className = "",
 }: LanguageSwitcherProps) {
   const { lang, setLang, isEnabled, t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [open]);
 
   if (!isEnabled) return null;
 
@@ -58,49 +78,70 @@ export function LanguageSwitcher({
     );
   }
 
-  const nextLang = lang === "en" ? "hi" : "en";
   const isCompact = variant === "mobile-compact";
 
+  const handleSelect = (next: "en" | "hi") => {
+    setLang(next);
+    setOpen(false);
+  };
+
   return (
-    <button
-      type="button"
-      onClick={() => setLang(nextLang)}
-      aria-label={t("header.switchLanguageAria")}
-      title={lang === "en" ? "हिन्दी में देखें" : "View in English"}
-      className={`group inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] shrink-0 ${className}`}
-    >
-      <span
-        className={`inline-flex items-center rounded-full border border-[#E8DCC8] bg-white font-semibold text-[#3B2416] shadow-2xs group-hover:border-[#C8891A] group-hover:bg-[#FFFDF7] transition-colors ${
+    <div ref={containerRef} className={`relative shrink-0 ${className}`}>
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-label={t("header.switchLanguageAria")}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        title={lang === "hi" ? "हिन्दी (Switch Language)" : "English (Switch Language)"}
+        className={`flex items-center justify-center rounded-full text-[#3B2416] hover:bg-[#F8F1E3]/80 hover:text-[#9A6612] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
           isCompact
-            ? "h-7 min-[360px]:h-8 gap-0.5 px-1.5 min-[360px]:px-2 text-[10px] min-[360px]:text-[11px]"
-            : "h-9 gap-1.5 px-2.5 text-xs"
+            ? "h-10 w-10 min-h-[44px] min-w-[40px]"
+            : "h-9.5 w-9.5"
         }`}
       >
-        {!isCompact && (
-          <Globe aria-hidden="true" className="h-3.5 w-3.5 text-[#C8891A] shrink-0" />
-        )}
-        <span
-          className={
-            lang === "en"
-              ? "text-[#9A6612] font-bold underline decoration-[#C8891A] decoration-2 underline-offset-2"
-              : "text-[#806B57]"
-          }
+        <Globe aria-hidden="true" className="h-[18px] w-[18px] stroke-[1.75]" />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          aria-label={t("header.switchLanguageLabel")}
+          className="absolute right-0 mt-2 w-44 rounded-2xl border border-[#E8DCC8] bg-white shadow-[0_16px_40px_rgba(44,29,19,0.12)] py-1.5 px-1.5 z-50 font-sans animate-in fade-in zoom-in-95 duration-150"
         >
-          EN
-        </span>
-        <span className="text-[#D7C7AE]" aria-hidden="true">
-          /
-        </span>
-        <span
-          className={
-            lang === "hi"
-              ? "text-[#9A6612] font-bold underline decoration-[#C8891A] decoration-2 underline-offset-2"
-              : "text-[#806B57]"
-          }
-        >
-          हि
-        </span>
-      </span>
-    </button>
+          <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#806B57]">
+            {t("header.switchLanguageLabel")}
+          </div>
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={lang === "en"}
+            onClick={() => handleSelect("en")}
+            className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+              lang === "en"
+                ? "bg-[#FFF6E5] text-[#9A6612] font-semibold"
+                : "text-[#2C1D13] hover:bg-[#FFF9EE]"
+            }`}
+          >
+            <span>English (EN)</span>
+            {lang === "en" && <Check className="h-3.5 w-3.5 text-[#C8891A]" />}
+          </button>
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={lang === "hi"}
+            onClick={() => handleSelect("hi")}
+            className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+              lang === "hi"
+                ? "bg-[#FFF6E5] text-[#9A6612] font-semibold"
+                : "text-[#2C1D13] hover:bg-[#FFF9EE]"
+            }`}
+          >
+            <span>हिन्दी (HI)</span>
+            {lang === "hi" && <Check className="h-3.5 w-3.5 text-[#C8891A]" />}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

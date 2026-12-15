@@ -5,7 +5,7 @@ import { PolicyView } from "@/components/public/policy-view";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Kanhaiya Collection",
+  title: "Privacy Policy",
   description: "Learn how Kanhaiya Collection handles, protects, and stores customer personal data.",
   alternates: {
     canonical: "/privacy",

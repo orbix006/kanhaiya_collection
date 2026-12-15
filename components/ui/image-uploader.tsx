@@ -24,17 +24,24 @@ export interface UploadedImageItem {
   is_primary?: boolean;
 }
 
+export interface UploadedImageMeta {
+  width: number;
+  height: number;
+  fileSizeBytes: number;
+  originalSizeBytes: number;
+}
+
 interface ImageUploaderProps {
   bucket?: string;
   folderPath?: string;
   label?: string;
   maxSizeMB?: number;
   allowedTypes?: string[];
-  aspectRatio?: "square" | "banner" | "auto";
+  aspectRatio?: "square" | "banner" | "portrait" | "auto";
   multiple?: boolean;
   // Single image mode
   currentImageUrl?: string | null;
-  onUploadComplete?: (url: string, storagePath?: string) => void;
+  onUploadComplete?: (url: string, storagePath?: string, meta?: UploadedImageMeta) => void;
   // Multiple images mode
   images?: UploadedImageItem[];
   onChangeImages?: (images: UploadedImageItem[]) => void;
@@ -78,7 +85,26 @@ export function ImageUploader({
     setSinglePreview(currentImageUrl || null);
   }
 
-  const uploadFile = async (rawFile: File): Promise<{ url: string; storage_path?: string }> => {
+  const measureImageDimensions = (
+    file: File
+  ): Promise<{ width: number; height: number }> =>
+    new Promise((resolve) => {
+      const objUrl = URL.createObjectURL(file);
+      const img = new window.Image();
+      img.onload = () => {
+        URL.revokeObjectURL(objUrl);
+        resolve({ width: img.naturalWidth || 0, height: img.naturalHeight || 0 });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        resolve({ width: 0, height: 0 });
+      };
+      img.src = objUrl;
+    });
+
+  const uploadFile = async (
+    rawFile: File
+  ): Promise<{ url: string; storage_path?: string; meta: UploadedImageMeta }> => {
     // Client-side validations before compression
     if (!allowedTypes.includes(rawFile.type)) {
       throw new Error(`Invalid file type. Allowed: ${allowedTypes.map((t) => t.split("/")[1]).join(", ")}`);
@@ -89,9 +115,10 @@ export function ImageUploader({
     }
 
     const optimizedFile = await optimizeImageForUpload(rawFile, {
-      maxDimension: aspectRatio === "banner" ? 1920 : 1400,
+      maxDimension: aspectRatio === "banner" ? 2400 : 1400,
       quality: 0.82,
     });
+    const dims = await measureImageDimensions(optimizedFile);
 
     const formData = new FormData();
     formData.append("file", optimizedFile);
@@ -103,7 +130,16 @@ export function ImageUploader({
       throw new Error(res.error || "Upload failed. Please try again.");
     }
 
-    return { url: res.url, storage_path: res.storage_path };
+    return {
+      url: res.url,
+      storage_path: res.storage_path,
+      meta: {
+        width: dims.width,
+        height: dims.height,
+        fileSizeBytes: optimizedFile.size,
+        originalSizeBytes: rawFile.size,
+      },
+    };
   };
 
   const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -165,7 +201,7 @@ export function ImageUploader({
         const result = await uploadFile(file);
         setUploadProgress(100);
         setSinglePreview(result.url);
-        onUploadComplete?.(result.url, result.storage_path);
+        onUploadComplete?.(result.url, result.storage_path, result.meta);
       }
     } catch (err: any) {
       if (multiple) {
@@ -240,6 +276,7 @@ export function ImageUploader({
   const aspectClasses = {
     square: "w-28 h-28 rounded-2xl",
     banner: "w-full h-36 rounded-2xl",
+    portrait: "w-36 h-44 rounded-2xl",
     auto: "w-full h-40 rounded-2xl",
   }[aspectRatio];
 

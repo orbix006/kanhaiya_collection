@@ -1,0 +1,86 @@
+[
+  {
+    "slug": "janmashtami",
+    "group": "festival",
+    "title": "Janmashtami Special",
+    "titleHi": "जन्माष्टमी विशेष",
+    "tag": "janmashtami",
+    "banner": "/banners/mathura-campaign-v2.jpg",
+    "description": "Celebratory silk, zardozi, and peacock-inspired poshaks crafted for Midnight Janmashtami Darshan.",
+    "seoTitle": "Janmashtami Laddu Gopal Poshak & Sringar | Kanhaiya Collection",
+    "seoDescription": "Shop Janmashtami special Laddu Gopal dresses, kundan mukuts, bansuri, and swing decor across sizes 0 to 14.",
+    "keywords": ["janmashtami", "peacock", "mor", "zari", "festive", "royal", "poshak"]
+  },
+  {
+    "slug": "diwali",
+    "group": "festival",
+    "title": "Diwali & Deepotsav",
+    "titleHi": "दीपावली एवं दीपोत्सव",
+    "tag": "diwali",
+    "banner": "/banners/mathura-campaign.jpg",
+    "description": "Radiant gota-patti poshaks, pure brass diyas, and golden mandir accessories for Deepawali Puja.",
+    "seoTitle": "Diwali Laddu Gopal Poshak & Brass Mandir Decor | Kanhaiya",
+    "seoDescription": "Illuminate your home temple with Diwali festive Laddu Gopal vastra, mukut sets, and brass mandir essentials.",
+    "keywords": ["diwali", "deepotsav", "gold", "brass", "diya", "maroon", "red"]
+  },
+  {
+    "slug": "holi",
+    "group": "festival",
+    "title": "Holi & Phagun Sringar",
+    "titleHi": "होली एवं फागुन श्रृंगार",
+    "tag": "holi",
+    "banner": "/banners/kanhaiya-shringar-2.jpg",
+    "description": "Bright Pichwai prints, flower motifs, and joyful cotton-net outfits for Phagun & Rangbhari Ekadashi.",
+    "seoTitle": "Holi Phagun Laddu Gopal Poshak & Flower Sringar | Kanhaiya",
+    "seoDescription": "Browse bright Holi white-and-colourful Laddu Gopal poshaks, floral garlands, and phagun accessories.",
+    "keywords": ["holi", "phagun", "phool", "flower", "white", "pink", "yellow"]
+  },
+  {
+    "slug": "radhashtami",
+    "group": "festival",
+    "title": "Radhashtami Offerings",
+    "titleHi": "राधाष्टमी संग्रह",
+    "tag": "radhashtami",
+    "banner": "/banners/kanhaiya-shringar-1.jpg",
+    "description": "Graceful rose-pink, chandrika, and pearl shringar sets dedicated to Shri Radha Rani & Gopal Ji.",
+    "seoTitle": "Radhashtami Laddu Gopal & Radha Rani Sringar | Kanhaiya",
+    "seoDescription": "Discover Radhashtami pastel silk poshak sets, pearl malas, and traditional Mathura shringar offerings.",
+    "keywords": ["radhashtami", "radha", "pink", "pearl", "moti", "sringar"]
+  },
+  {
+    "slug": "jhula-sawan",
+    "group": "festival",
+    "title": "Jhula & Sawanotsav",
+    "titleHi": "झूला एवं सावनोत्सव",
+    "tag": "jhula-sawan",
+    "banner": "/banners/mathura-campaign-v2.jpg",
+    "description": "Hariyali Teej emerald-green lehriya poshaks, brass palna swings, and hindola decor for Sawan.",
+    "seoTitle": "Sawan Jhula & Hariyali Green Laddu Gopal Poshak | Kanhaiya",
+    "seoDescription": "Celebrate Sawan with handcrafted green lehriya Laddu Gopal poshaks, brass jhulas, and monsoon shringar.",
+    "keywords": ["sawan", "jhula", "hindola", "green", "hariyali", "palna", "swing"]
+  },
+  {
+    "slug": "summer",
+    "group": "season",
+    "title": "Summer Cotton & Net",
+    "titleHi": "ग्रीष्म ऋतु सूती एवं नेट",
+    "tag": "summer",
+    "banner": "/banners/kanhaiya-shringar-2.jpg",
+    "description": "Breathable mulmul cotton dresses, cool pastel shades, and feather-light net poshaks for warm days.",
+    "seoTitle": "Summer Cotton Laddu Gopal Poshak (Sizes 0–14) | Kanhaiya",
+    "seoDescription": "Keep Gopal Ji comfortable in summer with breathable cotton, malmal, and light net poshaks.",
+    "keywords": ["summer", "cotton", "malmal", "mulmul", "net", "cool", "pastel"]
+  },
+  {
+    "slug": "winter",
+    "group": "season",
+    "title": "Winter Velvet & Woolen",
+    "titleHi": "शीत ऋतु वेलवेट एवं ऊनी",
+    "tag": "winter",
+    "banner": "/banners/kanhaiya-shringar-1.jpg",
+    "description": "Plush warm velvet poshak sets, inner woollen ponchos, and cozy kambal Razai sets for winters.",
+    "seoTitle": "Winter Velvet & Woolen Laddu Gopal Dresses | Kanhaiya",
+    "seoDescription": "Shop warm Laddu Gopal winter velvet poshaks, woollen sweaters, caps, and rajai-gadda sets across sizes 0 to 14.",
+    "keywords": ["winter", "velvet", "wool", "woolen", "shawl", "rajai", "warm"]
+  }
+]

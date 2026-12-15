@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Maximize2, ShoppingBag, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useRef } from "react";
+import { Maximize2, ShoppingBag, X, ChevronLeft, ChevronRight, ZoomIn } from "lucide-react";
 import type { ProductImage } from "@/lib/data/products";
 import { SkeletonImage } from "@/components/ui/skeleton-image";
 
@@ -13,6 +13,8 @@ interface ProductGalleryProps {
   isTopSeller?: boolean;
 }
 
+const MAX_GALLERY_IMAGES = 7;
+
 export function ProductGallery({
   images,
   productName,
@@ -20,10 +22,9 @@ export function ProductGallery({
   discountPercent,
   isTopSeller = false,
 }: ProductGalleryProps) {
-  // Sort images so primary comes first or display_order
-  const sortedImages = [...images].sort(
-    (a, b) => (a.display_order || 0) - (b.display_order || 0)
-  );
+  const sortedImages = [...images]
+    .sort((a, b) => (a.display_order || 0) - (b.display_order || 0))
+    .slice(0, MAX_GALLERY_IMAGES);
 
   const initialImage =
     sortedImages.find((img) => img.is_primary)?.image_url ||
@@ -31,30 +32,44 @@ export function ProductGallery({
     null;
 
   const [selectedImage, setSelectedImage] = useState<string | null>(initialImage);
-  const [prevVariantImage, setPrevVariantImage] = useState<string | null | undefined>(selectedVariantImage);
+  const [prevVariantImage, setPrevVariantImage] = useState<string | null | undefined>(
+    selectedVariantImage
+  );
+  const [isTapZoomed, setIsTapZoomed] = useState(false);
 
   if (selectedVariantImage !== prevVariantImage) {
     setPrevVariantImage(selectedVariantImage);
     if (selectedVariantImage) {
       setSelectedImage(selectedVariantImage);
+      setIsTapZoomed(false);
     }
   }
 
+  // Up to 7 images without duplicate entries
+  const baseList = sortedImages.map((img) => img.image_url);
+  const galleryList =
+    selectedVariantImage && !baseList.includes(selectedVariantImage)
+      ? [selectedVariantImage, ...baseList].slice(0, MAX_GALLERY_IMAGES)
+      : baseList;
+
   const activeImageUrl = selectedImage || initialImage;
+  const activeIndex = Math.max(0, galleryList.indexOf(activeImageUrl || ""));
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [activeLightboxIndex, setActiveLightboxIndex] = useState(0);
-
-  // Gallery list for lightbox
-  const galleryList = sortedImages.map((img) => img.image_url);
-  if (selectedVariantImage && !galleryList.includes(selectedVariantImage)) {
-    galleryList.unshift(selectedVariantImage);
-  }
+  const touchStartXRef = useRef<number | null>(null);
 
   const openLightbox = (imgUrl: string | null) => {
     if (!imgUrl) return;
     const idx = galleryList.indexOf(imgUrl);
     setActiveLightboxIndex(idx >= 0 ? idx : 0);
     setIsLightboxOpen(true);
+  };
+
+  const selectByIndex = (nextIdx: number) => {
+    if (galleryList.length === 0) return;
+    const wrapped = (nextIdx + galleryList.length) % galleryList.length;
+    setSelectedImage(galleryList[wrapped]);
+    setIsTapZoomed(false);
   };
 
   const nextLightbox = () => {
@@ -67,20 +82,46 @@ export function ProductGallery({
     );
   };
 
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (galleryList.length <= 1) return;
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (galleryList.length <= 1 || touchStartXRef.current === null) return;
+    const endX = e.changedTouches[0]?.clientX;
+    if (typeof endX !== "number") return;
+    const delta = endX - touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (Math.abs(delta) > 40) {
+      selectByIndex(delta < 0 ? activeIndex + 1 : activeIndex - 1);
+    }
+  };
+
+  const hasMultipleImages = galleryList.length > 1;
+
   return (
     <div className="flex flex-col-reverse sm:flex-row gap-4 w-full">
-      {/* Thumbnails list (vertical on desktop, horizontal on mobile) */}
-      {galleryList.length > 1 && (
-        <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-y-auto max-h-[560px] scrollbar-none pb-1 sm:pb-0 shrink-0">
+      {/* Thumbnails: only shown when 2+ real images exist (no empty placeholder slots) */}
+      {hasMultipleImages && (
+        <div
+          className="flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-y-auto max-h-[560px] scrollbar-none pb-1 sm:pb-0 shrink-0"
+          role="list"
+          aria-label="Product gallery thumbnails"
+        >
           {galleryList.map((imgUrl, index) => {
             const isSelected = activeImageUrl === imgUrl;
             return (
               <button
                 key={`${imgUrl}-${index}`}
                 type="button"
-                onClick={() => setSelectedImage(imgUrl)}
+                onClick={() => {
+                  setSelectedImage(imgUrl);
+                  setIsTapZoomed(false);
+                }}
                 aria-label={`View ${productName} image ${index + 1}`}
-                className={`relative h-16 w-16 sm:h-20 sm:w-20 rounded-xl overflow-hidden border transition-all shrink-0 cursor-pointer bg-[#FAF5EB] ${
+                aria-current={isSelected ? "true" : undefined}
+                className={`relative h-16 w-16 sm:h-20 sm:w-20 rounded-xl overflow-hidden border transition-all shrink-0 cursor-pointer bg-[#FAF5EB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
                   isSelected
                     ? "border-[#C8891A] ring-2 ring-[#C8891A]/25"
                     : "border-[#E8DCC8] hover:border-[#C8891A]/60 opacity-75 hover:opacity-100"
@@ -88,10 +129,11 @@ export function ProductGallery({
               >
                 <SkeletonImage
                   src={imgUrl}
-                  alt={`${productName} thumbnail ${index + 1}`}
+                  alt={`${productName} view ${index + 1}`}
                   fill
                   className="object-cover"
                   sizes="80px"
+                  loading="lazy"
                 />
               </button>
             );
@@ -99,14 +141,28 @@ export function ProductGallery({
         </div>
       )}
 
-      {/* Main Showcase Image */}
-      <div className="relative flex-1 aspect-[3/4] rounded-2xl sm:rounded-3xl overflow-hidden border border-[#E8DCC8] bg-[#FAF5EB] shadow-[0_12px_36px_rgba(59,36,22,0.06)] group">
+      {/* Main Showcase Image (swipeable on mobile + tap/hover zoom) */}
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="relative flex-1 aspect-[3/4] rounded-2xl sm:rounded-3xl overflow-hidden border border-[#E8DCC8] bg-[#FAF5EB] shadow-[0_12px_36px_rgba(59,36,22,0.06)] group select-none"
+      >
         {activeImageUrl ? (
           <>
             <button
               type="button"
-              onClick={() => openLightbox(activeImageUrl)}
-              aria-label={`Open full view of ${productName}`}
+              onClick={() => {
+                if (typeof window !== "undefined" && window.innerWidth < 768) {
+                  setIsTapZoomed((prev) => !prev);
+                } else {
+                  openLightbox(activeImageUrl);
+                }
+              }}
+              aria-label={
+                isTapZoomed
+                  ? `Reset zoom for ${productName}`
+                  : `Zoom or open full view of ${productName}`
+              }
               className="relative block h-full w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
             >
               <SkeletonImage
@@ -114,7 +170,11 @@ export function ProductGallery({
                 alt={productName}
                 fill
                 priority
-                className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:transform-none"
+                className={`object-cover object-center transition-transform duration-500 ease-out motion-reduce:transition-none motion-reduce:transform-none ${
+                  isTapZoomed
+                    ? "scale-[1.35]"
+                    : "md:group-hover:scale-[1.08]"
+                }`}
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 40vw"
               />
             </button>
@@ -133,21 +193,49 @@ export function ProductGallery({
               )}
             </div>
 
-            {/* Subtle Image Counter & Lightbox Trigger */}
-            {galleryList.length > 1 && (
-              <span className="pointer-events-none absolute bottom-3.5 left-3.5 z-10 rounded-full bg-[#FFFDF7]/90 backdrop-blur-xs border border-[#E8DCC8] px-2.5 py-1 text-[11px] font-medium text-[#3B2416]">
-                {Math.max(1, galleryList.indexOf(activeImageUrl) + 1)} / {galleryList.length}
-              </span>
+            {/* Mobile Swipe Prev/Next & Image Counter */}
+            {hasMultipleImages && (
+              <>
+                <span className="pointer-events-none absolute bottom-3.5 left-3.5 z-10 rounded-full bg-[#FFFDF7]/90 backdrop-blur-xs border border-[#E8DCC8] px-2.5 py-1 text-[11px] font-medium text-[#3B2416]">
+                  {activeIndex + 1} / {galleryList.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => selectByIndex(activeIndex - 1)}
+                  aria-label="Previous product photo"
+                  className="sm:hidden absolute left-2.5 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full bg-white/85 border border-[#E8DCC8] flex items-center justify-center text-[#3B2416] shadow-xs"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectByIndex(activeIndex + 1)}
+                  aria-label="Next product photo"
+                  className="sm:hidden absolute right-2.5 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full bg-white/85 border border-[#E8DCC8] flex items-center justify-center text-[#3B2416] shadow-xs"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </>
             )}
 
-            <button
-              type="button"
-              onClick={() => openLightbox(activeImageUrl)}
-              className="absolute bottom-3.5 right-3.5 z-10 h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-[#FFFDF7]/90 backdrop-blur-xs border border-[#E8DCC8] flex items-center justify-center text-[#3B2416] shadow-xs opacity-90 sm:opacity-0 sm:translate-y-1.5 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all duration-300 hover:bg-[#3B2416] hover:text-[#FFFDF7] hover:border-[#3B2416] cursor-pointer"
-              aria-label="Enlarge image"
-            >
-              <Maximize2 className="h-4 w-4" />
-            </button>
+            <div className="absolute bottom-3.5 right-3.5 z-10 flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsTapZoomed((prev) => !prev)}
+                aria-label="Toggle zoom"
+                className="md:hidden h-9 w-9 rounded-full bg-[#FFFDF7]/90 backdrop-blur-xs border border-[#E8DCC8] flex items-center justify-center text-[#3B2416] shadow-xs cursor-pointer"
+              >
+                <ZoomIn className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => openLightbox(activeImageUrl)}
+                className="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-[#FFFDF7]/90 backdrop-blur-xs border border-[#E8DCC8] flex items-center justify-center text-[#3B2416] shadow-xs opacity-90 sm:opacity-0 sm:translate-y-1.5 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all duration-300 hover:bg-[#3B2416] hover:text-[#FFFDF7] hover:border-[#3B2416] cursor-pointer"
+                aria-label="Open enlarged lightbox view"
+              >
+                <Maximize2 className="h-4 w-4" />
+              </button>
+            </div>
           </>
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-[#FAF5EB] text-[#806B57]">

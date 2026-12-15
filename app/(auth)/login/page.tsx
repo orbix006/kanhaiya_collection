@@ -104,7 +104,7 @@ function LoginForm() {
 
     if (!isBrowserSupabaseConfigured()) {
       setOauthError(
-        "Google sign-in requires Supabase authentication to be configured."
+        "Google sign-in is currently unavailable. Please log in with email and password."
       );
       return;
     }

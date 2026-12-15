@@ -12,11 +12,15 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { isAmbientBgEnabled } from "@/lib/ambient-config";
+import { getServerI18n } from "@/lib/i18n/server";
 
 export const metadata = {
-  title: "About Us | Kanhaiya Collection",
+  title: "About Us",
   description:
-    "Learn about Kanhaiya Collection—our purpose, mission, vision, curated spiritual offerings, and commitment to quality, security, and reliable service.",
+    "Learn about Kanhaiya Collection—our Mathura & Vrindavan inspiration, curated Laddu Gopal poshak & sringar, transparent pricing, and dependable service.",
+  alternates: {
+    canonical: "/about",
+  },
 };
 
 const DIFFERENTIATORS = [
@@ -28,9 +32,9 @@ const DIFFERENTIATORS = [
   },
   {
     icon: CreditCard,
-    title: "Flexible, Verified Checkout",
+    title: "Seamless Checkout",
     description:
-      "Complete purchases with verified Razorpay online payments or Cash on Delivery, paired with clear pricing and automated GST-ready order invoicing.",
+      "Complete purchases with Razorpay online payments or Cash on Delivery, paired with transparent pricing and clear order invoices.",
   },
   {
     icon: Truck,
@@ -40,9 +44,9 @@ const DIFFERENTIATORS = [
   },
   {
     icon: ShieldCheck,
-    title: "Account & Data Protection",
+    title: "Account & Privacy Care",
     description:
-      "Built on role-based authentication and strict database row-level security so customer profiles, saved addresses, and order records remain protected.",
+      "Your profile, saved addresses, and order history are handled carefully so your shopping experience remains private and personal.",
   },
 ];
 
@@ -53,14 +57,14 @@ const COMMITMENTS = [
       "Clear product descriptions, high-resolution imagery, and accurate stock visibility so devotees know exactly what they are bringing into their home mandir.",
   },
   {
-    title: "Platform Reliability",
+    title: "Reliable Shopping",
     detail:
-      "Consistent server-validated checkout, inventory controls, and dependable storefront performance across mobile, tablet, and desktop devices.",
+      "Smooth checkout, up-to-date stock availability, and dependable storefront performance across mobile, tablet, and desktop devices.",
   },
   {
-    title: "Security & Privacy",
+    title: "Privacy & Trust",
     detail:
-      "Protected authentication flows, encrypted payment handling through Razorpay, and clear privacy practices governing customer data.",
+      "Careful account handling, dependable online payments through Razorpay, and clear privacy practices governing customer details.",
   },
   {
     title: "Continuous Improvement",
@@ -69,8 +73,9 @@ const COMMITMENTS = [
   },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
   const ambientEnabled = isAmbientBgEnabled();
+  const { t } = await getServerI18n();
   return (
     <div
       className={`${
@@ -89,15 +94,15 @@ export default function AboutPage() {
           <div className="max-w-3xl space-y-4 sm:space-y-5">
             <div className="inline-flex items-center gap-2 rounded-full bg-white border border-[#E8DCC8] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#C8891A] shadow-2xs">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>About Kanhaiya Collection</span>
+              <span>{t("about.badge")}</span>
             </div>
 
             <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-[#3B2416] leading-[1.12]">
-              Devotion, Craftsmanship &amp; Modern Commerce Together
+              {t("about.title")}
             </h1>
 
             <p className="text-sm sm:text-base lg:text-lg text-[#806B57] leading-relaxed max-w-2xl">
-              Kanhaiya Collection is a dedicated spiritual and devotional storefront built to connect homes and temples with authentic idols, puja essentials, temple brassware, and sacred aromas through a clear, reliable online shopping experience.
+              {t("about.subtitle")}
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-3">
@@ -105,14 +110,14 @@ export default function AboutPage() {
                 href="/shop"
                 className="inline-flex items-center gap-2 rounded-xl bg-[#C8891A] text-white px-5 py-2.5 text-xs sm:text-sm font-semibold hover:bg-[#B37814] transition-colors shadow-sm"
               >
-                <span>Explore Offerings</span>
+                <span>{t("about.exploreCta")}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/contact"
                 className="inline-flex items-center gap-2 rounded-xl border border-[#E8DCC8] bg-white text-[#3B2416] px-5 py-2.5 text-xs sm:text-sm font-semibold hover:border-[#C8891A]/50 hover:text-[#C8891A] transition-colors"
               >
-                <span>Contact Us</span>
+                <span>{t("about.contactCta")}</span>
               </Link>
             </div>
           </div>

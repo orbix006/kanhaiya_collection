@@ -10,12 +10,7 @@ import { AIEmptyState } from "@/components/ui/ai-empty-state";
 import { getAllActiveCategories } from "@/lib/data/homepage";
 import { getShopProducts } from "@/lib/data/products";
 import { isAmbientBgEnabled } from "@/lib/ambient-config";
-
-export const metadata = {
-  title: "Shop All Sacred Offerings | Kanhaiya Collection",
-  description:
-    "Explore our curated store for sacred brass idols, puja essentials, temple brassware, and spiritual home offerings.",
-};
+import { getServerI18n } from "@/lib/i18n/server";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -28,6 +23,57 @@ function one(params: SearchParams, key: string): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+export async function generateMetadata({ searchParams }: ShopPageProps) {
+  const params = await searchParams;
+  const categorySlug = one(params, "category");
+  const sizeFilter = one(params, "size")?.trim().slice(0, 20);
+  const searchQuery = one(params, "q")?.trim().slice(0, 100);
+
+  let categoryName: string | null = null;
+  let categoryDescription: string | null = null;
+  if (categorySlug) {
+    try {
+      const categories = await getAllActiveCategories();
+      const matched = categories.find(
+        (c) =>
+          c.slug.toLowerCase() === categorySlug.toLowerCase() ||
+          c.id === categorySlug
+      );
+      if (matched) {
+        categoryName = matched.name;
+        categoryDescription = matched.description || null;
+      }
+    } catch {
+      // fallback safely
+    }
+  }
+
+  const title = searchQuery
+    ? `Search: "${searchQuery}" | Shop Offerings`
+    : categoryName
+      ? `${categoryName} — Laddu Gopal & Mandir Collection`
+      : "Shop All Sacred Offerings";
+
+  const description = searchQuery
+    ? `Browse search results for "${searchQuery}" at Kanhaiya Collection — handcrafted Laddu Gopal poshak, sringar, and mandir essentials.`
+    : categoryDescription ||
+      (categoryName
+        ? `Shop authentic ${categoryName} at Kanhaiya Collection. Handcrafted Laddu Gopal dresses, jewellery, and devotional essentials delivered across India.`
+        : "Explore our curated store for Laddu Gopal poshak, sringar, mukut, bansuri, jhula, singhasan, and sacred temple offerings.");
+
+  const canonical = categorySlug
+    ? `/shop?category=${encodeURIComponent(categorySlug)}`
+    : "/shop";
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical,
+    },
+  };
+}
+
 function positiveNumber(value?: string): number | undefined {
   if (!value || !/^\d+(\.\d+)?$/.test(value)) return undefined;
   const parsed = Number(value);
@@ -35,8 +81,10 @@ function positiveNumber(value?: string): number | undefined {
 }
 
 export default async function ShopPage({ searchParams }: ShopPageProps) {
+  const { t } = await getServerI18n();
   const params = await searchParams;
   const categorySlug = one(params, "category");
+  const sizeFilter = one(params, "size")?.trim().slice(0, 20);
   const searchQuery = one(params, "q")?.trim().slice(0, 100);
   const minPrice = positiveNumber(one(params, "minPrice"));
   const maxPrice = positiveNumber(one(params, "maxPrice"));
@@ -65,6 +113,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
       getAllActiveCategories(),
       getShopProducts({
         categorySlug,
+        size: sizeFilter,
         searchQuery,
         minPrice,
         maxPrice,
@@ -87,6 +136,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   const categoryMap = new Map(categories.map((category) => [category.id, category.name]));
   const activeFilterCount = [
     categorySlug,
+    sizeFilter,
     searchQuery,
     minPrice !== undefined || maxPrice !== undefined,
     availability,
@@ -104,19 +154,18 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
         <div className="text-center max-w-2xl mx-auto mb-8">
           <div className="inline-flex items-center gap-2 rounded-full bg-[#F8F1E3] border border-[#E8DCC8] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#C8891A] mb-3">
             <ShoppingBag className="h-3.5 w-3.5" />
-            <span>Divine Store</span>
+            <span>{t("shop.badge")}</span>
           </div>
           <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#3B2416]">
-            {selectedCategory?.name || "All Sacred Offerings"}
+            {selectedCategory?.name || t("shop.title")}
           </h1>
           <p className="mt-3 text-xs sm:text-sm text-[#806B57] font-normal leading-relaxed">
-            {selectedCategory?.description ||
-              "Curated collection of sacred idols, puja essentials, pure brassware, and festive treasures."}
+            {selectedCategory?.description || t("shop.subtitle")}
           </p>
         </div>
 
         <form action="/shop" className="mx-auto mb-8 flex max-w-xl gap-2">
-          <label htmlFor="shop-search" className="sr-only">Search products, categories, or SKU</label>
+          <label htmlFor="shop-search" className="sr-only">{t("shop.searchPlaceholder")}</label>
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -124,12 +173,12 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
               type="search"
               name="q"
               defaultValue={searchQuery}
-              placeholder="Search products, categories, or SKU"
+              placeholder={t("shop.searchPlaceholder")}
               className="h-11 w-full rounded-xl border border-border bg-card pl-10 pr-3 text-sm text-foreground outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
           <button type="submit" className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground cursor-pointer hover:bg-primary/90 transition-colors">
-            Search
+            {t("shop.searchButton")}
           </button>
         </form>
 
@@ -138,6 +187,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
             <ShopSidebar
               categories={categories}
               currentCategorySlug={categorySlug}
+              currentSize={sizeFilter}
               minPriceParam={minPrice}
               maxPriceParam={maxPrice}
               currentAvailability={availability}
@@ -151,6 +201,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
               <ShopMobileFilter
                 categories={categories}
                 currentCategorySlug={categorySlug}
+                currentSize={sizeFilter}
                 minPriceParam={minPrice}
                 maxPriceParam={maxPrice}
                 currentAvailability={availability}

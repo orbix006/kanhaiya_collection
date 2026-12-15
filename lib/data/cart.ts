@@ -3,9 +3,25 @@ import { cookies } from "next/headers";
 import crypto from "crypto";
 import { getLocalSession } from "@/lib/auth/local-auth";
 import { getProductById } from "@/lib/store";
+import { getDbOffersConfig, getServerOffersConfig } from "@/lib/offers/config.server";
+import {
+  computeOrderTotals,
+  type CouponChipStatus,
+  type OffersConfig,
+  type PaymentMethodOption,
+} from "@/lib/offers/engine";
 
 export const GUEST_CART_COOKIE = "kc_guest_cart";
 export const GUEST_ID_COOKIE = "guest_cart_id";
+export const APPLIED_BUNDLES_COOKIE = "kc_applied_bundles";
+
+export interface AppliedBundleCookieEntry {
+  bundleId: string;
+  bundleName: string;
+  selectedSize: string;
+  productIds: string[];
+  savings: number;
+}
 
 export interface GuestCartCookieItem {
   productId: string;
@@ -118,8 +134,48 @@ export async function clearGuestCartCookies(): Promise<void> {
   try {
     const cookieStore = await cookies();
     cookieStore.delete(GUEST_CART_COOKIE);
+    cookieStore.delete(APPLIED_BUNDLES_COOKIE);
   } catch {
     // Ignore outside cookie mutation context
+  }
+}
+
+export async function readAppliedBundlesCookie(): Promise<AppliedBundleCookieEntry[]> {
+  try {
+    const cookieStore = await cookies();
+    const raw = cookieStore.get(APPLIED_BUNDLES_COOKIE)?.value;
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (b): b is AppliedBundleCookieEntry =>
+          Boolean(b && typeof b.bundleId === "string" && Array.isArray(b.productIds))
+      )
+      .slice(0, 10);
+  } catch {
+    return [];
+  }
+}
+
+export async function writeAppliedBundlesCookie(
+  bundles: AppliedBundleCookieEntry[]
+): Promise<void> {
+  try {
+    const cookieStore = await cookies();
+    if (!bundles || bundles.length === 0) {
+      cookieStore.delete(APPLIED_BUNDLES_COOKIE);
+      return;
+    }
+    cookieStore.set(APPLIED_BUNDLES_COOKIE, JSON.stringify(bundles.slice(0, 10)), {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 60 * 24 * 14,
+    });
+  } catch {
+    // Non-fatal outside cookie mutation context
   }
 }
 
@@ -189,13 +245,28 @@ export interface CartSummary {
   subtotal: number;
   shipping_fee: number;
   discount: number;
+  coupon_discount: number;
+  bundle_discount: number;
+  applied_bundles: AppliedBundleCookieEntry[];
+  prepaid_discount: number;
+  prepaid_preview_discount: number;
+  prepaid_extra_percent: number;
+  free_gift_name: string | null;
+  free_gift_headline: string;
+  cod_fee: number;
+  configured_cod_fee: number;
+  payment_method?: PaymentMethodOption;
   tax: number;
   total: number;
   applied_coupon?: CartAppliedCoupon;
+  eligible_coupons: CouponChipStatus[];
   has_out_of_stock: boolean;
   has_stock_exceeded: boolean;
-  free_shipping_threshold: number;
+  free_delivery_enabled: boolean;
+  free_shipping_threshold: number | null;
   amount_for_free_shipping: number;
+  free_delivery_progress: number;
+  free_delivery_qualified: boolean;
 }
 
 // In-memory mirror for local/offline fallback
@@ -210,8 +281,7 @@ export interface DemoCartRow {
 
 const demoCartStore = new Map<string, DemoCartRow[]>();
 
-export const FREE_SHIPPING_THRESHOLD = 999;
-export const STANDARD_SHIPPING_FEE = 99;
+export const STANDARD_SHIPPING_FEE = getServerOffersConfig().standardShippingFee;
 
 /**
  * Pure merge helper: combines existing cart items and guest items without duplicates,
@@ -419,69 +489,151 @@ export async function mergeGuestCartToAuthenticatedUser(
 }
 
 /**
- * Calculates cart totals including subtotal, coupon discount, shipping, tax, and final payable amount.
+ * Calculates authoritative cart totals including subtotal, bundle discount,
+ * coupon discount, shipping, prepaid/COD incentives, and final payable amount in INR.
  */
 export function calculateCartTotals(
   items: CartItemWithDetails[],
-  couponCode?: string | null
+  couponCode?: string | null,
+  options?: {
+    bundleDiscount?: number;
+    appliedBundles?: AppliedBundleCookieEntry[];
+    paymentMethod?: PaymentMethodOption;
+    config?: OffersConfig;
+  }
 ): Pick<
   CartSummary,
   | "subtotal"
   | "shipping_fee"
   | "discount"
+  | "coupon_discount"
+  | "bundle_discount"
+  | "applied_bundles"
+  | "prepaid_discount"
+  | "prepaid_preview_discount"
+  | "prepaid_extra_percent"
+  | "free_gift_name"
+  | "free_gift_headline"
+  | "cod_fee"
+  | "configured_cod_fee"
+  | "payment_method"
   | "tax"
   | "total"
   | "applied_coupon"
+  | "eligible_coupons"
+  | "free_delivery_enabled"
   | "free_shipping_threshold"
   | "amount_for_free_shipping"
+  | "free_delivery_progress"
+  | "free_delivery_qualified"
 > {
+  const config = options?.config || getServerOffersConfig();
   const subtotal = items.reduce((acc, item) => acc + item.subtotal, 0);
+  const appliedBundles = options?.appliedBundles || [];
+  const bundleDiscount = Math.max(
+    0,
+    Math.round(
+      options?.bundleDiscount ??
+        appliedBundles.reduce((acc, b) => acc + Number(b.savings || 0), 0)
+    )
+  );
 
-  let discount = 0;
-  let appliedCoupon: CartAppliedCoupon | undefined = undefined;
+  // Calculate base breakdown (either with explicit paymentMethod or cart preview)
+  const paymentMethod = options?.paymentMethod;
+  const pricing = computeOrderTotals({
+    subtotal,
+    couponCode,
+    bundleDiscount,
+    paymentMethod: paymentMethod || "razorpay",
+    hasItems: items.length > 0,
+    config,
+  });
 
-  if (couponCode && subtotal > 0) {
-    const { validateCoupon } = require("@/lib/data/coupons");
-    const result = validateCoupon(couponCode, subtotal);
-    if (result.valid && result.coupon) {
-      discount = result.discount;
-      appliedCoupon = {
-        code: result.coupon.code,
-        discount: result.discount,
-        discount_type: result.coupon.discount_type,
-        discount_value: result.coupon.discount_value,
-        description: result.coupon.description,
-      };
-    }
-  }
+  // When paymentMethod is omitted (e.g. /cart summary before choosing Razorpay vs COD),
+  // expose prepaid savings as a preview while keeping CartSummary.total clean until checkout selection.
+  const effectivePrepaidDiscount = paymentMethod === "razorpay" ? pricing.prepaidDiscount : 0;
+  const effectiveCodFee = paymentMethod === "cod" ? pricing.codFee : 0;
+  const effectiveTotal = paymentMethod
+    ? pricing.total
+    : Math.max(
+        0,
+        subtotal - bundleDiscount - pricing.couponDiscount + pricing.shippingFee
+      );
 
-  const discountedSubtotal = Math.max(0, subtotal - discount);
-
-  let shipping_fee = 0;
-  let amount_for_free_shipping = 0;
-
-  if (items.length > 0) {
-    if (discountedSubtotal >= FREE_SHIPPING_THRESHOLD) {
-      shipping_fee = 0;
-      amount_for_free_shipping = 0;
-    } else {
-      shipping_fee = STANDARD_SHIPPING_FEE;
-      amount_for_free_shipping = FREE_SHIPPING_THRESHOLD - discountedSubtotal;
-    }
-  }
-
-  const tax = 0; // Tax is inclusive in catalog pricing
-  const total = Math.max(0, discountedSubtotal + shipping_fee);
+  const appliedCoupon: CartAppliedCoupon | undefined = pricing.appliedCoupon
+    ? {
+        code: pricing.appliedCoupon.code,
+        discount: pricing.couponDiscount,
+        discount_type: "percentage",
+        discount_value: pricing.appliedCoupon.percent,
+        description: pricing.appliedCoupon.description || null,
+      }
+    : undefined;
 
   return {
     subtotal,
-    shipping_fee,
-    discount,
-    tax,
-    total,
+    shipping_fee: pricing.shippingFee,
+    discount: pricing.couponDiscount,
+    coupon_discount: pricing.couponDiscount,
+    bundle_discount: pricing.bundleDiscount,
+    applied_bundles: appliedBundles,
+    prepaid_discount: effectivePrepaidDiscount,
+    prepaid_preview_discount: pricing.prepaidDiscount,
+    prepaid_extra_percent: config.prepaid.enabled ? config.prepaid.extraPercent : 0,
+    free_gift_name:
+      config.prepaid.enabled && config.prepaid.freeGiftName
+        ? config.prepaid.freeGiftName
+        : null,
+    free_gift_headline:
+      config.prepaid.headline || "Pay online and get a free gift",
+    cod_fee: effectiveCodFee,
+    configured_cod_fee: config.codFee,
+    payment_method: paymentMethod,
+    tax: 0,
+    total: effectiveTotal,
     applied_coupon: appliedCoupon,
-    free_shipping_threshold: FREE_SHIPPING_THRESHOLD,
-    amount_for_free_shipping,
+    eligible_coupons: pricing.eligibleCoupons,
+    free_delivery_enabled: pricing.freeDelivery.enabled,
+    free_shipping_threshold: pricing.freeDelivery.threshold,
+    amount_for_free_shipping: pricing.freeDelivery.amountRemaining,
+    free_delivery_progress: pricing.freeDelivery.progressPercent,
+    free_delivery_qualified: pricing.freeDelivery.qualified,
+  };
+}
+
+function verifyActiveBundlesForItems(
+  cookieBundles: AppliedBundleCookieEntry[],
+  detailedItems: CartItemWithDetails[]
+): { verifiedBundles: AppliedBundleCookieEntry[]; bundleDiscount: number } {
+  if (!cookieBundles || cookieBundles.length === 0 || detailedItems.length === 0) {
+    return { verifiedBundles: [], bundleDiscount: 0 };
+  }
+  const cartProductIds = new Set(detailedItems.map((it) => it.product_id));
+  const verified: AppliedBundleCookieEntry[] = [];
+  const config = getServerOffersConfig();
+
+  for (const entry of cookieBundles) {
+    const bundleDef = config.bundles.find((b) => b.id === entry.bundleId && b.active !== false);
+    if (!bundleDef) continue;
+    const allPresent =
+      entry.productIds.length > 0 &&
+      entry.productIds.every((pid) => cartProductIds.has(pid));
+    if (!allPresent) continue;
+
+    const kitSeparateSum = entry.productIds.reduce((sum, pid) => {
+      const item = detailedItems.find((it) => it.product_id === pid);
+      return sum + (item ? item.unit_price : 0);
+    }, 0);
+    const verifiedSavings = Math.max(0, Math.round(kitSeparateSum - bundleDef.bundlePrice));
+    verified.push({
+      ...entry,
+      savings: verifiedSavings > 0 ? verifiedSavings : Math.max(0, Math.round(entry.savings || 0)),
+    });
+  }
+
+  return {
+    verifiedBundles: verified,
+    bundleDiscount: verified.reduce((acc, b) => acc + b.savings, 0),
   };
 }
 
@@ -490,7 +642,8 @@ export function calculateCartTotals(
  */
 export async function getUserCart(
   userId: string,
-  couponCodeOverride?: string | null
+  couponCodeOverride?: string | null,
+  paymentMethod?: PaymentMethodOption
 ): Promise<CartSummary> {
   const isConfigured =
     Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
@@ -507,6 +660,8 @@ export async function getUserCart(
       activeCouponCode = null;
     }
   }
+
+  const dbOffersConfig = await getDbOffersConfig();
 
   const isGuestUser =
     userId.startsWith("guest_") || userId === "demo-user-id";
@@ -574,7 +729,18 @@ export async function getUserCart(
       });
     }
 
-    const totals = calculateCartTotals(detailedItems, activeCouponCode);
+    const bundleEntries = await readAppliedBundlesCookie();
+    const { verifiedBundles, bundleDiscount } = verifyActiveBundlesForItems(
+      bundleEntries,
+      detailedItems
+    );
+
+    const totals = calculateCartTotals(detailedItems, activeCouponCode, {
+      bundleDiscount,
+      appliedBundles: verifiedBundles,
+      paymentMethod,
+      config: dbOffersConfig,
+    });
     const itemCount = detailedItems.reduce((acc, i) => acc + i.quantity, 0);
 
     return {
@@ -616,19 +782,17 @@ export async function getUserCart(
 
   if (cartError || !cartRows) {
     console.error("[getUserCart] Query error:", cartError?.message);
+    const emptyTotals = calculateCartTotals([], null, {
+      paymentMethod,
+      config: dbOffersConfig,
+    });
     return {
       items: [],
       item_count: 0,
       distinct_count: 0,
-      subtotal: 0,
-      shipping_fee: 0,
-      discount: 0,
-      tax: 0,
-      total: 0,
+      ...emptyTotals,
       has_out_of_stock: false,
       has_stock_exceeded: false,
-      free_shipping_threshold: FREE_SHIPPING_THRESHOLD,
-      amount_for_free_shipping: FREE_SHIPPING_THRESHOLD,
     };
   }
 
@@ -679,7 +843,18 @@ export async function getUserCart(
     });
   }
 
-  const totals = calculateCartTotals(detailedItems, activeCouponCode);
+  const bundleEntries = await readAppliedBundlesCookie();
+  const { verifiedBundles, bundleDiscount } = verifyActiveBundlesForItems(
+    bundleEntries,
+    detailedItems
+  );
+
+  const totals = calculateCartTotals(detailedItems, activeCouponCode, {
+    bundleDiscount,
+    appliedBundles: verifiedBundles,
+    paymentMethod,
+    config: dbOffersConfig,
+  });
   const itemCount = detailedItems.reduce((acc, i) => acc + i.quantity, 0);
 
   return {
@@ -699,6 +874,8 @@ export async function getUserCartCount(userId: string): Promise<number> {
   const isConfigured =
     Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
     process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co";
+
+  const dbOffersConfig = await getDbOffersConfig();
 
   const isGuestUser =
     userId.startsWith("guest_") || userId === "demo-user-id";

@@ -128,6 +128,7 @@ export function ProductCard<T extends ProductCardItem>({
               alt={product.name}
               fill
               priority={priority}
+              loading={priority ? undefined : "lazy"}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               unoptimized={
                 displayImageUrl.startsWith("http") ||
@@ -147,6 +148,7 @@ export function ProductCard<T extends ProductCardItem>({
                 src={secondaryImageUrl}
                 alt={`${product.name} alternate view`}
                 fill
+                loading="lazy"
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 unoptimized={
                   secondaryImageUrl.startsWith("http") ||

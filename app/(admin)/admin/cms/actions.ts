@@ -73,6 +73,14 @@ export interface BannerPayload {
   id?: string;
   image_url: string;
   image_path?: string | null;
+  mobile_image_url?: string | null;
+  mobile_image_path?: string | null;
+  focal_x?: number | null;
+  focal_y?: number | null;
+  desktop_width?: number | null;
+  desktop_height?: number | null;
+  mobile_width?: number | null;
+  mobile_height?: number | null;
   title?: string | null;
   link_url?: string | null;
   display_order: number;
@@ -105,6 +113,16 @@ export async function saveBannerAction(payload: BannerPayload) {
     };
   }
 
+  const clampFocal = (val: number | null | undefined): number => {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return 50;
+    return Math.max(0, Math.min(100, Math.round(n)));
+  };
+  const positiveInt = (val: number | null | undefined): number | null => {
+    const n = Number(val);
+    return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+  };
+
   const { supabase } = auth;
   const baseRecord: Record<string, any> = {
     image_url: imageUrl,
@@ -117,6 +135,17 @@ export async function saveBannerAction(payload: BannerPayload) {
   if (payload.image_path) {
     baseRecord.image_path = payload.image_path;
   }
+
+  const optionalHeroFields: Record<string, any> = {
+    mobile_image_url: payload.mobile_image_url?.trim() || null,
+    mobile_image_path: payload.mobile_image_path?.trim() || null,
+    focal_x: clampFocal(payload.focal_x),
+    focal_y: clampFocal(payload.focal_y),
+    desktop_width: positiveInt(payload.desktop_width),
+    desktop_height: positiveInt(payload.desktop_height),
+    mobile_width: positiveInt(payload.mobile_width),
+    mobile_height: positiveInt(payload.mobile_height),
+  };
 
   // Execute write helper
   const executeWrite = async (dataPayload: Record<string, any>) => {
@@ -138,18 +167,51 @@ export async function saveBannerAction(payload: BannerPayload) {
 
   // Only include link_url if destination URL was actually provided
   const cleanLink = payload.link_url?.trim();
-  let dataPayload = { ...baseRecord };
+  const dataPayload: Record<string, any> = {
+    ...baseRecord,
+    ...optionalHeroFields,
+  };
   if (cleanLink) {
     dataPayload.link_url = cleanLink;
   }
 
   let { data, error } = await executeWrite(dataPayload);
 
-  // If failed because link_url column does not exist in schema, retry without link_url
-  if (error && (error.message?.includes("link_url") || error.code === "PGRST204" || error.code === "42703")) {
-    console.warn("[saveBannerAction] hero_banners table does not have 'link_url' column; saving without link_url:", error.message);
-    const retryPayload = { ...baseRecord };
-    delete retryPayload.link_url;
+  // Gracefully retry if optional responsive/link columns haven't been migrated yet
+  if (
+    error &&
+    (error.message?.includes("link_url") ||
+      error.message?.includes("mobile_image_url") ||
+      error.message?.includes("focal_x") ||
+      error.message?.includes("desktop_width") ||
+      error.code === "PGRST204" ||
+      error.code === "42703")
+  ) {
+    const retryPayload: Record<string, any> = { ...dataPayload };
+    if (error.message?.includes("link_url")) {
+      delete retryPayload.link_url;
+    }
+    const missingOptionalCols = [
+      "mobile_image_url",
+      "mobile_image_path",
+      "focal_x",
+      "focal_y",
+      "desktop_width",
+      "desktop_height",
+      "mobile_width",
+      "mobile_height",
+    ];
+    if (
+      missingOptionalCols.some((col) => (error?.message || "").includes(col)) ||
+      error.code === "PGRST204" ||
+      error.code === "42703"
+    ) {
+      console.warn(
+        "[saveBannerAction] Responsive hero columns missing in hero_banners; retrying base payload:",
+        error.message
+      );
+      for (const col of missingOptionalCols) delete retryPayload[col];
+    }
     const retryRes = await executeWrite(retryPayload);
     data = retryRes.data;
     error = retryRes.error;
@@ -840,6 +902,11 @@ export async function saveSiteSettingsAction(key: string, value: Record<string, 
 export interface AnnouncementPayload {
   id?: string;
   text: string;
+  text_hi?: string | null;
+  text_en?: string | null;
+  link?: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
   is_active?: boolean;
   display_order?: number;
 }
@@ -850,29 +917,30 @@ export async function saveAnnouncementAction(payload: AnnouncementPayload) {
     return { error: auth.error || "Forbidden: Administrator privileges required." };
   }
 
-  const text = payload.text?.trim();
+  const textEn = payload.text_en?.trim() || "";
+  const textHi = payload.text_hi?.trim() || "";
+  const text = (payload.text?.trim() || textEn || textHi).trim();
   if (!text) {
     return { error: "Announcement text is required." };
   }
 
   if (auth.isDemo) {
-    const { saveMockAnnouncement } = await import("@/lib/mock-data/admin-store");
-    const res = saveMockAnnouncement(payload);
-    if (!res.success) {
-      return { error: res.error || "Failed to save announcement." };
-    }
-
-    revalidatePath("/", "layout");
-    revalidatePath("/admin/cms/homepage");
-    return {
-      success: true,
-      message: "Announcement ribbon saved successfully.",
-      announcement: res.announcement,
-    };
+    return { error: "Live Supabase database is required to save announcements." };
   }
 
   const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
-  const record = {
+  const fullRecord: Record<string, unknown> = {
+    text,
+    text_hi: textHi || null,
+    text_en: textEn || null,
+    link: payload.link?.trim() || null,
+    starts_at: payload.starts_at || null,
+    ends_at: payload.ends_at || null,
+    display_order: Number(payload.display_order) || 0,
+    is_active: Boolean(payload.is_active ?? true),
+    updated_at: new Date().toISOString(),
+  };
+  const baseRecord = {
     text,
     display_order: Number(payload.display_order) || 0,
     is_active: Boolean(payload.is_active ?? true),
@@ -880,12 +948,23 @@ export async function saveAnnouncementAction(payload: AnnouncementPayload) {
   };
 
   if (payload.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload.id)) {
-    const { data, error } = await (dbClient as any)
+    let { data, error } = await (dbClient as any)
       .from("announcements")
-      .update(record)
+      .update(fullRecord)
       .eq("id", payload.id)
       .select()
       .single();
+
+    if (error && /column .* does not exist/i.test(error.message || "")) {
+      const legacy = await (dbClient as any)
+        .from("announcements")
+        .update(baseRecord)
+        .eq("id", payload.id)
+        .select()
+        .single();
+      data = legacy.data;
+      error = legacy.error;
+    }
 
     if (error) return { error: `Failed to update announcement: ${error.message}` };
     revalidatePath("/", "layout");
@@ -894,11 +973,21 @@ export async function saveAnnouncementAction(payload: AnnouncementPayload) {
     revalidatePath("/admin/offers");
     return { success: true, message: "Announcement updated successfully.", announcement: data };
   } else {
-    const { data, error } = await (dbClient as any)
+    let { data, error } = await (dbClient as any)
       .from("announcements")
-      .insert(record)
+      .insert(fullRecord)
       .select()
       .single();
+
+    if (error && /column .* does not exist/i.test(error.message || "")) {
+      const legacy = await (dbClient as any)
+        .from("announcements")
+        .insert(baseRecord)
+        .select()
+        .single();
+      data = legacy.data;
+      error = legacy.error;
+    }
 
     if (error) return { error: `Failed to create announcement: ${error.message}` };
     revalidatePath("/", "layout");
@@ -909,6 +998,84 @@ export async function saveAnnouncementAction(payload: AnnouncementPayload) {
   }
 }
 
+export async function saveFreeDeliverySettingsAction(input: {
+  free_delivery_enabled: boolean;
+  free_shipping_threshold: number | null;
+}) {
+  const auth = await verifyAdminCaller();
+  if (!auth.authorized) {
+    return { error: auth.error || "Forbidden: Administrator privileges required." };
+  }
+  if (auth.isDemo) {
+    return { error: "Live Supabase database is required to update delivery settings." };
+  }
+
+  const enabled = Boolean(input.free_delivery_enabled);
+  const thresholdNum =
+    input.free_shipping_threshold !== null && input.free_shipping_threshold !== undefined
+      ? Math.round(Number(input.free_shipping_threshold))
+      : null;
+
+  if (enabled && (!thresholdNum || !Number.isFinite(thresholdNum) || thresholdNum <= 0)) {
+    return { error: "Please enter a valid positive INR threshold when Free Delivery is enabled." };
+  }
+
+  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+  const { data: existing } = await (dbClient as any)
+    .from("store_settings")
+    .select("id")
+    .limit(1)
+    .maybeSingle();
+
+  const patch: Record<string, unknown> = {
+    free_delivery_enabled: enabled,
+    free_shipping_threshold: enabled ? thresholdNum : null,
+    updated_at: new Date().toISOString(),
+  };
+
+  let error: any = null;
+  if (existing?.id) {
+    const res = await (dbClient as any)
+      .from("store_settings")
+      .update(patch)
+      .eq("id", existing.id);
+    error = res.error;
+    if (error && /column .*free_delivery_enabled/i.test(error.message || "")) {
+      const legacyRes = await (dbClient as any)
+        .from("store_settings")
+        .update({ free_shipping_threshold: enabled ? thresholdNum : null })
+        .eq("id", existing.id);
+      error = legacyRes.error;
+    }
+  } else {
+    const res = await (dbClient as any).from("store_settings").insert(patch);
+    error = res.error;
+    if (error && /column .*free_delivery_enabled/i.test(error.message || "")) {
+      const legacyRes = await (dbClient as any)
+        .from("store_settings")
+        .insert({ free_shipping_threshold: enabled ? thresholdNum : null });
+      error = legacyRes.error;
+    }
+  }
+
+  if (error) {
+    return { error: `Failed to save free delivery settings: ${error.message}` };
+  }
+
+  revalidatePath("/", "layout");
+  revalidatePath("/cart");
+  revalidatePath("/checkout");
+  revalidatePath("/combos");
+  revalidatePath("/admin/cms/homepage");
+  revalidatePath("/admin/offers");
+  return {
+    success: true,
+    message: enabled
+      ? `Free delivery threshold updated to ₹${thresholdNum?.toLocaleString("en-IN")}.`
+      : "Free delivery offer disabled across storefront, cart, and checkout.",
+  };
+}
+
 export async function toggleAnnouncementStatusAction(id: string, is_active: boolean) {
   const auth = await verifyAdminCaller();
   if (!auth.authorized) return { error: auth.error };
@@ -916,17 +1083,7 @@ export async function toggleAnnouncementStatusAction(id: string, is_active: bool
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
   if (auth.isDemo || !isUUID) {
-    const { toggleMockAnnouncementStatus } = await import("@/lib/mock-data/admin-store");
-    const res = toggleMockAnnouncementStatus(id);
-    if (!res.success) return { error: res.error || "Failed to toggle announcement." };
-
-    revalidatePath("/", "layout");
-    revalidatePath("/admin/cms/homepage");
-    return {
-      success: true,
-      message: `Announcement ${is_active ? "activated" : "deactivated"} successfully.`,
-      announcement: res.announcement,
-    };
+    return { error: "Valid database announcement ID is required." };
   }
 
   const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;

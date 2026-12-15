@@ -1,0 +1,27 @@
+{
+  "unitNote": "Measure your Laddu Gopal idol from the base (ashram/seat) to the top of the head (excluding removable mukut).",
+  "howToMeasure": [
+    "Place your Laddu Gopal idol upright on a flat surface.",
+    "Measure vertical height in inches or centimetres from the sitting base straight up to the top of the head (before wearing mukut).",
+    "Measure around the chest / waist girth with a soft tailor's tape for winter/fitted poshaks.",
+    "For accessories (mukut, bansuri, mala, singhasan), choose Free size unless a numbered fit is specified."
+  ],
+  "rows": [
+    { "size": "0", "label": "0 No.", "heightInches": "1.75 in", "heightCm": "4.4 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "4 in" },
+    { "size": "1", "label": "1 No.", "heightInches": "2.4 in", "heightCm": "6.1 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "5 in" },
+    { "size": "2", "label": "2 No.", "heightInches": "2.8 in", "heightCm": "7.1 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "6 in" },
+    { "size": "3", "label": "3 No.", "heightInches": "3.5 in", "heightCm": "8.9 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "7 in" },
+    { "size": "4", "label": "4 No.", "heightInches": "4 in", "heightCm": "10.2 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "8 in" },
+    { "size": "5", "label": "5 No.", "heightInches": "5 in", "heightCm": "12.7 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "10 in" },
+    { "size": "6", "label": "6 No.", "heightInches": "6 in", "heightCm": "15.2 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "12 in" },
+    { "size": "7", "label": "7 No.", "heightInches": "7 in", "heightCm": "17.8 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "14 in" },
+    { "size": "8", "label": "8 No.", "heightInches": "8 in", "heightCm": "20.3 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "16 in" },
+    { "size": "9", "label": "9 No.", "heightInches": "9 in", "heightCm": "22.9 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "18 in" },
+    { "size": "10", "label": "10 No.", "heightInches": "10 in", "heightCm": "25.4 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "20 in" },
+    { "size": "11", "label": "11 No.", "heightInches": "11 in", "heightCm": "27.9 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "22 in" },
+    { "size": "12", "label": "12 No.", "heightInches": "12 in", "heightCm": "30.5 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "24 in" },
+    { "size": "13", "label": "13 No.", "heightInches": "13 in", "heightCm": "33.0 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "26 in" },
+    { "size": "14", "label": "14 No.", "heightInches": "14 in", "heightCm": "35.6 cm", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "28 in" },
+    { "size": "Free size", "label": "Free size", "heightInches": "N/A (Accessories)", "heightCm": "N/A", "chestMeasurement": "TODO_CONFIRM", "poshakDiameterInches": "Universal fit" }
+  ]
+}

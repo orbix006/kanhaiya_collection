@@ -197,7 +197,7 @@ export async function signupAction(
         if (msg.includes("fetch failed") || msg.includes("Failed to fetch") || error.status === 0) {
           return {
             error:
-              "Unable to reach the authentication service. Please check your network connection or verify NEXT_PUBLIC_SUPABASE_URL in .env.local.",
+              "Unable to reach our sign-up service right now. Please check your internet connection and try again.",
             clearPasswords: true,
           };
         }
@@ -290,7 +290,7 @@ export async function signupAction(
       }
       return {
         error:
-          "Unable to connect to the authentication service. Please check your Supabase configuration or network connection.",
+          "Unable to complete registration right now. Please check your connection and try again.",
         clearPasswords: true,
       };
     }
@@ -333,7 +333,7 @@ export async function resendVerificationEmailAction(
   if (!isSupabaseConfigured()) {
     return {
       error:
-        "Email verification resend requires Supabase Authentication to be configured.",
+        "Email verification is currently unavailable. Please try again later.",
     };
   }
 
@@ -412,7 +412,7 @@ export async function loginAction(prevState: any, formData: FormData) {
         if (msg.includes("fetch failed") || msg.includes("Failed to fetch") || error.status === 0) {
           return {
             error:
-              "Unable to reach the authentication service. Please check your network connection or verify NEXT_PUBLIC_SUPABASE_URL in .env.local.",
+              "Unable to reach our sign-in service right now. Please check your internet connection and try again.",
           };
         }
         if (msg.includes("Invalid login credentials")) {

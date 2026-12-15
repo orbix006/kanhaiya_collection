@@ -26,6 +26,9 @@ import {
   removeCouponAction,
 } from "@/app/(public)/cart/actions";
 import { useI18n } from "@/lib/i18n/client";
+import { trackOfferEvent } from "@/lib/analytics/events";
+import rawOffersConfig from "@/config/offers.json";
+import { computeOrderTotals, type OffersConfig } from "@/lib/offers/engine";
 
 interface CartViewProps {
   initialCart: CartSummary;
@@ -39,6 +42,25 @@ export function CartView({ initialCart }: CartViewProps) {
   useEffect(() => {
     setCart(initialCart);
   }, [initialCart]);
+
+  useEffect(() => {
+    if (
+      cart.free_delivery_enabled &&
+      (cart.free_shipping_threshold ?? 0) > 0 &&
+      cart.items.length > 0 &&
+      cart.amount_for_free_shipping === 0
+    ) {
+      trackOfferEvent(
+        "free_delivery_reached",
+        {
+          threshold: cart.free_shipping_threshold ?? undefined,
+          subtotal: cart.subtotal,
+          source: "cart_view",
+        },
+        { oncePerKey: String(cart.free_shipping_threshold) }
+      );
+    }
+  }, [cart.free_delivery_enabled, cart.items.length, cart.amount_for_free_shipping, cart.free_shipping_threshold, cart.subtotal]);
   const [isPending, startTransition] = useTransition();
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -86,19 +108,39 @@ export function CartView({ initialCart }: CartViewProps) {
             return it;
           });
 
-          const freeThreshold = prev.free_shipping_threshold || 999;
           const subtotal = updatedItems.reduce((acc, it) => acc + it.subtotal, 0);
-          const shipping_fee = subtotal >= freeThreshold || subtotal === 0 ? 0 : 99;
-          const total = Math.max(0, subtotal - prev.discount) + shipping_fee;
+          const pricing = computeOrderTotals({
+            subtotal,
+            couponCode: prev.applied_coupon?.code || null,
+            bundleDiscount: prev.bundle_discount || 0,
+            hasItems: updatedItems.length > 0,
+            config: {
+              ...(rawOffersConfig as OffersConfig),
+              freeDeliveryEnabled: prev.free_delivery_enabled,
+              freeDeliveryThreshold: prev.free_shipping_threshold,
+            },
+          });
+          const total = Math.max(
+            0,
+            subtotal - pricing.bundleDiscount - pricing.couponDiscount + pricing.shippingFee
+          );
 
           return {
             ...prev,
             items: updatedItems,
             item_count: updatedItems.reduce((acc, it) => acc + it.quantity, 0),
             subtotal,
-            shipping_fee,
+            discount: pricing.couponDiscount,
+            coupon_discount: pricing.couponDiscount,
+            bundle_discount: pricing.bundleDiscount,
+            shipping_fee: pricing.shippingFee,
             total,
-            amount_for_free_shipping: Math.max(0, freeThreshold - subtotal),
+            eligible_coupons: pricing.eligibleCoupons,
+            free_delivery_enabled: pricing.freeDelivery.enabled,
+            free_shipping_threshold: pricing.freeDelivery.threshold,
+            amount_for_free_shipping: pricing.freeDelivery.amountRemaining,
+            free_delivery_progress: pricing.freeDelivery.progressPercent,
+            free_delivery_qualified: pricing.freeDelivery.qualified,
             has_stock_exceeded: updatedItems.some((it) => it.exceeds_stock),
           };
         });
@@ -121,10 +163,22 @@ export function CartView({ initialCart }: CartViewProps) {
         dispatchCartEvent(res.newCartCount);
         setCart((prev) => {
           const updatedItems = prev.items.filter((it) => it.id !== itemId);
-          const freeThreshold = prev.free_shipping_threshold || 999;
           const subtotal = updatedItems.reduce((acc, it) => acc + it.subtotal, 0);
-          const shipping_fee = subtotal >= freeThreshold || subtotal === 0 ? 0 : 99;
-          const total = Math.max(0, subtotal - prev.discount) + shipping_fee;
+          const pricing = computeOrderTotals({
+            subtotal,
+            couponCode: prev.applied_coupon?.code || null,
+            bundleDiscount: prev.bundle_discount || 0,
+            hasItems: updatedItems.length > 0,
+            config: {
+              ...(rawOffersConfig as OffersConfig),
+              freeDeliveryEnabled: prev.free_delivery_enabled,
+              freeDeliveryThreshold: prev.free_shipping_threshold,
+            },
+          });
+          const total = Math.max(
+            0,
+            subtotal - pricing.bundleDiscount - pricing.couponDiscount + pricing.shippingFee
+          );
 
           return {
             ...prev,
@@ -132,9 +186,17 @@ export function CartView({ initialCart }: CartViewProps) {
             item_count: updatedItems.reduce((acc, it) => acc + it.quantity, 0),
             distinct_count: updatedItems.length,
             subtotal,
-            shipping_fee,
+            discount: pricing.couponDiscount,
+            coupon_discount: pricing.couponDiscount,
+            bundle_discount: pricing.bundleDiscount,
+            shipping_fee: pricing.shippingFee,
             total,
-            amount_for_free_shipping: Math.max(0, freeThreshold - subtotal),
+            eligible_coupons: pricing.eligibleCoupons,
+            free_delivery_enabled: pricing.freeDelivery.enabled,
+            free_shipping_threshold: pricing.freeDelivery.threshold,
+            amount_for_free_shipping: pricing.freeDelivery.amountRemaining,
+            free_delivery_progress: pricing.freeDelivery.progressPercent,
+            free_delivery_qualified: pricing.freeDelivery.qualified,
             has_out_of_stock: updatedItems.some((it) => it.is_out_of_stock),
             has_stock_exceeded: updatedItems.some((it) => it.exceeds_stock),
           };
@@ -154,33 +216,44 @@ export function CartView({ initialCart }: CartViewProps) {
         setErrorMessage(res.error);
       } else {
         dispatchCartEvent(0);
-        setCart({
+        setCart((prev) => ({
+          ...prev,
           items: [],
           item_count: 0,
           distinct_count: 0,
           subtotal: 0,
           shipping_fee: 0,
           discount: 0,
+          coupon_discount: 0,
+          bundle_discount: 0,
+          applied_bundles: [],
+          prepaid_discount: 0,
+          cod_fee: 0,
           tax: 0,
           total: 0,
           has_out_of_stock: false,
           has_stock_exceeded: false,
-          free_shipping_threshold: 1999,
-          amount_for_free_shipping: 1999,
-        });
+          free_delivery_enabled: prev.free_delivery_enabled,
+          free_shipping_threshold: prev.free_shipping_threshold,
+          amount_for_free_shipping: prev.free_delivery_enabled
+            ? Number(prev.free_shipping_threshold || 0)
+            : 0,
+          free_delivery_progress: 0,
+          free_delivery_qualified: false,
+        }));
         router.refresh();
       }
     });
   };
 
-  const handleApplyCoupon = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!couponCodeInput.trim()) return;
+  const applyCodeDirect = async (code: string) => {
+    const clean = code.trim().toUpperCase();
+    if (!clean) return;
     setIsApplyingCoupon(true);
     setCouponError(null);
     setCouponSuccess(null);
 
-    const res = await applyCouponAction(couponCodeInput.trim());
+    const res = await applyCouponAction(clean);
     setIsApplyingCoupon(false);
 
     if (res.error) {
@@ -188,8 +261,19 @@ export function CartView({ initialCart }: CartViewProps) {
     } else if (res.success) {
       setCouponSuccess(res.message || "Coupon applied!");
       setCouponCodeInput("");
+      trackOfferEvent("coupon_applied", {
+        code: clean,
+        discount: res.discount || 0,
+        subtotal: cart.subtotal,
+        source: "cart_view",
+      });
       router.refresh();
     }
+  };
+
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await applyCodeDirect(couponCodeInput);
   };
 
   const handleRemoveCoupon = async () => {
@@ -236,10 +320,17 @@ export function CartView({ initialCart }: CartViewProps) {
     );
   }
 
-  const freeShippingProgress = Math.min(
-    100,
-    Math.round((cart.subtotal / cart.free_shipping_threshold) * 100)
-  );
+  const hasFreeDeliveryMeter =
+    Boolean(cart.free_delivery_enabled) &&
+    typeof cart.free_shipping_threshold === "number" &&
+    cart.free_shipping_threshold > 0;
+  const freeShippingProgress = hasFreeDeliveryMeter
+    ? cart.free_delivery_progress ??
+      Math.min(
+        100,
+        Math.round((cart.subtotal / Number(cart.free_shipping_threshold || 1)) * 100)
+      )
+    : 0;
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8">
@@ -270,7 +361,8 @@ export function CartView({ initialCart }: CartViewProps) {
         </button>
       </div>
 
-      {/* Free Shipping Progress Meter */}
+      {/* Free Shipping Progress Meter (only shown when enabled in DB store_settings) */}
+      {hasFreeDeliveryMeter && (
       <div className="mt-6 p-4 rounded-2xl bg-card border border-border/80 shadow-xs">
         <div className="flex items-center justify-between text-xs sm:text-sm font-medium mb-2">
           <span className="flex items-center gap-2 text-foreground">
@@ -303,6 +395,7 @@ export function CartView({ initialCart }: CartViewProps) {
           />
         </div>
       </div>
+      )}
 
       {/* Error alert if any */}
       {errorMessage && (
@@ -492,6 +585,18 @@ export function CartView({ initialCart }: CartViewProps) {
                 </span>
               </div>
 
+              {cart.bundle_discount > 0 && (
+                <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
+                  <span className="flex items-center gap-1">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Bundle Kit Savings</span>
+                  </span>
+                  <span className="font-semibold">
+                    -₹{cart.bundle_discount.toLocaleString("en-IN")}
+                  </span>
+                </div>
+              )}
+
               {cart.discount > 0 && (
                 <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
                   <span className="flex items-center gap-1">
@@ -499,6 +604,19 @@ export function CartView({ initialCart }: CartViewProps) {
                     <span>{t("cart.couponDiscount")} {cart.applied_coupon ? `(${cart.applied_coupon.code})` : ""}</span>
                   </span>
                   <span className="font-semibold">-₹{cart.discount.toLocaleString("en-IN")}</span>
+                </div>
+              )}
+
+              {cart.free_gift_name && (
+                <div className="rounded-xl bg-amber-50/90 border border-amber-200/80 px-3 py-2 text-[11px] text-[#5C3A1B] space-y-0.5">
+                  <p className="font-semibold flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-[#C8891A]" />
+                    <span>{cart.free_gift_headline}</span>
+                  </p>
+                  <p className="text-[11px] text-[#806B57]">
+                    {cart.free_gift_name}
+                    {cart.prepaid_extra_percent > 0 ? ` + Extra ${cart.prepaid_extra_percent}% off` : ""} at checkout.
+                  </p>
                 </div>
               )}
 
@@ -543,7 +661,7 @@ export function CartView({ initialCart }: CartViewProps) {
                       <input
                         id="cart-coupon-input"
                         type="text"
-                        placeholder="e.g. WELCOME10"
+                        placeholder="e.g. KANHA5 / KANHA10"
                         value={couponCodeInput}
                         onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
                         className="flex-1 h-9 px-3 rounded-xl border border-input bg-background text-xs uppercase font-mono tracking-wider focus:outline-hidden focus:border-primary"
@@ -556,6 +674,44 @@ export function CartView({ initialCart }: CartViewProps) {
                         {isApplyingCoupon ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t("cart.apply")}
                       </button>
                     </div>
+
+                    {/* Eligible Tappable Coupon Ladder Chips */}
+                    {Array.isArray(cart.eligible_coupons) && cart.eligible_coupons.length > 0 && (
+                      <div className="pt-2 space-y-1.5">
+                        <div className="flex flex-wrap gap-1.5">
+                          {cart.eligible_coupons.map((chip) =>
+                            chip.eligible ? (
+                              <button
+                                key={chip.code}
+                                type="button"
+                                disabled={isApplyingCoupon}
+                                onClick={() => void applyCodeDirect(chip.code)}
+                                className="inline-flex items-center gap-1 rounded-full bg-[#FBF4E4] hover:bg-[#F5E7C6] border border-[#C8891A]/40 px-2.5 py-1 text-[11px] font-semibold text-[#7A5416] transition-colors cursor-pointer disabled:opacity-50"
+                              >
+                                <Tag className="h-3 w-3 text-[#C8891A]" />
+                                <span>Apply {chip.code}</span>
+                                <span className="text-[10px] text-[#9A6612]">({chip.percent}% off)</span>
+                              </button>
+                            ) : (
+                              <button
+                                key={chip.code}
+                                type="button"
+                                disabled={isApplyingCoupon}
+                                onClick={() => void applyCodeDirect(chip.code)}
+                                title={chip.description}
+                                className="inline-flex items-center gap-1 rounded-full bg-muted/60 hover:bg-muted border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors cursor-pointer"
+                              >
+                                <span>{chip.code}</span>
+                                <span className="text-[10px]">
+                                  (+₹{chip.amountNeeded.toLocaleString("en-IN")} for {chip.percent}%)
+                                </span>
+                              </button>
+                            )
+                          )}
+                        </div>
+                      </div>
+                    )}
+
                     {couponError && (
                       <p className="text-[11px] font-medium text-destructive mt-1">{couponError}</p>
                     )}
@@ -568,14 +724,9 @@ export function CartView({ initialCart }: CartViewProps) {
 
               <div className="pt-3 border-t border-border flex justify-between items-baseline">
                 <span className="text-base font-bold text-foreground">{t("cart.totalAmount")}</span>
-                <div className="text-right">
-                  <span className="text-2xl font-black text-primary tracking-tight">
-                    ₹{cart.total.toLocaleString("en-IN")}
-                  </span>
-                  <p className="text-[10px] text-muted-foreground">
-                    Prices calculated server-side from active catalog
-                  </p>
-                </div>
+                <span className="text-2xl font-black text-primary tracking-tight">
+                  ₹{cart.total.toLocaleString("en-IN")}
+                </span>
               </div>
             </div>
 

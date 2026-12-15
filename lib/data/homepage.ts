@@ -73,181 +73,14 @@ const FALLBACK_SECTIONS: HomepageSection[] = [
   { key: "wall_of_love", is_enabled: true, display_order: 6 },
 ];
 
-const FALLBACK_BANNERS: Banner[] = [
-  {
-    id: "banner-1",
-    image_url: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1600&q=80",
-    title: "Summer Festive Collection 2026",
-    link_url: "/shop?category=menswear",
-    display_order: 1,
-    is_active: true,
-  },
-  {
-    id: "banner-2",
-    image_url: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1600&q=80",
-    title: "Handcrafted Heritage Sarees & Kurtas",
-    link_url: "/shop?category=womenswear",
-    display_order: 2,
-    is_active: true,
-  },
-  {
-    id: "banner-3",
-    image_url: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1600&q=80",
-    title: "Artisanal Accessories & Fine Footwear",
-    link_url: "/shop?category=accessories",
-    display_order: 3,
-    is_active: true,
-  },
-];
+const FALLBACK_BANNERS: Banner[] = [];
 
-export const FALLBACK_CATEGORIES: Category[] = [
-  {
-    id: "cat-1",
-    parent_id: null,
-    name: "Menswear",
-    slug: "menswear",
-    description: "Premium traditional and contemporary men's apparel",
-    image_url: "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80",
-    display_order: 1,
-    is_active: true,
-    show_on_homepage: true,
-  },
-  {
-    id: "cat-2",
-    parent_id: null,
-    name: "Womenswear",
-    slug: "womenswear",
-    description: "Elegant ethnic, designer sarees, and bridal couture",
-    image_url: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=800&q=80",
-    display_order: 2,
-    is_active: true,
-    show_on_homepage: true,
-  },
-  {
-    id: "cat-3",
-    parent_id: null,
-    name: "Accessories",
-    slug: "accessories",
-    description: "Handcrafted leather mojris, stoles, and royal watches",
-    image_url: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80",
-    display_order: 3,
-    is_active: true,
-    show_on_homepage: true,
-  },
-  // Subcategories
-  {
-    id: "cat-1-1",
-    parent_id: "cat-1",
-    name: "Shirts",
-    slug: "mens-shirts",
-    description: "Formal & Casual Royal Linen Shirts",
-    image_url: "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=600&q=80",
-    display_order: 1,
-    is_active: true,
-    show_on_homepage: true,
-  },
-  {
-    id: "cat-1-2",
-    parent_id: "cat-1",
-    name: "Trousers",
-    slug: "mens-trousers",
-    description: "Tailored Trousers & Pleated Chinos",
-    image_url: "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=600&q=80",
-    display_order: 2,
-    is_active: true,
-    show_on_homepage: true,
-  },
-  {
-    id: "cat-2-1",
-    parent_id: "cat-2",
-    name: "Dresses",
-    slug: "womens-dresses",
-    description: "Designer Anarkalis & Festive Gowns",
-    image_url: "https://images.unsplash.com/photo-1566737236500-c8ac43014a67?auto=format&fit=crop&w=600&q=80",
-    display_order: 1,
-    is_active: true,
-    show_on_homepage: true,
-  },
-  {
-    id: "cat-2-2",
-    parent_id: "cat-2",
-    name: "Sarees",
-    slug: "womens-sarees",
-    description: "Traditional Kanjeevaram & Banarasi Silk Sarees",
-    image_url: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80",
-    display_order: 2,
-    is_active: true,
-    show_on_homepage: true,
-  },
-  {
-    id: "cat-3-1",
-    parent_id: "cat-3",
-    name: "Footwear",
-    slug: "footwear",
-    description: "Handstitched Leather Mojris & Oxfords",
-    image_url: "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=600&q=80",
-    display_order: 1,
-    is_active: true,
-    show_on_homepage: true,
-  },
-  {
-    id: "cat-3-2",
-    parent_id: "cat-3",
-    name: "Watches & Jewelry",
-    slug: "jewelry",
-    description: "Kundan Statement Necklaces & Chronographs",
-    image_url: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=600&q=80",
-    display_order: 2,
-    is_active: true,
-    show_on_homepage: true,
-  },
-];
+export const FALLBACK_CATEGORIES: Category[] = [];
 
 // Purged dummy fallback products in favor of live backend database and store
 export const FALLBACK_PRODUCTS: ProductItem[] = [];
 
-const FALLBACK_TESTIMONIALS: Testimonial[] = [
-  {
-    id: "test-1",
-    customer_name: "Priya Sharma",
-    designation: "Fashion Blogger, Mumbai",
-    avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-    content: "The quality of pure Kanjeevaram silk and handloom craftsmanship is outstanding. It feels regal and authentic in every weave.",
-    rating: 5,
-    display_order: 1,
-    is_active: true,
-  },
-  {
-    id: "test-2",
-    customer_name: "Rahul Verma",
-    designation: "Verified Buyer, New Delhi",
-    avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
-    content: "Perfect fitting tailored chinos and linen shirts. Fast delivery and premium eco-friendly packaging exceeded my expectations.",
-    rating: 5,
-    display_order: 2,
-    is_active: true,
-  },
-  {
-    id: "test-3",
-    customer_name: "Ananya Mehta",
-    designation: "Design Consultant, Bangalore",
-    avatar_url: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=200&q=80",
-    content: "Exquisite Kundan jewelry and festive ensembles. Truly timeless pieces that draw compliments at every celebration!",
-    rating: 5,
-    display_order: 3,
-    is_active: true,
-  },
-  {
-    id: "test-4",
-    customer_name: "Vikram Singh",
-    designation: "Corporate Executive, Jaipur",
-    avatar_url: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
-    content: "Great luxury linen collection. Kanhaiya Heritage never disappoints in fabric quality, stitch perfection, and refined styling.",
-    rating: 5,
-    display_order: 4,
-    is_active: true,
-  },
-];
+const FALLBACK_TESTIMONIALS: Testimonial[] = [];
 
 export async function getHomepageSections(): Promise<HomepageSection[]> {
   if (!isSupabaseConfigured()) {
@@ -627,22 +460,5 @@ export async function getCategoryProductSections(): Promise<CategoryProductSecti
 }
 
 export async function getActiveTestimonials(): Promise<Testimonial[]> {
-  if (!isSupabaseConfigured()) {
-    return FALLBACK_TESTIMONIALS.filter((t) => t.is_active);
-  }
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("testimonials")
-      .select("id, customer_name, designation, avatar_url, content, rating, display_order, is_active")
-      .eq("is_active", true)
-      .order("display_order", { ascending: true });
-
-    if (error || !data || data.length === 0) {
-      return FALLBACK_TESTIMONIALS.filter((t) => t.is_active);
-    }
-    return data as Testimonial[];
-  } catch {
-    return FALLBACK_TESTIMONIALS.filter((t) => t.is_active);
-  }
+  return FALLBACK_TESTIMONIALS;
 }

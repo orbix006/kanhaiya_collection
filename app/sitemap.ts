@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getAllActiveCategories, type Category, type ProductItem } from "@/lib/data/homepage";
 import { getShopProducts } from "@/lib/data/products";
+import rawCollections from "@/data/collections.json";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const rawBaseUrl =
@@ -21,6 +22,42 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.9,
     },
+    {
+      url: `${baseUrl}/categories`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/combos`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/size-finder`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.75,
+    },
+    {
+      url: `${baseUrl}/poshak-builder`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.75,
+    },
+    {
+      url: `${baseUrl}/seva-calendar`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
+    ...(rawCollections as Array<{ slug: string }>).map((col) => ({
+      url: `${baseUrl}/collections/${encodeURIComponent(col.slug)}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
     {
       url: `${baseUrl}/about`,
       lastModified: new Date(),

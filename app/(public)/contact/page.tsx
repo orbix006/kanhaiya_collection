@@ -17,13 +17,14 @@ import { isAmbientBgEnabled } from "@/lib/ambient-config";
 import { ContactForm } from "@/components/public/contact-form";
 import { CONTACT_CONFIG } from "@/lib/constants";
 import { getSiteSettings } from "@/lib/data/cms";
+import { getServerI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Contact Us | Kanhaiya Collection",
+  title: "Contact Us",
   description:
-    "Get in touch with Kanhaiya Collection's royal concierge for bespoke brass murtis, temple decor, and spiritual orders.",
+    "Get in touch with Kanhaiya Collection's concierge for Laddu Gopal poshak, shringar, mandir accessories, and custom orders.",
   alternates: {
     canonical: "/contact",
   },
@@ -31,6 +32,7 @@ export const metadata: Metadata = {
 
 export default async function ContactPage() {
   const footerSettings = await getSiteSettings("footer");
+  const { t } = await getServerI18n();
 
   const address =
     footerSettings.address ||
@@ -63,20 +65,20 @@ export default async function ContactPage() {
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#806B57] hover:text-[#C8891A] transition-colors group"
             >
               <ArrowLeft className="h-3.5 w-3.5 group-hover:-translate-x-0.5 transition-transform" />
-              <span>Back to Storefront</span>
+              <span>{t("contact.back")}</span>
             </Link>
           </nav>
 
           <div className="max-w-2xl space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C8891A]/10 text-[#C8891A] text-xs font-bold tracking-wider uppercase">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Royal Artisan Concierge</span>
+              <span>{t("contact.badge")}</span>
             </div>
             <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-[#3B2416]">
-              We Are Here for Your Devotional Journey
+              {t("contact.title")}
             </h1>
             <p className="text-sm sm:text-base text-[#806B57] leading-relaxed">
-              Whether inquiring about customized deity statues, bulk festival orders, or delivery timelines, our heritage concierge team is delighted to assist you.
+              {t("contact.subtitle")}
             </p>
           </div>
         </div>
@@ -92,10 +94,10 @@ export default async function ContactPage() {
               <div className="rounded-3xl bg-[#F8F1E3]/70 border border-[#E8DCC8] p-6 sm:p-8 space-y-6 shadow-xs">
                 <div className="space-y-1">
                   <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#3B2416]">
-                    Direct Contact Channels
+                    {t("contact.directHeading")}
                   </h2>
                   <p className="text-xs text-[#806B57]">
-                    Reach our artisans and customer care through any of our verified avenues.
+                    {t("contact.directSubtitle")}
                   </p>
                 </div>
 

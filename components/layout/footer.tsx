@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { cookies } from "next/headers";
 import { MapPin, Phone } from "lucide-react";
 import { CONTACT_CONFIG } from "@/lib/constants";
@@ -63,9 +64,13 @@ export async function Footer() {
             {/* Brand Logo & Name */}
             <Link href="/" className="group flex items-center gap-3" aria-label={t("brand.name")}>
               <div className="flex h-11 w-11 items-center justify-center rounded-full bg-card border border-border text-primary shadow-xs transition-transform group-hover:scale-105 p-1 shrink-0 overflow-hidden">
-                <img
+                <Image
                   src="/logo.png"
                   alt="Kanhaiya Collection Logo"
+                  width={44}
+                  height={44}
+                  sizes="44px"
+                  loading="lazy"
                   className="h-full w-full object-contain"
                 />
               </div>

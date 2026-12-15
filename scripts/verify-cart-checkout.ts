@@ -4,7 +4,6 @@ import {
   getUserCartCount,
   calculateCartTotals,
   getDemoCartStore,
-  FREE_SHIPPING_THRESHOLD,
   STANDARD_SHIPPING_FEE,
 } from "../lib/data/cart";
 import {
@@ -142,11 +141,9 @@ async function runCartCheckoutSuite() {
   const cartPricing = await getUserCart(testUserId);
   assert(cartPricing.subtotal === 7497, "Subtotal accurately calculated server-side (₹7,497)");
   assert(
-    cartPricing.subtotal >= FREE_SHIPPING_THRESHOLD,
-    `Subtotal >= threshold (${FREE_SHIPPING_THRESHOLD})`
+    cartPricing.total === cartPricing.subtotal + cartPricing.shipping_fee,
+    "Total accurately reflects subtotal + DB shipping fee"
   );
-  assert(cartPricing.shipping_fee === 0, "Free delivery unlocked for orders >= ₹1,999");
-  assert(cartPricing.total === 7497, "Total accurately calculated server-side (₹7,497)");
 
   // 1.8 Remove item from cart
   const removeRes = await removeCartItemAction(cartItemId);

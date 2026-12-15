@@ -7,6 +7,7 @@
     "forYou": "For You",
     "forYouMobile": "For You (Home)",
     "categories": "Categories",
+    "combos": "Combos",
     "myOrders": "My Orders",
     "mainCollections": "Main Collections",
     "allCategories": "All Categories",
@@ -176,7 +177,7 @@
     "emptyTitle": "Your bag is currently empty",
     "emptyDescription": "Explore consecrated brass murtis, akhand diyas, and handcrafted temple essentials.",
     "browseOfferings": "Browse Offerings",
-    "bagSubtitle": "Carefully curated pieces reserved in your authenticated bag.",
+    "bagSubtitle": "Carefully curated pieces in your shopping bag.",
     "emptyBagBtn": "Empty Bag",
     "qualifiedFreeDelivery": "Congratulations! You qualified for Free Standard Delivery",
     "addMoreFreeDelivery": "Add ₹{amount} more to unlock Free Standard Delivery",
@@ -201,10 +202,9 @@
     "remove": "Remove"
   },
   "checkout": {
-    "secureCheckoutTitle": "Secure Checkout",
+    "secureCheckoutTitle": "Checkout",
     "checkoutHeading": "Checkout",
     "backToBag": "Back to Bag",
-    "encryptedBadge": "256-Bit SSL Encrypted Checkout",
     "checkoutAlert": "Checkout Alert",
     "shippingAddress": "Shipping Address",
     "newAddress": "New Address",

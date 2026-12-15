@@ -3,7 +3,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { revalidatePath } from "next/cache";
-import { getUserCart, getDemoCartStore } from "@/lib/data/cart";
+import { cookies } from "next/headers";
+import {
+  getUserCart,
+  getDemoCartStore,
+  writeAppliedBundlesCookie,
+  clearGuestCartCookies,
+} from "@/lib/data/cart";
 import { getDemoOrdersStore, type AddressSnapshot, type OrderDetails } from "@/lib/data/orders";
 import {
   createRazorpayOrder,
@@ -167,8 +173,8 @@ export async function placeCodOrderAction(input: PlaceOrderInput) {
     return { error: "Authentication required to place an order.", requiresAuth: true };
   }
 
-  // 1. Fetch live cart items with current database pricing & stock
-  const cart = await getUserCart(userId);
+  // 1. Fetch live cart items with current database pricing & stock (evaluated for COD)
+  const cart = await getUserCart(userId, undefined, "cod");
 
   if (cart.items.length === 0) {
     return { error: "Your shopping bag is empty. Please add products to continue." };
@@ -208,7 +214,8 @@ export async function placeCodOrderAction(input: PlaceOrderInput) {
       // Offline / demo store fallback
       const orderNumber = generateOrderNumber();
       const orderId = `order_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-      const { subtotal, shipping_fee, tax, discount, total } = cart;
+      const { subtotal, shipping_fee, tax, coupon_discount, bundle_discount, cod_fee, total } = cart;
+      const discount = coupon_discount + bundle_discount;
 
       const demoOrder: OrderDetails = {
         id: orderId,
@@ -222,7 +229,7 @@ export async function placeCodOrderAction(input: PlaceOrderInput) {
         razorpay_signature: null,
         subtotal,
         discount,
-        shipping_fee,
+        shipping_fee: shipping_fee + cod_fee,
         tax,
         total,
         shipping_address: shippingAddress,
@@ -249,9 +256,19 @@ export async function placeCodOrderAction(input: PlaceOrderInput) {
       userOrders.unshift(demoOrder);
       ordersStore.set(userId, userOrders);
 
-      // Clear user cart only after successful order placement
+      // Clear user cart & offer cookies only after successful order placement
       const cartStore = getDemoCartStore();
       cartStore.delete(userId);
+      await clearGuestCartCookies();
+      try {
+        const cookieStore = await cookies();
+        cookieStore.delete("applied_coupon_code");
+      } catch {}
+      await clearGuestCartCookies();
+      try {
+        const cookieStore = await cookies();
+        cookieStore.delete("applied_coupon_code");
+      } catch {}
 
       safeRevalidate("/cart");
       safeRevalidate("/checkout");
@@ -266,13 +283,22 @@ export async function placeCodOrderAction(input: PlaceOrderInput) {
       };
     }
 
+    const codNotes = [
+      cart.cod_fee > 0 ? `COD Handling Fee: INR ${cart.cod_fee}` : null,
+      cart.bundle_discount > 0
+        ? `Bundle Savings: INR ${cart.bundle_discount} (${cart.applied_bundles.map((b) => b.bundleName).join(", ")})`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(" | ") || null;
+
     // Call authoritative PostgreSQL place_order() RPC
     const { data: orderData, error: rpcErr } = await (supabase.rpc as any)("place_order", {
       p_items: pItems,
       p_shipping: shippingJson,
       p_payment_method: "cod",
       p_coupon_code: cart.applied_coupon?.code || null,
-      p_notes: null,
+      p_notes: codNotes,
       p_idempotency_key: input.idempotencyKey || null,
     });
 
@@ -281,8 +307,32 @@ export async function placeCodOrderAction(input: PlaceOrderInput) {
       return { error: rpcErr?.message || "Failed to place order." };
     }
 
-    // Cart is automatically cleared in database or can be cleared:
+    // Apply server offer adjustments (COD fee, bundle discount, free delivery threshold) cleanly
+    if (isSupabaseServiceConfigured() && (cart.cod_fee > 0 || cart.bundle_discount > 0)) {
+      try {
+        const svc = createServiceClient();
+        await svc
+          .from("orders")
+          .update({
+            discount_total: cart.coupon_discount + cart.bundle_discount,
+            shipping_fee: cart.shipping_fee,
+            total: cart.total,
+            cod_fee: cart.cod_fee,
+            bundle_discount: cart.bundle_discount,
+          } as any)
+          .eq("id", orderData.id);
+      } catch {
+        // Non-fatal if additive columns are not migrated yet
+      }
+    }
+
+    // Cart is automatically cleared in database:
     await supabase.from("cart_items").delete().eq("user_id", userId);
+    await writeAppliedBundlesCookie([]);
+    try {
+      const cookieStore = await cookies();
+      cookieStore.delete("applied_coupon_code");
+    } catch {}
 
     safeRevalidate("/cart");
     safeRevalidate("/checkout");
@@ -325,7 +375,7 @@ export async function createRazorpayOrderAction(input: PlaceOrderInput) {
     return { error: "Authentication required to checkout.", requiresAuth: true };
   }
 
-  const cart = await getUserCart(userId);
+  const cart = await getUserCart(userId, undefined, "razorpay");
   if (cart.items.length === 0) {
     return { error: "Your shopping bag is empty." };
   }
@@ -360,7 +410,8 @@ export async function createRazorpayOrderAction(input: PlaceOrderInput) {
     if (!isConfigured) {
       const orderNumber = generateOrderNumber();
       const orderId = `order_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-      const { subtotal, shipping_fee, tax, discount, total } = cart;
+      const { subtotal, shipping_fee, tax, coupon_discount, bundle_discount, prepaid_discount, total } = cart;
+      const discount = coupon_discount + bundle_discount + prepaid_discount;
 
       const rzpOrder = await createRazorpayOrder({
         amount: Math.round(total * 100),
@@ -438,18 +489,53 @@ export async function createRazorpayOrderAction(input: PlaceOrderInput) {
       };
     }
 
+    const prepaidNotes = [
+      cart.free_gift_name ? `Prepaid Free Gift: ${cart.free_gift_name}` : null,
+      cart.prepaid_discount > 0 ? `Prepaid Extra Savings: INR ${cart.prepaid_discount}` : null,
+      cart.bundle_discount > 0
+        ? `Bundle Savings: INR ${cart.bundle_discount} (${cart.applied_bundles.map((b) => b.bundleName).join(", ")})`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(" | ") || null;
+
     // 1. Atomically place (or idempotently reuse) pending order with payment_method: 'online'
     const { data: orderData, error: rpcErr } = await (supabase.rpc as any)("place_order", {
       p_items: pItems,
       p_shipping: shippingJson,
       p_payment_method: "online",
       p_coupon_code: cart.applied_coupon?.code || null,
-      p_notes: null,
+      p_notes: prepaidNotes,
       p_idempotency_key: input.idempotencyKey || null,
     });
 
     if (rpcErr || !orderData) {
       return { error: rpcErr?.message || "Failed to initialize online order." };
+    }
+
+    // Sync server offer engine discounts (prepaid 2% + bundle savings + free gift) onto pending order
+    let authoritativeTotal = Number(orderData.total);
+    if (
+      isSupabaseServiceConfigured() &&
+      (cart.prepaid_discount > 0 || cart.bundle_discount > 0 || cart.free_gift_name)
+    ) {
+      try {
+        const svc = createServiceClient();
+        await svc
+          .from("orders")
+          .update({
+            discount_total: cart.coupon_discount + cart.bundle_discount + cart.prepaid_discount,
+            shipping_fee: cart.shipping_fee,
+            total: cart.total,
+            prepaid_discount: cart.prepaid_discount,
+            bundle_discount: cart.bundle_discount,
+            free_gift_name: cart.free_gift_name,
+          } as any)
+          .eq("id", orderData.id);
+        authoritativeTotal = cart.total;
+      } catch {
+        // If additive columns aren't migrated yet, keep RPC total consistent
+      }
     }
 
     // 2. Call begin_online_payment RPC
@@ -468,7 +554,7 @@ export async function createRazorpayOrderAction(input: PlaceOrderInput) {
 
     let rzpOrderId = paySession?.razorpay_order_id;
     let isMockOrder = false;
-    const amountMinor = Math.round(Number(orderData.total) * 100);
+    const amountMinor = Math.round(authoritativeTotal * 100);
 
     if (amountMinor < 100) {
       return { error: "Minimum payable amount for online Razorpay checkout is ₹1.00 (100 paise)." };
@@ -608,6 +694,11 @@ export async function verifyRazorpayPaymentAction(input: VerifyPaymentInput) {
 
       const cartStore = getDemoCartStore();
       cartStore.delete(userId);
+      await clearGuestCartCookies();
+      try {
+        const cookieStore = await cookies();
+        cookieStore.delete("applied_coupon_code");
+      } catch {}
 
       safeRevalidate("/cart");
       safeRevalidate("/checkout");
@@ -708,6 +799,11 @@ export async function verifyRazorpayPaymentAction(input: VerifyPaymentInput) {
 
     // Clear cart strictly after verified payment & confirmed DB order
     await supabase.from("cart_items").delete().eq("user_id", userId);
+    await writeAppliedBundlesCookie([]);
+    try {
+      const cookieStore = await cookies();
+      cookieStore.delete("applied_coupon_code");
+    } catch {}
 
     safeRevalidate("/cart");
     safeRevalidate("/checkout");

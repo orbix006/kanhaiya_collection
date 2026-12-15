@@ -7,6 +7,7 @@
     "forYou": "आपके लिए",
     "forYouMobile": "आपके लिए (होम)",
     "categories": "श्रेणियाँ",
+    "combos": "कॉम्बोज़",
     "myOrders": "मेरे ऑर्डर",
     "mainCollections": "मुख्य संग्रह",
     "allCategories": "सभी श्रेणियाँ",
@@ -201,10 +202,9 @@
     "remove": "हटाएँ"
   },
   "checkout": {
-    "secureCheckoutTitle": "सुरक्षित चेकआउट",
+    "secureCheckoutTitle": "चेकआउट",
     "checkoutHeading": "चेकआउट",
     "backToBag": "बैग पर वापस जाएँ",
-    "encryptedBadge": "256-बिट SSL एन्क्रिप्टेड चेकआउट",
     "checkoutAlert": "चेकआउट सूचना",
     "shippingAddress": "डिलीवरी का पता",
     "newAddress": "नया पता",

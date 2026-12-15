@@ -1,6 +1,7 @@
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { verifyAdminCaller } from "@/lib/auth/admin";
+import { filterActiveAnnouncements } from "@/lib/offers/engine";
 
 export interface HomepageSection {
   key: string;
@@ -13,6 +14,14 @@ export interface Banner {
   id: string;
   image_url: string;
   image_path?: string | null;
+  mobile_image_url?: string | null;
+  mobile_image_path?: string | null;
+  focal_x?: number | null;
+  focal_y?: number | null;
+  desktop_width?: number | null;
+  desktop_height?: number | null;
+  mobile_width?: number | null;
+  mobile_height?: number | null;
   title: string | null;
   link_url?: string | null;
   display_order: number;
@@ -24,10 +33,22 @@ export interface Banner {
 export interface Announcement {
   id: string;
   text: string;
+  text_hi?: string | null;
+  text_en?: string | null;
+  link?: string | null;
   is_active: boolean;
   display_order: number;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  deleted_at?: string | null;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface StoreDeliverySettings {
+  freeDeliveryEnabled: boolean;
+  freeDeliveryThreshold: number | null;
+  standardShippingFee: number;
 }
 
 export interface FestiveCampaign {
@@ -246,48 +267,7 @@ export const FALLBACK_BANNERS: Banner[] = [
   },
 ];
 
-export const FALLBACK_TESTIMONIALS: Testimonial[] = [
-  {
-    id: "test-1",
-    customer_name: "Priya Sharma",
-    designation: "Fashion Blogger, Mumbai",
-    avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-    content: "The quality of pure Kanjeevaram silk and handloom craftsmanship is outstanding. It feels regal and authentic in every weave.",
-    rating: 5,
-    display_order: 1,
-    is_active: true,
-  },
-  {
-    id: "test-2",
-    customer_name: "Rahul Verma",
-    designation: "Verified Buyer, New Delhi",
-    avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
-    content: "Perfect fitting tailored chinos and linen shirts. Fast delivery and premium eco-friendly packaging exceeded my expectations.",
-    rating: 5,
-    display_order: 2,
-    is_active: true,
-  },
-  {
-    id: "test-3",
-    customer_name: "Ananya Mehta",
-    designation: "Design Consultant, Bangalore",
-    avatar_url: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=200&q=80",
-    content: "Exquisite Kundan jewelry and festive ensembles. Truly timeless pieces that draw compliments at every celebration!",
-    rating: 5,
-    display_order: 3,
-    is_active: true,
-  },
-  {
-    id: "test-4",
-    customer_name: "Vikram Singh",
-    designation: "Corporate Executive, Jaipur",
-    avatar_url: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
-    content: "Great luxury linen collection. Kanhaiya Heritage never disappoints in fabric quality, stitch perfection, and refined styling.",
-    rating: 5,
-    display_order: 4,
-    is_active: true,
-  },
-];
+export const FALLBACK_TESTIMONIALS: Testimonial[] = [];
 
 export const FALLBACK_ABOUT_SECTIONS: AboutSection[] = [
   {
@@ -324,7 +304,7 @@ export const FALLBACK_FAQS: Faq[] = [
     id: "faq-1",
     category: "Shipping",
     question: "What are your shipping rates and estimated delivery timelines?",
-    answer: "We offer complimentary standard shipping across India on all orders exceeding ₹1,999. For orders below this value, a flat shipping fee of ₹99 is applied. Metro cities generally receive delivery within 2–4 business days, while all other locations take 4–6 business days.",
+    answer: "Shipping rates are calculated transparently at checkout from active store delivery settings. Metro cities generally receive delivery within 2–4 business days, while all other locations take 4–6 business days.",
     display_order: 1,
     is_active: true,
   },
@@ -424,7 +404,7 @@ Kanhaiya Collection shall not be liable for any indirect, consequential, or inci
 - Bespoke or tailored orders (such as custom blouse stitching or customized sarees) require 5–7 business days of preparation prior to dispatch.
 
 ### 2. Shipping Charges
-- **Domestic Standard Shipping**: Free for all orders above ₹1,999. For orders under ₹1,999, a nominal flat rate of ₹99 applies nationwide.
+- **Domestic Standard Shipping**: Applicable shipping fees (and any active complimentary threshold) are displayed live in your shopping bag and checkout based on current store settings.
 - **Express Shipping**: Available at checkout for select metro pin codes for ₹199.
 
 ### 3. Estimated Delivery Timelines
@@ -645,14 +625,12 @@ export async function getTestimonialsAdmin(): Promise<Testimonial[]> {
       .select("*")
       .order("display_order", { ascending: true });
 
-    if (error || !data || data.length === 0) {
-      const { loadMockTestimonials } = await import("@/lib/mock-data/admin-store");
-      return loadMockTestimonials();
+    if (error || !data) {
+      return [];
     }
     return data as Testimonial[];
   } catch {
-    const { loadMockTestimonials } = await import("@/lib/mock-data/admin-store");
-    return loadMockTestimonials();
+    return [];
   }
 }
 
@@ -986,10 +964,72 @@ export async function getResponseNotesAdmin() {
 // ANNOUNCEMENTS AND FESTIVE CAMPAIGNS HELPERS
 // -----------------------------------------------------------------------------
 
+export async function getStoreDeliverySettings(): Promise<StoreDeliverySettings> {
+  const disabled: StoreDeliverySettings = {
+    freeDeliveryEnabled: false,
+    freeDeliveryThreshold: null,
+    standardShippingFee: 99,
+  };
+
+  if (!isSupabaseConfigured()) {
+    return disabled;
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("store_settings")
+      .select("free_delivery_enabled, free_shipping_threshold, shipping_flat_fee")
+      .limit(1)
+      .maybeSingle();
+
+    let row: Record<string, unknown> | null = (data as Record<string, unknown> | null) ?? null;
+
+    // Backwards-compatible fallback when additive column free_delivery_enabled has not yet been migrated
+    if (error && /column .*free_delivery_enabled/i.test(error.message || "")) {
+      const legacyRes = await supabase
+        .from("store_settings")
+        .select("free_shipping_threshold, shipping_flat_fee")
+        .limit(1)
+        .maybeSingle();
+      if (legacyRes.error || !legacyRes.data) return disabled;
+      row = legacyRes.data as Record<string, unknown>;
+    } else if (error || !row) {
+      return disabled;
+    }
+
+    const rawFee = Number(row.shipping_flat_fee);
+    const standardShippingFee =
+      Number.isFinite(rawFee) && rawFee >= 0 ? Math.round(rawFee) : 99;
+
+    const rawThreshold =
+      row.free_shipping_threshold === null || row.free_shipping_threshold === undefined
+        ? null
+        : Math.round(Number(row.free_shipping_threshold));
+    const validThreshold =
+      rawThreshold !== null && Number.isFinite(rawThreshold) && rawThreshold > 0
+        ? rawThreshold
+        : null;
+
+    const explicitEnabled = row.free_delivery_enabled;
+    const freeDeliveryEnabled =
+      explicitEnabled === false
+        ? false
+        : validThreshold !== null;
+
+    return {
+      freeDeliveryEnabled,
+      freeDeliveryThreshold: freeDeliveryEnabled ? validThreshold : null,
+      standardShippingFee,
+    };
+  } catch {
+    return disabled;
+  }
+}
+
 export async function getAnnouncementsAdmin(): Promise<Announcement[]> {
   if (!isSupabaseConfigured()) {
-    const { loadMockAnnouncements } = await import("@/lib/mock-data/admin-store");
-    return loadMockAnnouncements() as Announcement[];
+    return [];
   }
 
   try {
@@ -1011,8 +1051,7 @@ export async function getAnnouncementsAdmin(): Promise<Announcement[]> {
 
 export async function getActiveAnnouncements(): Promise<Announcement[]> {
   if (!isSupabaseConfigured()) {
-    const { loadMockAnnouncements } = await import("@/lib/mock-data/admin-store");
-    return loadMockAnnouncements().filter((a) => a.is_active) as Announcement[];
+    return [];
   }
 
   try {
@@ -1024,7 +1063,7 @@ export async function getActiveAnnouncements(): Promise<Announcement[]> {
       .order("display_order", { ascending: true });
 
     if (!error && Array.isArray(data)) {
-      return data.filter((a: any) => !a.deleted_at) as Announcement[];
+      return filterActiveAnnouncements(data as Announcement[]);
     }
   } catch {}
   return [];

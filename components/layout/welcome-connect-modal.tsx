@@ -195,7 +195,7 @@ export function WelcomeConnectModal() {
 
             <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F8F1E3] border border-[#E8DCC8] px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#C8891A]">
               <Sparkles className="h-3 w-3" />
-              <span>Welcome Patron</span>
+              <span>Welcome</span>
             </div>
 
             <h2

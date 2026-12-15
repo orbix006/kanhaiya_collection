@@ -294,6 +294,14 @@ export interface MockBanner {
   id: string;
   image_url: string;
   image_path?: string | null;
+  mobile_image_url?: string | null;
+  mobile_image_path?: string | null;
+  focal_x?: number | null;
+  focal_y?: number | null;
+  desktop_width?: number | null;
+  desktop_height?: number | null;
+  mobile_width?: number | null;
+  mobile_height?: number | null;
   title: string | null;
   link_url?: string | null;
   display_order: number;
@@ -1012,134 +1020,12 @@ export const SEED_FESTIVE_CAMPAIGNS: MockFestiveCampaign[] = [];
 // -----------------------------------------------------------------------------
 // BASELINE CANONICAL SEED TESTIMONIALS (Wall of Love)
 // -----------------------------------------------------------------------------
-export const SEED_TESTIMONIALS: MockTestimonial[] = [
-  {
-    id: "test-001",
-    customer_name: "Pandit Radhe Shyam Shastri",
-    designation: "Head Priest, Vrindavan Dham",
-    avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
-    content: "The 12-inch Radha Krishna murti has an unearthly serenity. The facial features, the lotus eyes, and the antique brass finish are sculpted according to authentic Shilpa Shastra proportions.",
-    rating: 5,
-    display_order: 1,
-    is_active: true,
-    created_at: "2026-09-15T09:00:00.000Z",
-    updated_at: "2026-09-15T09:00:00.000Z",
-  },
-  {
-    id: "test-002",
-    customer_name: "Dr. Ananya Deshmukh",
-    designation: "Sanskrit Scholar & Devotee, Pune",
-    avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-    content: "The Akhand Diya burns uninterrupted for 36 hours. The Borosilicate glass cylinder shields the flame perfectly during morning drafts. Pure craftsmanship and devotion.",
-    rating: 5,
-    display_order: 2,
-    is_active: true,
-    created_at: "2026-09-18T14:30:00.000Z",
-    updated_at: "2026-09-18T14:30:00.000Z",
-  },
-  {
-    id: "test-003",
-    customer_name: "Rajeshwar Sharma",
-    designation: "Verified Devotee, New Delhi",
-    avatar_url: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
-    content: "The brass aarti thali with Ashtalakshmi engraving is remarkably heavy and radiant. Ordering online was seamless and the packaging with bubble wraps and velvet lining was top notch.",
-    rating: 5,
-    display_order: 3,
-    is_active: true,
-    created_at: "2026-09-22T11:15:00.000Z",
-    updated_at: "2026-09-22T11:15:00.000Z",
-  },
-  {
-    id: "test-004",
-    customer_name: "Meenakshi Sundaram",
-    designation: "Temple Arts Connoisseur, Chennai",
-    avatar_url: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
-    content: "The temple chandan bar releases such a pure, divine fragrance when rubbed on the stone slab. No artificial chemicals. Our daily puja has transformed completely.",
-    rating: 5,
-    display_order: 4,
-    is_active: true,
-    created_at: "2026-09-25T16:45:00.000Z",
-    updated_at: "2026-09-25T16:45:00.000Z",
-  },
-];
+export const SEED_TESTIMONIALS: MockTestimonial[] = [];
 
 // -----------------------------------------------------------------------------
 // BASELINE CANONICAL SEED REVIEWS (product_reviews table in schema ecomm.txt)
 // -----------------------------------------------------------------------------
-export const SEED_REVIEWS: MockReview[] = [
-  {
-    id: "rev-001",
-    product_id: "prod-1",
-    user_id: "cust-1",
-    order_item_id: "item-1-1",
-    rating: 5,
-    review_text: "The craftsmanship of this Radha Krishna brass murti is breathtaking. The detailed carving on the mukut and flute is flawless. Arrived securely packed in velvet cloth.",
-    images: [
-      "https://images.unsplash.com/photo-1599707367072-cd6ada2bc375?auto=format&fit=crop&w=800&q=80",
-    ],
-    is_approved: true,
-    created_at: "2026-10-10T12:00:00.000Z",
-  },
-  {
-    id: "rev-002",
-    product_id: "prod-2",
-    user_id: "cust-1",
-    order_item_id: "item-1-2",
-    rating: 5,
-    review_text: "Borosilicate glass protects the flame through entire night. Heavy brass base prevents any tipping. Excellent quality for daily home mandir rituals.",
-    images: [
-      "https://images.unsplash.com/photo-1606293926075-69a00dbfde81?auto=format&fit=crop&w=800&q=80",
-    ],
-    is_approved: true,
-    created_at: "2026-10-11T14:30:00.000Z",
-  },
-  {
-    id: "rev-003",
-    product_id: "prod-3",
-    user_id: "cust-2",
-    order_item_id: "item-2-1",
-    rating: 4,
-    review_text: "Beautiful Ashtalakshmi embossing with radiant brass glow. Good weight. One small corner had a slight tarnish spot that cleaned off easily with pitambari powder.",
-    images: [],
-    is_approved: true,
-    created_at: "2026-10-12T09:15:00.000Z",
-  },
-  {
-    id: "rev-004",
-    product_id: "prod-1",
-    user_id: "cust-4",
-    order_item_id: null,
-    rating: 5,
-    review_text: "Saw this at my sister's mandir and had to inquire. Supreme divinity and polished gold luster. Highly recommend this masterwork.",
-    images: [],
-    is_approved: false, // Pending moderation
-    created_at: "2026-10-14T16:20:00.000Z",
-  },
-  {
-    id: "rev-005",
-    product_id: "prod-4",
-    user_id: "cust-4",
-    order_item_id: null,
-    rating: 5,
-    review_text: "Original Mysore/Varanasi sandalwood scent, pure and soothing. Very happy with the authenticity seal and fast delivery.",
-    images: [
-      "https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?auto=format&fit=crop&w=800&q=80",
-    ],
-    is_approved: false, // Pending moderation
-    created_at: "2026-10-14T19:40:00.000Z",
-  },
-  {
-    id: "rev-006",
-    product_id: "prod-6",
-    user_id: "cust-6",
-    order_item_id: null,
-    rating: 5,
-    review_text: "Resonant tone lingers for seconds after ringing. Garuda finial is intricately cast and comfortable to hold during morning aarti.",
-    images: [],
-    is_approved: true,
-    created_at: "2026-10-08T08:30:00.000Z",
-  },
-];
+export const SEED_REVIEWS: MockReview[] = [];
 
 // -----------------------------------------------------------------------------
 // BASELINE CANONICAL SEED ABOUT US SECTIONS (about_us_sections in schema ecomm.txt)
@@ -1296,8 +1182,8 @@ All standard orders are dispatched from our Varanasi artisan center within **24 
 - **Rest of India**: 4 to 6 business days.
 - **International Deliveries**: 4 to 7 business days via air express courier.
 
-### 2. Free Shipping Threshold
-We offer complimentary shipping across India on all prepaid orders exceeding **₹1,999**. For smaller orders under ₹1,999, a nominal flat rate of ₹99 is charged.
+### 2. Shipping Charges
+Applicable domestic shipping rates and any active delivery offers are shown clearly in your cart and checkout based on current store settings.
 
 ### 3. Consecrated Fragile Packing
 Brass idols and borosilicate glass chimneys receive multi-layer bubble cushioning, styrofoam bracing, and rigid corrugated boxing to ensure unbroken arrival.`,
@@ -3227,6 +3113,14 @@ export function saveMockBanner(
     }
     existing.image_url = imageUrl;
     existing.image_path = payload.image_path !== undefined ? payload.image_path : (existing.image_path || null);
+    existing.mobile_image_url = payload.mobile_image_url !== undefined ? payload.mobile_image_url : (existing.mobile_image_url ?? null);
+    existing.mobile_image_path = payload.mobile_image_path !== undefined ? payload.mobile_image_path : (existing.mobile_image_path ?? null);
+    existing.focal_x = payload.focal_x !== undefined ? payload.focal_x : (existing.focal_x ?? 50);
+    existing.focal_y = payload.focal_y !== undefined ? payload.focal_y : (existing.focal_y ?? 50);
+    existing.desktop_width = payload.desktop_width !== undefined ? payload.desktop_width : (existing.desktop_width ?? null);
+    existing.desktop_height = payload.desktop_height !== undefined ? payload.desktop_height : (existing.desktop_height ?? null);
+    existing.mobile_width = payload.mobile_width !== undefined ? payload.mobile_width : (existing.mobile_width ?? null);
+    existing.mobile_height = payload.mobile_height !== undefined ? payload.mobile_height : (existing.mobile_height ?? null);
     existing.title = payload.title?.trim() || null;
     existing.link_url = linkUrl;
     existing.display_order = Number(payload.display_order) ?? existing.display_order;
@@ -3238,6 +3132,14 @@ export function saveMockBanner(
       id: `ban-${Date.now()}`,
       image_url: imageUrl,
       image_path: payload.image_path || null,
+      mobile_image_url: payload.mobile_image_url || null,
+      mobile_image_path: payload.mobile_image_path || null,
+      focal_x: payload.focal_x ?? 50,
+      focal_y: payload.focal_y ?? 50,
+      desktop_width: payload.desktop_width ?? null,
+      desktop_height: payload.desktop_height ?? null,
+      mobile_width: payload.mobile_width ?? null,
+      mobile_height: payload.mobile_height ?? null,
       title: payload.title?.trim() || null,
       link_url: linkUrl,
       display_order: Number(payload.display_order) || (store.banners.length + 1),

@@ -1,0 +1,26 @@
+{
+  "_note": "Local serviceable pincode stub used when no external courier API (Shiprocket/Delhivery) is connected. Easily replaceable via app/api/pincode/route.ts.",
+  "unserviceableExactPincodes": ["000000", "999999"],
+  "exactPincodes": {
+    "281001": { "city": "Mathura", "state": "Uttar Pradesh", "estimatedDaysMin": 2, "estimatedDaysMax": 3, "codAvailable": true },
+    "281121": { "city": "Vrindavan", "state": "Uttar Pradesh", "estimatedDaysMin": 2, "estimatedDaysMax": 3, "codAvailable": true },
+    "110001": { "city": "New Delhi", "state": "Delhi", "estimatedDaysMin": 2, "estimatedDaysMax": 4, "codAvailable": true },
+    "302001": { "city": "Jaipur", "state": "Rajasthan", "estimatedDaysMin": 2, "estimatedDaysMax": 4, "codAvailable": true },
+    "400001": { "city": "Mumbai", "state": "Maharashtra", "estimatedDaysMin": 3, "estimatedDaysMax": 5, "codAvailable": true },
+    "560001": { "city": "Bengaluru", "state": "Karnataka", "estimatedDaysMin": 4, "estimatedDaysMax": 6, "codAvailable": true },
+    "700001": { "city": "Kolkata", "state": "West Bengal", "estimatedDaysMin": 3, "estimatedDaysMax": 5, "codAvailable": true }
+  },
+  "prefixZones": [
+    { "prefixes": ["11", "12", "20", "28"], "region": "Delhi NCR & Braj / North India", "estimatedDaysMin": 2, "estimatedDaysMax": 4, "codAvailable": true },
+    { "prefixes": ["30", "31", "32", "33", "34", "38", "39", "40", "41", "42", "45"], "region": "West & Central India", "estimatedDaysMin": 3, "estimatedDaysMax": 5, "codAvailable": true },
+    { "prefixes": ["50", "51", "52", "53", "56", "60", "62", "68"], "region": "South India", "estimatedDaysMin": 4, "estimatedDaysMax": 6, "codAvailable": true },
+    { "prefixes": ["70", "71", "72", "75", "80"], "region": "East India", "estimatedDaysMin": 4, "estimatedDaysMax": 6, "codAvailable": true },
+    { "prefixes": ["78", "79", "17", "18", "19"], "region": "Himalayan & North-East Zones", "estimatedDaysMin": 6, "estimatedDaysMax": 8, "codAvailable": false }
+  ],
+  "defaultEstimate": {
+    "serviceable": true,
+    "estimatedDaysMin": 4,
+    "estimatedDaysMax": 7,
+    "codAvailable": true
+  }
+}
