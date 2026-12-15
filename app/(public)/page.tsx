@@ -27,6 +27,7 @@ import { FestiveOfferSection } from "@/components/home/festive-offer-section";
 import { CategoriesSection } from "@/components/home/categories-section";
 import { MostLovedSection } from "@/components/home/most-loved-section";
 import { TestimonialsSection } from "@/components/home/testimonials-section";
+import { GopalShringarVideoBanner } from "@/components/home/gopal-shringar-video-banner";
 import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 import { getServerI18n } from "@/lib/i18n/server";
 import {
@@ -172,6 +173,7 @@ async function HomeDiscoverySection() {
       <CategoriesSection categories={categories} />
       {showMostLoved ? <MostLovedSection products={lovedProducts} /> : null}
       <TestimonialsSection testimonials={testimonials} />
+      <GopalShringarVideoBanner />
     </>
   );
 }

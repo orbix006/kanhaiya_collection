@@ -5,6 +5,7 @@ import { Product, Category } from "@/lib/store";
 import { HorizontalProductRow } from "@/components/ui/horizontal-product-row";
 import { History } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 
 interface RecentlyViewedProps {
   allProducts: Product[];
@@ -74,7 +75,9 @@ export function RecentlyViewed({ allProducts, categories }: RecentlyViewedProps)
   return (
     <section
       aria-label="Recently Viewed Products"
-      className="py-12 sm:py-16 bg-[#FFFDF7] border-b border-[#E8DCC8]/60 transition-colors"
+      className={`py-12 sm:py-16 ${
+        isAmbientBgEnabled() ? "ambient-band-saffron" : "bg-[#FFFDF7]"
+      } border-b border-[#E8DCC8]/60 transition-colors`}
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}

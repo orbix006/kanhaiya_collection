@@ -1,11 +1,14 @@
 import React from "react";
 import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 
 export function BrandStatement() {
   return (
     <section
       aria-label="Kanhaiya Collection Brand Signature"
-      className="relative w-full h-[220px] sm:h-[320px] md:h-[400px] lg:h-[480px] flex items-center justify-center bg-[#FFFDF7] select-none px-4 sm:px-6 md:px-8 overflow-hidden max-w-full"
+      className={`relative w-full h-[220px] sm:h-[320px] md:h-[400px] lg:h-[480px] flex items-center justify-center ${
+        isAmbientBgEnabled() ? "ambient-band-ivory" : "bg-[#FFFDF7]"
+      } select-none px-4 sm:px-6 md:px-8 overflow-hidden max-w-full`}
     >
       {/* Editorial Luxury Signature Typography */}
       <RevealOnScroll className="w-full flex items-center justify-center text-center pointer-events-none overflow-hidden max-w-full">

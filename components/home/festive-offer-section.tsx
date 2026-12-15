@@ -6,6 +6,7 @@ import { FestiveOffer, Product, Category } from "@/lib/store";
 import type { FestiveCampaign } from "@/lib/data/cms";
 import { HorizontalProductRow } from "@/components/ui/horizontal-product-row";
 import { ArrowRight, Flame, ChevronLeft, ChevronRight, Pause, Play, Sparkles } from "lucide-react";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 
 interface FestiveOfferSectionProps {
   offer?: FestiveOffer;
@@ -89,7 +90,11 @@ export function FestiveOfferSection({
     return (
       <section
         aria-label="Festive Offers"
-        className="relative py-10 sm:py-20 bg-gradient-to-b from-[#FFFDF7] via-[#FDF8EE] to-[#FFFDF7] border-b border-[#E8DCC8]/60 transition-colors"
+        className={`relative py-10 sm:py-20 ${
+          isAmbientBgEnabled()
+            ? "ambient-band-ivory"
+            : "bg-gradient-to-b from-[#FFFDF7] via-[#FDF8EE] to-[#FFFDF7]"
+        } border-b border-[#E8DCC8]/60 transition-colors`}
       >
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="rounded-3xl border border-[#E8DCC8] bg-[#FFFDF7]/95 p-4 sm:p-8 lg:p-10 shadow-[0_6px_28px_rgba(200,137,26,0.06)]">
@@ -170,7 +175,11 @@ export function FestiveOfferSection({
   return (
     <section
       aria-label="Festive Discount Campaigns"
-      className="relative py-10 sm:py-20 bg-gradient-to-b from-[#FFFDF7] via-[#FDF8EE] to-[#FFFDF7] border-b border-[#E8DCC8]/60 transition-colors select-none"
+      className={`relative py-10 sm:py-20 ${
+        isAmbientBgEnabled()
+          ? "ambient-band-ivory"
+          : "bg-gradient-to-b from-[#FFFDF7] via-[#FDF8EE] to-[#FFFDF7]"
+      } border-b border-[#E8DCC8]/60 transition-colors select-none`}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >

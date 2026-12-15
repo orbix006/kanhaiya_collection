@@ -11,6 +11,7 @@ import {
   ArrowRight,
   CheckCircle2,
 } from "lucide-react";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 
 export const metadata = {
   title: "About Us | Kanhaiya Collection",
@@ -69,10 +70,21 @@ const COMMITMENTS = [
 ];
 
 export default function AboutPage() {
+  const ambientEnabled = isAmbientBgEnabled();
   return (
-    <div className="bg-[#FFFDF7] text-[#3B2416] font-sans">
+    <div
+      className={`${
+        ambientEnabled ? "bg-transparent" : "bg-[#FFFDF7]"
+      } text-[#3B2416] font-sans`}
+    >
       {/* Hero Header */}
-      <section className="relative border-b border-[#E8DCC8]/70 bg-gradient-to-b from-[#FFF8EC] via-[#FFFDF7] to-[#FFFDF7] overflow-hidden">
+      <section
+        className={`relative border-b border-[#E8DCC8]/70 ${
+          ambientEnabled
+            ? "ambient-band-saffron"
+            : "bg-gradient-to-b from-[#FFF8EC] via-[#FFFDF7] to-[#FFFDF7]"
+        } overflow-hidden`}
+      >
         <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
           <div className="max-w-3xl space-y-4 sm:space-y-5">
             <div className="inline-flex items-center gap-2 rounded-full bg-white border border-[#E8DCC8] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#C8891A] shadow-2xs">

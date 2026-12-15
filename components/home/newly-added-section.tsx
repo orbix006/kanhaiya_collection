@@ -4,6 +4,7 @@ import { Product, Category } from "@/lib/store";
 import { HorizontalProductRow } from "@/components/ui/horizontal-product-row";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { getServerI18n } from "@/lib/i18n/server";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 
 interface NewlyAddedSectionProps {
   products: Product[];
@@ -19,7 +20,9 @@ export async function NewlyAddedSection({ products, categories }: NewlyAddedSect
   return (
     <section
       aria-label={t("home.newlyAddedHeading")}
-      className="py-14 sm:py-20 bg-[#FFFDF7] border-b border-[#E8DCC8]/60 transition-colors"
+      className={`py-14 sm:py-20 ${
+        isAmbientBgEnabled() ? "ambient-band-saffron" : "bg-[#FFFDF7]"
+      } border-b border-[#E8DCC8]/60 transition-colors`}
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Heading & View All Header */}

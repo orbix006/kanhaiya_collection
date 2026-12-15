@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Category } from "@/lib/store";
 import { ChevronDown, ChevronRight, Compass } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 
 interface CategoriesSectionProps {
   categories?: Category[];
@@ -34,7 +35,9 @@ export function CategoriesSection({ categories = [] }: CategoriesSectionProps) {
   return (
     <section
       aria-label="Sacred Categories"
-      className="py-12 sm:py-16 lg:py-20 bg-[#FFFDF7] transition-colors"
+      className={`py-12 sm:py-16 lg:py-20 ${
+        isAmbientBgEnabled() ? "ambient-band-saffron" : "bg-[#FFFDF7]"
+      } transition-colors`}
     >
       <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}

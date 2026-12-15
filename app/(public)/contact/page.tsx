@@ -13,6 +13,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { InstagramIcon } from "@/components/ui/social-icons";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 import { ContactForm } from "@/components/public/contact-form";
 import { CONTACT_CONFIG } from "@/lib/constants";
 import { getSiteSettings } from "@/lib/data/cms";
@@ -39,10 +40,22 @@ export default async function ContactPage() {
   const businessHours =
     footerSettings.business_hours || "Monday – Saturday: 10:00 AM – 8:00 PM IST";
 
+  const ambientEnabled = isAmbientBgEnabled();
+
   return (
-    <main className="flex flex-col min-h-screen bg-[#FFFDF7]">
+    <main
+      className={`flex flex-col min-h-screen ${
+        ambientEnabled ? "bg-transparent" : "bg-[#FFFDF7]"
+      }`}
+    >
       {/* Top Breadcrumb & Hero */}
-      <section className="border-b border-[#E8DCC8]/70 bg-gradient-to-b from-[#F8F1E3]/50 to-[#FFFDF7] py-12 sm:py-16">
+      <section
+        className={`border-b border-[#E8DCC8]/70 ${
+          ambientEnabled
+            ? "ambient-band-saffron"
+            : "bg-gradient-to-b from-[#F8F1E3]/50 to-[#FFFDF7]"
+        } py-12 sm:py-16`}
+      >
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4">
           <nav aria-label="Breadcrumb">
             <Link

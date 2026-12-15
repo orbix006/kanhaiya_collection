@@ -9,6 +9,7 @@ import { ShopPagination } from "@/components/shop/shop-pagination";
 import { AIEmptyState } from "@/components/ui/ai-empty-state";
 import { getAllActiveCategories } from "@/lib/data/homepage";
 import { getShopProducts } from "@/lib/data/products";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 
 export const metadata = {
   title: "Shop All Sacred Offerings | Kanhaiya Collection",
@@ -94,7 +95,11 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   ].filter(Boolean).length;
 
   return (
-    <main className="min-h-screen bg-[#FFFDF7] py-10 sm:py-16 font-sans">
+    <main
+      className={`min-h-screen ${
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFDF7]"
+      } py-10 sm:py-16 font-sans`}
+    >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-8">
           <div className="inline-flex items-center gap-2 rounded-full bg-[#F8F1E3] border border-[#E8DCC8] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#C8891A] mb-3">

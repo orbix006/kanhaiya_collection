@@ -7,6 +7,7 @@ import type { Product } from "@/lib/store";
 import { SkeletonImage } from "@/components/ui/skeleton-image";
 import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 import { useI18n } from "@/lib/i18n/client";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 
 interface MostLovedSectionProps {
   products: Product[];
@@ -268,7 +269,9 @@ export function MostLovedSection({ products }: MostLovedSectionProps) {
   return (
     <section
       aria-labelledby="our-most-loved-heading"
-      className="loved-section-wash relative py-12 sm:py-16 lg:py-20 overflow-x-clip"
+      className={`${
+        isAmbientBgEnabled() ? "ambient-band-gold" : "loved-section-wash"
+      } relative py-12 sm:py-16 lg:py-20 overflow-x-clip`}
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Heading + Single-Line Subtitle + Calm Gold Ornament Divider */}

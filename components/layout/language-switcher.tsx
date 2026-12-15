@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Languages } from "lucide-react";
+import { Globe, Languages } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 
 interface LanguageSwitcherProps {
@@ -73,9 +73,12 @@ export function LanguageSwitcher({
         className={`inline-flex items-center rounded-full border border-[#E8DCC8] bg-white font-semibold text-[#3B2416] shadow-2xs group-hover:border-[#C8891A] group-hover:bg-[#FFFDF7] transition-colors ${
           isCompact
             ? "h-7 min-[360px]:h-8 gap-0.5 px-1.5 min-[360px]:px-2 text-[10px] min-[360px]:text-[11px]"
-            : "h-9 gap-1 px-2.5 text-xs"
+            : "h-9 gap-1.5 px-2.5 text-xs"
         }`}
       >
+        {!isCompact && (
+          <Globe aria-hidden="true" className="h-3.5 w-3.5 text-[#C8891A] shrink-0" />
+        )}
         <span
           className={
             lang === "en"

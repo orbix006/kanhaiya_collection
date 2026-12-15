@@ -100,8 +100,8 @@ export default async function PublicLayout({
           ambientEnabled ? getActiveFestiveCampaigns() : Promise.resolve([]),
         ]);
       return {
-        categories: Array.isArray(fetchedCategories) ? fetchedCategories : [],
-        announcements: Array.isArray(fetchedAnnouncements) ? fetchedAnnouncements : [],
+        categories: (Array.isArray(fetchedCategories) ? fetchedCategories : []) as any[],
+        announcements: (Array.isArray(fetchedAnnouncements) ? fetchedAnnouncements : []) as any[],
         activeFestivalName:
           Array.isArray(fetchedCampaigns) && fetchedCampaigns[0]
             ? (fetchedCampaigns[0] as any).name || (fetchedCampaigns[0] as any).title || null

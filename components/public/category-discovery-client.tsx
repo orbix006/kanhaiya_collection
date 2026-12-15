@@ -21,6 +21,7 @@ import {
 import type { Category } from "@/lib/data/homepage";
 import type { Product } from "@/lib/store";
 import { ProductCard } from "@/components/ui/product-card";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 
 interface CategoryDiscoveryClientProps {
   categories: Category[];
@@ -212,7 +213,11 @@ export function CategoryDiscoveryClient({
   ]);
 
   return (
-    <div className="min-h-screen bg-[#FFFDF7] py-8 sm:py-12 font-sans">
+    <div
+      className={`min-h-screen ${
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFDF7]"
+      } py-8 sm:py-12 font-sans`}
+    >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* HEADER AREA */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
