@@ -31,43 +31,48 @@ export async function DevoteeToolsStrip() {
   return (
     <section
       aria-label={t("home.toolsHeading")}
-      className={`py-10 sm:py-14 ${
-        isAmbientBgEnabled() ? "ambient-band-ivory" : "bg-[#FFFDF7]"
-      } border-t border-[#E8DCC8]/60`}
+      className={`py-8 sm:py-12 ${
+        isAmbientBgEnabled() ? "ambient-band-saffron" : "bg-[#FFFCF5]"
+      } border-b border-[#EAE2D5]`}
     >
-      <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="text-center max-w-2xl mx-auto">
-          <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#3B2416]">
+      <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
+        <div className="flex flex-col items-center text-center max-w-2xl mx-auto">
+          <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.2em] text-[#AE8128] mb-1">
+            {t("header.sacredTools")}
+          </span>
+          <h2 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#29201D]">
             {t("home.toolsHeading")}
           </h2>
-          <p className="mt-1.5 text-xs sm:text-sm text-[#806B57]">
+          <p className="mt-1 text-xs sm:text-sm text-[#776D64] font-normal">
             {t("home.toolsSubtitle")}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5">
           {tools.map((tool) => {
             const Icon = tool.icon;
             return (
               <Link
                 key={tool.href}
                 href={tool.href}
-                className="group rounded-2xl border border-[#E8DCC8] bg-white p-5 hover:border-[#C8891A] transition-colors shadow-2xs flex flex-col justify-between gap-4"
+                className="group relative flex h-full flex-row sm:flex-col items-start sm:justify-between gap-3.5 sm:gap-4 rounded-2xl border border-[#EAE2D5] bg-white px-4 py-4 sm:p-5 shadow-[0_2px_10px_rgba(41,32,29,0.03)] hover:border-[#C99A32] hover:bg-[#FFFCF5]/60 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(41,32,29,0.07)] active:scale-[0.99] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none motion-reduce:transition-none"
               >
-                <div className="space-y-2">
-                  <div className="h-9 w-9 rounded-xl bg-[#FFF8EC] border border-[#E8DCC8] flex items-center justify-center text-[#C8891A]">
-                    <Icon className="h-4 w-4" />
+                <div className="flex sm:w-full items-start sm:flex-col gap-3 sm:gap-2.5 flex-1 min-w-0">
+                  <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-[#FFFCF5] border border-[#EAE2D5] group-hover:border-[#C99A32] group-hover:bg-white flex items-center justify-center text-[#C99A32] shrink-0 transition-colors duration-200">
+                    <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px] stroke-[1.8]" aria-hidden="true" />
                   </div>
-                  <h3 className="font-serif text-lg font-medium text-[#2C1D13] group-hover:text-[#C8891A] transition-colors">
-                    {tool.title}
-                  </h3>
-                  <p className="text-xs text-[#6B5744] leading-relaxed">
-                    {tool.description}
-                  </p>
+                  <div className="space-y-1 min-w-0">
+                    <h3 className="font-serif text-base sm:text-lg font-medium text-[#29201D] group-hover:text-[#800020] transition-colors leading-snug">
+                      {tool.title}
+                    </h3>
+                    <p className="text-xs text-[#776D64] leading-relaxed line-clamp-2">
+                      {tool.description}
+                    </p>
+                  </div>
                 </div>
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-[#9A6612]">
-                  <span>{t("home.openTool")}</span>
-                  <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#800020] group-hover:text-[#5B1025] shrink-0 self-center sm:self-start sm:pt-1">
+                  <span className="hidden sm:inline">{t("home.openTool")}</span>
+                  <ArrowRight className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-[#C99A32] group-hover:text-[#800020] group-hover:translate-x-0.5 transition-all" />
                 </span>
               </Link>
             );

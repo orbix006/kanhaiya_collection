@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TrackOrderView } from "@/components/order/track-order-view";
 import { trackOrderLookupAction } from "./actions";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 import { trackPublicOrder } from "@/lib/data/orders";
 import type { OrderDetails } from "@/lib/data/order-types";
 
@@ -38,7 +39,11 @@ export default async function TrackOrderPage({ searchParams }: TrackPageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-background py-8">
+    <div
+      className={`min-h-screen ${
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-background"
+      } py-8`}
+    >
       <TrackOrderView
         initialOrder={initialOrder}
         initialOrderNumber={initialOrderNumber}

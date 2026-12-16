@@ -5,6 +5,7 @@ import { getLocalSession } from "@/lib/auth/local-auth";
 import { getUserCart } from "@/lib/data/cart";
 import { CheckoutView } from "@/components/checkout/checkout-view";
 import type { AddressItem } from "@/components/account/address-manager";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 
 export const dynamic = "force-dynamic";
 
@@ -37,14 +38,37 @@ export default async function CheckoutPage() {
     userId = user.id;
     userEmail = user.email || "customer@example.com";
 
-    const { data: addressRows } = await supabase
-      .from("addresses")
-      .select("*")
-      .eq("user_id", userId)
-      .order("is_default", { ascending: false })
-      .order("created_at", { ascending: false });
+    const [{ data: addressRows }, cart] = await Promise.all([
+      supabase
+        .from("addresses")
+        .select(
+          "id, full_name, phone, address_line1, address_line2, city, state, postal_code, country, type, is_default"
+        )
+        .eq("user_id", userId)
+        .order("is_default", { ascending: false })
+        .order("created_at", { ascending: false }),
+      getUserCart(userId),
+    ]);
 
     savedAddresses = (addressRows as unknown as AddressItem[]) || [];
+
+    if (cart.items.length === 0) {
+      redirect("/cart");
+    }
+
+    return (
+      <main
+        className={`min-h-screen ${
+          isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFFFF]"
+        } py-6 sm:py-10`}
+      >
+        <CheckoutView
+          cart={cart}
+          savedAddresses={savedAddresses}
+          userEmail={userEmail}
+        />
+      </main>
+    );
   } else {
     // Local / development mode
     const localSession = await getLocalSession();
@@ -63,7 +87,11 @@ export default async function CheckoutPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FFFDF7] py-6 sm:py-10">
+    <main
+      className={`min-h-screen ${
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFFFF]"
+      } py-6 sm:py-10`}
+    >
       <CheckoutView
         cart={cart}
         savedAddresses={savedAddresses}

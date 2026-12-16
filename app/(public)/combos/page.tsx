@@ -27,19 +27,19 @@ export default async function CombosPage() {
   return (
     <main
       className={`min-h-screen py-10 sm:py-16 ${
-        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFDF7]"
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFFFF]"
       }`}
     >
       <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-10">
         <header className="text-center max-w-2xl mx-auto space-y-3">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF4E4] border border-[#E8DCC8] px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-[#9A6612]">
-            <Sparkles className="h-3.5 w-3.5 text-[#C8891A]" />
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFCF5] border border-[#EAE2D5] px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-[#AE8128]">
+            <Sparkles className="h-3.5 w-3.5 text-[#C99A32]" />
             <span>Curated Shringar Combos</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium text-[#2C1D13] tracking-tight">
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium text-[#29201D] tracking-tight">
             Complete Laddu Gopal Kits
           </h1>
-          <p className="text-sm sm:text-base text-[#806B57] leading-relaxed">
+          <p className="text-sm sm:text-base text-[#776D64] leading-relaxed">
             Pick your Gopal Ji size once and get matched poshak, mukut, bansuri, and accessory pieces at exclusive bundle savings.
             {offersConfig.freeDeliveryEnabled && offersConfig.freeDeliveryThreshold
               ? ` Free delivery unlocks above ₹${offersConfig.freeDeliveryThreshold.toLocaleString("en-IN")}.`
@@ -54,13 +54,13 @@ export default async function CombosPage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-3xl border border-[#E8DCC8] bg-white p-10 text-center space-y-4">
-            <p className="font-serif text-xl text-[#3B2416]">
+          <div className="rounded-3xl border border-[#EAE2D5] bg-white p-10 text-center space-y-4">
+            <p className="font-serif text-xl text-[#29201D]">
               No active combo kits configured right now.
             </p>
             <Link
               href="/shop"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#C8891A] px-6 py-3 text-sm font-bold text-white"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#800020] px-6 py-3 text-sm font-bold text-white"
             >
               <span>Browse All Offerings</span>
               <ArrowRight className="h-4 w-4" />

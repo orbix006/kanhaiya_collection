@@ -2,8 +2,10 @@
 
 import React from "react";
 import Link from "next/link";
+import { Heart } from "lucide-react";
 import { SkeletonImage } from "@/components/ui/skeleton-image";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
+import { useLovedProducts } from "@/components/loved/loved-context";
 import { useI18n } from "@/lib/i18n/client";
 
 interface ProductCardItem {
@@ -35,6 +37,8 @@ export function ProductCard<T extends ProductCardItem>({
   onView,
 }: ProductCardProps<T>) {
   const { t } = useI18n();
+  const { isLoved, toggleLove, hydrated } = useLovedProducts();
+  const productLoved = hydrated && isLoved(product.id);
   const effectiveBasePrice = Number(product.base_price ?? (product as any).price ?? 0);
   const effectiveComparePrice =
     product.compare_at_price !== undefined && product.compare_at_price !== null
@@ -73,25 +77,88 @@ export function ProductCard<T extends ProductCardItem>({
       ? !Boolean((product as any).in_stock)
       : effectiveStock !== undefined && effectiveStock <= 0;
 
-  const [showSecondaryTouch, setShowSecondaryTouch] = React.useState(false);
+  const [activeIndex, setActiveIndex] = React.useState(0);
+  const [isHovering, setIsHovering] = React.useState(false);
+  const intervalRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
+  const preloadedRef = React.useRef<Set<string>>(new Set());
 
-  const imageList = Array.isArray((product as any).images) ? (product as any).images : [];
-  const displayImageUrl =
-    product.image_url ||
-    imageList.find((img: any) => img.is_primary)?.image_url ||
-    imageList.find((img: any) => img.is_primary)?.url ||
-    imageList[0]?.image_url ||
-    imageList[0]?.url ||
-    null;
+  const imageUrls = React.useMemo(() => {
+    const rawList = Array.isArray((product as any).images) ? (product as any).images : [];
+    const sortedList = [...rawList].sort(
+      (a: any, b: any) => Number(a?.display_order ?? a?.sort_order ?? 0) - Number(b?.display_order ?? b?.sort_order ?? 0)
+    );
+    const primaryCandidate =
+      product.image_url ||
+      sortedList.find((img: any) => img?.is_primary)?.image_url ||
+      sortedList.find((img: any) => img?.is_primary)?.url ||
+      sortedList[0]?.image_url ||
+      sortedList[0]?.url ||
+      null;
 
-  const secondaryImageObj = imageList.find((img: any) => {
-    const candidate = img?.image_url || img?.url;
-    return candidate && candidate !== displayImageUrl;
-  });
-  const secondaryImageUrl: string | null =
-    secondaryImageObj?.image_url || secondaryImageObj?.url || null;
+    const urls: string[] = [];
+    if (primaryCandidate && typeof primaryCandidate === "string") {
+      urls.push(primaryCandidate);
+    }
+    for (const img of sortedList) {
+      const candidate = img?.image_url || img?.url;
+      if (candidate && typeof candidate === "string" && !urls.includes(candidate)) {
+        urls.push(candidate);
+      }
+    }
+    return urls;
+  }, [product]);
+
+  const hasSlideshow = imageUrls.length > 1;
+  const safeActiveIndex = activeIndex < imageUrls.length ? activeIndex : 0;
+
+  const preloadUrl = React.useCallback((url?: string) => {
+    if (!url || typeof window === "undefined") return;
+    if (preloadedRef.current.has(url)) return;
+    preloadedRef.current.add(url);
+    const img = new window.Image();
+    img.src = url;
+  }, []);
+
+  const clearSlideshowTimer = React.useCallback(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  }, []);
+
+  React.useEffect(() => {
+    return () => clearSlideshowTimer();
+  }, [clearSlideshowTimer]);
+
+  React.useEffect(() => {
+    if (!isHovering || !hasSlideshow) return;
+    const nextUrl = imageUrls[(safeActiveIndex + 1) % imageUrls.length];
+    preloadUrl(nextUrl);
+  }, [isHovering, hasSlideshow, imageUrls, safeActiveIndex, preloadUrl]);
+
+  const handleMouseEnter = () => {
+    if (!hasSlideshow || typeof window === "undefined") return;
+    // Respect touch devices and reduced-motion preferences
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    clearSlideshowTimer();
+    setIsHovering(true);
+    preloadUrl(imageUrls[1]);
+
+    intervalRef.current = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % imageUrls.length);
+    }, 1000);
+  };
+
+  const handleMouseLeave = () => {
+    clearSlideshowTimer();
+    setIsHovering(false);
+    setActiveIndex(0);
+  };
 
   const handleClick = () => {
+    clearSlideshowTimer();
     if (typeof window !== "undefined") {
       try {
         const stored = localStorage.getItem("kanhaiya_recently_viewed");
@@ -112,60 +179,66 @@ export function ProductCard<T extends ProductCardItem>({
 
   return (
     <article
-      className={`group relative flex h-full flex-col rounded-lg bg-white border border-[#ECE4D6] overflow-hidden transition-[transform,box-shadow,border-color,background-color] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none md:hover:-translate-y-1 md:hover:bg-[#FFFEFB] md:hover:border-[#C8891A]/45 md:hover:shadow-[0_14px_34px_rgba(59,36,22,0.08)] active:scale-[0.99] md:active:scale-100 ${className}`}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      className={`group relative flex h-full flex-col rounded-xl bg-white border border-[#EAE2D5] overflow-hidden transition-[box-shadow,border-color,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:hover:bg-[#FFFCF5] md:hover:border-[#C99A32]/65 md:hover:shadow-[0_14px_34px_rgba(41,32,29,0.08)] ${className}`}
     >
       {/* Dominant Edge-to-Edge Product Photography Area */}
       <Link
         href={`/shop/product/${product.slug}`}
         onClick={handleClick}
-        className="relative aspect-[4/5] w-full overflow-hidden bg-[#F7F3EB] flex items-center justify-center"
+        className="relative aspect-[4/5] w-full overflow-hidden bg-[#F8F3E9] flex items-center justify-center"
         tabIndex={-1}
       >
-        {displayImageUrl ? (
+        {imageUrls.length > 0 ? (
           <>
-            <SkeletonImage
-              src={displayImageUrl}
-              alt={product.name}
-              fill
-              priority={priority}
-              loading={priority ? undefined : "lazy"}
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              unoptimized={
-                displayImageUrl.startsWith("http") ||
-                displayImageUrl.startsWith("blob:") ||
-                displayImageUrl.startsWith("data:")
-              }
-              className={`object-cover object-center transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none ${
-                secondaryImageUrl
-                  ? showSecondaryTouch
-                    ? "opacity-0 scale-[1.03]"
-                    : "md:group-hover:opacity-0 md:group-hover:scale-[1.04]"
-                  : "md:group-hover:scale-[1.04]"
-              }`}
-            />
-            {secondaryImageUrl && (
-              <SkeletonImage
-                src={secondaryImageUrl}
-                alt={`${product.name} alternate view`}
-                fill
-                loading="lazy"
-                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                unoptimized={
-                  secondaryImageUrl.startsWith("http") ||
-                  secondaryImageUrl.startsWith("blob:") ||
-                  secondaryImageUrl.startsWith("data:")
-                }
-                className={`object-cover object-center transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none ${
-                  showSecondaryTouch
-                    ? "opacity-100 scale-100"
-                    : "opacity-0 scale-[1.02] md:group-hover:opacity-100 md:group-hover:scale-100"
-                }`}
-              />
+            {imageUrls.map((src, idx) => {
+              const isVisible = idx === safeActiveIndex;
+              // Avoid eagerly mounting off-screen 3+ slides until card is hovered/cycled
+              const shouldRender = idx === 0 || isVisible || isHovering;
+              if (!shouldRender) return null;
+
+              return (
+                <SkeletonImage
+                  key={src}
+                  src={src}
+                  alt={idx === 0 ? product.name : `${product.name} view ${idx + 1}`}
+                  fill
+                  priority={priority && idx === 0}
+                  loading={priority && idx === 0 ? undefined : "lazy"}
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                  unoptimized={
+                    src.startsWith("http") ||
+                    src.startsWith("blob:") ||
+                    src.startsWith("data:")
+                  }
+                  className={`object-cover object-center transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+                    isVisible ? "opacity-100 z-[1]" : "opacity-0 z-0 pointer-events-none"
+                  }`}
+                />
+              );
+            })}
+
+            {/* Subtle Desktop Slideshow Frame Dots (when hovered with 2+ images) */}
+            {hasSlideshow && isHovering && (
+              <div
+                aria-hidden="true"
+                className="hidden md:flex items-center justify-center gap-1 absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 px-2 py-1 rounded-full bg-white/85 backdrop-blur-xs border border-[#EAE2D5]/80 pointer-events-none"
+              >
+                {imageUrls.map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={`block h-1 rounded-full transition-all duration-300 ${
+                      idx === safeActiveIndex ? "w-3.5 bg-[#800020]" : "w-1 bg-[#C99A32]/50"
+                    }`}
+                  />
+                ))}
+              </div>
             )}
           </>
         ) : (
-          <div className="flex flex-col items-center justify-center p-4 text-center text-[#806B57]">
-            <span className="font-serif text-sm font-medium text-[#3B2416]/75">
+          <div className="flex flex-col items-center justify-center p-4 text-center text-[#776D64]">
+            <span className="font-serif text-sm font-medium text-[#29201D]/75">
               {product.name}
             </span>
             <span className="text-[10px] uppercase tracking-[0.18em] text-[#A47932] font-medium mt-1">
@@ -174,26 +247,55 @@ export function ProductCard<T extends ProductCardItem>({
           </div>
         )}
 
+        {/* Instant Local-Storage Heart / Love Toggle */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleLove(product.id);
+          }}
+          aria-pressed={productLoved}
+          aria-label={
+            productLoved
+              ? `Remove ${product.name} from featured items`
+              : `Love ${product.name}`
+          }
+          title={productLoved ? "Remove from Loved" : "Save to Our Featured Items"}
+          className={`absolute top-2.5 left-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border shadow-2xs backdrop-blur-xs transition-all duration-150 active:scale-90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32] ${
+            productLoved
+              ? "bg-[#FFFCF5]/95 border-[#800020]/35 text-[#800020]"
+              : "bg-white/90 border-[#EAE2D5] text-[#776D64] hover:border-[#C99A32] hover:text-[#800020]"
+          }`}
+        >
+          <Heart
+            aria-hidden="true"
+            className={`h-4 w-4 transition-transform duration-150 ${
+              productLoved ? "fill-[#800020] text-[#800020] scale-105" : "stroke-[1.9]"
+            }`}
+          />
+        </button>
+
         {/* Quiet Out-of-Stock Marker (only when unavailable) */}
         {isOutOfStock && (
-          <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 rounded-full bg-[#2C1D13]/80 backdrop-blur-xs px-3 py-0.5 text-[10px] font-sans font-medium uppercase tracking-[0.14em] text-[#FFFDF7] pointer-events-none">
+          <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 rounded-full bg-[#29201D]/80 backdrop-blur-xs px-3 py-0.5 text-[10px] font-sans font-medium uppercase tracking-[0.14em] text-[#FFFFFF] pointer-events-none">
             {t("product.soldOut")}
           </span>
         )}
 
         {/* Subtle Mobile Alternate-View Switch (only when 2+ images exist) */}
-        {secondaryImageUrl && (
+        {hasSlideshow && (
           <button
             type="button"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              setShowSecondaryTouch((prev) => !prev);
+              setActiveIndex((prev) => (prev + 1) % imageUrls.length);
             }}
             aria-label={`Toggle alternate image for ${product.name}`}
-            className="md:hidden absolute top-2.5 right-2.5 z-10 h-6 px-2 rounded-full bg-white/90 backdrop-blur-xs border border-[#E8DCC8] text-[9px] font-semibold tracking-wider text-[#3B2416] shadow-2xs cursor-pointer"
+            className="md:hidden absolute top-2.5 right-2.5 z-10 h-6 px-2 rounded-full bg-white/95 backdrop-blur-xs border border-[#EAE2D5] text-[9px] font-semibold tracking-wider text-[#29201D] shadow-2xs cursor-pointer"
           >
-            {showSecondaryTouch ? "2/2" : "1/2"}
+            {safeActiveIndex + 1}/{imageUrls.length}
           </button>
         )}
       </Link>
@@ -201,13 +303,13 @@ export function ProductCard<T extends ProductCardItem>({
       {/* Centered Editorial Information Block */}
       <div className="flex flex-1 flex-col items-center text-center px-3 pt-3.5 pb-4 sm:px-5 sm:pt-4 sm:pb-5">
         {categoryName ? (
-          <span className="text-[10px] font-sans font-medium uppercase tracking-[0.16em] text-[#8D7A67] mb-1 line-clamp-1">
+          <span className="text-[10px] font-sans font-medium uppercase tracking-[0.16em] text-[#776D64] mb-1 line-clamp-1">
             {categoryName}
           </span>
         ) : null}
 
         {/* Centered Refined Serif Product Name */}
-        <h3 className="font-serif text-[14px] min-[390px]:text-[15px] sm:text-[17px] font-medium text-[#2C1D13] transition-colors duration-300 group-hover:text-[#9A6612] line-clamp-2 leading-[1.35] min-h-[2.7em]">
+        <h3 className="font-serif text-[14px] min-[390px]:text-[15px] sm:text-[17px] font-medium text-[#29201D] transition-colors duration-300 group-hover:text-[#800020] line-clamp-2 leading-[1.35] min-h-[2.7em]">
           <Link href={`/shop/product/${product.slug}`} onClick={handleClick}>
             {product.name}
           </Link>
@@ -215,16 +317,16 @@ export function ProductCard<T extends ProductCardItem>({
 
         {/* Centered Understated Pricing */}
         <div className="mt-1.5 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 font-sans">
-          <span className="text-sm sm:text-[15px] font-semibold tracking-wide text-[#2C1D13]">
+          <span className="text-sm sm:text-[15px] font-semibold tracking-wide text-[#29201D]">
             {formattedPrice}
           </span>
           {formattedComparePrice ? (
-            <span className="text-[11px] sm:text-xs text-[#8D7C6B] line-through">
+            <span className="text-[11px] sm:text-xs text-[#776D64] line-through">
               {formattedComparePrice}
             </span>
           ) : null}
           {discountPercent ? (
-            <span className="text-[10px] sm:text-[11px] font-medium tracking-wide text-[#9A5E25]">
+            <span className="text-[10px] sm:text-[11px] font-semibold tracking-wide text-[#B83232]">
               {t("product.discountOff", { percent: discountPercent })}
             </span>
           ) : null}

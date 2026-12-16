@@ -148,16 +148,16 @@ function LoginForm() {
   };
 
   return (
-    <div className="w-full max-w-[440px] bg-white border border-[#E8DCC8] rounded-3xl shadow-[0_12px_40px_rgba(59,36,22,0.08)] overflow-hidden font-sans">
+    <div className="w-full max-w-[440px] bg-white border border-[#EAE2D5] rounded-3xl shadow-[0_12px_40px_rgba(59,36,22,0.08)] overflow-hidden font-sans">
       {/* Subtle Top Accent Bar */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-[#C8891A]/70 via-[#C8891A] to-[#8B4513]/70" />
+      <div className="h-1.5 w-full bg-gradient-to-r from-[#C99A32]/70 via-[#C99A32] to-[#8B4513]/70" />
 
       <div className="p-5 sm:p-8 space-y-6">
         {/* Top Row: Back Button & Security Badge */}
         <div className="flex items-center justify-between gap-2">
           <BackButton fallbackHref="/" label="Back" />
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFF8EC] border border-[#E8DCC8] text-[11px] font-medium text-[#806B57]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#C8891A]" />
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFFCF5] border border-[#EAE2D5] text-[11px] font-medium text-[#776D64]">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#C99A32]" />
             <span>Secure Sign-In</span>
           </div>
         </div>
@@ -168,7 +168,7 @@ function LoginForm() {
             href="/"
             className="inline-flex items-center gap-2.5 group transition-opacity hover:opacity-90"
           >
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white border border-[#E8DCC8] ring-1 ring-[#C8891A]/20 p-1 overflow-hidden shrink-0 shadow-xs">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white border border-[#EAE2D5] ring-1 ring-[#C99A32]/20 p-1 overflow-hidden shrink-0 shadow-xs">
               <img
                 src="/logo.png"
                 alt="Kanhaiya Collection Logo"
@@ -176,20 +176,20 @@ function LoginForm() {
               />
             </div>
             <div className="text-left">
-              <span className="block font-serif text-xl sm:text-2xl font-semibold tracking-tight text-[#3B2416] leading-none">
+              <span className="block font-serif text-xl sm:text-2xl font-semibold tracking-tight text-[#29201D] leading-none">
                 Kanhaiya Collection
               </span>
-              <span className="block text-[10px] uppercase tracking-[0.14em] text-[#806B57] font-medium mt-1">
+              <span className="block text-[10px] uppercase tracking-[0.14em] text-[#776D64] font-medium mt-1">
                 Sacred Devotion & Craft
               </span>
             </div>
           </Link>
 
           <div className="pt-2 space-y-1">
-            <h1 className="font-serif text-2xl sm:text-[28px] font-semibold tracking-tight text-[#3B2416] leading-tight">
+            <h1 className="font-serif text-2xl sm:text-[28px] font-semibold tracking-tight text-[#29201D] leading-tight">
               Sign in to your account
             </h1>
-            <p className="text-xs sm:text-sm text-[#806B57] font-normal">
+            <p className="text-xs sm:text-sm text-[#776D64] font-normal">
               Access your orders, saved addresses, and spiritual catalog
             </p>
           </div>
@@ -199,7 +199,7 @@ function LoginForm() {
         {message && (
           <div
             role="status"
-            className="p-3.5 text-xs sm:text-sm rounded-xl bg-[#FFF8EC] border border-[#C8891A]/30 text-[#8B4513] leading-relaxed"
+            className="p-3.5 text-xs sm:text-sm rounded-xl bg-[#FFFCF5] border border-[#C99A32]/30 text-[#800020] leading-relaxed"
           >
             {message}
           </div>
@@ -220,7 +220,7 @@ function LoginForm() {
                   type="button"
                   onClick={handleResendVerification}
                   disabled={isResendingVerification}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8B4513] underline underline-offset-2 hover:text-[#C8891A] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#800020] underline underline-offset-2 hover:text-[#800020] disabled:opacity-50 cursor-pointer"
                 >
                   {isResendingVerification ? (
                     <>
@@ -265,11 +265,11 @@ function LoginForm() {
             type="button"
             onClick={handleGoogleSignIn}
             disabled={isBusy}
-            className="w-full h-11 px-4 inline-flex items-center justify-center gap-3 rounded-xl border border-[#E8DCC8] bg-white text-sm font-semibold text-[#3B2416] hover:bg-[#FFFDF7] hover:border-[#C8891A]/50 active:scale-[0.99] transition-all shadow-2xs disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+            className="w-full h-11 px-4 inline-flex items-center justify-center gap-3 rounded-xl border border-[#EAE2D5] bg-white text-sm font-semibold text-[#29201D] hover:bg-[#FFFFFF] hover:border-[#C99A32]/50 active:scale-[0.99] transition-all shadow-2xs disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
             {isGoogleLoading ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin text-[#C8891A]" />
+                <Loader2 className="h-4 w-4 animate-spin text-[#C99A32]" />
                 <span>Connecting to Google...</span>
               </>
             ) : (
@@ -282,11 +282,11 @@ function LoginForm() {
 
           {/* Subtle OR Divider */}
           <div className="relative flex items-center py-0.5">
-            <div className="flex-grow border-t border-[#E8DCC8]" />
-            <span className="shrink-0 px-3 text-[11px] font-semibold uppercase tracking-widest text-[#806B57]/80">
+            <div className="flex-grow border-t border-[#EAE2D5]" />
+            <span className="shrink-0 px-3 text-[11px] font-semibold uppercase tracking-widest text-[#776D64]/80">
               OR
             </span>
-            <div className="flex-grow border-t border-[#E8DCC8]" />
+            <div className="flex-grow border-t border-[#EAE2D5]" />
           </div>
         </div>
 
@@ -297,13 +297,13 @@ function LoginForm() {
           {/* Email Field */}
           <div className="space-y-1.5 text-left">
             <label
-              className="block text-xs font-semibold uppercase tracking-wider text-[#806B57]"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#776D64]"
               htmlFor="email"
             >
               Email Address
             </label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#806B57]/70" />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#776D64]/70" />
               <input
                 id="email"
                 name="email"
@@ -314,7 +314,7 @@ function LoginForm() {
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={isBusy}
                 placeholder="you@example.com"
-                className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-[#E8DCC8] bg-[#FFFDF7] text-sm text-[#3B2416] placeholder-[#806B57]/55 focus:bg-white focus:outline-none focus:border-[#C8891A] focus:ring-2 focus:ring-[#C8891A]/20 transition-all disabled:opacity-60"
+                className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-[#EAE2D5] bg-[#FFFFFF] text-sm text-[#29201D] placeholder-[#776D64]/55 focus:bg-white focus:outline-none focus:border-[#C99A32] focus:ring-2 focus:ring-[#C99A32]/20 transition-all disabled:opacity-60"
               />
             </div>
           </div>
@@ -323,20 +323,20 @@ function LoginForm() {
           <div className="space-y-1.5 text-left">
             <div className="flex items-center justify-between gap-2">
               <label
-                className="block text-xs font-semibold uppercase tracking-wider text-[#806B57]"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#776D64]"
                 htmlFor="password"
               >
                 Password
               </label>
               <Link
                 href="/forgot-password"
-                className="text-xs text-[#C8891A] font-semibold hover:text-[#B37814] hover:underline transition-colors"
+                className="text-xs text-[#C99A32] font-semibold hover:text-[#AE8128] hover:underline transition-colors"
               >
                 Forgot password?
               </Link>
             </div>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#806B57]/70" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#776D64]/70" />
               <input
                 id="password"
                 name="password"
@@ -347,7 +347,7 @@ function LoginForm() {
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={isBusy}
                 placeholder="Enter your password"
-                className="w-full h-11 pl-10 pr-11 rounded-xl border border-[#E8DCC8] bg-[#FFFDF7] text-sm text-[#3B2416] placeholder-[#806B57]/55 focus:bg-white focus:outline-none focus:border-[#C8891A] focus:ring-2 focus:ring-[#C8891A]/20 transition-all disabled:opacity-60"
+                className="w-full h-11 pl-10 pr-11 rounded-xl border border-[#EAE2D5] bg-[#FFFFFF] text-sm text-[#29201D] placeholder-[#776D64]/55 focus:bg-white focus:outline-none focus:border-[#C99A32] focus:ring-2 focus:ring-[#C99A32]/20 transition-all disabled:opacity-60"
               />
               <button
                 type="button"
@@ -355,7 +355,7 @@ function LoginForm() {
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 aria-pressed={showPassword}
                 title={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-[#806B57] hover:text-[#3B2416] hover:bg-[#F8F1E3]/70 transition-colors cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-[#776D64] hover:text-[#29201D] hover:bg-[#F8F3E9]/70 transition-colors cursor-pointer"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />
@@ -369,7 +369,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={isBusy}
-            className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-[#C8891A] text-white font-semibold text-sm hover:bg-[#B37814] active:scale-[0.99] transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-[0_4px_14px_rgba(200,137,26,0.28)] cursor-pointer"
+            className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-[#800020] text-white font-semibold text-sm hover:bg-[#5B1025] active:scale-[0.99] transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-[0_4px_14px_rgba(200,137,26,0.28)] cursor-pointer"
           >
             {isPending ? (
               <>
@@ -386,12 +386,12 @@ function LoginForm() {
         </form>
 
         {/* Footer Links */}
-        <div className="pt-2 border-t border-[#E8DCC8]/70 text-center space-y-2">
-          <p className="text-xs sm:text-sm text-[#806B57]">
+        <div className="pt-2 border-t border-[#EAE2D5]/70 text-center space-y-2">
+          <p className="text-xs sm:text-sm text-[#776D64]">
             Don&apos;t have an account?{" "}
             <Link
               href="/signup"
-              className="font-semibold text-[#C8891A] hover:text-[#B37814] hover:underline transition-colors"
+              className="font-semibold text-[#C99A32] hover:text-[#AE8128] hover:underline transition-colors"
             >
               Create an account
             </Link>
@@ -406,7 +406,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="w-full max-w-[440px] p-8 bg-white border border-[#E8DCC8] rounded-3xl text-center text-sm text-[#806B57] font-sans shadow-sm">
+        <div className="w-full max-w-[440px] p-8 bg-white border border-[#EAE2D5] rounded-3xl text-center text-sm text-[#776D64] font-sans shadow-sm">
           Loading sign-in form...
         </div>
       }

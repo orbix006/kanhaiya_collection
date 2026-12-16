@@ -9,38 +9,45 @@ export const CALM_MODE_COOKIE_NAME = "calm_mode";
 export const CALM_MODE_CHANGE_EVENT = "ambient:calm-change";
 
 export function isAmbientBgEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_AMBIENT_BG === "true";
+  return process.env.NEXT_PUBLIC_AMBIENT_BG !== "false";
 }
 
 /**
- * Single route configuration list governing where Ambient Background runs.
- * - "off": cart, checkout, payment, login/auth, account/orders, admin
- * - "full": Layers 1, 2, and 3 (canvas particles) on homepage and category/listing pages
- * - "static-glow": Layers 1 and 2 only on product and content pages
+ * Single route configuration governing website-wide Living Divine Background density.
+ * - "off": admin and auth screens
+ * - "full": all 4 visual layers across storefront discovery, listing, categories, PDP, and content pages
+ * - "static-glow": gentle margin-only glow & whisper-light dust on cart, checkout, account, orders, and tracking
  */
 export const AMBIENT_ROUTE_CONFIG = {
   excludedPrefixes: [
-    "/cart",
-    "/checkout",
-    "/payment",
     "/login",
     "/signup",
     "/forgot-password",
     "/reset-password",
     "/auth",
-    "/account",
-    "/my-account",
-    "/orders",
     "/admin",
     "/403",
   ],
-  particleExactPaths: ["/", "/categories", "/shop"],
-  particlePrefixes: ["/categories/"],
-  particleExcludedPrefixes: ["/shop/product/", "/product/", "/products/"],
+  gentlePrefixes: [
+    "/cart",
+    "/checkout",
+    "/payment",
+    "/account",
+    "/my-account",
+    "/orders",
+    "/track",
+    "/terms",
+    "/privacy",
+    "/privacy-policy",
+    "/cancellation",
+    "/return",
+    "/refund",
+    "/shipping",
+  ],
 } as const;
 
 export function getAmbientRouteMode(pathname: string | null | undefined): AmbientRouteMode {
-  if (!pathname) return "off";
+  if (!pathname) return "full";
   const path = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
 
   for (const prefix of AMBIENT_ROUTE_CONFIG.excludedPrefixes) {
@@ -49,27 +56,13 @@ export function getAmbientRouteMode(pathname: string | null | undefined): Ambien
     }
   }
 
-  for (const pExcluded of AMBIENT_ROUTE_CONFIG.particleExcludedPrefixes) {
-    if (path.startsWith(pExcluded)) {
+  for (const prefix of AMBIENT_ROUTE_CONFIG.gentlePrefixes) {
+    if (path === prefix || path.startsWith(`${prefix}/`)) {
       return "static-glow";
     }
   }
 
-  if (
-    AMBIENT_ROUTE_CONFIG.particleExactPaths.includes(
-      path as (typeof AMBIENT_ROUTE_CONFIG.particleExactPaths)[number]
-    )
-  ) {
-    return "full";
-  }
-
-  for (const prefix of AMBIENT_ROUTE_CONFIG.particlePrefixes) {
-    if (path.startsWith(prefix)) {
-      return "full";
-    }
-  }
-
-  return "static-glow";
+  return "full";
 }
 
 /**

@@ -661,17 +661,20 @@ export async function getUserCart(
     }
   }
 
-  const dbOffersConfig = await getDbOffersConfig();
-
   const isGuestUser =
     userId.startsWith("guest_") || userId === "demo-user-id";
 
   // Guest / local fallback (durable HTTP cookie backed + memory mirror)
   if (!isConfigured || isGuestUser) {
+    const [dbOffersConfig, bundleEntries, cookieItems] = await Promise.all([
+      getDbOffersConfig(),
+      readAppliedBundlesCookie(),
+      isGuestUser ? readGuestCartCookie() : Promise.resolve([]),
+    ]);
+
     let rawItems: DemoCartRow[] = [];
 
     if (isGuestUser) {
-      const cookieItems = await readGuestCartCookie();
       if (cookieItems.length > 0) {
         rawItems = cookieItems.map((it) => ({
           id: `${userId}_${it.productId}`,
@@ -729,7 +732,6 @@ export async function getUserCart(
       });
     }
 
-    const bundleEntries = await readAppliedBundlesCookie();
     const { verifiedBundles, bundleDiscount } = verifyActiveBundlesForItems(
       bundleEntries,
       detailedItems
@@ -756,29 +758,37 @@ export async function getUserCart(
   const supabase = await createClient();
 
   // Primary key on cart_items is (user_id, product_id)
-  const { data: cartRows, error: cartError } = await supabase
-    .from("cart_items")
-    .select(`
-      user_id,
-      product_id,
-      quantity,
-      added_at,
-      products (
-        id,
-        name,
-        slug,
-        price,
-        stock,
-        is_active,
-        product_images (
-          url,
-          is_primary,
-          sort_order
+  const [
+    dbOffersConfig,
+    bundleEntries,
+    { data: cartRows, error: cartError },
+  ] = await Promise.all([
+    getDbOffersConfig(),
+    readAppliedBundlesCookie(),
+    supabase
+      .from("cart_items")
+      .select(`
+        user_id,
+        product_id,
+        quantity,
+        added_at,
+        products (
+          id,
+          name,
+          slug,
+          price,
+          stock,
+          is_active,
+          product_images (
+            url,
+            is_primary,
+            sort_order
+          )
         )
-      )
-    `)
-    .eq("user_id", userId)
-    .order("added_at", { ascending: false });
+      `)
+      .eq("user_id", userId)
+      .order("added_at", { ascending: false }),
+  ]);
 
   if (cartError || !cartRows) {
     console.error("[getUserCart] Query error:", cartError?.message);
@@ -843,7 +853,6 @@ export async function getUserCart(
     });
   }
 
-  const bundleEntries = await readAppliedBundlesCookie();
   const { verifiedBundles, bundleDiscount } = verifyActiveBundlesForItems(
     bundleEntries,
     detailedItems
@@ -874,8 +883,6 @@ export async function getUserCartCount(userId: string): Promise<number> {
   const isConfigured =
     Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
     process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co";
-
-  const dbOffersConfig = await getDbOffersConfig();
 
   const isGuestUser =
     userId.startsWith("guest_") || userId === "demo-user-id";

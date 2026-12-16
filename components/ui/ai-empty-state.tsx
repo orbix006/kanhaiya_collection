@@ -43,16 +43,16 @@ export function AIEmptyState({
   };
 
   return (
-    <div className="relative w-full overflow-hidden rounded-3xl border border-[#E8DCC8] bg-gradient-to-b from-[#FFFDF7] via-[#FFFBF0] to-[#F8F1E3]/50 p-8 sm:p-12 md:p-16 text-center shadow-xs transition-all">
+    <div className="relative w-full overflow-hidden rounded-3xl border border-[#EAE2D5] bg-gradient-to-b from-[#FFFFFF] via-[#FFFBF0] to-[#F8F3E9]/50 p-8 sm:p-12 md:p-16 text-center shadow-xs transition-all">
       {/* Decorative Background Glows */}
-      <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-gradient-to-b from-[#C8891A]/10 to-transparent blur-2xl" />
+      <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-gradient-to-b from-[#C99A32]/10 to-transparent blur-2xl" />
 
       {/* Modern AI / Devotional Visual Indicator Badge */}
       <div className="relative mx-auto mb-6 flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center">
-        <div className="absolute inset-0 rounded-full bg-[#C8891A]/10 animate-ping opacity-40 duration-1000" />
-        <div className="relative flex h-full w-full items-center justify-center rounded-3xl bg-gradient-to-br from-[#FFFDF7] to-[#F8F1E3] border border-[#C8891A]/30 shadow-[0_8px_24px_rgba(200,137,26,0.12)]">
-          <PackageOpen className="h-9 w-9 sm:h-11 sm:w-11 text-[#C8891A]" strokeWidth={1.75} />
-          <div className="absolute -top-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#C8891A] text-white shadow-xs">
+        <div className="absolute inset-0 rounded-full bg-[#C99A32]/10 animate-ping opacity-40 duration-1000" />
+        <div className="relative flex h-full w-full items-center justify-center rounded-3xl bg-gradient-to-br from-[#FFFFFF] to-[#F8F3E9] border border-[#C99A32]/30 shadow-[0_8px_24px_rgba(200,137,26,0.12)]">
+          <PackageOpen className="h-9 w-9 sm:h-11 sm:w-11 text-[#C99A32]" strokeWidth={1.75} />
+          <div className="absolute -top-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#800020] text-white shadow-xs">
             <Sparkles className="h-4 w-4 animate-spin-slow" />
           </div>
         </div>
@@ -60,16 +60,16 @@ export function AIEmptyState({
 
       {/* Clear Typography Header & Secondary Message */}
       <div className="mx-auto max-w-lg">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F8F1E3] border border-[#E8DCC8] px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#C8891A] mb-3">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F8F3E9] border border-[#EAE2D5] px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#C99A32] mb-3">
           <Sparkles className="h-3 w-3" />
           <span>Real-time Inventory Discovery</span>
         </span>
 
-        <h3 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#3B2416]">
+        <h3 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#29201D]">
           {hasFilters ? "No Offerings Match Your Search" : title}
         </h3>
 
-        <p className="mt-3 text-xs sm:text-sm text-[#806B57] leading-relaxed font-sans font-normal">
+        <p className="mt-3 text-xs sm:text-sm text-[#776D64] leading-relaxed font-sans font-normal">
           {hasFilters
             ? "We couldn't find items matching your active filter criteria. Try adjusting your parameters or clear filters to view all sacred items."
             : description}
@@ -81,7 +81,7 @@ export function AIEmptyState({
         {hasFilters && clearFiltersHref ? (
           <Link
             href={clearFiltersHref}
-            className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-xl bg-[#C8891A] text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#B37814] transition-all hover:scale-[1.02] active:scale-[0.98]"
+            className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-xl bg-[#800020] text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#5B1025] transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
             <span>Clear All Filters</span>
             <ArrowRight className="h-4 w-4" />
@@ -89,7 +89,7 @@ export function AIEmptyState({
         ) : (
           <Link
             href={actionHref}
-            className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-xl bg-[#C8891A] text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#B37814] transition-all hover:scale-[1.02] active:scale-[0.98]"
+            className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-xl bg-[#800020] text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#5B1025] transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
             <Compass className="h-4 w-4" />
             <span>{actionText}</span>
@@ -100,9 +100,9 @@ export function AIEmptyState({
           type="button"
           onClick={handleRefresh}
           disabled={isRefreshing}
-          className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl border border-[#E8DCC8] bg-white hover:bg-[#F8F1E3] text-xs sm:text-sm font-semibold text-[#3B2416] transition-colors shadow-2xs disabled:opacity-60 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl border border-[#EAE2D5] bg-white hover:bg-[#F8F3E9] text-xs sm:text-sm font-semibold text-[#29201D] transition-colors shadow-2xs disabled:opacity-60 cursor-pointer"
         >
-          <RotateCw className={`h-4 w-4 text-[#C8891A] ${isRefreshing ? "animate-spin" : ""}`} />
+          <RotateCw className={`h-4 w-4 text-[#C99A32] ${isRefreshing ? "animate-spin" : ""}`} />
           <span>{isRefreshing ? "Checking Inventory..." : "Refresh Catalog"}</span>
         </button>
       </div>

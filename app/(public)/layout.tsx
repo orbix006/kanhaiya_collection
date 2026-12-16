@@ -17,6 +17,7 @@ import { CartToast } from "@/components/cart/cart-toast";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { WelcomeConnectModal } from "@/components/layout/welcome-connect-modal";
 import { CartProvider } from "@/components/cart/cart-context";
+import { LovedProductsProvider } from "@/components/loved/loved-context";
 import { getCartUserId, getUserCart } from "@/lib/data/cart";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getServerLocale } from "@/lib/i18n/server";
@@ -173,43 +174,45 @@ export default async function PublicLayout({
   return (
     <I18nProvider initialLang={lang}>
       <LocationProvider>
-        <CartProvider
-          initialItems={initialCartItems}
-          initialCount={initialCartCount}
-          initialSubtotal={initialSubtotal}
-          initialFreeDeliveryEnabled={initialFreeDeliveryEnabled}
-          initialFreeShippingThreshold={initialFreeShippingThreshold}
-          initialAmountForFreeShipping={initialAmountForFreeShipping}
-        >
-          <div
-            className={`relative flex min-h-screen flex-col ${
-              ambientEnabled ? "bg-transparent" : "bg-background"
-            } text-foreground w-full max-w-full overflow-x-clip`}
+        <LovedProductsProvider>
+          <CartProvider
+            initialItems={initialCartItems}
+            initialCount={initialCartCount}
+            initialSubtotal={initialSubtotal}
+            initialFreeDeliveryEnabled={initialFreeDeliveryEnabled}
+            initialFreeShippingThreshold={initialFreeShippingThreshold}
+            initialAmountForFreeShipping={initialAmountForFreeShipping}
           >
-            {ambientEnabled ? (
-              <AmbientBackground
-                initialCalmMode={initialCalmMode}
-                activeFestivalName={activeFestivalName}
-              />
-            ) : null}
-            <Header user={user} profile={profile} categories={categories} announcements={announcements} />
-            <main className="relative z-10 flex-1 min-w-0 w-full">
-              <PageTransition>{children}</PageTransition>
-            </main>
-            {/* Dedicated Visual Brand Section Immediately Before Footer */}
-            <div className="relative z-10">
-              <BrandStatement />
-              <Footer />
+            <div
+              className={`relative flex min-h-screen flex-col ${
+                ambientEnabled ? "bg-transparent" : "bg-background"
+              } text-foreground w-full max-w-full overflow-x-clip`}
+            >
+              {ambientEnabled ? (
+                <AmbientBackground
+                  initialCalmMode={initialCalmMode}
+                  activeFestivalName={activeFestivalName}
+                />
+              ) : null}
+              <Header user={user} profile={profile} categories={categories} announcements={announcements} />
+              <main className="relative z-10 flex-1 min-w-0 w-full">
+                <PageTransition>{children}</PageTransition>
+              </main>
+              {/* Dedicated Visual Brand Section Immediately Before Footer */}
+              <div className="relative z-10">
+                <BrandStatement />
+                <Footer />
+              </div>
+              <LocationModal />
+              {/* Floating WhatsApp CTA */}
+              <WhatsAppStickyButton />
+              {/* Global Cart Slide-In Drawer, Welcome Popup & Toast Notifications */}
+              <WelcomeConnectModal />
+              <CartDrawer />
+              <CartToast />
             </div>
-            <LocationModal />
-            {/* Floating WhatsApp CTA */}
-            <WhatsAppStickyButton />
-            {/* Global Cart Slide-In Drawer, Welcome Popup & Toast Notifications */}
-            <WelcomeConnectModal />
-            <CartDrawer />
-            <CartToast />
-          </div>
-        </CartProvider>
+          </CartProvider>
+        </LovedProductsProvider>
       </LocationProvider>
     </I18nProvider>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -38,10 +38,26 @@ export function CartView({ initialCart }: CartViewProps) {
   const router = useRouter();
   const { t } = useI18n();
   const [cart, setCart] = useState<CartSummary>(initialCart);
+  const cartRef = useRef<CartSummary>(initialCart);
+  const confirmedCartRef = useRef<CartSummary>(initialCart);
+  const qtyTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const qtySeqRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
     setCart(initialCart);
+    cartRef.current = initialCart;
+    confirmedCartRef.current = initialCart;
   }, [initialCart]);
+
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(qtyTimersRef.current).forEach((timer) => clearTimeout(timer));
+    };
+  }, []);
 
   useEffect(() => {
     if (
@@ -62,148 +78,205 @@ export function CartView({ initialCart }: CartViewProps) {
     }
   }, [cart.free_delivery_enabled, cart.items.length, cart.amount_for_free_shipping, cart.free_shipping_threshold, cart.subtotal]);
   const [isPending, startTransition] = useTransition();
-  const [busyItemId, setBusyItemId] = useState<string | null>(null);
+  const [syncingIds, setSyncingIds] = useState<Record<string, boolean>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [couponCodeInput, setCouponCodeInput] = useState("");
   const [couponError, setCouponError] = useState<string | null>(null);
   const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
 
-  const dispatchCartEvent = (newCount: number) => {
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(
-        new CustomEvent("cart:updated", { detail: { count: newCount } })
+  const dispatchCartEvent = useCallback(
+    (newCount: number, itemsMapPatch?: Record<string, number>) => {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("cart:updated", {
+            detail: { count: newCount, skipRefresh: true, itemsMapPatch },
+          })
+        );
+      }
+    },
+    []
+  );
+
+  const recalculateCartSnapshot = useCallback(
+    (prev: CartSummary, updatedItems: CartItemWithDetails[]): CartSummary => {
+      const subtotal = updatedItems.reduce((acc, it) => acc + it.subtotal, 0);
+      const pricing = computeOrderTotals({
+        subtotal,
+        couponCode: prev.applied_coupon?.code || null,
+        bundleDiscount: prev.bundle_discount || 0,
+        hasItems: updatedItems.length > 0,
+        config: {
+          ...(rawOffersConfig as OffersConfig),
+          freeDeliveryEnabled: prev.free_delivery_enabled,
+          freeDeliveryThreshold: prev.free_shipping_threshold,
+        },
+      });
+      const total = Math.max(
+        0,
+        subtotal - pricing.bundleDiscount - pricing.couponDiscount + pricing.shippingFee
       );
-    }
-  };
+
+      return {
+        ...prev,
+        items: updatedItems,
+        item_count: updatedItems.reduce((acc, it) => acc + it.quantity, 0),
+        distinct_count: updatedItems.length,
+        subtotal,
+        discount: pricing.couponDiscount,
+        coupon_discount: pricing.couponDiscount,
+        bundle_discount: pricing.bundleDiscount,
+        shipping_fee: pricing.shippingFee,
+        total,
+        eligible_coupons: pricing.eligibleCoupons,
+        free_delivery_enabled: pricing.freeDelivery.enabled,
+        free_shipping_threshold: pricing.freeDelivery.threshold,
+        amount_for_free_shipping: pricing.freeDelivery.amountRemaining,
+        free_delivery_progress: pricing.freeDelivery.progressPercent,
+        free_delivery_qualified: pricing.freeDelivery.qualified,
+        has_out_of_stock: updatedItems.some((it) => it.is_out_of_stock),
+        has_stock_exceeded: updatedItems.some((it) => it.exceeds_stock),
+      };
+    },
+    []
+  );
 
   const handleUpdateQuantity = (item: CartItemWithDetails, newQty: number) => {
     if (newQty < 1 || newQty > 20 || item.is_out_of_stock) return;
-    setBusyItemId(item.id);
     setErrorMessage(null);
 
-    startTransition(async () => {
-      const res = await updateCartQuantityAction({
-        cartItemId: item.id,
-        quantity: newQty,
-      });
+    const prevConfirmed = confirmedCartRef.current;
 
-      setBusyItemId(null);
-      if (res?.error) {
-        setErrorMessage(res.error);
-      } else if (res?.success) {
-        dispatchCartEvent(res.newCartCount);
-        // Optimistically update local cart
-        setCart((prev) => {
-          const updatedItems = prev.items.map((it) => {
-            if (it.id === item.id) {
-              const subtotal = it.unit_price * newQty;
-              return {
-                ...it,
-                quantity: newQty,
-                subtotal,
-                exceeds_stock: false,
-              };
+    // 1. Immediate synchronous UI & totals update (<5ms)
+    const nextCart = recalculateCartSnapshot(
+      cartRef.current,
+      cartRef.current.items.map((it) =>
+        it.id === item.id
+          ? {
+              ...it,
+              quantity: newQty,
+              subtotal: it.unit_price * newQty,
+              exceeds_stock: false,
             }
-            return it;
-          });
+          : it
+      )
+    );
+    cartRef.current = nextCart;
+    setCart(nextCart);
+    dispatchCartEvent(nextCart.item_count, { [item.product_id]: newQty });
 
-          const subtotal = updatedItems.reduce((acc, it) => acc + it.subtotal, 0);
-          const pricing = computeOrderTotals({
-            subtotal,
-            couponCode: prev.applied_coupon?.code || null,
-            bundleDiscount: prev.bundle_discount || 0,
-            hasItems: updatedItems.length > 0,
-            config: {
-              ...(rawOffersConfig as OffersConfig),
-              freeDeliveryEnabled: prev.free_delivery_enabled,
-              freeDeliveryThreshold: prev.free_shipping_threshold,
-            },
-          });
-          const total = Math.max(
-            0,
-            subtotal - pricing.bundleDiscount - pricing.couponDiscount + pricing.shippingFee
-          );
+    // 2. Coalesce rapid +/- clicks into one background Supabase sync
+    if (qtyTimersRef.current[item.id]) {
+      clearTimeout(qtyTimersRef.current[item.id]);
+    }
+    const seq = (qtySeqRef.current[item.id] || 0) + 1;
+    qtySeqRef.current[item.id] = seq;
 
-          return {
-            ...prev,
-            items: updatedItems,
-            item_count: updatedItems.reduce((acc, it) => acc + it.quantity, 0),
-            subtotal,
-            discount: pricing.couponDiscount,
-            coupon_discount: pricing.couponDiscount,
-            bundle_discount: pricing.bundleDiscount,
-            shipping_fee: pricing.shippingFee,
-            total,
-            eligible_coupons: pricing.eligibleCoupons,
-            free_delivery_enabled: pricing.freeDelivery.enabled,
-            free_shipping_threshold: pricing.freeDelivery.threshold,
-            amount_for_free_shipping: pricing.freeDelivery.amountRemaining,
-            free_delivery_progress: pricing.freeDelivery.progressPercent,
-            free_delivery_qualified: pricing.freeDelivery.qualified,
-            has_stock_exceeded: updatedItems.some((it) => it.exceeds_stock),
-          };
+    qtyTimersRef.current[item.id] = setTimeout(async () => {
+      delete qtyTimersRef.current[item.id];
+      setSyncingIds((prev) => ({ ...prev, [item.id]: true }));
+      try {
+        const res = await updateCartQuantityAction({
+          cartItemId: item.id,
+          quantity: newQty,
         });
-        router.refresh();
+
+        if (qtySeqRef.current[item.id] !== seq) return;
+
+        if (res?.error) {
+          cartRef.current = prevConfirmed;
+          setCart(prevConfirmed);
+          dispatchCartEvent(prevConfirmed.item_count, {
+            [item.product_id]:
+              prevConfirmed.items.find((it) => it.id === item.id)?.quantity || 0,
+          });
+          setErrorMessage(res.error);
+        } else if (res?.success) {
+          confirmedCartRef.current = cartRef.current;
+          if (typeof res.newCartCount === "number") {
+            dispatchCartEvent(res.newCartCount);
+          }
+        }
+      } catch {
+        if (qtySeqRef.current[item.id] !== seq) return;
+        cartRef.current = prevConfirmed;
+        setCart(prevConfirmed);
+        dispatchCartEvent(prevConfirmed.item_count, {
+          [item.product_id]:
+            prevConfirmed.items.find((it) => it.id === item.id)?.quantity || 0,
+        });
+        setErrorMessage("Failed to sync quantity update. Previous quantity restored.");
+      } finally {
+        if (qtySeqRef.current[item.id] === seq) {
+          setSyncingIds((prev) => {
+            const copy = { ...prev };
+            delete copy[item.id];
+            return copy;
+          });
+        }
       }
-    });
+    }, 220);
   };
 
   const handleRemoveItem = (itemId: string) => {
-    setBusyItemId(itemId);
     setErrorMessage(null);
+    if (qtyTimersRef.current[itemId]) {
+      clearTimeout(qtyTimersRef.current[itemId]);
+      delete qtyTimersRef.current[itemId];
+    }
+    const seq = (qtySeqRef.current[itemId] || 0) + 1;
+    qtySeqRef.current[itemId] = seq;
 
-    startTransition(async () => {
-      const res = await removeCartItemAction(itemId);
-      setBusyItemId(null);
+    const prevConfirmed = confirmedCartRef.current;
+    const removedItem = cartRef.current.items.find((it) => it.id === itemId);
 
-      if (res?.error) {
-        setErrorMessage(res.error);
-      } else if (res?.success) {
-        dispatchCartEvent(res.newCartCount);
-        setCart((prev) => {
-          const updatedItems = prev.items.filter((it) => it.id !== itemId);
-          const subtotal = updatedItems.reduce((acc, it) => acc + it.subtotal, 0);
-          const pricing = computeOrderTotals({
-            subtotal,
-            couponCode: prev.applied_coupon?.code || null,
-            bundleDiscount: prev.bundle_discount || 0,
-            hasItems: updatedItems.length > 0,
-            config: {
-              ...(rawOffersConfig as OffersConfig),
-              freeDeliveryEnabled: prev.free_delivery_enabled,
-              freeDeliveryThreshold: prev.free_shipping_threshold,
-            },
+    // Immediate optimistic removal
+    const nextCart = recalculateCartSnapshot(
+      cartRef.current,
+      cartRef.current.items.filter((it) => it.id !== itemId)
+    );
+    cartRef.current = nextCart;
+    setCart(nextCart);
+    if (removedItem) {
+      dispatchCartEvent(nextCart.item_count, { [removedItem.product_id]: 0 });
+    }
+
+    setSyncingIds((prev) => ({ ...prev, [itemId]: true }));
+    void (async () => {
+      try {
+        const res = await removeCartItemAction(itemId);
+        if (res?.error) {
+          cartRef.current = prevConfirmed;
+          setCart(prevConfirmed);
+          if (removedItem) {
+            dispatchCartEvent(prevConfirmed.item_count, {
+              [removedItem.product_id]: removedItem.quantity,
+            });
+          }
+          setErrorMessage(res.error);
+        } else if (res?.success) {
+          confirmedCartRef.current = cartRef.current;
+          if (typeof res.newCartCount === "number") {
+            dispatchCartEvent(res.newCartCount);
+          }
+        }
+      } catch {
+        cartRef.current = prevConfirmed;
+        setCart(prevConfirmed);
+        if (removedItem) {
+          dispatchCartEvent(prevConfirmed.item_count, {
+            [removedItem.product_id]: removedItem.quantity,
           });
-          const total = Math.max(
-            0,
-            subtotal - pricing.bundleDiscount - pricing.couponDiscount + pricing.shippingFee
-          );
-
-          return {
-            ...prev,
-            items: updatedItems,
-            item_count: updatedItems.reduce((acc, it) => acc + it.quantity, 0),
-            distinct_count: updatedItems.length,
-            subtotal,
-            discount: pricing.couponDiscount,
-            coupon_discount: pricing.couponDiscount,
-            bundle_discount: pricing.bundleDiscount,
-            shipping_fee: pricing.shippingFee,
-            total,
-            eligible_coupons: pricing.eligibleCoupons,
-            free_delivery_enabled: pricing.freeDelivery.enabled,
-            free_shipping_threshold: pricing.freeDelivery.threshold,
-            amount_for_free_shipping: pricing.freeDelivery.amountRemaining,
-            free_delivery_progress: pricing.freeDelivery.progressPercent,
-            free_delivery_qualified: pricing.freeDelivery.qualified,
-            has_out_of_stock: updatedItems.some((it) => it.is_out_of_stock),
-            has_stock_exceeded: updatedItems.some((it) => it.exceeds_stock),
-          };
+        }
+        setErrorMessage("Failed to remove item. Please try again.");
+      } finally {
+        setSyncingIds((prev) => {
+          const copy = { ...prev };
+          delete copy[itemId];
+          return copy;
         });
-        router.refresh();
       }
-    });
+    })();
   };
 
   const handleClearCart = () => {
@@ -426,7 +499,7 @@ export function CartView({ initialCart }: CartViewProps) {
         {/* Cart Items List */}
         <div className="lg:col-span-8 space-y-4">
           {cart.items.map((item) => {
-            const isItemBusy = busyItemId === item.id || isPending;
+            const isSyncing = Boolean(syncingIds[item.id]);
             const isAtMaxLimit = item.is_out_of_stock || item.quantity >= 20;
 
             return (
@@ -472,8 +545,8 @@ export function CartView({ initialCart }: CartViewProps) {
                         <button
                           type="button"
                           onClick={() => handleRemoveItem(item.id)}
-                          disabled={isItemBusy}
-                          className="text-muted-foreground hover:text-destructive p-1 rounded-lg hover:bg-muted transition-colors disabled:opacity-50"
+                          disabled={isSyncing}
+                          className="text-muted-foreground hover:text-destructive p-1 rounded-lg hover:bg-muted transition-colors disabled:opacity-50 cursor-pointer"
                           title="Remove item"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -514,27 +587,27 @@ export function CartView({ initialCart }: CartViewProps) {
                           <button
                             type="button"
                             onClick={() => handleUpdateQuantity(item, item.quantity - 1)}
-                            disabled={isItemBusy || item.quantity <= 1}
-                            className="h-8 w-8 flex items-center justify-center text-foreground hover:bg-muted transition-colors disabled:opacity-30 rounded-l-xl"
+                            disabled={item.quantity <= 1}
+                            className="h-8 w-8 flex items-center justify-center text-foreground hover:bg-muted transition-colors disabled:opacity-30 rounded-l-xl cursor-pointer"
                             aria-label="Decrease quantity"
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
-                          <span className="w-10 text-center text-xs font-bold text-foreground">
+                          <span className="w-10 text-center text-xs font-bold text-foreground tabular-nums">
                             {item.quantity}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleUpdateQuantity(item, item.quantity + 1)}
-                            disabled={isItemBusy || isAtMaxLimit}
-                            className="h-8 w-8 flex items-center justify-center text-foreground hover:bg-muted transition-colors disabled:opacity-30 rounded-r-xl"
+                            disabled={isAtMaxLimit}
+                            className="h-8 w-8 flex items-center justify-center text-foreground hover:bg-muted transition-colors disabled:opacity-30 rounded-r-xl cursor-pointer"
                             title={isAtMaxLimit ? "Maximum quantity reached" : "Increase quantity"}
                             aria-label="Increase quantity"
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </button>
                         </div>
-                        {isItemBusy && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />}
+                        {isSyncing && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary/70" />}
                       </div>
 
                       {/* Item Total */}
@@ -610,10 +683,10 @@ export function CartView({ initialCart }: CartViewProps) {
               {cart.free_gift_name && (
                 <div className="rounded-xl bg-amber-50/90 border border-amber-200/80 px-3 py-2 text-[11px] text-[#5C3A1B] space-y-0.5">
                   <p className="font-semibold flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-[#C8891A]" />
+                    <Sparkles className="h-3.5 w-3.5 text-[#C99A32]" />
                     <span>{cart.free_gift_headline}</span>
                   </p>
-                  <p className="text-[11px] text-[#806B57]">
+                  <p className="text-[11px] text-[#776D64]">
                     {cart.free_gift_name}
                     {cart.prepaid_extra_percent > 0 ? ` + Extra ${cart.prepaid_extra_percent}% off` : ""} at checkout.
                   </p>
@@ -686,11 +759,11 @@ export function CartView({ initialCart }: CartViewProps) {
                                 type="button"
                                 disabled={isApplyingCoupon}
                                 onClick={() => void applyCodeDirect(chip.code)}
-                                className="inline-flex items-center gap-1 rounded-full bg-[#FBF4E4] hover:bg-[#F5E7C6] border border-[#C8891A]/40 px-2.5 py-1 text-[11px] font-semibold text-[#7A5416] transition-colors cursor-pointer disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-full bg-[#FFFCF5] hover:bg-[#F5E7C6] border border-[#C99A32]/40 px-2.5 py-1 text-[11px] font-semibold text-[#800020] transition-colors cursor-pointer disabled:opacity-50"
                               >
-                                <Tag className="h-3 w-3 text-[#C8891A]" />
+                                <Tag className="h-3 w-3 text-[#C99A32]" />
                                 <span>Apply {chip.code}</span>
-                                <span className="text-[10px] text-[#9A6612]">({chip.percent}% off)</span>
+                                <span className="text-[10px] text-[#AE8128]">({chip.percent}% off)</span>
                               </button>
                             ) : (
                               <button

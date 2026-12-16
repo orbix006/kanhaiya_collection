@@ -77,44 +77,44 @@ function TestimonialCard({ item }: { item: CustomerTestimonial }) {
   const authorLine = item.city ? `${item.name}, ${item.city}` : item.name;
 
   return (
-    <article className="snap-center min-w-[85%] sm:min-w-[340px] md:min-w-0 shrink-0 flex flex-col justify-between p-6 sm:p-7 rounded-2xl bg-white border border-[#E8DCC8] shadow-[0_8px_24px_rgba(59,36,22,0.04)] hover:border-[#C8891A]/45 transition-colors">
+    <article className="snap-center min-w-[85%] sm:min-w-[340px] md:min-w-0 shrink-0 flex flex-col justify-between p-6 sm:p-7 rounded-2xl bg-white border border-[#EAE2D5] shadow-[0_8px_24px_rgba(59,36,22,0.04)] hover:border-[#C99A32]/45 transition-colors">
       <div>
         <div className="flex items-center justify-between gap-2 mb-4">
-          <div className="flex items-center gap-0.5 text-[#C8891A]" aria-label={`${item.rating} out of 5 stars`}>
+          <div className="flex items-center gap-0.5 text-[#C99A32]" aria-label={`${item.rating} out of 5 stars`}>
             {Array.from({ length: 5 }).map((_, starIdx) => (
               <Star
                 key={starIdx}
                 className={`h-4 w-4 ${
                   starIdx < item.rating
-                    ? "fill-[#C8891A] text-[#C8891A]"
+                    ? "fill-[#C99A32] text-[#C99A32]"
                     : "fill-transparent text-[#D6C5B0]"
                 }`}
               />
             ))}
           </div>
-          <Quote className="h-4 w-4 text-[#C8891A]/40 shrink-0" aria-hidden="true" />
+          <Quote className="h-4 w-4 text-[#C99A32]/40 shrink-0" aria-hidden="true" />
         </div>
 
-        <p className="text-sm sm:text-[15px] text-[#3B2416] leading-relaxed mb-5 font-sans">
+        <p className="text-sm sm:text-[15px] text-[#29201D] leading-relaxed mb-5 font-sans">
           &ldquo;{item.text}&rdquo;
         </p>
       </div>
 
-      <div className="pt-4 border-t border-[#E8DCC8]/70 space-y-2">
+      <div className="pt-4 border-t border-[#EAE2D5]/70 space-y-2">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="font-serif text-sm font-semibold text-[#2C1D13]">
+          <span className="font-serif text-sm font-semibold text-[#29201D]">
             {authorLine}
           </span>
           {item.verified && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FBF4E4] border border-[#E8DCC8] px-2.5 py-0.5 text-[11px] font-medium text-[#7A5416]">
-              <CheckCircle2 className="h-3 w-3 text-[#C8891A] shrink-0" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFCF5] border border-[#EAE2D5] px-2.5 py-0.5 text-[11px] font-medium text-[#800020]">
+              <CheckCircle2 className="h-3 w-3 text-[#C99A32] shrink-0" aria-hidden="true" />
               <span>{sourceLabel}</span>
             </span>
           )}
         </div>
 
         {item.product && (
-          <p className="text-xs text-[#806B57] font-medium truncate">
+          <p className="text-xs text-[#776D64] font-medium truncate">
             {item.product}
           </p>
         )}
@@ -148,19 +148,19 @@ export function Testimonials({
       : "Real experiences shared by devotees across India.");
 
   const wrapperClass = compact
-    ? "mt-14 pt-12 border-t border-[#E8DCC8]"
+    ? "mt-14 pt-12 border-t border-[#EAE2D5]"
     : `py-14 sm:py-20 ${
-        isAmbientBgEnabled() ? "ambient-band-ivory" : "bg-[#FFFDF7]"
-      } border-b border-[#E8DCC8]/60`;
+        isAmbientBgEnabled() ? "ambient-band-ivory" : "bg-[#FFFFFF]"
+      } border-b border-[#EAE2D5]/60`;
 
   return (
     <section aria-label={headingText} className={wrapperClass}>
       <div className={compact ? "" : "container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"}>
         <div className={compact ? "mb-6" : "text-center max-w-2xl mx-auto mb-10 sm:mb-12"}>
-          <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl font-medium tracking-tight text-[#3B2416]">
+          <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl font-medium tracking-tight text-[#29201D]">
             {headingText}
           </h2>
-          <p className="mt-2 text-xs sm:text-sm text-[#806B57] font-sans">
+          <p className="mt-2 text-xs sm:text-sm text-[#776D64] font-sans">
             {subtitleText}
           </p>
         </div>

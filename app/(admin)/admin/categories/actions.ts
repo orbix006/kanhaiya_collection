@@ -78,10 +78,10 @@ export async function saveCategoryAction(payload: CategoryPayload) {
     return { success: true, message: `Category '${name}' saved successfully.`, category: storeRes.category };
   }
 
-  // 1. Fetch existing categories from Supabase to validate safe parent and duplicate slug
+  // 1. Fetch minimal category columns from Supabase to validate safe parent and duplicate slug
   const { data: allCategories, error: fetchError } = await supabase
     .from("categories")
-    .select("*");
+    .select("id, name, slug, parent_id, sort_order");
 
   if (fetchError) {
     return { error: `Failed to verify category hierarchy: ${fetchError.message}` };
@@ -293,8 +293,58 @@ export async function saveCategoryAction(payload: CategoryPayload) {
   return {
     success: true,
     message: `Category '${name}' ${targetUuid ? "updated" : "created"} successfully.`,
-    category: savedRecord,
+    category: {
+      id: savedRecord.id,
+      name: savedRecord.name,
+      slug: savedRecord.slug,
+      description: savedRecord.description,
+      parent_id: savedRecord.parent_id,
+      image_url: savedRecord.thumbnail_url || savedRecord.image_url,
+      display_order: savedRecord.sort_order ?? savedRecord.display_order ?? 0,
+      is_active: savedRecord.is_active,
+      show_on_homepage: savedRecord.is_visible ?? savedRecord.show_on_homepage ?? true,
+    },
   };
+}
+
+export async function toggleCategoryActiveAction(categoryId: string, isActive: boolean) {
+  if (!categoryId) return { error: "Category ID is required." };
+
+  const auth = await verifyAdminCaller();
+  if (!auth.authorized) {
+    return { error: auth.error || "Forbidden: Administrator privileges required." };
+  }
+
+  if (auth.isDemo) {
+    const { loadMockStore, upsertCategoryInStore } = await import("@/lib/mock-data/admin-store");
+    const store = loadMockStore();
+    const existing = store.categories.find((c: any) => c.id === categoryId);
+    if (existing) {
+      upsertCategoryInStore({ ...existing, is_active: isActive });
+    }
+    revalidatePath("/admin/categories");
+    revalidatePath("/shop");
+    revalidatePath("/");
+    return { success: true };
+  }
+
+  const { error } = await auth.supabase
+    .from("categories")
+    .update({
+      is_active: isActive,
+      is_visible: isActive,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", categoryId);
+
+  if (error) {
+    return { error: `Failed to update category visibility: ${error.message}` };
+  }
+
+  revalidatePath("/admin/categories");
+  revalidatePath("/shop");
+  revalidatePath("/");
+  return { success: true };
 }
 
 export async function deleteCategoryAction(

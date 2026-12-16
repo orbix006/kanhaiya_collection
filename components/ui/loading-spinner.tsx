@@ -25,10 +25,10 @@ export function LoadingSpinner({
       className={`flex flex-col items-center justify-center p-6 text-center ${className}`}
     >
       <Loader2
-        className={`animate-spin text-[#C8891A] ${sizeClasses[size]}`}
+        className={`animate-spin text-[#C99A32] ${sizeClasses[size]}`}
       />
       {message && (
-        <p className="mt-3 text-sm font-medium text-[#806B57]">{message}</p>
+        <p className="mt-3 text-sm font-medium text-[#776D64]">{message}</p>
       )}
       <span className="sr-only">{message || "Loading..."}</span>
     </div>

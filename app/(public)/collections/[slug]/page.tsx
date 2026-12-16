@@ -95,12 +95,12 @@ export default async function CollectionPage({
   return (
     <main
       className={`min-h-screen py-8 sm:py-12 ${
-        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFDF7]"
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFFFF]"
       }`}
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Collection Hero Banner */}
-        <section className="relative overflow-hidden rounded-3xl border border-[#E8DCC8] bg-[#2C1D13] text-white min-h-[220px] sm:min-h-[260px] flex items-end p-6 sm:p-10">
+        <section className="relative overflow-hidden rounded-3xl border border-[#EAE2D5] bg-[#29201D] text-white min-h-[220px] sm:min-h-[260px] flex items-end p-6 sm:p-10">
           {col.banner && (
             <Image
               src={col.banner}
@@ -120,7 +120,7 @@ export default async function CollectionPage({
             <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-white">
               {lang === "hi" ? col.titleHi : col.title}
             </h1>
-            <p className="text-xs sm:text-sm text-[#FDF8EE]/90 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#FFFCF5]/90 leading-relaxed">
               {col.description}
             </p>
           </div>
@@ -134,8 +134,8 @@ export default async function CollectionPage({
               href={`/collections/${c.slug}`}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors ${
                 c.slug === col.slug
-                  ? "bg-[#3B2416] text-white border-[#3B2416]"
-                  : "bg-white text-[#3B2416] border-[#E8DCC8] hover:border-[#C8891A]"
+                  ? "bg-[#800020] text-[#FFFCF5] border-[#800020]"
+                  : "bg-white text-[#29201D] border-[#EAE2D5] hover:border-[#C99A32]"
               }`}
             >
               {lang === "hi" ? c.titleHi : c.title}
@@ -144,17 +144,17 @@ export default async function CollectionPage({
         </div>
 
         {/* Size + In-Stock + Sort Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8DCC8] bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EAE2D5] bg-white p-4">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#806B57] mr-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#776D64] mr-1">
               Size:
             </span>
             <Link
               href={buildFilterHref({ size: null })}
               className={`h-8 px-2.5 inline-flex items-center rounded-lg text-xs font-semibold border ${
                 !activeSize
-                  ? "bg-[#C8891A] text-white border-[#C8891A]"
-                  : "bg-[#FFFDF7] text-[#3B2416] border-[#E8DCC8]"
+                  ? "bg-[#800020] text-white border-[#C99A32]"
+                  : "bg-[#FFFFFF] text-[#29201D] border-[#EAE2D5]"
               }`}
             >
               All
@@ -165,8 +165,8 @@ export default async function CollectionPage({
                 href={buildFilterHref({ size: sz })}
                 className={`h-8 min-w-[32px] px-2 inline-flex items-center justify-center rounded-lg text-xs font-semibold border ${
                   activeSize === sz
-                    ? "bg-[#C8891A] text-white border-[#C8891A]"
-                    : "bg-[#FFFDF7] text-[#3B2416] border-[#E8DCC8] hover:border-[#C8891A]"
+                    ? "bg-[#800020] text-white border-[#C99A32]"
+                    : "bg-[#FFFFFF] text-[#29201D] border-[#EAE2D5] hover:border-[#C99A32]"
                 }`}
               >
                 {sz}
@@ -182,7 +182,7 @@ export default async function CollectionPage({
               className={`h-9 px-3 inline-flex items-center rounded-xl text-xs font-semibold border ${
                 availability === "in-stock"
                   ? "bg-emerald-700 text-white border-emerald-700"
-                  : "bg-white text-[#3B2416] border-[#E8DCC8]"
+                  : "bg-white text-[#29201D] border-[#EAE2D5]"
               }`}
             >
               In Stock Only
@@ -205,13 +205,13 @@ export default async function CollectionPage({
             ))}
           </div>
         ) : (
-          <div className="rounded-3xl border border-[#E8DCC8] bg-white p-10 text-center space-y-4">
-            <p className="font-serif text-xl text-[#3B2416]">
+          <div className="rounded-3xl border border-[#EAE2D5] bg-white p-10 text-center space-y-4">
+            <p className="font-serif text-xl text-[#29201D]">
               No matching offerings found in this collection filter right now.
             </p>
             <Link
               href="/shop"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#C8891A] px-6 py-3 text-sm font-bold text-white"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#800020] px-6 py-3 text-sm font-bold text-white"
             >
               <span>Browse Full Store</span>
               <ArrowRight className="h-4 w-4" />

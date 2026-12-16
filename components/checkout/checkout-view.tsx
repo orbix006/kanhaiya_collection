@@ -281,7 +281,9 @@ export function CheckoutView({
   const dispatchCartEvent = (newCount: number) => {
     if (typeof window !== "undefined") {
       window.dispatchEvent(
-        new CustomEvent("cart:updated", { detail: { count: newCount } })
+        new CustomEvent("cart:updated", {
+          detail: { count: newCount, skipRefresh: true },
+        })
       );
     }
   };
@@ -326,7 +328,10 @@ export function CheckoutView({
     };
   };
 
+  const submitLockRef = useRef(false);
+
   const handlePlaceOrder = () => {
+    if (submitLockRef.current || isProcessingPayment || isPending) return;
     setErrorMessage(null);
     setShippingPhoneError(null);
     setBillingPhoneError(null);
@@ -430,27 +435,34 @@ export function CheckoutView({
     }
 
     if (paymentMethod === "cod") {
+      submitLockRef.current = true;
       startTransition(async () => {
-        const res = await placeCodOrderAction({
-          shippingAddress: validatedShipping,
-          billingAddress: validatedBilling,
-          useSameBilling,
-          idempotencyKey: getCheckoutIdempotencyKey(),
-        });
+        try {
+          const res = await placeCodOrderAction({
+            shippingAddress: validatedShipping,
+            billingAddress: validatedBilling,
+            useSameBilling,
+            idempotencyKey: getCheckoutIdempotencyKey(),
+          });
 
-        if (res?.error) {
-          setErrorMessage(res.error);
-        } else if (res?.success) {
-          clearPersistedCheckoutDraft();
-          dispatchCartEvent(0);
-          router.push("/my-account/orders");
-          router.refresh();
+          if (res?.error) {
+            submitLockRef.current = false;
+            setErrorMessage(res.error);
+          } else if (res?.success) {
+            clearPersistedCheckoutDraft();
+            dispatchCartEvent(0);
+            router.push("/my-account/orders");
+          }
+        } catch {
+          submitLockRef.current = false;
+          setErrorMessage("Unable to place your order right now. Please try again.");
         }
       });
       return;
     }
 
     // Razorpay Standard Checkout Payment Flow
+    submitLockRef.current = true;
     setIsProcessingPayment(true);
     startTransition(async () => {
       const res = await createRazorpayOrderAction({
@@ -461,6 +473,7 @@ export function CheckoutView({
       });
 
       if (res?.error) {
+        submitLockRef.current = false;
         setIsProcessingPayment(false);
         setErrorMessage(res.error);
         return;
@@ -470,6 +483,7 @@ export function CheckoutView({
       const resolvedKeyId = keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
       if (!resolvedKeyId || !razorpayOrderId) {
+        submitLockRef.current = false;
         setIsProcessingPayment(false);
         setErrorMessage("Unable to initialize Razorpay payment session. Please try again.");
         return;
@@ -477,6 +491,7 @@ export function CheckoutView({
 
       const scriptReady = await ensureRazorpayScriptLoaded();
       if (!scriptReady || typeof window.Razorpay === "undefined") {
+        submitLockRef.current = false;
         setIsProcessingPayment(false);
         setErrorMessage(
           "Unable to load Razorpay Checkout. Please check your network connection or disable ad blockers and try again."
@@ -497,10 +512,11 @@ export function CheckoutView({
           contact: prefill?.contact || "",
         },
         theme: {
-          color: "#991b1b",
+          color: "#800020",
         },
         modal: {
           ondismiss: () => {
+            submitLockRef.current = false;
             setIsProcessingPayment(false);
             setErrorMessage("Payment cancelled. Your bag items remain intact.");
           },
@@ -530,6 +546,7 @@ export function CheckoutView({
             };
 
             if (!verifyResponse.ok || !verifyRes?.verified || !verifyRes?.success) {
+              submitLockRef.current = false;
               setIsProcessingPayment(false);
               setErrorMessage(
                 verifyRes?.error ||
@@ -541,8 +558,8 @@ export function CheckoutView({
             clearPersistedCheckoutDraft();
             dispatchCartEvent(0);
             router.push("/my-account/orders");
-            router.refresh();
           } catch {
+            submitLockRef.current = false;
             setIsProcessingPayment(false);
             setErrorMessage(
               "Unable to verify payment right now. Please check your order history before retrying."
@@ -554,6 +571,7 @@ export function CheckoutView({
       try {
         const rzp = new window.Razorpay(options);
         rzp.on("payment.failed", (failedRes: any) => {
+          submitLockRef.current = false;
           setIsProcessingPayment(false);
           const failureDesc =
             failedRes?.error?.description ||
@@ -573,6 +591,7 @@ export function CheckoutView({
         });
         rzp.open();
       } catch (err: any) {
+        submitLockRef.current = false;
         setIsProcessingPayment(false);
         setErrorMessage(err?.message || "Failed to open Razorpay payment gateway.");
       }

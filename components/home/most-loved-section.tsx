@@ -68,7 +68,7 @@ function LovedHeartBadge({ label }: { label?: string }) {
     <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--card)_94%,transparent)] border border-[color-mix(in_srgb,var(--primary)_45%,transparent)] ring-1 ring-rose-300/60 px-2.5 py-1 text-[11px] font-sans font-semibold text-[var(--foreground)] shadow-xs backdrop-blur-xs">
       <Heart
         aria-hidden="true"
-        className="h-3 w-3 fill-[#C8891A] text-[#C8891A]"
+        className="h-3 w-3 fill-[#800020] text-[#800020]"
       />
       {label ? <span>{label}</span> : <span className="sr-only">Curated Love Pick</span>}
     </span>
@@ -158,7 +158,7 @@ function EditorialProductCard({
             <div className="mt-1 inline-flex items-center gap-1 text-xs text-[var(--muted-foreground)] font-sans">
               <Star
                 aria-hidden="true"
-                className="h-3.5 w-3.5 fill-[#C8891A] text-[#C8891A]"
+                className="h-3.5 w-3.5 fill-[#C99A32] text-[#C99A32]"
               />
               <span className="font-semibold text-[var(--foreground)]">
                 {Number(product.avg_rating).toFixed(1)}
@@ -363,7 +363,7 @@ export function MostLovedSection({ products }: MostLovedSectionProps) {
                       <div className="mt-1 inline-flex items-center gap-1 text-xs font-sans text-[var(--muted-foreground)]">
                         <Star
                           aria-hidden="true"
-                          className="h-3.5 w-3.5 fill-[#C8891A] text-[#C8891A]"
+                          className="h-3.5 w-3.5 fill-[#C99A32] text-[#C99A32]"
                         />
                         <span className="font-semibold text-[var(--foreground)]">
                           {Number(featured.avg_rating).toFixed(1)}

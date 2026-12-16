@@ -42,21 +42,21 @@ export function LanguageSwitcher({
       <div
         role="group"
         aria-label={t("header.switchLanguageLabel")}
-        className={`flex items-center justify-between gap-2 pt-2 border-t border-[#E8DCC8]/40 ${className}`}
+        className={`flex items-center justify-between gap-2 pt-2 border-t border-[#EAE2D5]/40 ${className}`}
       >
-        <span className="inline-flex items-center gap-2 text-sm font-medium text-[#3B2416]">
-          <Languages className="h-4 w-4 text-[#C8891A]" />
+        <span className="inline-flex items-center gap-2 text-sm font-medium text-[#29201D]">
+          <Languages className="h-4 w-4 text-[#C99A32]" />
           <span>{t("header.switchLanguageLabel")}</span>
         </span>
-        <div className="inline-flex items-center rounded-full border border-[#E8DCC8] bg-[#FFFDF7] p-0.5">
+        <div className="inline-flex items-center rounded-full border border-[#EAE2D5] bg-[#FFFFFF] p-0.5">
           <button
             type="button"
             onClick={() => setLang("en")}
             aria-pressed={lang === "en"}
-            className={`min-h-[44px] min-w-[44px] px-3 rounded-full text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
+            className={`min-h-[44px] min-w-[44px] px-3 rounded-full text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32] ${
               lang === "en"
-                ? "bg-[#3B2416] text-[#FFFDF7]"
-                : "text-[#6B5744] hover:text-[#3B2416]"
+                ? "bg-[#800020] text-[#FFFCF5]"
+                : "text-[#776D64] hover:text-[#29201D]"
             }`}
           >
             EN
@@ -65,10 +65,10 @@ export function LanguageSwitcher({
             type="button"
             onClick={() => setLang("hi")}
             aria-pressed={lang === "hi"}
-            className={`min-h-[44px] min-w-[44px] px-3 rounded-full text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
+            className={`min-h-[44px] min-w-[44px] px-3 rounded-full text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32] ${
               lang === "hi"
-                ? "bg-[#3B2416] text-[#FFFDF7]"
-                : "text-[#6B5744] hover:text-[#3B2416]"
+                ? "bg-[#800020] text-[#FFFCF5]"
+                : "text-[#776D64] hover:text-[#29201D]"
             }`}
           >
             हिन्दी
@@ -94,7 +94,7 @@ export function LanguageSwitcher({
         aria-expanded={open}
         aria-haspopup="menu"
         title={lang === "hi" ? "हिन्दी (Switch Language)" : "English (Switch Language)"}
-        className={`flex items-center justify-center rounded-full text-[#3B2416] hover:bg-[#F8F1E3]/80 hover:text-[#9A6612] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
+        className={`flex items-center justify-center rounded-full text-[#29201D] hover:bg-[#F8F3E9]/80 hover:text-[#800020] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32] ${
           isCompact
             ? "h-10 w-10 min-h-[44px] min-w-[40px]"
             : "h-9.5 w-9.5"
@@ -107,9 +107,9 @@ export function LanguageSwitcher({
         <div
           role="menu"
           aria-label={t("header.switchLanguageLabel")}
-          className="absolute right-0 mt-2 w-44 rounded-2xl border border-[#E8DCC8] bg-white shadow-[0_16px_40px_rgba(44,29,19,0.12)] py-1.5 px-1.5 z-50 font-sans animate-in fade-in zoom-in-95 duration-150"
+          className="absolute right-0 mt-2 w-44 rounded-2xl border border-[#EAE2D5] bg-white shadow-[0_16px_40px_rgba(44,29,19,0.12)] py-1.5 px-1.5 z-50 font-sans animate-in fade-in zoom-in-95 duration-150"
         >
-          <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#806B57]">
+          <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#776D64]">
             {t("header.switchLanguageLabel")}
           </div>
           <button
@@ -119,12 +119,12 @@ export function LanguageSwitcher({
             onClick={() => handleSelect("en")}
             className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
               lang === "en"
-                ? "bg-[#FFF6E5] text-[#9A6612] font-semibold"
-                : "text-[#2C1D13] hover:bg-[#FFF9EE]"
+                ? "bg-[#FFF6E5] text-[#AE8128] font-semibold"
+                : "text-[#29201D] hover:bg-[#FFFCF5]"
             }`}
           >
             <span>English (EN)</span>
-            {lang === "en" && <Check className="h-3.5 w-3.5 text-[#C8891A]" />}
+            {lang === "en" && <Check className="h-3.5 w-3.5 text-[#C99A32]" />}
           </button>
           <button
             type="button"
@@ -133,12 +133,12 @@ export function LanguageSwitcher({
             onClick={() => handleSelect("hi")}
             className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
               lang === "hi"
-                ? "bg-[#FFF6E5] text-[#9A6612] font-semibold"
-                : "text-[#2C1D13] hover:bg-[#FFF9EE]"
+                ? "bg-[#FFF6E5] text-[#AE8128] font-semibold"
+                : "text-[#29201D] hover:bg-[#FFFCF5]"
             }`}
           >
             <span>हिन्दी (HI)</span>
-            {lang === "hi" && <Check className="h-3.5 w-3.5 text-[#C8891A]" />}
+            {lang === "hi" && <Check className="h-3.5 w-3.5 text-[#C99A32]" />}
           </button>
         </div>
       )}

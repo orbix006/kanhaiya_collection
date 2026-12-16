@@ -7,7 +7,7 @@ export function BrandStatement() {
     <section
       aria-label="Kanhaiya Collection Brand Signature"
       className={`relative w-full h-[220px] sm:h-[320px] md:h-[400px] lg:h-[480px] flex items-center justify-center ${
-        isAmbientBgEnabled() ? "ambient-band-ivory" : "bg-[#FFFDF7]"
+        isAmbientBgEnabled() ? "ambient-band-ivory" : "bg-[#FFFFFF]"
       } select-none px-4 sm:px-6 md:px-8 overflow-hidden max-w-full`}
     >
       {/* Editorial Luxury Signature Typography */}

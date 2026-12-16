@@ -21,31 +21,31 @@ export async function ExploreProductsSection({ products, categories }: ExplorePr
     <section
       aria-label={t("home.exploreProductsHeading")}
       className={`py-14 sm:py-20 ${
-        isAmbientBgEnabled() ? "ambient-band-gold" : "bg-white"
-      } border-b border-[#E8DCC8]/60 transition-colors`}
+        isAmbientBgEnabled() ? "ambient-band-ivory" : "bg-white"
+      } border-b border-[#EAE2D5]/80 transition-colors`}
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Heading & View All Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-10 gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs uppercase tracking-widest text-[#C8891A] font-semibold font-sans mb-1">
-              <Compass className="h-3.5 w-3.5" />
+            <div className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.18em] text-[#AE8128] font-semibold font-sans mb-1.5">
+              <Compass className="h-3.5 w-3.5 text-[#C99A32]" />
               <span>{t("home.devotionalGallery")}</span>
             </div>
-            <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#3B2416]">
+            <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#29201D]">
               {t("home.exploreProductsHeading")}
             </h2>
-            <p className="mt-1.5 text-xs sm:text-sm text-[#806B57] font-sans font-normal max-w-md">
+            <p className="mt-1.5 text-xs sm:text-sm text-[#776D64] font-sans font-normal max-w-md">
               {t("home.exploreProductsSubtitle")}
             </p>
           </div>
 
           <Link
             href="/shop"
-            className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#C8891A] hover:text-[#B37814] transition-colors py-1 font-sans shrink-0"
+            className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#800020] hover:text-[#5B1025] transition-colors py-1 font-sans shrink-0"
           >
             <span>{t("home.exploreEntireCollection")}</span>
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            <ArrowRight className="h-4 w-4 text-[#C99A32] transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
 
@@ -63,6 +63,7 @@ export async function ExploreProductsSection({ products, categories }: ExplorePr
               avg_rating: product.avg_rating,
               review_count: product.review_count,
               image_url: product.image_url,
+              images: product.images,
               category_id: product.category_id,
             };
             return (

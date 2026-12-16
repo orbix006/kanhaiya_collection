@@ -32,9 +32,12 @@ import {
   MockCategory,
 } from "@/lib/mock-data/admin-store";
 import {
+  saveCategoryAction,
+  toggleCategoryActiveAction,
   moveCategoryAction,
   swapCategoryOrderAction,
   changeCategoryHierarchyLevelAction,
+  type CategoryPayload,
 } from "@/app/(admin)/admin/categories/actions";
 import type { Category } from "@/lib/data/homepage";
 
@@ -77,10 +80,11 @@ export function CategoryManager({
     type: "success" | "error";
     message: string;
   } | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
 
-  // Sync state from server props
+  // Local optimistic updater used by background persistence & modal edits
   const syncFromStore = useCallback(() => {
-    // Initial categories and products passed from server component are authoritative
+    // React state `categories` is authoritative in this client manager
   }, []);
 
   useEffect(() => {
@@ -222,24 +226,53 @@ export function CategoryManager({
     setNotification(null);
   };
 
-  // Handler: Quick Active/Inactive Toggle
-  const handleToggleActive = (cat: Category) => {
-    const updated = { ...cat, is_active: !cat.is_active };
-    upsertCategoryInStore(updated as any);
-    syncFromStore();
+  // Handler: Quick Active/Inactive Toggle (instant UI update + persisted to Supabase with rollback)
+  const handleToggleActive = async (cat: Category) => {
+    const nextActive = !cat.is_active;
+    const prevSnapshot = categories;
+
+    setCategories((prev) =>
+      prev.map((c) => (c.id === cat.id ? { ...c, is_active: nextActive } : c))
+    );
     setNotification({
       type: "success",
-      message: `Category '${cat.name}' is now ${!cat.is_active ? "active and visible" : "hidden from storefront navigation"}.`,
+      message: `Category '${cat.name}' ${nextActive ? "activated" : "hidden"}. Saving...`,
     });
+
+    setIsSyncing(true);
+    try {
+      const res = await toggleCategoryActiveAction(cat.id, nextActive);
+      if (res?.error) {
+        setCategories(prevSnapshot);
+        setNotification({
+          type: "error",
+          message: res.error,
+        });
+        return;
+      }
+      setNotification({
+        type: "success",
+        message: `Category '${cat.name}' is now ${nextActive ? "active and visible" : "hidden from storefront navigation"}.`,
+      });
+    } catch (err: any) {
+      setCategories(prevSnapshot);
+      setNotification({
+        type: "error",
+        message: err?.message || "Failed to update category visibility.",
+      });
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
-  // Handler: Drag and drop move category
+  // Handler: Drag and drop move category (instant tree state update + Supabase persistence)
   const handleMoveCategory = (
     categoryId: string,
     targetParentId?: string | null,
     position?: "before" | "after" | "inside",
     targetSiblingId?: string
   ) => {
+    const prevSnapshot = categories;
     const res = moveCategoryInStore(categoryId, targetParentId, position, targetSiblingId);
     if (!res.success) {
       setNotification({
@@ -249,10 +282,17 @@ export function CategoryManager({
       return;
     }
 
-    syncFromStore();
-
-    // Trigger server action in background for route revalidations
-    moveCategoryAction(categoryId, targetParentId, position, targetSiblingId).catch(() => {});
+    const updatedParent =
+      position === "inside"
+        ? targetSiblingId || null
+        : targetParentId !== undefined
+          ? targetParentId
+          : null;
+    setCategories((prev) =>
+      prev.map((c) =>
+        c.id === categoryId ? { ...c, parent_id: updatedParent } : c
+      )
+    );
 
     const catName = categories.find((c) => c.id === categoryId)?.name || "Category";
     let desc = "reordered successfully.";
@@ -267,31 +307,74 @@ export function CategoryManager({
       type: "success",
       message: `'${catName}' ${desc}`,
     });
+
+    setIsSyncing(true);
+    void moveCategoryAction(categoryId, targetParentId, position, targetSiblingId)
+      .then((actionRes) => {
+        if (actionRes?.error) {
+          setCategories(prevSnapshot);
+          setNotification({ type: "error", message: actionRes.error });
+        }
+      })
+      .catch(() => {
+        setCategories(prevSnapshot);
+        setNotification({ type: "error", message: "Failed to save category position." });
+      })
+      .finally(() => setIsSyncing(false));
   };
 
-  // Handler: Keyboard Move Up / Down
+  // Handler: Keyboard Move Up / Down (instant tree update + background persistence)
   const handleSwapOrder = (categoryId: string, direction: "up" | "down") => {
-    const res = swapCategoryOrderInStore(categoryId, direction);
-    if (!res.success) {
+    const prevSnapshot = categories;
+    const target = categories.find((c) => c.id === categoryId);
+    if (!target) return;
+    const siblings = categories
+      .filter((c) => (c.parent_id || null) === (target.parent_id || null))
+      .sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+    const idx = siblings.findIndex((c) => c.id === categoryId);
+    const swapIdx = direction === "up" ? idx - 1 : idx + 1;
+    if (swapIdx < 0 || swapIdx >= siblings.length) {
       setNotification({
         type: "error",
-        message: res.error || "Cannot reorder category.",
+        message: "Cannot reorder category further in that direction.",
       });
       return;
     }
 
-    syncFromStore();
-    swapCategoryOrderAction(categoryId, direction).catch(() => {});
+    const other = siblings[swapIdx];
+    const orderA = target.display_order ?? idx + 1;
+    const orderB = other.display_order ?? swapIdx + 1;
+    setCategories((prev) =>
+      prev.map((c) => {
+        if (c.id === target.id) return { ...c, display_order: orderB === orderA ? (direction === "up" ? orderA - 1 : orderA + 1) : orderB };
+        if (c.id === other.id) return { ...c, display_order: orderA };
+        return c;
+      })
+    );
 
-    const catName = categories.find((c) => c.id === categoryId)?.name || "Category";
+    swapCategoryOrderInStore(categoryId, direction);
     setNotification({
       type: "success",
-      message: `'${catName}' moved ${direction}.`,
+      message: `'${target.name}' moved ${direction}.`,
     });
+
+    setIsSyncing(true);
+    void swapCategoryOrderAction(categoryId, direction)
+      .then((actionRes) => {
+        if (actionRes?.error) {
+          setCategories(prevSnapshot);
+          setNotification({ type: "error", message: actionRes.error });
+        }
+      })
+      .catch(() => {
+        setCategories(prevSnapshot);
+      })
+      .finally(() => setIsSyncing(false));
   };
 
   // Handler: Indent (nest) / Outdent (promote)
   const handleChangeHierarchyLevel = (categoryId: string, action: "indent" | "outdent") => {
+    const prevSnapshot = categories;
     const res = changeCategoryHierarchyLevelInStore(categoryId, action);
     if (!res.success) {
       setNotification({
@@ -312,6 +395,49 @@ export function CategoryManager({
           ? `'${catName}' nested under preceding sibling.`
           : `'${catName}' moved up to parent level.`,
     });
+  };
+
+  // Optimistic edit save: update tree immediately and sync Supabase in background with rollback
+  const handleOptimisticCategoryEdit = async (
+    optimisticCat: Category,
+    payload: CategoryPayload
+  ) => {
+    const prevSnapshot = categories;
+    setCategories((prev) =>
+      prev.map((c) => (c.id === optimisticCat.id ? { ...c, ...optimisticCat } : c))
+    );
+    setNotification({
+      type: "success",
+      message: `Saving changes to '${optimisticCat.name}'...`,
+    });
+
+    setIsSyncing(true);
+    try {
+      const res = await saveCategoryAction(payload);
+      if (res?.error) {
+        setCategories(prevSnapshot);
+        setNotification({ type: "error", message: res.error });
+        return;
+      }
+      const confirmedCategory = res?.category as Category | undefined;
+      if (confirmedCategory) {
+        setCategories((prev) =>
+          prev.map((c) => (c.id === confirmedCategory.id ? confirmedCategory : c))
+        );
+      }
+      setNotification({
+        type: "success",
+        message: `Category '${optimisticCat.name}' saved and synchronized with storefront catalog.`,
+      });
+    } catch (err: any) {
+      setCategories(prevSnapshot);
+      setNotification({
+        type: "error",
+        message: err?.message || "Failed to save category changes. Restored previous state.",
+      });
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   // Success handler for create/edit
@@ -509,6 +635,12 @@ export function CategoryManager({
             <span>Storefront Taxonomy Tree (Drag to Reorder or Nest)</span>
           </div>
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground font-mono">
+            {isSyncing && (
+              <span className="inline-flex items-center gap-1 text-primary font-sans font-semibold">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+                Saving...
+              </span>
+            )}
             <span>Showing {treeNodes.length} top-level branches</span>
             <span>•</span>
             <span>{categories.length} total categories</span>
@@ -537,6 +669,7 @@ export function CategoryManager({
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={handleSaveSuccess}
+        onOptimisticEdit={handleOptimisticCategoryEdit}
         categoryToEdit={editingCategory}
         defaultParentId={defaultParentId}
         allCategories={categories}

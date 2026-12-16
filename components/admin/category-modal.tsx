@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import {
   X,
   FolderTree,
   AlertCircle,
   Save,
+  Loader2,
 } from "lucide-react";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import {
@@ -30,6 +31,7 @@ interface CategoryModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (savedCategory: Category) => void;
+  onOptimisticEdit?: (optimisticCategory: Category, payload: CategoryPayload) => Promise<void> | void;
   categoryToEdit?: Category | null;
   defaultParentId?: string | null;
   allCategories: Category[];
@@ -39,6 +41,7 @@ export function CategoryModal({
   isOpen,
   onClose,
   onSuccess,
+  onOptimisticEdit,
   categoryToEdit,
   defaultParentId,
   allCategories,
@@ -56,6 +59,7 @@ export function CategoryModal({
 
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   // Initialize or reset form values
   useEffect(() => {
@@ -99,6 +103,7 @@ export function CategoryModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     const trimmedName = name.trim();
     if (!trimmedName) {
       setFormError("Category name is required.");
@@ -127,6 +132,7 @@ export function CategoryModal({
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     setFormError(null);
 
@@ -147,7 +153,27 @@ export function CategoryModal({
       show_on_homepage: categoryToEdit?.show_on_homepage ?? true,
     };
 
-    // 1. Invoke server action to persist to Supabase categories table first
+    // Instant optimistic edit update + close modal, syncing with Supabase in background with rollback
+    if (isEditing && categoryToEdit?.id && onOptimisticEdit) {
+      const optimisticCategory: Category = {
+        ...categoryToEdit,
+        name: trimmedName,
+        slug: finalSlug,
+        description: description.trim() || null,
+        parent_id: targetParentId,
+        image_url: effectiveImgUrl,
+        display_order: payload.display_order || categoryToEdit.display_order,
+        is_active: payload.is_active ?? true,
+        show_on_homepage: payload.show_on_homepage ?? true,
+      };
+      submittingRef.current = false;
+      setIsSubmitting(false);
+      onClose();
+      void onOptimisticEdit(optimisticCategory, payload);
+      return;
+    }
+
+    // Create mode: invoke server action cleanly with duplicate-submit guard
     try {
       const serverRes = await saveCategoryAction(payload);
       if (serverRes.error) {
@@ -166,6 +192,8 @@ export function CategoryModal({
       setIsSubmitting(false);
       setFormError(err.message || "Failed to save category. Please check your network connection.");
       return;
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -371,7 +399,7 @@ export function CategoryModal({
               disabled={isSubmitting}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold shadow-xs hover:bg-primary/90 disabled:opacity-50 transition-colors cursor-pointer"
             >
-              <Save className="h-4 w-4" />
+              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               <span>{isSubmitting ? "Saving..." : isEditing ? "Update Category" : "Save Category"}</span>
             </button>
           </div>

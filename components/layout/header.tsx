@@ -378,15 +378,15 @@ export function Header({
       : t("header.openBagAria", { count: cartLabelCount });
 
   const navLinkClass = (active: boolean) =>
-    `relative py-1.5 text-[13px] lg:text-sm whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
+    `relative py-1.5 text-[13px] lg:text-sm whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32] ${
       active
-        ? "font-semibold text-[#9A6612] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[1.5px] after:rounded-full after:bg-[#C8891A]"
-        : "font-medium text-[#6C5744] hover:text-[#2C1D13]"
+        ? "font-semibold text-[#800020] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:rounded-full after:bg-[#800020]"
+        : "font-medium text-[#776D64] hover:text-[#29201D]"
     }`;
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md shadow-[0_1px_12px_rgba(44,29,19,0.05)] border-b border-[#E8DCC8] transition-colors">
+      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md shadow-[0_1px_12px_rgba(41,32,29,0.05)] border-b border-[#EAE2D5] transition-colors">
         {/* Announcement Strip (rendered only when DB announcements exist) */}
         <AnnouncementRibbon initialAnnouncements={announcements} />
 
@@ -399,17 +399,17 @@ export function Header({
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 aria-label={mobileMenuOpen ? t("header.closeMenu") : t("header.openMenu")}
                 aria-expanded={mobileMenuOpen}
-                className="flex md:hidden h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center -ml-1 rounded-xl text-[#3B2416] hover:bg-[#F8F1E3] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+                className="flex md:hidden h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center -ml-1 rounded-xl text-[#29201D] hover:bg-[#F8F3E9] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32]"
               >
                 {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
 
               <Link
                 href="/"
-                className="group flex items-center gap-2 sm:gap-2.5 min-w-0 transition-opacity hover:opacity-95 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+                className="group flex items-center gap-2 sm:gap-2.5 min-w-0 transition-opacity hover:opacity-95 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32]"
                 aria-label={t("brand.name")}
               >
-                <div className="flex h-8 w-8 md:h-10 md:w-10 items-center justify-center rounded-full bg-white border border-[#E8DCC8] shadow-2xs transition-transform duration-200 group-hover:scale-105 p-1 shrink-0 overflow-hidden">
+                <div className="flex h-8 w-8 md:h-10 md:w-10 items-center justify-center rounded-full bg-white border border-[#EAE2D5] shadow-2xs transition-transform duration-200 group-hover:scale-105 p-1 shrink-0 overflow-hidden">
                   <Image
                     src="/logo.png"
                     alt="Kanhaiya Collection Logo"
@@ -422,10 +422,10 @@ export function Header({
                 </div>
 
                 <div className="flex flex-col min-w-0">
-                  <span className="font-serif text-[14px] min-[360px]:text-[15px] sm:text-base md:text-lg lg:text-xl font-bold tracking-tight text-[#2C1D13] group-hover:text-[#9A6612] transition-colors leading-[1.2] md:leading-[1.3] py-0.5 whitespace-normal break-words md:whitespace-nowrap">
+                  <span className="font-serif text-[14px] min-[360px]:text-[15px] sm:text-base md:text-lg lg:text-xl font-bold tracking-tight text-[#29201D] group-hover:text-[#800020] transition-colors leading-[1.2] md:leading-[1.3] py-0.5 whitespace-normal break-words md:whitespace-nowrap">
                     {t("brand.name")}
                   </span>
-                  <span className="hidden lg:block text-[9px] uppercase tracking-[0.18em] text-[#806B57] font-medium">
+                  <span className="hidden lg:block text-[9px] uppercase tracking-[0.18em] text-[#776D64] font-medium">
                     {t("header.brandTagline")}
                   </span>
                 </div>
@@ -458,7 +458,7 @@ export function Header({
                     <span>{t("header.categories")}</span>
                     <ChevronDown
                       className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                        categoriesDropdownOpen ? "rotate-180 text-[#9A6612]" : ""
+                        categoriesDropdownOpen ? "rotate-180 text-[#AE8128]" : ""
                       }`}
                     />
                   </Link>
@@ -473,22 +473,22 @@ export function Header({
                         : "opacity-0 translate-y-1.5 scale-[0.98] pointer-events-none"
                     }`}
                   >
-                    <div className="bg-white/98 backdrop-blur-md border border-[#E8DCC8] rounded-2xl shadow-[0_18px_42px_rgba(44,29,19,0.12)] py-2 overflow-hidden">
-                      <div className="px-4 py-2 border-b border-[#EFE3CE] flex items-center justify-between">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#9A6612]">
+                    <div className="bg-white/98 backdrop-blur-md border border-[#EAE2D5] rounded-2xl shadow-[0_18px_42px_rgba(44,29,19,0.12)] py-2 overflow-hidden">
+                      <div className="px-4 py-2 border-b border-[#EAE2D5] flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#AE8128]">
                           {t("header.mainCollections")}
                         </span>
                         <Link
                           href="/categories"
                           onClick={() => setCategoriesDropdownOpen(false)}
                           tabIndex={categoriesDropdownOpen ? 0 : -1}
-                          className="text-[11px] font-medium text-[#806B57] hover:text-[#2C1D13] hover:underline"
+                          className="text-[11px] font-medium text-[#776D64] hover:text-[#29201D] hover:underline"
                         >
                           {t("header.allCategories")}
                         </Link>
                       </div>
 
-                      <div className="max-h-80 overflow-y-auto py-1 divide-y divide-[#EFE3CE]/60">
+                      <div className="max-h-80 overflow-y-auto py-1 divide-y divide-[#EAE2D5]/60">
                         {mainCategories && mainCategories.length > 0 ? (
                           mainCategories.map((cat) => {
                             const subcats = getSubcategories(cat.id);
@@ -497,12 +497,12 @@ export function Header({
 
                             return (
                               <div key={cat.id} className="flex flex-col">
-                                <div className="flex items-center justify-between px-4 py-2 hover:bg-[#FFF9EE] transition-colors group">
+                                <div className="flex items-center justify-between px-4 py-2 hover:bg-[#FFFCF5] transition-colors group">
                                   <Link
                                     href={`/shop?category=${cat.slug}`}
                                     onClick={() => setCategoriesDropdownOpen(false)}
                                     tabIndex={categoriesDropdownOpen ? 0 : -1}
-                                    className="text-xs font-semibold text-[#2C1D13] group-hover:text-[#9A6612] transition-colors flex-1 truncate"
+                                    className="text-xs font-semibold text-[#29201D] group-hover:text-[#800020] transition-colors flex-1 truncate"
                                   >
                                     {cat.name}
                                   </Link>
@@ -513,11 +513,11 @@ export function Header({
                                       onClick={(e) => toggleCategoryExpand(cat.id, e)}
                                       tabIndex={categoriesDropdownOpen ? 0 : -1}
                                       aria-label={isExpanded ? `Collapse ${cat.name}` : `Expand ${cat.name}`}
-                                      className="p-1 rounded-md text-[#806B57] hover:text-[#2C1D13] hover:bg-white transition-colors ml-1.5 cursor-pointer"
+                                      className="p-1 rounded-md text-[#776D64] hover:text-[#29201D] hover:bg-white transition-colors ml-1.5 cursor-pointer"
                                     >
                                       <ChevronDown
                                         className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                                          isExpanded ? "rotate-180 text-[#9A6612]" : ""
+                                          isExpanded ? "rotate-180 text-[#AE8128]" : ""
                                         }`}
                                       />
                                     </button>
@@ -525,7 +525,7 @@ export function Header({
                                 </div>
 
                                 {hasSubs && isExpanded && (
-                                  <div className="bg-[#FAF5EB]/60 pl-5 pr-3 py-1 flex flex-col space-y-1 border-l-2 border-[#C8891A]/40 ml-4 my-0.5">
+                                  <div className="bg-[#FFFCF5]/60 pl-5 pr-3 py-1 flex flex-col space-y-1 border-l-2 border-[#C99A32]/40 ml-4 my-0.5">
                                     {subcats.map((sub) => {
                                       const subSubs = getSubcategories(sub.id);
                                       const hasSubSubs = subSubs.length > 0;
@@ -537,7 +537,7 @@ export function Header({
                                             <Link
                                               href={`/shop?category=${sub.slug}`}
                                               onClick={() => setCategoriesDropdownOpen(false)}
-                                              className="text-[11px] font-medium text-[#6C5744] hover:text-[#9A6612] transition-colors flex-1 truncate"
+                                              className="text-[11px] font-medium text-[#776D64] hover:text-[#800020] transition-colors flex-1 truncate"
                                             >
                                               {sub.name}
                                             </Link>
@@ -545,24 +545,24 @@ export function Header({
                                               <button
                                                 type="button"
                                                 onClick={(e) => toggleCategoryExpand(sub.id, e)}
-                                                className="p-0.5 rounded text-[#806B57] hover:text-[#2C1D13] cursor-pointer"
+                                                className="p-0.5 rounded text-[#776D64] hover:text-[#29201D] cursor-pointer"
                                               >
                                                 <ChevronDown
                                                   className={`h-3 w-3 transition-transform ${
-                                                    isSubExpanded ? "rotate-180 text-[#9A6612]" : ""
+                                                    isSubExpanded ? "rotate-180 text-[#AE8128]" : ""
                                                   }`}
                                                 />
                                               </button>
                                             )}
                                           </div>
                                           {hasSubSubs && isSubExpanded && (
-                                            <div className="pl-3 py-0.5 flex flex-col space-y-0.5 border-l border-[#C8891A]/25 ml-2">
+                                            <div className="pl-3 py-0.5 flex flex-col space-y-0.5 border-l border-[#C99A32]/25 ml-2">
                                               {subSubs.map((ssc) => (
                                                 <Link
                                                   key={ssc.id}
                                                   href={`/shop?category=${ssc.slug}`}
                                                   onClick={() => setCategoriesDropdownOpen(false)}
-                                                  className="py-0.5 text-[10px] text-[#806B57] hover:text-[#9A6612] transition-colors truncate"
+                                                  className="py-0.5 text-[10px] text-[#776D64] hover:text-[#800020] transition-colors truncate"
                                                 >
                                                   • {ssc.name}
                                                 </Link>
@@ -578,18 +578,18 @@ export function Header({
                             );
                           })
                         ) : (
-                          <div className="px-4 py-4 text-xs text-[#806B57] text-center">
+                          <div className="px-4 py-4 text-xs text-[#776D64] text-center">
                             {t("header.loadingCategories")}
                           </div>
                         )}
                       </div>
 
-                      <div className="p-2 border-t border-[#EFE3CE] bg-[#FFFDF7] rounded-b-2xl">
+                      <div className="p-2 border-t border-[#EAE2D5] bg-[#FFFFFF] rounded-b-2xl">
                         <Link
                           href="/categories"
                           onClick={() => setCategoriesDropdownOpen(false)}
                           tabIndex={categoriesDropdownOpen ? 0 : -1}
-                          className="block w-full py-1.5 text-center text-xs font-semibold text-[#9A6612] hover:text-[#2C1D13] transition-colors"
+                          className="block w-full py-1.5 text-center text-xs font-semibold text-[#AE8128] hover:text-[#29201D] transition-colors"
                         >
                           {t("header.allCategoriesArrow")}
                         </Link>
@@ -614,7 +614,7 @@ export function Header({
                     <span>{t("header.sacredTools")}</span>
                     <ChevronDown
                       className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                        toolsDropdownOpen ? "rotate-180 text-[#9A6612]" : ""
+                        toolsDropdownOpen ? "rotate-180 text-[#AE8128]" : ""
                       }`}
                     />
                   </button>
@@ -629,32 +629,32 @@ export function Header({
                         : "opacity-0 translate-y-1.5 scale-[0.98] pointer-events-none"
                     }`}
                   >
-                    <div className="bg-white/98 backdrop-blur-md border border-[#E8DCC8] rounded-2xl shadow-[0_18px_42px_rgba(44,29,19,0.12)] p-2 space-y-1">
+                    <div className="bg-white/98 backdrop-blur-md border border-[#EAE2D5] rounded-2xl shadow-[0_18px_42px_rgba(44,29,19,0.12)] p-2 space-y-1">
                       <Link
                         href="/size-finder"
                         onClick={() => setToolsDropdownOpen(false)}
                         tabIndex={toolsDropdownOpen ? 0 : -1}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#2C1D13] hover:bg-[#FFF9EE] hover:text-[#9A6612] transition-colors"
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#29201D] hover:bg-[#FFFCF5] hover:text-[#800020] transition-colors"
                       >
-                        <Ruler className="h-4 w-4 text-[#C8891A] shrink-0" />
+                        <Ruler className="h-4 w-4 text-[#C99A32] shrink-0" />
                         <span>{t("header.sizeFinder")}</span>
                       </Link>
                       <Link
                         href="/poshak-builder"
                         onClick={() => setToolsDropdownOpen(false)}
                         tabIndex={toolsDropdownOpen ? 0 : -1}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#2C1D13] hover:bg-[#FFF9EE] hover:text-[#9A6612] transition-colors"
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#29201D] hover:bg-[#FFFCF5] hover:text-[#800020] transition-colors"
                       >
-                        <Sparkles className="h-4 w-4 text-[#C8891A] shrink-0" />
+                        <Sparkles className="h-4 w-4 text-[#C99A32] shrink-0" />
                         <span>{t("header.poshakBuilder")}</span>
                       </Link>
                       <Link
                         href="/seva-calendar"
                         onClick={() => setToolsDropdownOpen(false)}
                         tabIndex={toolsDropdownOpen ? 0 : -1}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#2C1D13] hover:bg-[#FFF9EE] hover:text-[#9A6612] transition-colors"
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#29201D] hover:bg-[#FFFCF5] hover:text-[#800020] transition-colors"
                       >
-                        <CalendarDays className="h-4 w-4 text-[#C8891A] shrink-0" />
+                        <CalendarDays className="h-4 w-4 text-[#C99A32] shrink-0" />
                         <span>{t("header.sevaCalendar")}</span>
                       </Link>
                     </div>
@@ -682,10 +682,10 @@ export function Header({
                 aria-label="Search store"
                 aria-expanded={searchOpen}
                 title="Search offerings, categories or SKU"
-                className={`flex items-center justify-center h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 rounded-full transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
+                className={`flex items-center justify-center h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 rounded-full transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32] ${
                   searchOpen
-                    ? "bg-[#F8F1E3] text-[#9A6612]"
-                    : "text-[#3B2416] hover:bg-[#F8F1E3]/80 hover:text-[#9A6612]"
+                    ? "bg-[#F8F3E9] text-[#800020]"
+                    : "text-[#29201D] hover:bg-[#F8F3E9] hover:text-[#800020]"
                 }`}
               >
                 <Search className="h-[18px] w-[18px] stroke-[1.75]" aria-hidden="true" />
@@ -707,13 +707,13 @@ export function Header({
                     ? `${t("header.deliveryPrefix", { location })}`
                     : t("header.selectLocation")
                 }
-                className="relative hidden min-[400px]:flex items-center justify-center h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 rounded-full text-[#3B2416] hover:bg-[#F8F1E3]/80 hover:text-[#9A6612] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+                className="relative hidden min-[400px]:flex items-center justify-center h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 rounded-full text-[#29201D] hover:bg-[#F8F3E9] hover:text-[#800020] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32]"
               >
                 <MapPin className="h-[18px] w-[18px] stroke-[1.75]" aria-hidden="true" />
                 {location && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-2 right-2 md:top-1.5 md:right-1.5 h-1.5 w-1.5 rounded-full bg-[#C8891A]"
+                    className="absolute top-2 right-2 md:top-1.5 md:right-1.5 h-1.5 w-1.5 rounded-full bg-[#C99A32]"
                   />
                 )}
               </button>
@@ -723,13 +723,13 @@ export function Header({
                 type="button"
                 onClick={openDrawer}
                 aria-label={cartAriaLabel}
-                className="group relative flex h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 items-center justify-center rounded-full text-[#3B2416] hover:bg-[#F8F1E3]/80 hover:text-[#9A6612] active:scale-95 transition-all cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+                className="group relative flex h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 items-center justify-center rounded-full text-[#29201D] hover:bg-[#F8F3E9] hover:text-[#800020] active:scale-95 transition-all cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32]"
               >
                 <ShoppingBag className="h-[18px] w-[18px] stroke-[1.75] transition-transform duration-200 group-hover:scale-105" />
                 {mounted && displayCartCount > 0 && (
                   <span
                     key={displayCartCount}
-                    className="pointer-events-none absolute top-1 right-0.5 md:top-0.5 md:right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#C8891A] px-1 text-[9px] font-bold text-white shadow-xs luxury-qty-pop"
+                    className="pointer-events-none absolute top-1 right-0.5 md:top-0.5 md:right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#800020] px-1 text-[9px] font-bold text-white shadow-xs luxury-qty-pop"
                   >
                     {displayCartCount > 99 ? "99+" : displayCartCount}
                   </span>
@@ -743,10 +743,10 @@ export function Header({
                   onClick={() => setUserMenuOpen((prev) => !prev)}
                   aria-label={t("header.accountMenu")}
                   aria-expanded={userMenuOpen}
-                  className="flex items-center justify-center h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 rounded-full text-[#3B2416] hover:bg-[#F8F1E3]/80 hover:text-[#9A6612] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+                  className="flex items-center justify-center h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 rounded-full text-[#29201D] hover:bg-[#F8F3E9] hover:text-[#800020] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32]"
                 >
                   {currentUser && avatarUrl ? (
-                    <div className="relative h-7 w-7 rounded-full overflow-hidden ring-1 ring-[#E8DCC8]">
+                    <div className="relative h-7 w-7 rounded-full overflow-hidden ring-1 ring-[#EAE2D5]">
                       <Image
                         src={avatarUrl}
                         alt="User Avatar"
@@ -757,7 +757,7 @@ export function Header({
                       />
                     </div>
                   ) : currentUser ? (
-                    <div className="h-7 w-7 rounded-full bg-[#F8F1E3] text-[#9A6612] ring-1 ring-[#E8DCC8] flex items-center justify-center font-bold text-xs">
+                    <div className="h-7 w-7 rounded-full bg-[#F8F3E9] text-[#800020] ring-1 ring-[#C99A32]/50 flex items-center justify-center font-bold text-xs">
                       {displayName.charAt(0).toUpperCase()}
                     </div>
                   ) : (
@@ -766,18 +766,18 @@ export function Header({
                 </button>
 
                 {userMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-52 sm:w-56 bg-white border border-[#E8DCC8] rounded-2xl shadow-[0_18px_42px_rgba(44,29,19,0.14)] py-2 z-50 text-xs font-sans animate-in fade-in zoom-in-95 duration-150">
+                  <div className="absolute right-0 mt-2 w-52 sm:w-56 bg-white border border-[#EAE2D5] rounded-2xl shadow-[0_18px_42px_rgba(41,32,29,0.12)] py-2 z-50 text-xs font-sans animate-in fade-in zoom-in-95 duration-150">
                     {profileLoading ? (
-                      <div className="px-4 py-4 text-center text-[#806B57]">
+                      <div className="px-4 py-4 text-center text-[#776D64]">
                         <span className="text-xs">{t("header.loadingProfile")}</span>
                       </div>
                     ) : currentUser ? (
                       <>
-                        <div className="px-4 py-2.5 border-b border-[#EFE3CE]">
-                          <p className="font-semibold text-sm text-[#2C1D13] truncate">
+                        <div className="px-4 py-2.5 border-b border-[#EAE2D5]">
+                          <p className="font-semibold text-sm text-[#29201D] truncate">
                             {displayName}
                           </p>
-                          <p className="text-[#806B57] truncate text-[11px]">
+                          <p className="text-[#776D64] truncate text-[11px]">
                             {currentUser.email}
                           </p>
                         </div>
@@ -787,10 +787,10 @@ export function Header({
                             <Link
                               href="/admin"
                               onClick={() => setUserMenuOpen(false)}
-                              className="flex items-center gap-2 px-4 py-2.5 text-[#2C1D13] hover:bg-[#FFF9EE] hover:text-[#9A6612] transition-colors font-medium"
+                              className="flex items-center gap-2 px-4 py-2.5 text-[#29201D] hover:bg-[#FFFCF5] hover:text-[#800020] transition-colors font-medium"
                             >
                               <svg
-                                className="h-4 w-4 text-[#C8891A]"
+                                className="h-4 w-4 text-[#C99A32]"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
@@ -807,14 +807,14 @@ export function Header({
                           <Link
                             href="/account"
                             onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2 px-4 py-2.5 text-[#2C1D13] hover:bg-[#FFF9EE] transition-colors"
+                            className="flex items-center gap-2 px-4 py-2.5 text-[#29201D] hover:bg-[#FFFCF5] transition-colors"
                           >
-                            <UserIcon className="h-4 w-4 text-[#806B57]" />
+                            <UserIcon className="h-4 w-4 text-[#776D64]" />
                             <span>{t("header.myAccount")}</span>
                           </Link>
                         </div>
 
-                        <div className="pt-1 border-t border-[#EFE3CE]">
+                        <div className="pt-1 border-t border-[#EAE2D5]">
                           <form action={logoutAction}>
                             <button
                               type="submit"
@@ -831,9 +831,9 @@ export function Header({
                         <Link
                           href="/login"
                           onClick={() => setUserMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-4 py-2.5 text-[#2C1D13] hover:bg-[#FFF9EE] hover:text-[#9A6612] transition-colors font-medium text-sm"
+                          className="flex items-center gap-2.5 px-4 py-2.5 text-[#29201D] hover:bg-[#FFFCF5] hover:text-[#800020] transition-colors font-medium text-sm"
                         >
-                          <UserIcon className="h-4 w-4 text-[#C8891A]" />
+                          <UserIcon className="h-4 w-4 text-[#C99A32]" />
                           <span>{t("header.login")}</span>
                         </Link>
                       </div>
@@ -849,7 +849,7 @@ export function Header({
         {searchOpen && (
           <div
             ref={searchPanelRef}
-            className="border-t border-[#EFE3CE] bg-white/98 backdrop-blur-md py-3 px-3 sm:px-6 shadow-[0_14px_34px_rgba(44,29,19,0.08)] animate-in fade-in slide-in-from-top-1 duration-150"
+            className="border-t border-[#EAE2D5] bg-white/98 backdrop-blur-md py-3 px-3 sm:px-6 shadow-[0_14px_34px_rgba(44,29,19,0.08)] animate-in fade-in slide-in-from-top-1 duration-150"
           >
             <div className="container mx-auto max-w-2xl flex items-center gap-2.5">
               <div className="flex-1 min-w-0">
@@ -859,7 +859,7 @@ export function Header({
                 type="button"
                 onClick={() => setSearchOpen(false)}
                 aria-label="Close search"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#806B57] hover:bg-[#F8F1E3] hover:text-[#2C1D13] transition-colors cursor-pointer"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#776D64] hover:bg-[#F8F3E9] hover:text-[#29201D] transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -877,17 +877,17 @@ export function Header({
             onClick={() => setMobileMenuOpen(false)}
             className="fixed inset-0 bg-[#23150C]/45 backdrop-blur-[2px] animate-in fade-in duration-200"
           />
-          <div className="relative z-10 w-full rounded-t-3xl border-t border-[#E8DCC8] bg-white px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-h-[82dvh] overflow-y-auto overscroll-contain shadow-[0_-12px_40px_rgba(35,21,12,0.22)] animate-in slide-in-from-bottom duration-250">
+          <div className="relative z-10 w-full rounded-t-3xl border-t border-[#EAE2D5] bg-white px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-h-[82dvh] overflow-y-auto overscroll-contain shadow-[0_-12px_40px_rgba(35,21,12,0.22)] animate-in slide-in-from-bottom duration-250">
             <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[#D7C7AE]" />
-            <div className="mb-3 flex items-center justify-between border-b border-[#EFE3CE] pb-2.5">
-              <span className="font-serif text-base font-bold text-[#2C1D13]">
+            <div className="mb-3 flex items-center justify-between border-b border-[#EAE2D5] pb-2.5">
+              <span className="font-serif text-base font-bold text-[#29201D]">
                 {t("brand.name")}
               </span>
               <button
                 type="button"
                 aria-label={t("header.closeMenu")}
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E8DCC8] text-[#2C1D13] hover:bg-[#FFF9EE] cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#EAE2D5] text-[#29201D] hover:bg-[#FFFCF5] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -898,20 +898,20 @@ export function Header({
                 href="/"
                 onClick={() => setMobileMenuOpen(false)}
                 className={`text-base font-medium py-1.5 rounded-md transition-colors ${
-                  isForYouActive ? "text-[#9A6612]" : "text-[#2C1D13] hover:text-[#9A6612]"
+                  isForYouActive ? "text-[#AE8128]" : "text-[#29201D] hover:text-[#800020]"
                 }`}
               >
                 {t("header.forYouMobile")}
               </Link>
 
               {/* Mobile Categories Accordion */}
-              <div className="py-2 border-t border-[#EFE3CE]">
+              <div className="py-2 border-t border-[#EAE2D5]">
                 <div className="flex items-center justify-between py-1">
                   <button
                     type="button"
                     onClick={() => toggleMobileAccordion("categories")}
                     aria-expanded={Boolean(mobileAccordions.categories)}
-                    className="flex flex-1 items-center justify-between text-left py-1 text-sm font-semibold uppercase tracking-wider text-[#9A6612] cursor-pointer"
+                    className="flex flex-1 items-center justify-between text-left py-1 text-sm font-semibold uppercase tracking-wider text-[#AE8128] cursor-pointer"
                   >
                     <span>{t("header.categories")}</span>
                     <ChevronDown
@@ -923,7 +923,7 @@ export function Header({
                   <Link
                     href="/categories"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="ml-3 text-xs text-[#806B57] hover:underline"
+                    className="ml-3 text-xs text-[#776D64] hover:underline"
                   >
                     {t("header.viewAll")}
                   </Link>
@@ -943,27 +943,27 @@ export function Header({
                               <Link
                                 href={`/shop?category=${cat.slug}`}
                                 onClick={() => setMobileMenuOpen(false)}
-                                className="flex items-center gap-2 py-1 text-xs font-semibold text-[#2C1D13] hover:text-[#9A6612] flex-1 truncate"
+                                className="flex items-center gap-2 py-1 text-xs font-semibold text-[#29201D] hover:text-[#800020] flex-1 truncate"
                               >
-                                <span className="h-1.5 w-1.5 rounded-full bg-[#C8891A]/70 shrink-0" />
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#C99A32]/70 shrink-0" />
                                 <span className="truncate">{cat.name}</span>
                               </Link>
                               {hasSubs && (
                                 <button
                                   type="button"
                                   onClick={(e) => toggleCategoryExpand(cat.id, e)}
-                                  className="p-1 rounded text-[#806B57] hover:text-[#2C1D13] cursor-pointer"
+                                  className="p-1 rounded text-[#776D64] hover:text-[#29201D] cursor-pointer"
                                 >
                                   <ChevronDown
                                     className={`h-3 w-3 transition-transform ${
-                                      isExpanded ? "rotate-180 text-[#9A6612]" : ""
+                                      isExpanded ? "rotate-180 text-[#AE8128]" : ""
                                     }`}
                                   />
                                 </button>
                               )}
                             </div>
                             {hasSubs && isExpanded && (
-                              <div className="pl-4 py-0.5 flex flex-col space-y-1 border-l border-[#C8891A]/25 ml-2">
+                              <div className="pl-4 py-0.5 flex flex-col space-y-1 border-l border-[#C99A32]/25 ml-2">
                                 {subcats.map((sub) => {
                                   const subSubs = getSubcategories(sub.id);
                                   const hasSubSubs = subSubs.length > 0;
@@ -975,7 +975,7 @@ export function Header({
                                         <Link
                                           href={`/shop?category=${sub.slug}`}
                                           onClick={() => setMobileMenuOpen(false)}
-                                          className="text-[11px] text-[#6C5744] hover:text-[#9A6612] py-0.5 truncate flex-1"
+                                          className="text-[11px] text-[#776D64] hover:text-[#800020] py-0.5 truncate flex-1"
                                         >
                                           {sub.name}
                                         </Link>
@@ -983,24 +983,24 @@ export function Header({
                                           <button
                                             type="button"
                                             onClick={(e) => toggleCategoryExpand(sub.id, e)}
-                                            className="p-1 rounded text-[#806B57] hover:text-[#2C1D13] cursor-pointer"
+                                            className="p-1 rounded text-[#776D64] hover:text-[#29201D] cursor-pointer"
                                           >
                                             <ChevronDown
                                               className={`h-2.5 w-2.5 transition-transform ${
-                                                isSubExpanded ? "rotate-180 text-[#9A6612]" : ""
+                                                isSubExpanded ? "rotate-180 text-[#AE8128]" : ""
                                               }`}
                                             />
                                           </button>
                                         )}
                                       </div>
                                       {hasSubSubs && isSubExpanded && (
-                                        <div className="pl-3 py-0.5 flex flex-col space-y-0.5 border-l border-[#C8891A]/20 ml-1.5">
+                                        <div className="pl-3 py-0.5 flex flex-col space-y-0.5 border-l border-[#C99A32]/20 ml-1.5">
                                           {subSubs.map((ssc) => (
                                             <Link
                                               key={ssc.id}
                                               href={`/shop?category=${ssc.slug}`}
                                               onClick={() => setMobileMenuOpen(false)}
-                                              className="text-[10px] text-[#806B57] hover:text-[#9A6612] py-0.5 truncate"
+                                              className="text-[10px] text-[#776D64] hover:text-[#800020] py-0.5 truncate"
                                             >
                                               • {ssc.name}
                                             </Link>
@@ -1019,7 +1019,7 @@ export function Header({
                       <Link
                         href="/categories"
                         onClick={() => setMobileMenuOpen(false)}
-                        className="text-xs text-[#806B57] py-1"
+                        className="text-xs text-[#776D64] py-1"
                       >
                         {t("header.browseCategories")}
                       </Link>
@@ -1029,12 +1029,12 @@ export function Header({
               </div>
 
               {/* Mobile Sacred Tools Accordion */}
-              <div className="py-2 border-t border-[#EFE3CE]">
+              <div className="py-2 border-t border-[#EAE2D5]">
                 <button
                   type="button"
                   onClick={() => toggleMobileAccordion("tools")}
                   aria-expanded={Boolean(mobileAccordions.tools)}
-                  className="flex w-full items-center justify-between py-1 text-sm font-semibold uppercase tracking-wider text-[#9A6612] cursor-pointer"
+                  className="flex w-full items-center justify-between py-1 text-sm font-semibold uppercase tracking-wider text-[#AE8128] cursor-pointer"
                 >
                   <span>{t("header.sacredTools")}</span>
                   <ChevronDown
@@ -1048,25 +1048,25 @@ export function Header({
                     <Link
                       href="/size-finder"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex min-h-[42px] items-center gap-2.5 rounded-lg border border-[#EFE3CE] bg-[#FFFDF7] px-3 text-xs font-semibold text-[#2C1D13]"
+                      className="flex min-h-[42px] items-center gap-2.5 rounded-lg border border-[#EAE2D5] bg-[#FFFFFF] px-3 text-xs font-semibold text-[#29201D]"
                     >
-                      <Ruler className="h-4 w-4 text-[#C8891A]" />
+                      <Ruler className="h-4 w-4 text-[#C99A32]" />
                       <span>{t("header.sizeFinder")}</span>
                     </Link>
                     <Link
                       href="/poshak-builder"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex min-h-[42px] items-center gap-2.5 rounded-lg border border-[#EFE3CE] bg-[#FFFDF7] px-3 text-xs font-semibold text-[#2C1D13]"
+                      className="flex min-h-[42px] items-center gap-2.5 rounded-lg border border-[#EAE2D5] bg-[#FFFFFF] px-3 text-xs font-semibold text-[#29201D]"
                     >
-                      <Sparkles className="h-4 w-4 text-[#C8891A]" />
+                      <Sparkles className="h-4 w-4 text-[#C99A32]" />
                       <span>{t("header.poshakBuilder")}</span>
                     </Link>
                     <Link
                       href="/seva-calendar"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex min-h-[42px] items-center gap-2.5 rounded-lg border border-[#EFE3CE] bg-[#FFFDF7] px-3 text-xs font-semibold text-[#2C1D13]"
+                      className="flex min-h-[42px] items-center gap-2.5 rounded-lg border border-[#EAE2D5] bg-[#FFFFFF] px-3 text-xs font-semibold text-[#29201D]"
                     >
-                      <CalendarDays className="h-4 w-4 text-[#C8891A]" />
+                      <CalendarDays className="h-4 w-4 text-[#C99A32]" />
                       <span>{t("header.sevaCalendar")}</span>
                     </Link>
                   </div>
@@ -1076,8 +1076,8 @@ export function Header({
               <Link
                 href={myOrdersHref}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`text-base font-medium py-1.5 rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A] ${
-                  isOrdersActive ? "text-[#9A6612]" : "text-[#6C5744] hover:text-[#2C1D13]"
+                className={`text-base font-medium py-1.5 rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32] ${
+                  isOrdersActive ? "text-[#AE8128]" : "text-[#776D64] hover:text-[#29201D]"
                 }`}
               >
                 {t("header.myOrders")}
@@ -1086,23 +1086,23 @@ export function Header({
               <Link
                 href="/shop"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-base font-medium text-[#6C5744] hover:text-[#2C1D13] py-1.5 transition-colors"
+                className="text-base font-medium text-[#776D64] hover:text-[#29201D] py-1.5 transition-colors"
               >
                 {t("header.allOfferings")}
               </Link>
 
               <LanguageSwitcher variant="drawer" />
 
-              <div className="pt-3 border-t border-[#EFE3CE] flex flex-col gap-3">
+              <div className="pt-3 border-t border-[#EAE2D5] flex flex-col gap-3">
                 <button
                   type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
                     openModal(false);
                   }}
-                  className="w-full min-h-[44px] flex items-start gap-2.5 text-sm font-medium text-[#2C1D13] py-2 px-1 text-left rounded-lg hover:bg-[#FFF9EE] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8891A]"
+                  className="w-full min-h-[44px] flex items-start gap-2.5 text-sm font-medium text-[#29201D] py-2 px-1 text-left rounded-lg hover:bg-[#FFFCF5] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32]"
                 >
-                  <MapPin className="h-4 w-4 text-[#C8891A] shrink-0 mt-0.5" />
+                  <MapPin className="h-4 w-4 text-[#C99A32] shrink-0 mt-0.5" />
                   <span className="whitespace-normal break-words leading-snug line-clamp-2">
                     {location
                       ? t("header.deliveryPrefix", { location })
@@ -1111,15 +1111,15 @@ export function Header({
                 </button>
 
                 {currentUser ? (
-                  <div className="flex flex-col gap-2 pt-2 border-t border-[#EFE3CE]">
+                  <div className="flex flex-col gap-2 pt-2 border-t border-[#EAE2D5]">
                     {isAdmin && (
                       <Link
                         href="/admin"
                         onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center gap-2 text-sm font-semibold text-[#2C1D13] py-1"
+                        className="flex items-center gap-2 text-sm font-semibold text-[#29201D] py-1"
                       >
                         <svg
-                          className="h-4 w-4 text-[#C8891A]"
+                          className="h-4 w-4 text-[#C99A32]"
                           viewBox="0 0 24 24"
                           fill="none"
                           stroke="currentColor"
@@ -1135,9 +1135,9 @@ export function Header({
                     <Link
                       href="/account"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2 text-sm font-semibold text-[#2C1D13] py-1"
+                      className="flex items-center gap-2 text-sm font-semibold text-[#29201D] py-1"
                     >
-                      <UserIcon className="h-4 w-4 text-[#806B57]" />
+                      <UserIcon className="h-4 w-4 text-[#776D64]" />
                       <span>{t("header.myAccountWithName", { name: displayName })}</span>
                     </Link>
                     <form action={logoutAction}>
@@ -1151,13 +1151,13 @@ export function Header({
                     </form>
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-2 pt-2 border-t border-[#EFE3CE]">
+                  <div className="flex flex-col gap-2 pt-2 border-t border-[#EAE2D5]">
                     <Link
                       href="/login"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2 text-sm font-semibold text-[#2C1D13] py-1"
+                      className="flex items-center gap-2 text-sm font-semibold text-[#29201D] py-1"
                     >
-                      <UserIcon className="h-4 w-4 text-[#C8891A]" />
+                      <UserIcon className="h-4 w-4 text-[#C99A32]" />
                       <span>{t("header.login")}</span>
                     </Link>
                   </div>

@@ -7,13 +7,7 @@ import {
   getNewlyAddedProducts,
   getExploreProducts,
   getFestiveOffer,
-  getLovedProducts,
 } from "@/lib/store";
-import {
-  isLovedSectionEnabled,
-  MAX_LOVED_PRODUCTS,
-  MIN_LOVED_SECTION_PRODUCTS,
-} from "@/lib/constants";
 import { isAmbientBgEnabled } from "@/lib/ambient-config";
 import { getActiveFestiveCampaigns } from "@/lib/data/cms";
 import { readTestimonialsJson } from "@/lib/data/testimonials";
@@ -25,7 +19,7 @@ import { ExploreProductsSection } from "@/components/home/explore-products-secti
 import { MathuraBrandBanner } from "@/components/home/mathura-brand-banner";
 import { FestiveOfferSection } from "@/components/home/festive-offer-section";
 import { CategoriesSection } from "@/components/home/categories-section";
-import { MostLovedSection } from "@/components/home/most-loved-section";
+import { FeaturedItemsSection } from "@/components/home/featured-items-section";
 import { Testimonials } from "@/components/home/testimonials-section";
 import { DevoteeToolsStrip } from "@/components/home/devotee-tools-strip";
 import { GopalShringarVideoBanner } from "@/components/home/gopal-shringar-video-banner";
@@ -50,36 +44,30 @@ export async function generateMetadata() {
   };
 }
 
-async function HomeHeroSection() {
-  const banners = await getActiveBanners();
-  return <HeroBanner banners={banners} />;
-}
+export default async function HomePage() {
+  const ambientEnabled = isAmbientBgEnabled();
 
-async function HomeProductsShowcase() {
-  const [categories, allProducts, bestsellers, newlyAdded, exploreProducts] =
-    await Promise.all([
-      getActiveCategories(),
-      getAllProducts(),
-      getBestsellerProducts(10),
-      getNewlyAddedProducts(20),
-      getExploreProducts(12),
-    ]);
-
-  return (
-    <>
-      <RecentlyViewed allProducts={allProducts} categories={categories} />
-      <BestsellerSection products={bestsellers} categories={categories} />
-      <NewlyAddedSection products={newlyAdded} categories={categories} />
-      <ExploreProductsSection products={exploreProducts} categories={categories} />
-    </>
-  );
-}
-
-async function HomeMathuraBannerSection() {
-  const [categories, allProducts] = await Promise.all([
+  const [
+    banners,
+    categories,
+    allProducts,
+    bestsellers,
+    newlyAdded,
+    exploreProducts,
+    festiveOfferData,
+    festiveCampaigns,
+  ] = await Promise.all([
+    getActiveBanners(),
     getActiveCategories(),
     getAllProducts(),
+    getBestsellerProducts(10),
+    getNewlyAddedProducts(20),
+    getExploreProducts(12),
+    getFestiveOffer(),
+    getActiveFestiveCampaigns(),
   ]);
+
+  const testimonials = readTestimonialsJson();
 
   const poshakCategory =
     categories.find((c) => /poshak/i.test(c.slug) || /poshak/i.test(c.name)) ||
@@ -105,7 +93,7 @@ async function HomeMathuraBannerSection() {
     }
   }
 
-  const featuredProducts = allProducts
+  const mathuraFeaturedProducts = allProducts
     .filter((p) => {
       if (p.is_active === false || !p.image_url) return false;
       if (
@@ -128,88 +116,71 @@ async function HomeMathuraBannerSection() {
     }));
 
   return (
-    <MathuraBrandBanner
-      poshakHref={poshakHref}
-      featuredProducts={featuredProducts}
-    />
-  );
-}
-
-async function HomeFestiveSection() {
-  const [festiveOfferData, festiveCampaigns, allProducts, categories] =
-    await Promise.all([
-      getFestiveOffer(),
-      getActiveFestiveCampaigns(),
-      getAllProducts(),
-      getActiveCategories(),
-    ]);
-
-  return (
-    <FestiveOfferSection
-      offer={festiveOfferData.offer}
-      campaigns={festiveCampaigns}
-      products={allProducts}
-      categories={categories}
-    />
-  );
-}
-
-async function HomeDiscoverySection() {
-  const lovedEnabled = isLovedSectionEnabled();
-
-  const [categories, lovedProducts] = await Promise.all([
-    getActiveCategories(),
-    lovedEnabled ? getLovedProducts(MAX_LOVED_PRODUCTS) : Promise.resolve([]),
-  ]);
-  const testimonials = readTestimonialsJson();
-
-  const showMostLoved =
-    lovedEnabled &&
-    Array.isArray(lovedProducts) &&
-    lovedProducts.length >= MIN_LOVED_SECTION_PRODUCTS;
-
-  return (
-    <>
-      <CategoriesSection categories={categories} />
-      <DevoteeToolsStrip />
-      {showMostLoved ? <MostLovedSection products={lovedProducts} /> : null}
-      <Testimonials testimonials={testimonials} />
-      <GopalShringarVideoBanner />
-    </>
-  );
-}
-
-export default async function HomePage() {
-  const ambientEnabled = isAmbientBgEnabled();
-  const [heroSection, productsShowcase, mathuraBanner, festiveSection, discoverySection] =
-    await Promise.all([
-      HomeHeroSection(),
-      HomeProductsShowcase(),
-      HomeMathuraBannerSection(),
-      HomeFestiveSection(),
-      HomeDiscoverySection(),
-    ]);
-
-  return (
     <div
       className={`flex flex-col min-h-screen ${
-        ambientEnabled ? "bg-transparent" : "bg-[#FFFDF7]"
-      } text-[#3B2416] font-sans w-full max-w-full overflow-x-hidden`}
+        ambientEnabled ? "bg-transparent" : "bg-[#FFFFFF]"
+      } text-[#29201D] font-sans w-full max-w-full overflow-x-hidden`}
     >
-      {/* 1. Dynamic Multi-Banner Section */}
-      {heroSection}
+      {/* 2. Hero Banner (1. Header rendered in layout) */}
+      <HeroBanner banners={banners} />
 
-      {/* 2-5. Merchandising Product Rows */}
-      <RevealOnScroll>{productsShowcase}</RevealOnScroll>
+      {/* 3. Divine Tools */}
+      <DevoteeToolsStrip />
 
-      {/* 5.5 Mathura Heritage Campaign Banner (Between Build/Explore & Festive Campaign) */}
-      {mathuraBanner}
+      {/* 4. Recently Viewed */}
+      <RevealOnScroll>
+        <RecentlyViewed allProducts={allProducts} categories={categories} />
+      </RevealOnScroll>
 
-      {/* 6. Festive Discount Campaigns */}
-      <RevealOnScroll delayMs={60}>{festiveSection}</RevealOnScroll>
+      {/* 5. Newly Added */}
+      <RevealOnScroll delayMs={40}>
+        <NewlyAddedSection products={newlyAdded} categories={categories} />
+      </RevealOnScroll>
 
-      {/* 7-8. Categories, Most Loved, Customer Reviews & Video Banner */}
-      <RevealOnScroll delayMs={100}>{discoverySection}</RevealOnScroll>
+      {/* 6. Explore Products */}
+      <RevealOnScroll delayMs={60}>
+        <ExploreProductsSection products={exploreProducts} categories={categories} />
+      </RevealOnScroll>
+
+      {/* Existing Bestseller Collection preserved */}
+      <RevealOnScroll delayMs={60}>
+        <BestsellerSection products={bestsellers} categories={categories} />
+      </RevealOnScroll>
+
+      {/* 7. Banner */}
+      <MathuraBrandBanner
+        poshakHref={poshakHref}
+        featuredProducts={mathuraFeaturedProducts}
+      />
+
+      {/* 8. Festive Campaign */}
+      <RevealOnScroll delayMs={60}>
+        <FestiveOfferSection
+          offer={festiveOfferData.offer}
+          campaigns={festiveCampaigns}
+          products={allProducts}
+          categories={categories}
+        />
+      </RevealOnScroll>
+
+      {/* 9. Sacred Categories */}
+      <RevealOnScroll delayMs={80}>
+        <CategoriesSection categories={categories} />
+      </RevealOnScroll>
+
+      {/* 10. Our Featured Items (LocalStorage Loved Products immediately after Sacred Categories) */}
+      <RevealOnScroll delayMs={80}>
+        <FeaturedItemsSection products={allProducts} categories={categories} />
+      </RevealOnScroll>
+
+      <RevealOnScroll delayMs={100}>
+        <Testimonials testimonials={testimonials} />
+      </RevealOnScroll>
+
+      {/* 10. Video Banners (11. Signature & 12. Footer rendered in layout) */}
+      <RevealOnScroll delayMs={100}>
+        <GopalShringarVideoBanner />
+      </RevealOnScroll>
     </div>
   );
 }

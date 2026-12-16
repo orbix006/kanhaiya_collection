@@ -44,7 +44,17 @@ function extractProductId(cartItemId: string): string {
 export async function getCartAction() {
   const userId = await getCartUserId();
   if (userId && !userId.startsWith("guest_") && userId !== "demo-user-id") {
-    await mergeGuestCartToAuthenticatedUser(userId);
+    try {
+      const cookieStore = await cookies();
+      const hasGuestCookie =
+        Boolean(cookieStore.get("kc_guest_cart")?.value) ||
+        Boolean(cookieStore.get(GUEST_ID_COOKIE)?.value);
+      if (hasGuestCookie) {
+        await mergeGuestCartToAuthenticatedUser(userId);
+      }
+    } catch {
+      // Non-fatal
+    }
   }
   const cart = await getUserCart(userId);
   return { success: true, cart };
@@ -320,7 +330,6 @@ export async function updateCartQuantityAction(input: UpdateQuantityInput) {
       const newCartCount = userItems.reduce((acc, i) => acc + i.quantity, 0);
       safeRevalidate("/cart");
       safeRevalidate("/checkout");
-      safeRevalidate("/", "layout");
 
       return { success: true, newCartCount };
     }
@@ -360,7 +369,6 @@ export async function updateCartQuantityAction(input: UpdateQuantityInput) {
 
     safeRevalidate("/cart");
     safeRevalidate("/checkout");
-    safeRevalidate("/", "layout");
 
     return { success: true, newCartCount };
   } catch (err: unknown) {
@@ -418,7 +426,6 @@ export async function removeCartItemAction(cartItemId: string) {
       const newCartCount = filtered.reduce((acc, i) => acc + i.quantity, 0);
       safeRevalidate("/cart");
       safeRevalidate("/checkout");
-      safeRevalidate("/", "layout");
 
       return { success: true, newCartCount };
     }
@@ -439,7 +446,6 @@ export async function removeCartItemAction(cartItemId: string) {
 
     safeRevalidate("/cart");
     safeRevalidate("/checkout");
-    safeRevalidate("/", "layout");
 
     return { success: true, newCartCount };
   } catch (err: unknown) {

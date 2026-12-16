@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getUserCart, getCartUserId } from "@/lib/data/cart";
 import { CartView } from "@/components/cart/cart-view";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,11 @@ export default async function CartPage() {
   const cart = await getUserCart(userId);
 
   return (
-    <main className="min-h-screen bg-[#FFFDF7] py-6 sm:py-10">
+    <main
+      className={`min-h-screen ${
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFFFF]"
+      } py-6 sm:py-10`}
+    >
       <CartView initialCart={cart} />
     </main>
   );

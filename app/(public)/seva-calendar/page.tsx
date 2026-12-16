@@ -26,37 +26,37 @@ export default async function SevaCalendarPage() {
   return (
     <main
       className={`min-h-screen py-10 sm:py-16 ${
-        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFDF7]"
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFFFF]"
       }`}
     >
       <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-10">
         <header className="text-center max-w-2xl mx-auto space-y-2.5">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF4E4] border border-[#E8DCC8] px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-[#9A6612]">
-            <CalendarDays className="h-3.5 w-3.5 text-[#C8891A]" />
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFCF5] border border-[#EAE2D5] px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-[#AE8128]">
+            <CalendarDays className="h-3.5 w-3.5 text-[#C99A32]" />
             <span>Nitya Seva &amp; Utsav</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium text-[#2C1D13]">
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium text-[#29201D]">
             {lang === "hi" ? "लड्डू गोपाल सेवा कैलेंडर" : "Laddu Gopal Seva Calendar"}
           </h1>
-          <p className="text-sm sm:text-base text-[#806B57]">
+          <p className="text-sm sm:text-base text-[#776D64]">
             Daily poshak-changing rhythm, day-wise shringar colours, and upcoming festival offerings.
           </p>
         </header>
 
         {/* Daily Poshak Change Rhythm + Colour of the Day */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="rounded-3xl border border-[#E8DCC8] bg-white p-6 space-y-4">
-            <h2 className="font-serif text-xl font-medium text-[#2C1D13] flex items-center gap-2">
-              <Clock className="h-4 w-4 text-[#C8891A]" />
+          <div className="rounded-3xl border border-[#EAE2D5] bg-white p-6 space-y-4">
+            <h2 className="font-serif text-xl font-medium text-[#29201D] flex items-center gap-2">
+              <Clock className="h-4 w-4 text-[#C99A32]" />
               <span>When to Change Poshak</span>
             </h2>
             <div className="space-y-3">
               {calendar.dailySevaSchedule.map((slot) => (
-                <div key={slot.timeSlot} className="rounded-2xl bg-[#FFFDF7] border border-[#E8DCC8]/70 p-3.5 space-y-1">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#9A6612]">
+                <div key={slot.timeSlot} className="rounded-2xl bg-[#FFFFFF] border border-[#EAE2D5]/70 p-3.5 space-y-1">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#AE8128]">
                     {slot.timeSlot}
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#4D3826] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#29201D] leading-relaxed">
                     {lang === "hi" && slot.guidanceHi ? slot.guidanceHi : slot.guidance}
                   </p>
                 </div>
@@ -64,18 +64,18 @@ export default async function SevaCalendarPage() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-[#E8DCC8] bg-white p-6 space-y-4">
-            <h2 className="font-serif text-xl font-medium text-[#2C1D13] flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#C8891A]" />
+          <div className="rounded-3xl border border-[#EAE2D5] bg-white p-6 space-y-4">
+            <h2 className="font-serif text-xl font-medium text-[#29201D] flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[#C99A32]" />
               <span>Shringar Colour of the Day</span>
             </h2>
-            <div className="divide-y divide-[#E8DCC8]/60">
+            <div className="divide-y divide-[#EAE2D5]/60">
               {calendar.shringarColorOfDay.map((row) => (
                 <div key={row.day} className="py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
-                  <span className="font-medium text-[#2C1D13]">{row.day}</span>
-                  <span className="inline-flex items-center gap-2 text-[#5C4938]">
+                  <span className="font-medium text-[#29201D]">{row.day}</span>
+                  <span className="inline-flex items-center gap-2 text-[#776D64]">
                     <span
-                      className="h-3.5 w-3.5 rounded-full border border-[#3B2416]/25"
+                      className="h-3.5 w-3.5 rounded-full border border-[#800020]/25"
                       style={{ backgroundColor: row.swatch }}
                     />
                     <span>{row.color}</span>
@@ -89,10 +89,10 @@ export default async function SevaCalendarPage() {
         {/* Upcoming Festivals (SAMPLE entries marked cleanly) */}
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-serif text-2xl font-medium text-[#2C1D13]">
+            <h2 className="font-serif text-2xl font-medium text-[#29201D]">
               Upcoming Festivals &amp; Utsav Seva
             </h2>
-            <span className="text-[11px] font-mono text-[#806B57]">
+            <span className="text-[11px] font-mono text-[#776D64]">
               data/seva-calendar.json
             </span>
           </div>
@@ -100,7 +100,7 @@ export default async function SevaCalendarPage() {
             {calendar.festivals.map((fest) => (
               <article
                 key={fest.id}
-                className="rounded-2xl border border-[#E8DCC8] bg-white p-5 flex flex-col justify-between gap-4 shadow-2xs"
+                className="rounded-2xl border border-[#EAE2D5] bg-white p-5 flex flex-col justify-between gap-4 shadow-2xs"
               >
                 <div className="space-y-2">
                   {fest.SAMPLE && (
@@ -108,20 +108,20 @@ export default async function SevaCalendarPage() {
                       SAMPLE
                     </span>
                   )}
-                  <h3 className="font-serif text-xl font-medium text-[#2C1D13]">
+                  <h3 className="font-serif text-xl font-medium text-[#29201D]">
                     {lang === "hi" && fest.nameHi ? fest.nameHi : fest.name}
                   </h3>
-                  <p className="text-xs font-semibold text-[#9A6612]">
+                  <p className="text-xs font-semibold text-[#AE8128]">
                     {fest.dateLabel} • {fest.recommendedColor}
                   </p>
-                  <p className="text-xs sm:text-sm text-[#5C4938] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#776D64] leading-relaxed">
                     {fest.sevaTip}
                   </p>
                 </div>
 
                 <Link
                   href={`/collections/${fest.collectionSlug}`}
-                  className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-[#3B2416] hover:bg-[#2C1D13] text-white text-xs font-bold transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-[#29201D] hover:bg-[#29201D] text-white text-xs font-bold transition-colors"
                 >
                   <span>{fest.ctaLabel || "Shop this festival"}</span>
                   <ArrowRight className="h-3.5 w-3.5" />

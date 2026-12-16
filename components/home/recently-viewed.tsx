@@ -76,22 +76,22 @@ export function RecentlyViewed({ allProducts, categories }: RecentlyViewedProps)
     <section
       aria-label="Recently Viewed Products"
       className={`py-12 sm:py-16 ${
-        isAmbientBgEnabled() ? "ambient-band-saffron" : "bg-[#FFFDF7]"
-      } border-b border-[#E8DCC8]/60 transition-colors`}
+        isAmbientBgEnabled() ? "ambient-band-saffron" : "bg-[#FFFFFF]"
+      } border-b border-[#EAE2D5]/60 transition-colors`}
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 sm:mb-8 gap-2">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs uppercase tracking-widest text-[#C8891A] font-medium font-sans mb-1">
+            <div className="inline-flex items-center gap-1.5 text-xs uppercase tracking-widest text-[#C99A32] font-medium font-sans mb-1">
               <History className="h-3.5 w-3.5" />
               <span>{t("home.continueExploring")}</span>
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl font-medium tracking-tight text-[#3B2416]">
+            <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl font-medium tracking-tight text-[#29201D]">
               {t("home.recentlyViewedHeading")}
             </h2>
           </div>
-          <p className="text-xs sm:text-sm text-[#806B57] font-sans font-normal">
+          <p className="text-xs sm:text-sm text-[#776D64] font-sans font-normal">
             {t("home.swipeItemsHint", { count: viewedProducts.length })}
           </p>
         </div>

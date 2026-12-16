@@ -96,13 +96,13 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
 
   if (activeProducts.length === 0) {
     return (
-      <div className="rounded-3xl border border-[#E8DCC8] bg-white p-8 text-center space-y-3">
-        <p className="font-serif text-xl text-[#2C1D13]">
+      <div className="rounded-3xl border border-[#EAE2D5] bg-white p-8 text-center space-y-3">
+        <p className="font-serif text-xl text-[#29201D]">
           Add products in the catalog to start building custom shringar sets.
         </p>
         <Link
           href="/shop"
-          className="inline-flex rounded-xl bg-[#C8891A] px-5 py-2.5 text-sm font-bold text-white"
+          className="inline-flex rounded-xl bg-[#800020] px-5 py-2.5 text-sm font-bold text-white"
         >
           Browse Store
         </Link>
@@ -113,10 +113,10 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       {/* Left Selection Steps */}
-      <div className="lg:col-span-7 space-y-6 rounded-3xl border border-[#E8DCC8] bg-white p-6 shadow-xs">
+      <div className="lg:col-span-7 space-y-6 rounded-3xl border border-[#EAE2D5] bg-white p-6 shadow-xs">
         {/* Step 1: Size */}
         <div className="space-y-2.5">
-          <h2 className="font-serif text-lg font-semibold text-[#2C1D13]">
+          <h2 className="font-serif text-lg font-semibold text-[#29201D]">
             1. Choose Laddu Gopal Size
           </h2>
           <div className="flex flex-wrap gap-1.5">
@@ -127,8 +127,8 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
                 onClick={() => setSelectedSize(sz)}
                 className={`h-9 min-w-[38px] px-2.5 rounded-lg text-xs font-semibold border cursor-pointer ${
                   selectedSize === sz
-                    ? "bg-[#3B2416] text-white border-[#3B2416]"
-                    : "bg-[#FFFDF7] text-[#3B2416] border-[#E8DCC8]"
+                    ? "bg-[#800020] text-[#FFFCF5] border-[#800020]"
+                    : "bg-[#FFFFFF] text-[#29201D] border-[#EAE2D5]"
                 }`}
               >
                 {sz}
@@ -143,8 +143,8 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
           { title: "3. Select Mukut / Pagdi", list: mukuts, selected: mukutId, setSelected: setMukutId },
           { title: "4. Select Jewellery / Mala", list: jewellery, selected: jewelleryId, setSelected: setJewelleryId },
         ].map((group) => (
-          <div key={group.title} className="space-y-2 pt-3 border-t border-[#E8DCC8]/70">
-            <h3 className="font-serif text-base font-semibold text-[#2C1D13]">
+          <div key={group.title} className="space-y-2 pt-3 border-t border-[#EAE2D5]/70">
+            <h3 className="font-serif text-base font-semibold text-[#29201D]">
               {group.title}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -157,11 +157,11 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
                     onClick={() => group.setSelected(item.id)}
                     className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                       isSelected
-                        ? "border-[#C8891A] bg-[#FFF8EC]"
-                        : "border-[#E8DCC8] bg-white hover:border-[#C8891A]/50"
+                        ? "border-[#C99A32] bg-[#FFFCF5]"
+                        : "border-[#EAE2D5] bg-white hover:border-[#C99A32]/50"
                     }`}
                   >
-                    <div className="relative h-12 w-12 rounded-lg bg-[#FAF5EB] overflow-hidden shrink-0">
+                    <div className="relative h-12 w-12 rounded-lg bg-[#FFFCF5] overflow-hidden shrink-0">
                       {item.image_url && (
                         <Image
                           src={item.image_url}
@@ -174,10 +174,10 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-[#2C1D13] line-clamp-1">
+                      <p className="text-xs font-medium text-[#29201D] line-clamp-1">
                         {item.name}
                       </p>
-                      <p className="text-xs font-bold text-[#9A6612]">
+                      <p className="text-xs font-bold text-[#AE8128]">
                         ₹{Number(item.base_price || 0).toLocaleString("en-IN")}
                       </p>
                     </div>
@@ -190,9 +190,9 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
       </div>
 
       {/* Right Combined Look Summary */}
-      <aside className="lg:col-span-5 lg:sticky lg:top-24 rounded-3xl border border-[#E8DCC8] bg-[#FFF8EC] p-6 shadow-sm space-y-5">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#9A6612]">
-          <Sparkles className="h-4 w-4 text-[#C8891A]" />
+      <aside className="lg:col-span-5 lg:sticky lg:top-24 rounded-3xl border border-[#EAE2D5] bg-[#FFFCF5] p-6 shadow-sm space-y-5">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#AE8128]">
+          <Sparkles className="h-4 w-4 text-[#C99A32]" />
           <span>Combined Shringar Look (Size {selectedSize})</span>
         </div>
 
@@ -201,9 +201,9 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
           {selectedItems.map((entry) => (
             <div
               key={`${entry.role}-${entry.item.id}`}
-              className="rounded-xl border border-[#E8DCC8] bg-white p-2 text-center space-y-1.5"
+              className="rounded-xl border border-[#EAE2D5] bg-white p-2 text-center space-y-1.5"
             >
-              <div className="relative aspect-square rounded-lg overflow-hidden bg-[#FAF5EB]">
+              <div className="relative aspect-square rounded-lg overflow-hidden bg-[#FFFCF5]">
                 {entry.item.image_url && (
                   <Image
                     src={entry.item.image_url}
@@ -215,22 +215,22 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
                   />
                 )}
               </div>
-              <p className="text-[10px] font-bold uppercase text-[#9A6612] truncate">
+              <p className="text-[10px] font-bold uppercase text-[#AE8128] truncate">
                 {entry.role}
               </p>
-              <p className="text-[11px] font-medium text-[#2C1D13] line-clamp-1">
+              <p className="text-[11px] font-medium text-[#29201D] line-clamp-1">
                 {entry.item.name}
               </p>
-              <p className="text-xs font-bold text-[#3B2416]">
+              <p className="text-xs font-bold text-[#29201D]">
                 ₹{Number(entry.item.base_price || 0).toLocaleString("en-IN")}
               </p>
             </div>
           ))}
         </div>
 
-        <div className="pt-3 border-t border-[#E8DCC8] flex items-baseline justify-between">
-          <span className="text-sm font-semibold text-[#3B2416]">Combined Total</span>
-          <span className="text-2xl font-extrabold text-[#2C1D13]">
+        <div className="pt-3 border-t border-[#EAE2D5] flex items-baseline justify-between">
+          <span className="text-sm font-semibold text-[#29201D]">Combined Total</span>
+          <span className="text-2xl font-extrabold text-[#29201D]">
             ₹{totalPrice.toLocaleString("en-IN")}
           </span>
         </div>
@@ -239,7 +239,7 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
           type="button"
           disabled={isAdding || selectedItems.length === 0}
           onClick={() => void handleAddAll()}
-          className="w-full h-12 rounded-xl bg-[#3B2416] hover:bg-[#2C1D13] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          className="w-full h-12 rounded-xl bg-[#29201D] hover:bg-[#29201D] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
         >
           {isAdding ? (
             <>

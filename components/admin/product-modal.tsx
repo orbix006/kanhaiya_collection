@@ -12,9 +12,7 @@ import {
   Sparkles,
   CheckCircle2,
   RefreshCw,
-  Heart,
 } from "lucide-react";
-import { MAX_LOVED_PRODUCTS } from "@/lib/constants";
 
 import { ImageUploader, type UploadedImageItem } from "@/components/ui/image-uploader";
 import {
@@ -39,8 +37,8 @@ interface ProductModalProps {
   onClose: () => void;
   product?: ProductDetail | null;
   categories: Category[];
-  lovedCount?: number;
   onSuccess: (savedProduct: any) => void;
+  onOptimisticEdit?: (optimisticProduct: any, payload: ProductSavePayload) => Promise<void> | void;
 }
 
 export function ProductModal({
@@ -48,8 +46,8 @@ export function ProductModal({
   onClose,
   product,
   categories,
-  lovedCount = 0,
   onSuccess,
+  onOptimisticEdit,
 }: ProductModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
@@ -80,10 +78,8 @@ export function ProductModal({
   // 9. Stock
   const [stock, setStock] = useState<string>("0");
 
-  // Optional status & Most Loved curation fields
+  // Optional status field
   const [isActive, setIsActive] = useState<boolean>(true);
-  const [isLoved, setIsLoved] = useState<boolean>(false);
-  const [lovedRank, setLovedRank] = useState<string>("");
 
   // Eligible parent categories (Level 0: parent_id === null)
   const parentCategories = useMemo(() => {
@@ -122,12 +118,6 @@ export function ProductModal({
       );
       setStock(product.stock_quantity !== undefined ? String(product.stock_quantity) : "0");
       setIsActive(product.is_active ?? true);
-      setIsLoved(Boolean(product.is_loved));
-      setLovedRank(
-        product.loved_rank !== null && product.loved_rank !== undefined
-          ? String(product.loved_rank)
-          : ""
-      );
 
       // Preserve existing SKU and Batch
       setSku(product.sku || "");
@@ -194,8 +184,6 @@ export function ProductModal({
       setPrice("");
       setStock("0");
       setIsActive(true);
-      setIsLoved(false);
-      setLovedRank("");
       setUploadedImages([]);
 
       const defaultCatId = parentCategories[0]?.id || categories[0]?.id || "";
@@ -275,22 +263,6 @@ export function ProductModal({
     }
 
     // 10. Validate Most Loved curation limit & rank
-    const parsedLovedRank =
-      isLoved && lovedRank.trim() !== "" ? Number(lovedRank.trim()) : null;
-    if (
-      parsedLovedRank !== null &&
-      (!Number.isFinite(parsedLovedRank) ||
-        !Number.isInteger(parsedLovedRank) ||
-        parsedLovedRank < 1)
-    ) {
-      setErrorMessage("Most Loved Rank must be a whole positive number (1 or greater).");
-      return;
-    }
-    if (isLoved && !product?.is_loved && lovedCount >= MAX_LOVED_PRODUCTS) {
-      setErrorMessage(`${MAX_LOVED_PRODUCTS} of ${MAX_LOVED_PRODUCTS} selected. Remove one to add another`);
-      return;
-    }
-
     submittingRef.current = true;
     setIsSubmitting(true);
 
@@ -326,13 +298,32 @@ export function ProductModal({
       is_active: isActive,
       is_featured_top_seller: product?.is_featured_top_seller || false,
       top_seller_display_order: null,
-      is_loved: isLoved,
-      loved_rank: isLoved ? parsedLovedRank : null,
       meta_title: `${trimmedName} | Kanhaiya Collection`,
       meta_description: trimmedDescription.slice(0, 160),
       images: imagesToSave,
       variants: [],
     };
+
+    const primaryPreviewUrl =
+      imagesToSave.find((img) => img.is_primary)?.image_url ||
+      imagesToSave[0]?.image_url ||
+      "";
+
+    // Instant optimistic edit mode: update table row immediately (<5ms) and sync Supabase in background with rollback
+    if (product?.id && onOptimisticEdit) {
+      const optimisticProduct = {
+        ...product,
+        ...payload,
+        id: product.id,
+        image_url: primaryPreviewUrl,
+        images: imagesToSave,
+      };
+      submittingRef.current = false;
+      setIsSubmitting(false);
+      onClose();
+      void onOptimisticEdit(optimisticProduct, payload);
+      return;
+    }
 
     try {
       // 1. Call server action for Supabase persistence first
@@ -683,69 +674,6 @@ export function ProductModal({
                 />
                 <div className="w-11 h-6 bg-muted peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
               </label>
-            </div>
-
-            {/* Most Loved Curation Switch & Optional Rank */}
-            <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-50/40 dark:bg-amber-950/15 space-y-3">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                    <Heart className={`h-3.5 w-3.5 ${isLoved ? "fill-[#C8891A] text-[#C8891A]" : "text-[#C8891A]"}`} />
-                    <span>Mark as Most Loved</span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-800 dark:text-amber-300">
-                      {lovedCount} of {MAX_LOVED_PRODUCTS} selected
-                    </span>
-                  </span>
-                  <span className="text-[11px] text-muted-foreground block mt-0.5">
-                    Feature in the homepage &ldquo;Our Most Loved&rdquo; section (Rank #1 appears as the large featured piece).
-                  </span>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                  <input
-                    type="checkbox"
-                    checked={isLoved}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      if (checked && !product?.is_loved && lovedCount >= MAX_LOVED_PRODUCTS) {
-                        setErrorMessage(
-                          `${MAX_LOVED_PRODUCTS} of ${MAX_LOVED_PRODUCTS} selected. Remove one to add another`
-                        );
-                        return;
-                      }
-                      setErrorMessage(null);
-                      setIsLoved(checked);
-                    }}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-muted peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#C8891A]"></div>
-                </label>
-              </div>
-
-              {isLoved && (
-                <div className="pt-2 border-t border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <label
-                      htmlFor="loved-rank-input"
-                      className="text-xs font-semibold text-foreground block"
-                    >
-                      Display Order (Optional)
-                    </label>
-                    <span className="text-[10px] text-muted-foreground block">
-                      Lower numbers appear first (1 = Featured piece on homepage). Leave blank for automatic order.
-                    </span>
-                  </div>
-                  <input
-                    id="loved-rank-input"
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={lovedRank}
-                    onChange={(e) => setLovedRank(e.target.value)}
-                    placeholder="Auto"
-                    className="w-28 h-10 px-3 rounded-xl border border-border bg-background text-xs font-mono font-bold text-foreground focus:border-primary focus:outline-hidden"
-                  />
-                </div>
-              )}
             </div>
           </form>
         </div>

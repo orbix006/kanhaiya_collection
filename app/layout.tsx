@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { VisitorTracker } from "@/components/analytics/visitor-tracker";
+import { CinematicLoader } from "@/components/layout/cinematic-loader";
 import { getServerI18n, getServerLocale } from "@/lib/i18n/server";
 import "./globals.css";
 
@@ -71,10 +72,14 @@ export default async function RootLayout({
       className="h-full antialiased"
       suppressHydrationWarning
     >
+      <head>
+        <link rel="preload" as="image" href="/logo.png" fetchPriority="high" />
+      </head>
       <body
         className="min-h-full flex flex-col font-sans bg-background text-foreground font-normal"
         suppressHydrationWarning
       >
+        <CinematicLoader />
         <VisitorTracker />
         {children}
       </body>

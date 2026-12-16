@@ -21,20 +21,15 @@ import {
   AlertTriangle,
   Eye,
   ShoppingBag,
-  Heart,
-  ArrowUp,
-  ArrowDown,
-  Crown,
 } from "lucide-react";
 import { AdminDataTable, type Column } from "@/components/admin/data-table";
 import { ProductModal } from "@/components/admin/product-modal";
 import { ProductDeleteModal } from "@/components/admin/product-delete-modal";
 import {
+  saveProductAction,
   archiveProductAction,
-  toggleProductLovedAction,
-  reorderLovedProductsAction,
+  type ProductSavePayload,
 } from "@/app/(admin)/admin/products/actions";
-import { MAX_LOVED_PRODUCTS } from "@/lib/constants";
 import { getCategoryPathLabel, getDescendantCategoryIds } from "@/lib/data/categories";
 import type { Category } from "@/lib/data/homepage";
 import type { ProductDetail } from "@/lib/data/products";
@@ -45,7 +40,7 @@ interface ProductManagerProps {
   loadError?: string | null;
 }
 
-type FilterTab = "all" | "loved" | "active" | "archived" | "top_seller" | "low_stock";
+type FilterTab = "all" | "active" | "archived" | "top_seller" | "low_stock";
 
 function ProductThumbnail({ src, alt }: { src: string | null | undefined; alt: string }) {
   const [hasError, setHasError] = useState(false);
@@ -96,8 +91,7 @@ export function ProductManager({
   } | null>(null);
 
   const [togglingId, setTogglingId] = useState<string | null>(null);
-  const [togglingLovedId, setTogglingLovedId] = useState<string | null>(null);
-  const [reorderingLovedId, setReorderingLovedId] = useState<string | null>(null);
+  const [savingProductIds, setSavingProductIds] = useState<Record<string, boolean>>({});
 
   // Initial products and categories passed from server component are authoritative
   useEffect(() => {
@@ -132,33 +126,10 @@ export function ProductManager({
     }
   }, [initialProducts, initialCategories]);
 
-  // Ordered loved products (first item becomes homepage featured piece)
-  const lovedProductsOrdered = useMemo(() => {
-    return products
-      .filter((p) => Boolean(p.is_loved))
-      .sort((a, b) => {
-        const rankA =
-          a.loved_rank !== null && a.loved_rank !== undefined
-            ? Number(a.loved_rank)
-            : Number.MAX_SAFE_INTEGER;
-        const rankB =
-          b.loved_rank !== null && b.loved_rank !== undefined
-            ? Number(b.loved_rank)
-            : Number.MAX_SAFE_INTEGER;
-        if (rankA !== rankB) return rankA - rankB;
-        const atA = a.loved_at ? new Date(a.loved_at).getTime() : 0;
-        const atB = b.loved_at ? new Date(b.loved_at).getTime() : 0;
-        return atA - atB;
-      });
-  }, [products]);
-
-  const featuredLovedId = lovedProductsOrdered[0]?.id || null;
-
   // Tab counts
   const tabCounts = useMemo(() => {
     return {
       all: products.length,
-      loved: lovedProductsOrdered.length,
       active: products.filter((p) => p.is_active).length,
       archived: products.filter((p) => !p.is_active).length,
       top_seller: products.filter((p) => p.is_featured_top_seller).length,
@@ -166,16 +137,12 @@ export function ProductManager({
         (p) => Number(p.stock_quantity ?? (p as any).stock ?? 0) <= 10
       ).length,
     };
-  }, [products, lovedProductsOrdered]);
+  }, [products]);
 
   // Filtered dataset based on tab & category (including descendant child categories)
   const filteredProducts = useMemo(() => {
-    const base =
-      activeTab === "loved" ? lovedProductsOrdered : products;
-
-    return base.filter((p) => {
+    return products.filter((p) => {
       // Tab filter
-      if (activeTab === "loved" && !p.is_loved) return false;
       if (activeTab === "active" && !p.is_active) return false;
       if (activeTab === "archived" && p.is_active) return false;
       if (activeTab === "top_seller" && !p.is_featured_top_seller) return false;
@@ -206,7 +173,7 @@ export function ProductManager({
 
       return true;
     });
-  }, [products, lovedProductsOrdered, activeTab, selectedCategory, stockFilter, categories]);
+  }, [products, activeTab, selectedCategory, stockFilter, categories]);
 
   // Handler: Open Create Modal
   const handleCreateProduct = () => {
@@ -270,148 +237,63 @@ export function ProductManager({
     }
   };
 
-  // Handler: Quick Toggle Most Loved Heart (optimistic update with automatic rollback on failure)
-  const handleToggleLoved = async (prod: ProductDetail) => {
-    const currentlyLoved = Boolean(prod.is_loved);
-    const nextLoved = !currentlyLoved;
-
-    if (nextLoved && tabCounts.loved >= MAX_LOVED_PRODUCTS) {
-      setNotification({
-        type: "error",
-        message: `${MAX_LOVED_PRODUCTS} of ${MAX_LOVED_PRODUCTS} selected. Remove one to add another`,
-      });
-      return;
-    }
-
-    const prevSnapshot = {
-      is_loved: Boolean(prod.is_loved),
-      loved_rank: prod.loved_rank ?? null,
-      loved_at: prod.loved_at ?? null,
+  // Handler: Optimistic Product Edit with automatic rollback on DB failure
+  const handleOptimisticProductEdit = async (
+    optimisticPayload: any,
+    serverPayload: ProductSavePayload
+  ) => {
+    const prevSnapshot = products;
+    const normalizedOptimistic: ProductDetail = {
+      ...optimisticPayload,
+      base_price: Number(optimisticPayload.base_price ?? 0),
+      stock_quantity: Number(optimisticPayload.stock_quantity ?? 0),
+      image_url:
+        optimisticPayload.image_url ||
+        optimisticPayload.images?.find((i: any) => i.is_primary)?.image_url ||
+        optimisticPayload.images?.[0]?.image_url ||
+        null,
+      category:
+        categories.find((c) => c.id === optimisticPayload.category_id) ||
+        optimisticPayload.category ||
+        null,
     };
-    const optimisticRank = nextLoved ? tabCounts.loved + 1 : null;
-    const optimisticAt = nextLoved ? new Date().toISOString() : null;
 
-    setTogglingLovedId(prod.id);
-    setNotification(null);
+    setSavingProductIds((prev) => ({ ...prev, [normalizedOptimistic.id]: true }));
     setProducts((prev) =>
-      prev.map((p) =>
-        p.id === prod.id
-          ? {
-              ...p,
-              is_loved: nextLoved,
-              loved_rank: optimisticRank,
-              loved_at: optimisticAt,
-            }
-          : p
-      )
+      prev.map((p) => (p.id === normalizedOptimistic.id ? { ...p, ...normalizedOptimistic } : p))
     );
+    setNotification({
+      type: "success",
+      message: `Saving "${normalizedOptimistic.name}"...`,
+    });
 
     try {
-      const res = await toggleProductLovedAction(prod.id, nextLoved);
-      setTogglingLovedId(null);
-
-      if (res?.error) {
-        setProducts((prev) =>
-          prev.map((p) => (p.id === prod.id ? { ...p, ...prevSnapshot } : p))
-        );
-        setNotification({
-          type: "error",
-          message: res.error,
-        });
+      const serverRes = await saveProductAction(serverPayload);
+      if (serverRes?.error) {
+        setProducts(prevSnapshot);
+        setNotification({ type: "error", message: serverRes.error });
         return;
       }
 
-      setProducts((prev) =>
-        prev.map((p) =>
-          p.id === prod.id
-            ? {
-                ...p,
-                is_loved: Boolean(res?.is_loved ?? nextLoved),
-                loved_rank: res?.loved_rank ?? optimisticRank,
-                loved_at: res?.loved_at ?? optimisticAt,
-              }
-            : p
-        )
-      );
-
-      setNotification({
-        type: "success",
-        message: nextLoved
-          ? `"${prod.name}" added to Our Most Loved.`
-          : `"${prod.name}" removed from Our Most Loved.`,
-      });
-    } catch (err: any) {
-      setTogglingLovedId(null);
-      setProducts((prev) =>
-        prev.map((p) => (p.id === prod.id ? { ...p, ...prevSnapshot } : p))
-      );
-      setNotification({
-        type: "error",
-        message: err?.message || "Failed to update Most Loved status.",
-      });
-    }
-  };
-
-  // Handler: Reorder Loved Products via Up / Down buttons (optimistic with rollback)
-  const handleMoveLoved = async (prod: ProductDetail, direction: "up" | "down") => {
-    const idx = lovedProductsOrdered.findIndex((p) => p.id === prod.id);
-    if (idx === -1) return;
-    const swapIdx = direction === "up" ? idx - 1 : idx + 1;
-    if (swapIdx < 0 || swapIdx >= lovedProductsOrdered.length) return;
-
-    const previousRanks = new Map(
-      lovedProductsOrdered.map((p) => [p.id, p.loved_rank ?? null])
-    );
-
-    const nextOrdered = [...lovedProductsOrdered];
-    const [moved] = nextOrdered.splice(idx, 1);
-    nextOrdered.splice(swapIdx, 0, moved);
-    const orderedIds = nextOrdered.map((p) => p.id);
-    const newRankMap = new Map(orderedIds.map((id, i) => [id, i + 1]));
-
-    setReorderingLovedId(prod.id);
-    setNotification(null);
-    setProducts((prev) =>
-      prev.map((p) =>
-        newRankMap.has(p.id) ? { ...p, loved_rank: newRankMap.get(p.id) ?? null } : p
-      )
-    );
-
-    try {
-      const res = await reorderLovedProductsAction(orderedIds);
-      setReorderingLovedId(null);
-
-      if (res?.error) {
-        setProducts((prev) =>
-          prev.map((p) =>
-            previousRanks.has(p.id)
-              ? { ...p, loved_rank: previousRanks.get(p.id) ?? null }
-              : p
-          )
-        );
+      if (serverRes?.product) {
+        handleSaveSuccess(serverRes.product);
+      } else {
         setNotification({
-          type: "error",
-          message: res.error,
+          type: "success",
+          message: `Product "${normalizedOptimistic.name}" saved successfully.`,
         });
-        return;
       }
-
-      setNotification({
-        type: "success",
-        message: `Updated homepage display order for "${prod.name}".`,
-      });
     } catch (err: any) {
-      setReorderingLovedId(null);
-      setProducts((prev) =>
-        prev.map((p) =>
-          previousRanks.has(p.id)
-            ? { ...p, loved_rank: previousRanks.get(p.id) ?? null }
-            : p
-        )
-      );
+      setProducts(prevSnapshot);
       setNotification({
         type: "error",
-        message: err?.message || "Failed to reorder Most Loved products.",
+        message: err?.message || "Failed to save product changes. Restored previous version.",
+      });
+    } finally {
+      setSavingProductIds((prev) => {
+        const next = { ...prev };
+        delete next[normalizedOptimistic.id];
+        return next;
       });
     }
   };
@@ -514,32 +396,10 @@ export function ProductManager({
                     Top
                   </span>
                 )}
-                {item.is_loved && (
-                  <span
-                    title={
-                      item.id === featuredLovedId
-                        ? "Featured (#1 in Our Most Loved on Homepage)"
-                        : "Curated in Our Most Loved"
-                    }
-                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/15 text-[#9A6612] border border-amber-500/30 text-[10px] font-bold shrink-0"
-                  >
-                    <Heart className="h-2.5 w-2.5 fill-[#C8891A] text-[#C8891A]" />
-                    {item.id === featuredLovedId ? "Featured" : "Loved"}
-                  </span>
-                )}
               </div>
               <span className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
                 {item.description || "Authentic handcrafted devotional item"}
               </span>
-              {item.is_loved &&
-                (Number(item.stock_quantity ?? 0) <= 0 || !item.is_active) && (
-                  <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[10px] font-semibold">
-                    <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
-                    {Number(item.stock_quantity ?? 0) <= 0
-                      ? "Hidden on site: out of stock"
-                      : "Hidden on site: inactive"}
-                  </span>
-                )}
             </div>
           </div>
         );
@@ -712,91 +572,6 @@ export function ProductManager({
       },
     },
     {
-      key: "loved_rank",
-      header: "Loved",
-      sortable: true,
-      className: "w-36",
-      render: (item) => {
-        const isLoved = Boolean(item.is_loved);
-        const isTogglingLoved = togglingLovedId === item.id;
-        const isReordering = reorderingLovedId === item.id;
-        const lovedIdx = isLoved
-          ? lovedProductsOrdered.findIndex((p) => p.id === item.id)
-          : -1;
-        const isFeatured = item.id === featuredLovedId;
-
-        return (
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => handleToggleLoved(item)}
-              disabled={isTogglingLoved}
-              aria-label={isLoved ? "Remove from Most Loved" : "Mark as Most Loved"}
-              aria-pressed={isLoved}
-              title={
-                isLoved
-                  ? "Remove from Our Most Loved"
-                  : tabCounts.loved >= MAX_LOVED_PRODUCTS
-                    ? `${MAX_LOVED_PRODUCTS} of ${MAX_LOVED_PRODUCTS} selected. Remove one to add another`
-                    : "Mark as Most Loved"
-              }
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50 ${
-                isLoved
-                  ? "bg-amber-500/15 border-[#C8891A]/50 text-[#8B5A0B] hover:bg-amber-500/25"
-                  : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-[#C8891A]/40"
-              }`}
-            >
-              <Heart
-                className={`h-3.5 w-3.5 shrink-0 transition-transform ${
-                  isLoved
-                    ? "fill-[#C8891A] text-[#C8891A] scale-105"
-                    : "text-muted-foreground"
-                }`}
-              />
-              <span>
-                {isTogglingLoved
-                  ? "..."
-                  : isLoved
-                    ? isFeatured
-                      ? "#1 Featured"
-                      : `#${lovedIdx + 1}`
-                    : "Love"}
-              </span>
-            </button>
-
-            {isLoved && lovedProductsOrdered.length > 1 && (
-              <div className="flex flex-col gap-0.5">
-                <button
-                  type="button"
-                  onClick={() => handleMoveLoved(item, "up")}
-                  disabled={isReordering || lovedIdx <= 0}
-                  title="Move up in Most Loved order"
-                  aria-label={`Move ${item.name} up in Most Loved order`}
-                  className="p-0.5 rounded border border-border/70 bg-card text-muted-foreground hover:text-foreground disabled:opacity-30 cursor-pointer"
-                >
-                  <ArrowUp className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleMoveLoved(item, "down")}
-                  disabled={
-                    isReordering ||
-                    lovedIdx < 0 ||
-                    lovedIdx >= lovedProductsOrdered.length - 1
-                  }
-                  title="Move down in Most Loved order"
-                  aria-label={`Move ${item.name} down in Most Loved order`}
-                  className="p-0.5 rounded border border-border/70 bg-card text-muted-foreground hover:text-foreground disabled:opacity-30 cursor-pointer"
-                >
-                  <ArrowDown className="h-3 w-3" />
-                </button>
-              </div>
-            )}
-          </div>
-        );
-      },
-    },
-    {
       key: "actions",
       header: "Actions",
       className: "w-28 text-right",
@@ -932,23 +707,6 @@ export function ProductManager({
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab("loved")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${activeTab === "loved"
-              ? "bg-card text-[#9A6612] shadow-xs border border-[#C8891A]/30"
-              : "text-muted-foreground hover:text-foreground"
-              }`}
-          >
-            <Heart
-              className={`h-3 w-3 ${
-                activeTab === "loved"
-                  ? "fill-[#C8891A] text-[#C8891A]"
-                  : "text-[#C8891A]"
-              }`}
-            />
-            <span>Loved only ({tabCounts.loved})</span>
-          </button>
-          <button
-            type="button"
             onClick={() => setActiveTab("active")}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${activeTab === "active"
               ? "bg-card text-emerald-600 dark:text-emerald-400 shadow-xs"
@@ -989,21 +747,8 @@ export function ProductManager({
           </button>
         </div>
 
-        {/* Category, Stock Filter, Loved Counter & Add Product Button */}
+        {/* Category, Stock Filter & Add Product Button */}
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold whitespace-nowrap ${
-              tabCounts.loved >= MAX_LOVED_PRODUCTS
-                ? "bg-amber-500/15 border-[#C8891A]/50 text-[#8B5A0B]"
-                : "bg-card border-border text-muted-foreground"
-            }`}
-            title="Curated items shown in Our Most Loved (first item is Featured on homepage)"
-          >
-            <Crown className="h-3 w-3 text-[#C8891A]" />
-            <span>
-              {tabCounts.loved} of {MAX_LOVED_PRODUCTS} selected
-            </span>
-          </span>
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
@@ -1037,25 +782,28 @@ export function ProductManager({
             <Plus className="h-4 w-4" />
             <span>Add Product</span>
           </button>
+          {Object.keys(savingProductIds).length > 0 && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-primary/10 text-primary text-[11px] font-semibold whitespace-nowrap">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+              Saving changes...
+            </span>
+          )}
         </div>
       </div>
 
       {/* Main Admin Data Table */}
       <AdminDataTable
-        key={activeTab === "loved" ? "loved-view" : "catalog-view"}
         columns={columns}
         data={filteredProducts}
         searchPlaceholder="Search products by name, product ID, SKU, or batch..."
         searchKeys={["name", "id", "sku", "batch_number", "brand"]}
-        initialSortKey={activeTab === "loved" ? "loved_rank" : "name"}
+        initialSortKey="name"
         initialSortDirection="asc"
         defaultPageSize={10}
         emptyMessage={
-          activeTab === "loved"
-            ? "No loved products curated yet. Click the heart icon on up to 8 products to feature them on the homepage."
-            : activeTab === "all"
-              ? "No products found in catalog. Click 'Add Product' to create one."
-              : `No products found matching tab "${activeTab}".`
+          activeTab === "all"
+            ? "No products found in catalog. Click 'Add Product' to create one."
+            : `No products found matching tab "${activeTab}".`
         }
       />
 
@@ -1065,8 +813,8 @@ export function ProductManager({
         onClose={() => setIsModalOpen(false)}
         product={editingProduct}
         categories={categories}
-        lovedCount={tabCounts.loved}
         onSuccess={handleSaveSuccess}
+        onOptimisticEdit={handleOptimisticProductEdit}
       />
 
       {/* Product Delete/Archive Modal */}

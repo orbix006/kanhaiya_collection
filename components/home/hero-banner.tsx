@@ -95,7 +95,7 @@ function LegacyHeroBanner({
                   <div className="max-w-xl text-left text-white space-y-1.5 min-[380px]:space-y-2.5 sm:space-y-3.5">
                     {banner.title && (
                       <h2
-                        className={`font-serif text-xl min-[380px]:text-2xl sm:text-4xl lg:text-6xl font-medium tracking-tight text-[#FFFDF7] leading-[1.1] drop-shadow-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`font-serif text-xl min-[380px]:text-2xl sm:text-4xl lg:text-6xl font-medium tracking-tight text-[#FFFFFF] leading-[1.1] drop-shadow-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           isActive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
                         }`}
                       >
@@ -105,7 +105,7 @@ function LegacyHeroBanner({
 
                     {banner.subtitle && (
                       <p
-                        className={`font-sans text-[11px] min-[380px]:text-xs sm:text-base lg:text-lg text-[#F8F1E3]/90 font-normal leading-relaxed max-w-lg drop-shadow-xs line-clamp-2 transition-all duration-500 delay-75 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`font-sans text-[11px] min-[380px]:text-xs sm:text-base lg:text-lg text-[#F8F3E9]/90 font-normal leading-relaxed max-w-lg drop-shadow-xs line-clamp-2 transition-all duration-500 delay-75 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           isActive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
                         }`}
                       >
@@ -119,7 +119,7 @@ function LegacyHeroBanner({
                           isActive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1.5 sm:gap-2 px-4 min-[380px]:px-5 sm:px-7 py-1.5 min-[380px]:py-2 sm:py-3 rounded-full bg-[#C8891A] text-white font-sans text-xs sm:text-sm font-semibold hover:bg-[#B37814] transition-all shadow-[0_4px_18px_rgba(200,137,26,0.4)] group-hover:scale-105">
+                        <span className="inline-flex items-center gap-1.5 sm:gap-2 px-4 min-[380px]:px-5 sm:px-7 py-1.5 min-[380px]:py-2 sm:py-3 rounded-full bg-[#800020] text-[#FFFCF5] font-sans text-xs sm:text-sm font-semibold hover:bg-[#5B1025] transition-all shadow-[0_4px_18px_rgba(128,0,32,0.42)] ring-1 ring-[#C99A32]/50 group-hover:scale-105">
                           <span>{banner.cta_text}</span>
                           <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         </span>
@@ -163,7 +163,7 @@ function LegacyHeroBanner({
                 aria-label={`Go to promotional banner ${idx + 1}`}
                 className={`transition-all duration-300 rounded-full ${
                   idx === currentIndex
-                    ? "w-5 min-[380px]:w-7 h-1.5 sm:h-2 bg-[#C8891A] shadow-xs"
+                    ? "w-5 min-[380px]:w-7 h-1.5 sm:h-2 bg-[#C99A32] shadow-xs"
                     : "w-1.5 sm:w-2 h-1.5 sm:h-2 bg-white/50 hover:bg-white/80"
                 }`}
               />
@@ -431,7 +431,7 @@ export function HeroBanner({ banners }: HeroBannerProps) {
             >
               <Link
                 href={banner.link_url || banner.cta_link || "/shop"}
-                className="group absolute inset-0 block cursor-pointer z-10 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#E5B85B]"
+                className="group absolute inset-0 block cursor-pointer z-10 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#E5C77F]"
                 tabIndex={isActive ? 0 : -1}
                 aria-label={getSafeAlt(banner)}
               >
@@ -477,7 +477,7 @@ export function HeroBanner({ banners }: HeroBannerProps) {
                     <div className="max-w-xl text-left text-white space-y-2 sm:space-y-3.5">
                       {banner.title && (
                         <h2
-                          className={`font-serif text-xl min-[380px]:text-2xl sm:text-4xl lg:text-6xl font-medium tracking-tight text-[#FFFDF7] leading-[1.12] drop-shadow-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                          className={`font-serif text-xl min-[380px]:text-2xl sm:text-4xl lg:text-6xl font-medium tracking-tight text-[#FFFFFF] leading-[1.12] drop-shadow-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                             isActive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
                           }`}
                         >
@@ -487,7 +487,7 @@ export function HeroBanner({ banners }: HeroBannerProps) {
 
                       {banner.subtitle && (
                         <p
-                          className={`font-sans text-xs sm:text-base lg:text-lg text-[#F8F1E3]/95 font-normal leading-relaxed max-w-lg drop-shadow-xs line-clamp-2 transition-all duration-500 delay-75 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                          className={`font-sans text-xs sm:text-base lg:text-lg text-[#F8F3E9]/95 font-normal leading-relaxed max-w-lg drop-shadow-xs line-clamp-2 transition-all duration-500 delay-75 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                             isActive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
                           }`}
                         >
@@ -501,7 +501,7 @@ export function HeroBanner({ banners }: HeroBannerProps) {
                             isActive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
                           }`}
                         >
-                          <span className="inline-flex min-h-[44px] items-center gap-2 px-5 sm:px-7 py-2 sm:py-3 rounded-full bg-[#C8891A] text-white font-sans text-xs sm:text-sm font-semibold hover:bg-[#B37814] transition-all shadow-[0_4px_18px_rgba(200,137,26,0.4)] group-hover:scale-105">
+                          <span className="inline-flex min-h-[44px] items-center gap-2 px-5 sm:px-7 py-2 sm:py-3 rounded-full bg-[#800020] text-[#FFFCF5] font-sans text-xs sm:text-sm font-semibold hover:bg-[#5B1025] transition-all shadow-[0_4px_18px_rgba(128,0,32,0.42)] ring-1 ring-[#C99A32]/50 group-hover:scale-105">
                             <span>{banner.cta_text}</span>
                             <ArrowRight className="h-4 w-4" />
                           </span>
@@ -522,7 +522,7 @@ export function HeroBanner({ banners }: HeroBannerProps) {
               type="button"
               onClick={handlePrev}
               aria-label="Previous promotional banner"
-              className="pointer-events-auto h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-black/40 hover:bg-black/65 text-white backdrop-blur-xs border border-white/25 flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B]"
+              className="pointer-events-auto h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-black/40 hover:bg-black/65 text-white backdrop-blur-xs border border-white/25 flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5C77F]"
             >
               <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
             </button>
@@ -530,7 +530,7 @@ export function HeroBanner({ banners }: HeroBannerProps) {
               type="button"
               onClick={handleNext}
               aria-label="Next promotional banner"
-              className="pointer-events-auto h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-black/40 hover:bg-black/65 text-white backdrop-blur-xs border border-white/25 flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B]"
+              className="pointer-events-auto h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-black/40 hover:bg-black/65 text-white backdrop-blur-xs border border-white/25 flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5C77F]"
             >
               <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
             </button>
@@ -547,12 +547,12 @@ export function HeroBanner({ banners }: HeroBannerProps) {
                 onClick={() => setCurrentIndex(idx)}
                 aria-label={`Go to promotional banner ${idx + 1}`}
                 aria-current={idx === currentIndex ? "true" : undefined}
-                className="flex min-h-[44px] min-w-[32px] items-center justify-center px-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#E5B85B]"
+                className="flex min-h-[44px] min-w-[32px] items-center justify-center px-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#E5C77F]"
               >
                 <span
                   className={`block transition-all duration-300 rounded-full ${
                     idx === currentIndex
-                      ? "w-6 sm:w-7 h-1.5 sm:h-2 bg-[#C8891A] shadow-xs"
+                      ? "w-6 sm:w-7 h-1.5 sm:h-2 bg-[#C99A32] shadow-xs"
                       : "w-2 h-1.5 sm:h-2 bg-white/60 hover:bg-white/90"
                   }`}
                 />
@@ -564,24 +564,24 @@ export function HeroBanner({ banners }: HeroBannerProps) {
 
       {/* Mobile Below-Image Caption Strip (Only when desktop banner renders complete/uncovered on phones) */}
       {!useMobileOverlay && anySlideHasCopy && (
-        <div className="md:hidden border-t border-[#C8891A]/20 bg-[#1C120C] px-4 py-4 text-left text-[#FFFDF7]">
+        <div className="md:hidden border-t border-[#C99A32]/30 bg-[#29201D] px-4 py-4 text-left text-[#FFFCF5]">
           <Link
             href={currentBanner.link_url || currentBanner.cta_link || "/shop"}
-            className="flex flex-col gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B]"
+            className="flex flex-col gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5C77F]"
           >
             {currentBanner.title && (
-              <h2 className="font-serif text-xl font-medium tracking-tight text-[#FFFDF7] leading-snug">
+              <h2 className="font-serif text-xl font-medium tracking-tight text-[#FFFCF5] leading-snug">
                 {currentBanner.title}
               </h2>
             )}
             {currentBanner.subtitle && (
-              <p className="font-sans text-xs text-[#F8F1E3]/90 leading-relaxed line-clamp-2">
+              <p className="font-sans text-xs text-[#F8F3E9]/90 leading-relaxed line-clamp-2">
                 {currentBanner.subtitle}
               </p>
             )}
             {currentBanner.cta_text && (
               <div className="pt-1">
-                <span className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#C8891A] px-5 py-2 text-xs font-semibold text-white shadow-sm">
+                <span className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#800020] px-5 py-2 text-xs font-semibold text-[#FFFCF5] shadow-sm ring-1 ring-[#C99A32]/50">
                   <span>{currentBanner.cta_text}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </span>
