@@ -169,15 +169,6 @@ const getCachedServerAdminAuth = cache(async (): Promise<AdminAuthResult> => {
   // Local / Offline development authorization check
   const session = await getLocalSession();
   if (!session) {
-    if (!isSupabaseConfigured() || process.env.NODE_ENV === "test") {
-      return {
-        authorized: true,
-        isDemo: true,
-        user: { id: "usr_dev_admin_preview", email: "admin@kanhaiya.local", role: "admin", full_name: "Local Dev Administrator" },
-        profile: { full_name: "Local Dev Administrator", role: "admin", avatar_url: null },
-        supabase,
-      };
-    }
     return {
       authorized: false,
       error: "Unauthorized: You must be logged in as an administrator.",
@@ -253,16 +244,6 @@ export async function verifyAdminCaller(
   // Local / Offline development authorization check
   const session = await getLocalSession(reqOrCookie);
   if (!session) {
-    // When running in offline dev/test mode without an active HTTP session cookie, provide demo admin fallback
-    if (!isSupabaseConfigured() || process.env.NODE_ENV === "test") {
-      return {
-        authorized: true,
-        isDemo: true,
-        user: { id: "usr_dev_admin_preview", email: "admin@kanhaiya.local", role: "admin", full_name: "Local Dev Administrator" },
-        profile: { full_name: "Local Dev Administrator", role: "admin", avatar_url: null },
-        supabase,
-      };
-    }
     return {
       authorized: false,
       error: "Unauthorized: You must be logged in as an administrator.",
