@@ -1,6 +1,39 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 
+const SUPABASE_FETCH_TIMEOUT_MS = 15_000;
+
+/**
+ * Bounded fetch wrapper for server-side Supabase requests with explicit timeout
+ * and keep-alive pooling hints so hung connections fail cleanly instead of stalling requests.
+ */
+async function boundedSupabaseFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), SUPABASE_FETCH_TIMEOUT_MS);
+
+  const callerSignal = init?.signal;
+  if (callerSignal) {
+    if (callerSignal.aborted) {
+      controller.abort();
+    } else {
+      callerSignal.addEventListener("abort", () => controller.abort(), { once: true });
+    }
+  }
+
+  try {
+    return await fetch(input, {
+      ...init,
+      signal: controller.signal,
+      keepalive: true,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 /**
  * Validates whether the elevated Supabase service-role credentials are actively provisioned
  * with legitimate endpoints rather than unconfigured placeholders or missing variables.
@@ -24,17 +57,11 @@ export function isSupabaseServiceConfigured(): boolean {
 
 /**
  * Creates an administrative Supabase client using the SUPABASE_SERVICE_ROLE_KEY.
- *
- * CRITICAL SECURITY RULES:
- * 1. This client bypasses Row-Level Security (RLS) entirely.
- * 2. It must ONLY be used on the server in secure contexts such as verified webhooks (e.g. Razorpay webhook)
- *    or elevated backend tasks.
- * 3. Never import or use this client in client components or expose to browser bundles.
- * 4. Never prefix SUPABASE_SERVICE_ROLE_KEY with NEXT_PUBLIC_.
- * 5. Never fall back to NEXT_PUBLIC_SUPABASE_ANON_KEY.
+ * Optionally uses pooled connection URL (SUPABASE_POOLED_URL) if provisioned.
  */
 export function createServiceClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseUrl =
+    process.env.SUPABASE_POOLED_URL?.trim() || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey =
     process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
 
@@ -58,6 +85,11 @@ export function createServiceClient() {
       persistSession: false,
       autoRefreshToken: false,
     },
+    global: {
+      fetch: boundedSupabaseFetch,
+      headers: {
+        Connection: "keep-alive",
+      },
+    },
   });
 }
-

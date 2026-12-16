@@ -25,6 +25,8 @@ import {
   Printer,
   Sparkles,
   Info,
+  RefreshCw,
+  History,
 } from "lucide-react";
 import type {
   OrderDetails,
@@ -35,10 +37,14 @@ import {
   VALID_ORDER_TRANSITIONS,
   canTransitionOrderStatus,
   canTransitionPaymentStatus,
+  isPaymentSettled,
 } from "@/lib/data/order-types";
 import {
   updateOrderStatusAction,
   updateOrderPaymentStatusAction,
+  initiateAdminRefundAction,
+  syncAdminRefundAction,
+  cancelAdminOrderAction,
 } from "@/app/(admin)/admin/orders/actions";
 
 
@@ -175,10 +181,137 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
   // Payment Status State
   const [isChangingPayment, setIsChangingPayment] = useState(false);
 
+  // Admin Refund & Cancellation Panel State
+  const capturedPaise = order.amount_paise ?? Math.round((order.total || 0) * 100);
+  const refundedPaise = order.refunded_amount_paise || 0;
+  const remainingRefundablePaise = Math.max(0, capturedPaise - refundedPaise);
+  const [refundAmountInr, setRefundAmountInr] = useState<string>(
+    (remainingRefundablePaise / 100).toFixed(2)
+  );
+  const [refundReason, setRefundReason] = useState<string>("Customer requested cancellation / return");
+  const [isInitiatingRefund, setIsInitiatingRefund] = useState(false);
+  const [syncingRefundId, setSyncingRefundId] = useState<string | null>(null);
+  const [isAdminCancelling, setIsAdminCancelling] = useState(false);
+
   // Synchronize state when initialOrder prop updates
   useEffect(() => {
     setOrder(initialOrder);
+    const cap = initialOrder.amount_paise ?? Math.round((initialOrder.total || 0) * 100);
+    const ref = initialOrder.refunded_amount_paise || 0;
+    setRefundAmountInr((Math.max(0, cap - ref) / 100).toFixed(2));
   }, [initialOrder]);
+
+  const handleInitiateRefund = async () => {
+    const parsedAmount = Number(refundAmountInr);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setStatusActionMessage({ type: "error", text: "Enter a valid positive refund amount in INR." });
+      return;
+    }
+
+    setIsInitiatingRefund(true);
+    setStatusActionMessage(null);
+    try {
+      const res = await initiateAdminRefundAction({
+        orderId: order.id,
+        amountInr: parsedAmount,
+        reason: refundReason,
+      });
+
+      if (!res.success || !res.refund) {
+        setStatusActionMessage({ type: "error", text: res.error || "Failed to initiate refund." });
+        return;
+      }
+
+      setOrder((prev) => ({
+        ...prev,
+        payment_status: res.paymentStatus || prev.payment_status,
+        status: res.fulfillmentStatus || prev.status,
+        fulfillment_status: res.fulfillmentStatus || prev.fulfillment_status,
+        refunded_amount_paise: res.refundedAmountPaise ?? prev.refunded_amount_paise,
+        razorpay_refund_ids: Array.from(
+          new Set([...(prev.razorpay_refund_ids || []), res.refund!.refundId])
+        ),
+        refund_records: [...(prev.refund_records || []), res.refund!],
+        updated_at: new Date().toISOString(),
+      }));
+      setStatusActionMessage({
+        type: "success",
+        text: res.message || `Refund ${res.refund.refundId} recorded.`,
+      });
+    } catch (err: any) {
+      setStatusActionMessage({ type: "error", text: err.message || "Refund initiation error." });
+    } finally {
+      setIsInitiatingRefund(false);
+    }
+  };
+
+  const handleSyncRefundStatus = async (refundId: string) => {
+    setSyncingRefundId(refundId);
+    setStatusActionMessage(null);
+    try {
+      const res = await syncAdminRefundAction({ orderId: order.id, refundId });
+      if (!res.success || !res.refund) {
+        setStatusActionMessage({ type: "error", text: res.error || "Failed to sync refund status." });
+        return;
+      }
+
+      setOrder((prev) => ({
+        ...prev,
+        payment_status: res.paymentStatus || prev.payment_status,
+        status: res.fulfillmentStatus || prev.status,
+        fulfillment_status: res.fulfillmentStatus || prev.fulfillment_status,
+        refunded_amount_paise: res.refundedAmountPaise ?? prev.refunded_amount_paise,
+        refund_records: (prev.refund_records || []).map((r) =>
+          r.refundId === refundId ? res.refund! : r
+        ),
+        updated_at: new Date().toISOString(),
+      }));
+      setStatusActionMessage({
+        type: "success",
+        text: `Refund ${refundId} status synced: ${res.refund.status}`,
+      });
+    } finally {
+      setSyncingRefundId(null);
+    }
+  };
+
+  const handleAdminCancelWithInventoryRestore = async (refundCapturedPayment: boolean) => {
+    setIsAdminCancelling(true);
+    setStatusActionMessage(null);
+    try {
+      const res = await cancelAdminOrderAction({
+        orderId: order.id,
+        reason: refundReason || "Cancelled by administrator",
+        refundCapturedPayment,
+      });
+      if (!res.success) {
+        setStatusActionMessage({ type: "error", text: res.error || "Cancellation failed." });
+        return;
+      }
+      setOrder((prev) => ({
+        ...prev,
+        status: res.status || "cancelled",
+        fulfillment_status: res.status || "cancelled",
+        payment_status: res.paymentStatus || prev.payment_status,
+        stock_restored: res.inventoryRestored ? true : prev.stock_restored,
+        ...(res.refund
+          ? {
+              refund_records: [...(prev.refund_records || []), res.refund],
+              razorpay_refund_ids: Array.from(
+                new Set([...(prev.razorpay_refund_ids || []), res.refund.refundId])
+              ),
+            }
+          : {}),
+        updated_at: new Date().toISOString(),
+      }));
+      setStatusActionMessage({
+        type: "success",
+        text: res.message || "Order cancelled cleanly.",
+      });
+    } finally {
+      setIsAdminCancelling(false);
+    }
+  };
 
   const copyToClipboard = (key: string, text: string) => {
     navigator.clipboard?.writeText(text);
@@ -726,9 +859,13 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
                   onChange={(e) => handlePaymentStatusChange(e.target.value as PaymentStatus)}
                   className="text-xs font-bold px-2 py-1 rounded-lg border border-border bg-card text-foreground cursor-pointer focus:outline-hidden focus:border-primary"
                 >
+                  <option value="created">Created</option>
                   <option value="pending">Pending</option>
+                  <option value="authorized">Authorized</option>
+                  <option value="captured">Captured</option>
                   <option value="paid">Paid</option>
                   <option value="failed">Failed</option>
+                  <option value="cancelled">Cancelled</option>
                   <option value="refunded">Refunded</option>
                 </select>
                 {isChangingPayment && (
@@ -769,7 +906,234 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
                   </span>
                 </div>
               )}
+
+              <div className="flex items-center justify-between py-1 border-b border-border/50 print:border-gray-300">
+                <span className="text-muted-foreground font-medium">Gateway Method:</span>
+                <span className="font-semibold uppercase text-foreground print:text-black">
+                  {order.gateway_payment_method || order.payment_method || "—"}
+                </span>
+              </div>
+
+              {(order.gateway_fee_paise !== null && order.gateway_fee_paise !== undefined) && (
+                <div className="flex items-center justify-between py-1 border-b border-border/50 print:border-gray-300">
+                  <span className="text-muted-foreground font-medium">Gateway Fee + Tax:</span>
+                  <span className="font-mono text-foreground font-semibold print:text-black">
+                    ₹{((order.gateway_fee_paise || 0) / 100).toFixed(2)} + ₹{((order.gateway_tax_paise || 0) / 100).toFixed(2)}
+                  </span>
+                </div>
+              )}
+
+              {(order.captured_at || order.payment_verified_at) && (
+                <div className="flex items-center justify-between py-1 border-b border-border/50 print:border-gray-300">
+                  <span className="text-muted-foreground font-medium">Captured At:</span>
+                  <span className="font-mono text-foreground print:text-black">
+                    {new Date(order.captured_at || order.payment_verified_at!).toLocaleString("en-IN")}
+                  </span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between py-1 border-b border-border/50 print:border-gray-300">
+                <span className="text-muted-foreground font-medium">Refunded Total:</span>
+                <span className="font-mono font-bold text-orange-600 print:text-black">
+                  ₹{(refundedPaise / 100).toFixed(2)} / ₹{(capturedPaise / 100).toFixed(2)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between py-1">
+                <span className="text-muted-foreground font-medium">Inventory State:</span>
+                <span className="font-semibold text-foreground print:text-black">
+                  {order.stock_restored
+                    ? "Restored to Stock"
+                    : order.stock_decremented
+                      ? "Allocated / Deducted"
+                      : "Pending Allocation"}
+                </span>
+              </div>
             </div>
+          </div>
+
+          {/* Admin Refund & Cancellation Panel */}
+          <div className="p-6 rounded-3xl border border-border/80 bg-card shadow-xs space-y-4 print:hidden">
+            <div className="flex items-center justify-between pb-3 border-b border-border/70">
+              <div className="flex items-center gap-2">
+                <RotateCcw className="h-4 w-4 text-primary" />
+                <h3 className="font-bold text-sm text-foreground">
+                  Admin Refund & Cancellation
+                </h3>
+              </div>
+              <span className="text-[10px] font-mono text-muted-foreground">
+                Remaining: ₹{(remainingRefundablePaise / 100).toFixed(2)}
+              </span>
+            </div>
+
+            {isPaymentSettled(order.payment_status) && remainingRefundablePaise > 0 && (
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                      Refund Amount (₹ INR)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="1"
+                      max={(remainingRefundablePaise / 100).toFixed(2)}
+                      value={refundAmountInr}
+                      onChange={(e) => setRefundAmountInr(e.target.value)}
+                      className="w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-mono text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                      Reason / Audit Note
+                    </label>
+                    <input
+                      type="text"
+                      value={refundReason}
+                      onChange={(e) => setRefundReason(e.target.value)}
+                      placeholder="Customer return / cancellation"
+                      className="w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs text-foreground"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={
+                      isInitiatingRefund ||
+                      (order.refund_records || []).some((r) => r.status === "pending")
+                    }
+                    onClick={handleInitiateRefund}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-600 text-white text-xs font-bold hover:bg-orange-700 disabled:opacity-50"
+                  >
+                    {isInitiatingRefund ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    )}
+                    <span>Initiate Verified Refund</span>
+                  </button>
+
+                  {order.status !== "cancelled" && order.status !== "refunded" && order.status !== "delivered" && (
+                    <button
+                      type="button"
+                      disabled={isAdminCancelling}
+                      onClick={() => handleAdminCancelWithInventoryRestore(true)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-destructive/40 text-destructive text-xs font-bold hover:bg-destructive/10 disabled:opacity-50"
+                    >
+                      {isAdminCancelling ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <XCircle className="h-3.5 w-3.5" />
+                      )}
+                      <span>Cancel & Refund + Restore Stock</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {!isPaymentSettled(order.payment_status) &&
+              order.status !== "cancelled" &&
+              order.status !== "refunded" &&
+              order.status !== "delivered" && (
+                <button
+                  type="button"
+                  disabled={isAdminCancelling}
+                  onClick={() => handleAdminCancelWithInventoryRestore(false)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-destructive/40 text-destructive text-xs font-bold hover:bg-destructive/10 disabled:opacity-50"
+                >
+                  {isAdminCancelling ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <XCircle className="h-3.5 w-3.5" />
+                  )}
+                  <span>Cancel Unpaid Order & Restore Stock</span>
+                </button>
+              )}
+
+            {/* Tracked Refund Records */}
+            {(order.refund_records || []).length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-border/50">
+                <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                  Refund Gateway Ledger
+                </p>
+                {order.refund_records!.map((rec) => (
+                  <div
+                    key={rec.refundId}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-background p-2.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-mono font-bold text-foreground truncate">
+                        {rec.refundId}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        ₹{(rec.amountPaise / 100).toFixed(2)} • {rec.reason || "Refund"}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
+                          rec.status === "processed"
+                            ? "bg-emerald-500/15 text-emerald-700"
+                            : rec.status === "failed"
+                              ? "bg-destructive/15 text-destructive"
+                              : "bg-amber-500/15 text-amber-700"
+                        }`}
+                      >
+                        {rec.status}
+                      </span>
+                      {rec.status === "pending" && (
+                        <button
+                          type="button"
+                          disabled={syncingRefundId === rec.refundId}
+                          onClick={() => handleSyncRefundStatus(rec.refundId)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-border text-[10px] font-semibold hover:bg-muted"
+                        >
+                          <RefreshCw
+                            className={`h-3 w-3 ${
+                              syncingRefundId === rec.refundId ? "animate-spin" : ""
+                            }`}
+                          />
+                          <span>Sync</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Audit Trail */}
+            {(order.payment_audit_log || []).length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-border/50">
+                <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                  <History className="h-3.5 w-3.5" />
+                  <span>Payment & Refund Audit Trail</span>
+                </p>
+                <div className="max-h-44 overflow-y-auto space-y-1.5 pr-1">
+                  {order.payment_audit_log!.map((entry, idx) => (
+                    <div
+                      key={`${entry.event}-${idx}`}
+                      className="rounded-lg bg-muted/40 px-2.5 py-1.5 text-[10px] space-y-0.5"
+                    >
+                      <div className="flex items-center justify-between font-bold text-foreground">
+                        <span>{entry.event}</span>
+                        <span className="font-mono text-muted-foreground">
+                          {new Date(entry.timestamp).toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                      <p className="text-muted-foreground">
+                        {entry.from_status || "init"} → {entry.to_status} ({entry.actor})
+                        {entry.correlation_id ? ` • ${entry.correlation_id}` : ""}
+                      </p>
+                      {entry.note && <p className="text-foreground/80">{entry.note}</p>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

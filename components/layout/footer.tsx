@@ -191,8 +191,24 @@ export function Footer() {
                     href={CONTACT_CONFIG.phoneUrl}
                     className="hover:text-[#C8891A] transition-colors inline-block"
                   >
-                    Phone
+                    {CONTACT_CONFIG.phoneDisplay}
                   </a>
+                </li>
+                <li>
+                  <a
+                    href={`mailto:${CONTACT_CONFIG.email}`}
+                    className="hover:text-[#C8891A] transition-colors inline-block break-all"
+                  >
+                    {CONTACT_CONFIG.email}
+                  </a>
+                </li>
+                <li>
+                  <Link
+                    href="/contact"
+                    className="hover:text-[#C8891A] transition-colors inline-block"
+                  >
+                    Customer Support
+                  </Link>
                 </li>
               </ul>
             </div>
@@ -221,12 +237,20 @@ export function Footer() {
               Privacy Policy
             </Link>
             <span className="text-[#C8891A]/30">•</span>
+            <Link href="/shipping" className="hover:text-[#C8891A] transition-colors">
+              Shipping Policy
+            </Link>
+            <span className="text-[#C8891A]/30">•</span>
             <Link href="/cancellation" className="hover:text-[#C8891A] transition-colors">
               Cancellation Policy
             </Link>
             <span className="text-[#C8891A]/30">•</span>
             <Link href="/return" className="hover:text-[#C8891A] transition-colors">
               Return & Refund Policy
+            </Link>
+            <span className="text-[#C8891A]/30">•</span>
+            <Link href="/contact" className="hover:text-[#C8891A] transition-colors">
+              Support
             </Link>
           </div>
         </div>

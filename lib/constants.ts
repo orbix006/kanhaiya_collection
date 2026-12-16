@@ -1,12 +1,25 @@
 const rawBusinessPhone = process.env.NEXT_PUBLIC_BUSINESS_PHONE || "+91 98290 12345";
 const cleanBusinessPhone = rawBusinessPhone.replace(/[\s\-()]/g, "");
-const whatsappDigits = process.env.NEXT_PUBLIC_BUSINESS_WHATSAPP || cleanBusinessPhone.replace(/^\+/, "");
+const rawWhatsAppNumber =
+  process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
+  process.env.NEXT_PUBLIC_BUSINESS_WHATSAPP ||
+  cleanBusinessPhone;
+const whatsappDigits = rawWhatsAppNumber.replace(/\D/g, "") || "919829012345";
+
+export const OUTSIDE_WB_WHATSAPP_MESSAGE =
+  "Hi Kanhaiya Collection, I am ordering from outside West Bengal and would like to inquire about these products:";
+
+export function getWhatsAppOrderUrl(message: string = OUTSIDE_WB_WHATSAPP_MESSAGE): string {
+  return `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(message)}`;
+}
 
 export const CONTACT_CONFIG = {
   // Configurable brand contact channels using verified store details
   instagramUrl: process.env.NEXT_PUBLIC_INSTAGRAM_URL || "https://instagram.com/kanhaiya_collection",
   googleMapsUrl: "https://maps.google.com/?q=Kanhaiya+Collection",
+  whatsappNumber: whatsappDigits,
   whatsappUrl: `https://wa.me/${whatsappDigits}`,
+  outsideWbWhatsappUrl: getWhatsAppOrderUrl(OUTSIDE_WB_WHATSAPP_MESSAGE),
   phoneUrl: `tel:${cleanBusinessPhone}`,
   phoneDisplay: rawBusinessPhone,
   email: process.env.NEXT_PUBLIC_BUSINESS_EMAIL || "care@kanhaiyacollection.com",

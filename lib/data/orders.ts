@@ -2,7 +2,12 @@ import { createClient } from "@/lib/supabase/server";
 
 export type {
   OrderStatus,
+  FulfillmentStatus,
+  ShippingStatus,
   PaymentStatus,
+  RefundStatus,
+  RefundRecord,
+  PaymentAuditEntry,
   AddressSnapshot,
   OrderItemSnapshot,
   OrderCustomerInfo,
@@ -15,10 +20,16 @@ export {
   canTransitionOrderStatus,
   VALID_PAYMENT_TRANSITIONS,
   canTransitionPaymentStatus,
+  isPaymentSettled,
+  deriveShippingStatus,
 } from "./order-types";
 import type {
   OrderStatus,
+  FulfillmentStatus,
+  ShippingStatus,
   PaymentStatus,
+  RefundRecord,
+  PaymentAuditEntry,
   AddressSnapshot,
   OrderItemSnapshot,
   OrderCustomerInfo,
@@ -31,12 +42,67 @@ import {
   canTransitionOrderStatus,
   VALID_PAYMENT_TRANSITIONS,
   canTransitionPaymentStatus,
+  deriveShippingStatus,
 } from "./order-types";
 
 
 
-// In-memory demo store for offline development / test resilience
+// In-memory demo stores for offline development / test resilience
 const demoOrdersStore: Map<string, OrderDetails[]> = new Map();
+const demoWebhookEventsStore: Map<string, { event_id: string; event_type: string; razorpay_order_id: string | null; processed_at: string }> = new Map();
+
+function mapDbOrderRow(o: any, customer?: OrderCustomerInfo | null): OrderDetails {
+  const status = (o.status || "pending") as OrderStatus;
+  return {
+    id: o.id,
+    user_id: o.user_id,
+    order_number: o.order_number,
+    status,
+    fulfillment_status: (o.fulfillment_status || status) as FulfillmentStatus,
+    shipping_status: deriveShippingStatus(status, o.shipping_status as ShippingStatus | null | undefined),
+    payment_status: o.payment_status as PaymentStatus,
+    payment_method: o.payment_method,
+    razorpay_order_id: o.razorpay_order_id ?? null,
+    razorpay_payment_id: o.razorpay_payment_id ?? null,
+    razorpay_signature: o.razorpay_signature ?? null,
+    razorpay_refund_ids: Array.isArray(o.razorpay_refund_ids) ? o.razorpay_refund_ids : [],
+    refund_records: Array.isArray(o.refund_records) ? (o.refund_records as RefundRecord[]) : [],
+    refunded_amount_paise: Number(o.refunded_amount_paise || 0),
+    amount_paise: o.amount_paise !== null && o.amount_paise !== undefined ? Number(o.amount_paise) : Math.round(Number(o.total || 0) * 100),
+    currency: o.currency || "INR",
+    gateway_payment_method: o.gateway_payment_method ?? o.payment_method ?? null,
+    gateway_fee_paise: o.gateway_fee_paise !== null && o.gateway_fee_paise !== undefined ? Number(o.gateway_fee_paise) : null,
+    gateway_tax_paise: o.gateway_tax_paise !== null && o.gateway_tax_paise !== undefined ? Number(o.gateway_tax_paise) : null,
+    captured_at: o.captured_at ?? null,
+    expires_at: o.expires_at ?? null,
+    payment_verified_at: o.payment_verified_at ?? null,
+    payment_audit_log: Array.isArray(o.payment_audit_log) ? (o.payment_audit_log as PaymentAuditEntry[]) : [],
+    stock_decremented: Boolean(o.stock_decremented),
+    stock_restored: Boolean(o.stock_restored),
+    subtotal: Number(o.subtotal),
+    discount: Number(o.discount),
+    shipping_fee: Number(o.shipping_fee),
+    tax: Number(o.tax),
+    total: Number(o.total),
+    shipping_address: o.shipping_address as unknown as AddressSnapshot,
+    billing_address: o.billing_address as unknown as AddressSnapshot | null,
+    placed_at: o.placed_at,
+    updated_at: o.updated_at,
+    ...(customer !== undefined ? { customer } : {}),
+    items: (o.order_items || []).map((it: any) => ({
+      id: it.id,
+      order_id: it.order_id,
+      product_id: it.product_id,
+      variant_id: it.variant_id,
+      product_name: it.product_name,
+      variant_name: it.variant_name,
+      unit_price: Number(it.unit_price),
+      quantity: Number(it.quantity),
+      subtotal: Number(it.subtotal),
+    })),
+    can_cancel: status === "pending",
+  };
+}
 
 // Helper to seed initial demo orders
 function initDemoOrdersIfEmpty(): OrderDetails[] {
@@ -68,24 +134,7 @@ export async function getUserOrders(userId: string): Promise<OrderDetails[]> {
   const { data: orders, error } = await supabase
     .from("orders")
     .select(`
-      id,
-      user_id,
-      order_number,
-      status,
-      payment_status,
-      payment_method,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      subtotal,
-      discount,
-      shipping_fee,
-      tax,
-      total,
-      shipping_address,
-      billing_address,
-      placed_at,
-      updated_at,
+      *,
       order_items (
         id,
         order_id,
@@ -106,38 +155,7 @@ export async function getUserOrders(userId: string): Promise<OrderDetails[]> {
     return [];
   }
 
-  return orders.map((o: any) => ({
-    id: o.id,
-    user_id: o.user_id,
-    order_number: o.order_number,
-    status: o.status as OrderStatus,
-    payment_status: o.payment_status as PaymentStatus,
-    payment_method: o.payment_method,
-    razorpay_order_id: o.razorpay_order_id,
-    razorpay_payment_id: o.razorpay_payment_id,
-    razorpay_signature: o.razorpay_signature,
-    subtotal: Number(o.subtotal),
-    discount: Number(o.discount),
-    shipping_fee: Number(o.shipping_fee),
-    tax: Number(o.tax),
-    total: Number(o.total),
-    shipping_address: o.shipping_address as unknown as AddressSnapshot,
-    billing_address: o.billing_address as unknown as AddressSnapshot | null,
-    placed_at: o.placed_at,
-    updated_at: o.updated_at,
-    items: (o.order_items || []).map((it: any) => ({
-      id: it.id,
-      order_id: it.order_id,
-      product_id: it.product_id,
-      variant_id: it.variant_id,
-      product_name: it.product_name,
-      variant_name: it.variant_name,
-      unit_price: Number(it.unit_price),
-      quantity: Number(it.quantity),
-      subtotal: Number(it.subtotal),
-    })),
-    can_cancel: o.status === "pending",
-  }));
+  return orders.map((o: any) => mapDbOrderRow(o));
 }
 
 /**
@@ -163,24 +181,7 @@ export async function getOrderById(
   const { data: order, error } = await supabase
     .from("orders")
     .select(`
-      id,
-      user_id,
-      order_number,
-      status,
-      payment_status,
-      payment_method,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      subtotal,
-      discount,
-      shipping_fee,
-      tax,
-      total,
-      shipping_address,
-      billing_address,
-      placed_at,
-      updated_at,
+      *,
       order_items (
         id,
         order_id,
@@ -201,38 +202,7 @@ export async function getOrderById(
     return null;
   }
 
-  return {
-    id: order.id,
-    user_id: order.user_id,
-    order_number: order.order_number,
-    status: order.status as OrderStatus,
-    payment_status: order.payment_status as PaymentStatus,
-    payment_method: order.payment_method,
-    razorpay_order_id: order.razorpay_order_id,
-    razorpay_payment_id: order.razorpay_payment_id,
-    razorpay_signature: order.razorpay_signature,
-    subtotal: Number(order.subtotal),
-    discount: Number(order.discount),
-    shipping_fee: Number(order.shipping_fee),
-    tax: Number(order.tax),
-    total: Number(order.total),
-    shipping_address: order.shipping_address as unknown as AddressSnapshot,
-    billing_address: order.billing_address as unknown as AddressSnapshot | null,
-    placed_at: order.placed_at,
-    updated_at: order.updated_at,
-    items: (order.order_items || []).map((it: any) => ({
-      id: it.id,
-      order_id: it.order_id,
-      product_id: it.product_id,
-      variant_id: it.variant_id,
-      product_name: it.product_name,
-      variant_name: it.variant_name,
-      unit_price: Number(it.unit_price),
-      quantity: Number(it.quantity),
-      subtotal: Number(it.subtotal),
-    })),
-    can_cancel: order.status === "pending",
-  };
+  return mapDbOrderRow(order);
 }
 
 /**
@@ -314,24 +284,7 @@ export async function getAdminOrders(
   let query = supabase
     .from("orders")
     .select(`
-      id,
-      user_id,
-      order_number,
-      status,
-      payment_status,
-      payment_method,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      subtotal,
-      discount,
-      shipping_fee,
-      tax,
-      total,
-      shipping_address,
-      billing_address,
-      placed_at,
-      updated_at,
+      *,
       profiles:profiles(id, full_name, avatar_url, phone),
       order_items (
         id,
@@ -379,47 +332,16 @@ export async function getAdminOrders(
 
   let mapped: OrderDetails[] = dbOrders.map((o: any) => {
     const rawProfile = Array.isArray(o.profiles) ? o.profiles[0] : o.profiles;
-    return {
-      id: o.id,
-      user_id: o.user_id,
-      order_number: o.order_number,
-      status: o.status as OrderStatus,
-      payment_status: o.payment_status as PaymentStatus,
-      payment_method: o.payment_method,
-      razorpay_order_id: o.razorpay_order_id,
-      razorpay_payment_id: o.razorpay_payment_id,
-      razorpay_signature: o.razorpay_signature,
-      subtotal: Number(o.subtotal),
-      discount: Number(o.discount),
-      shipping_fee: Number(o.shipping_fee),
-      tax: Number(o.tax),
-      total: Number(o.total),
-      shipping_address: o.shipping_address as unknown as AddressSnapshot,
-      billing_address: o.billing_address as unknown as AddressSnapshot | null,
-      placed_at: o.placed_at,
-      updated_at: o.updated_at,
-      customer: rawProfile
-        ? {
-            id: rawProfile.id,
-            full_name: rawProfile.full_name,
-            email: null,
-            phone: rawProfile.phone,
-            avatar_url: rawProfile.avatar_url,
-          }
-        : null,
-      items: (o.order_items || []).map((it: any) => ({
-        id: it.id,
-        order_id: it.order_id,
-        product_id: it.product_id,
-        variant_id: it.variant_id,
-        product_name: it.product_name,
-        variant_name: it.variant_name,
-        unit_price: Number(it.unit_price),
-        quantity: Number(it.quantity),
-        subtotal: Number(it.subtotal),
-      })),
-      can_cancel: o.status === "pending",
-    };
+    const customer = rawProfile
+      ? {
+          id: rawProfile.id,
+          full_name: rawProfile.full_name,
+          email: null,
+          phone: rawProfile.phone,
+          avatar_url: rawProfile.avatar_url,
+        }
+      : null;
+    return mapDbOrderRow(o, customer);
   });
 
   if (filterParams?.searchQuery?.trim()) {
@@ -497,28 +419,14 @@ export async function getAdminOrderById(orderId: string): Promise<OrderDetails |
   }
 
   const supabase = await createClient();
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId);
+  const cleanLookup = orderId.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!cleanLookup) return null;
 
-  const { data: order, error } = await supabase
+  let orderQuery = supabase
     .from("orders")
     .select(`
-      id,
-      user_id,
-      order_number,
-      status,
-      payment_status,
-      payment_method,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      subtotal,
-      discount,
-      shipping_fee,
-      tax,
-      total,
-      shipping_address,
-      billing_address,
-      placed_at,
-      updated_at,
+      *,
       profiles:profiles(id, full_name, avatar_url, phone),
       order_items (
         id,
@@ -531,59 +439,33 @@ export async function getAdminOrderById(orderId: string): Promise<OrderDetails |
         quantity,
         subtotal
       )
-    `)
-    .or(`id.eq.${orderId},order_number.eq.${orderId}`)
-    .maybeSingle();
+    `);
+
+  orderQuery = isUuid
+    ? orderQuery.eq("id", cleanLookup)
+    : orderQuery.eq("order_number", cleanLookup);
+
+  const { data: order, error } = await orderQuery.maybeSingle();
 
   if (error || !order) {
     return null;
   }
 
-  const rawProfile = Array.isArray(order.profiles)
-    ? order.profiles[0]
-    : order.profiles;
+  const rawProfile = Array.isArray((order as any).profiles)
+    ? (order as any).profiles[0]
+    : (order as any).profiles;
 
-  return {
-    id: order.id,
-    user_id: order.user_id,
-    order_number: order.order_number,
-    status: order.status as OrderStatus,
-    payment_status: order.payment_status as PaymentStatus,
-    payment_method: order.payment_method,
-    razorpay_order_id: order.razorpay_order_id,
-    razorpay_payment_id: order.razorpay_payment_id,
-    razorpay_signature: order.razorpay_signature,
-    subtotal: Number(order.subtotal),
-    discount: Number(order.discount),
-    shipping_fee: Number(order.shipping_fee),
-    tax: Number(order.tax),
-    total: Number(order.total),
-    shipping_address: order.shipping_address as unknown as AddressSnapshot,
-    billing_address: order.billing_address as unknown as AddressSnapshot | null,
-    placed_at: order.placed_at,
-    updated_at: order.updated_at,
-    customer: rawProfile
-      ? {
-          id: rawProfile.id,
-          full_name: rawProfile.full_name,
-          email: null,
-          phone: rawProfile.phone,
-          avatar_url: rawProfile.avatar_url,
-        }
-      : null,
-    items: (order.order_items || []).map((it: any) => ({
-      id: it.id,
-      order_id: it.order_id,
-      product_id: it.product_id,
-      variant_id: it.variant_id,
-      product_name: it.product_name,
-      variant_name: it.variant_name,
-      unit_price: Number(it.unit_price),
-      quantity: Number(it.quantity),
-      subtotal: Number(it.subtotal),
-    })),
-    can_cancel: order.status === "pending",
-  };
+  const customer = rawProfile
+    ? {
+        id: rawProfile.id,
+        full_name: rawProfile.full_name,
+        email: null,
+        phone: rawProfile.phone,
+        avatar_url: rawProfile.avatar_url,
+      }
+    : null;
+
+  return mapDbOrderRow(order, customer);
 }
 
 /**
@@ -637,24 +519,7 @@ export async function trackPublicOrder(
   const { data: order, error } = await supabase
     .from("orders")
     .select(`
-      id,
-      user_id,
-      order_number,
-      status,
-      payment_status,
-      payment_method,
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      subtotal,
-      discount,
-      shipping_fee,
-      tax,
-      total,
-      shipping_address,
-      billing_address,
-      placed_at,
-      updated_at,
+      *,
       order_items (
         id,
         order_id,
@@ -696,41 +561,14 @@ export async function trackPublicOrder(
     }
   }
 
-  return {
-    id: order.id,
-    user_id: order.user_id,
-    order_number: order.order_number,
-    status: order.status as OrderStatus,
-    payment_status: order.payment_status as PaymentStatus,
-    payment_method: order.payment_method,
-    razorpay_order_id: order.razorpay_order_id,
-    razorpay_payment_id: order.razorpay_payment_id,
-    razorpay_signature: order.razorpay_signature,
-    subtotal: Number(order.subtotal),
-    discount: Number(order.discount),
-    shipping_fee: Number(order.shipping_fee),
-    tax: Number(order.tax),
-    total: Number(order.total),
-    shipping_address: order.shipping_address as unknown as AddressSnapshot,
-    billing_address: order.billing_address as unknown as AddressSnapshot | null,
-    placed_at: order.placed_at,
-    updated_at: order.updated_at,
-    items: (order.order_items || []).map((it: any) => ({
-      id: it.id,
-      order_id: it.order_id,
-      product_id: it.product_id,
-      variant_id: it.variant_id,
-      product_name: it.product_name,
-      variant_name: it.variant_name,
-      unit_price: Number(it.unit_price),
-      quantity: Number(it.quantity),
-      subtotal: Number(it.subtotal),
-    })),
-    can_cancel: order.status === "pending",
-  };
+  return mapDbOrderRow(order);
 }
 
 export function getDemoOrdersStore() {
   return demoOrdersStore;
+}
+
+export function getDemoWebhookEventsStore() {
+  return demoWebhookEventsStore;
 }
 

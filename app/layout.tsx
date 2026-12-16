@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { OutsideWbBanner } from "@/components/layout/outside-wb-banner";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL || "https://kanhaiyacollection.com";
@@ -59,6 +60,7 @@ export default function RootLayout({
       className="h-full antialiased"
     >
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground font-normal">
+        <OutsideWbBanner />
         {children}
       </body>
     </html>

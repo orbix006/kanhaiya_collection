@@ -1,8 +1,15 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { revalidatePath } from "next/cache";
-import { getDemoOrdersStore } from "@/lib/data/orders";
+import {
+  canTransitionPaymentStatus,
+  getDemoOrdersStore,
+  isPaymentSettled,
+  type PaymentStatus,
+} from "@/lib/data/orders";
+import { restoreInventoryForOrder } from "@/lib/services/admin-refund-service";
 
 function safeRevalidate(path: string, type?: "layout" | "page") {
   try {
@@ -15,6 +22,7 @@ function safeRevalidate(path: string, type?: "layout" | "page") {
 
 /**
  * Cancels an eligible customer order (strictly limited to pending orders)
+ * and restores inventory if stock had been allocated.
  */
 export async function cancelOrderAction(orderId: string) {
   if (!orderId) {
@@ -53,8 +61,17 @@ export async function cancelOrderAction(orderId: string) {
       }
 
       order.status = "cancelled";
+      order.fulfillment_status = "cancelled";
       order.can_cancel = false;
+      if (
+        !isPaymentSettled(order.payment_status) &&
+        canTransitionPaymentStatus(order.payment_status, "cancelled")
+      ) {
+        order.payment_status = "cancelled";
+      }
       order.updated_at = new Date().toISOString();
+
+      await restoreInventoryForOrder(null, order);
 
       safeRevalidate("/account/orders");
       safeRevalidate(`/account/orders/${orderId}`);
@@ -63,10 +80,10 @@ export async function cancelOrderAction(orderId: string) {
       return { success: true, message: "Order has been cancelled successfully." };
     }
 
-    // 1. Fetch current order status to verify eligibility
+    // 1. Fetch current order status to verify ownership & eligibility
     const { data: order, error: fetchErr } = await supabase
       .from("orders")
-      .select("id, order_number, status, user_id")
+      .select("id, order_number, status, payment_status, user_id, stock_decremented, stock_restored")
       .eq("id", orderId)
       .eq("user_id", userId)
       .single();
@@ -81,11 +98,20 @@ export async function cancelOrderAction(orderId: string) {
       };
     }
 
-    // 2. Update status to 'cancelled' (respects RLS policy orders_user_cancel_pending)
-    const { error: updateErr } = await supabase
+    const db = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+    const currentPayment = (order.payment_status || "pending") as PaymentStatus;
+    const nextPayment =
+      !isPaymentSettled(currentPayment) && canTransitionPaymentStatus(currentPayment, "cancelled")
+        ? "cancelled"
+        : currentPayment;
+
+    // 2. Update status to 'cancelled'
+    const { error: updateErr } = await db
       .from("orders")
       .update({
         status: "cancelled",
+        fulfillment_status: "cancelled",
+        ...(nextPayment !== currentPayment ? { payment_status: nextPayment } : {}),
         updated_at: new Date().toISOString(),
       })
       .eq("id", orderId)
@@ -94,6 +120,8 @@ export async function cancelOrderAction(orderId: string) {
     if (updateErr) {
       return { error: updateErr.message };
     }
+
+    await restoreInventoryForOrder(db, order as any);
 
     safeRevalidate("/account/orders");
     safeRevalidate(`/account/orders/${orderId}`);

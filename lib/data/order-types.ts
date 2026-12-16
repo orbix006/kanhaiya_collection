@@ -7,7 +7,50 @@ export type OrderStatus =
   | "cancelled"
   | "refunded";
 
-export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
+export type FulfillmentStatus = OrderStatus;
+
+export type ShippingStatus =
+  | "not_shipped"
+  | "label_created"
+  | "in_transit"
+  | "delivered"
+  | "returned";
+
+export type PaymentStatus =
+  | "created"
+  | "pending"
+  | "authorized"
+  | "captured"
+  | "paid" // legacy database compatibility alias for 'captured'
+  | "failed"
+  | "cancelled"
+  | "refunded";
+
+export type RefundStatus = "pending" | "processed" | "failed";
+
+export interface RefundRecord {
+  refundId: string;
+  amountPaise: number;
+  status: RefundStatus;
+  reason?: string | null;
+  requestedBy?: string | null;
+  requestedAt: string;
+  processedAt?: string | null;
+  errorMessage?: string | null;
+}
+
+export interface PaymentAuditEntry {
+  event: string;
+  from_status?: string | null;
+  to_status: string;
+  actor: "system" | "customer" | "webhook" | "admin" | "reconciliation";
+  correlation_id?: string | null;
+  razorpay_payment_id?: string | null;
+  razorpay_refund_id?: string | null;
+  event_id?: string | null;
+  note?: string;
+  timestamp: string;
+}
 
 export interface AddressSnapshot {
   full_name: string;
@@ -53,12 +96,29 @@ export interface OrderDetails {
   id: string;
   user_id: string;
   order_number: string;
+  /** Fulfillment lifecycle status (kept separate from payment_status) */
   status: OrderStatus;
+  fulfillment_status?: FulfillmentStatus;
+  shipping_status?: ShippingStatus;
   payment_status: PaymentStatus;
   payment_method: string | null;
   razorpay_order_id: string | null;
   razorpay_payment_id: string | null;
   razorpay_signature: string | null;
+  razorpay_refund_ids?: string[];
+  refund_records?: RefundRecord[];
+  refunded_amount_paise?: number;
+  amount_paise?: number | null;
+  currency?: string;
+  gateway_payment_method?: string | null;
+  gateway_fee_paise?: number | null;
+  gateway_tax_paise?: number | null;
+  captured_at?: string | null;
+  expires_at?: string | null;
+  payment_verified_at?: string | null;
+  payment_audit_log?: PaymentAuditEntry[];
+  stock_decremented?: boolean;
+  stock_restored?: boolean;
   subtotal: number;
   discount: number;
   shipping_fee: number;
@@ -74,7 +134,6 @@ export interface OrderDetails {
   notes?: string | null;
   admin_action_taken?: boolean;
   action_history?: OrderActionLog[];
-  stock_decremented?: boolean;
 }
 
 export interface AdminOrderFilterParams {
@@ -100,7 +159,36 @@ export interface AdminOrderListResult {
 }
 
 /**
- * Valid business state transition rules.
+ * Helper to determine if a payment has been settled/captured
+ */
+export function isPaymentSettled(status?: string | null): boolean {
+  return status === "captured" || status === "paid";
+}
+
+/**
+ * Maps fulfillment status cleanly to shipping status defaults
+ */
+export function deriveShippingStatus(
+  fulfillmentStatus: OrderStatus,
+  explicitShippingStatus?: ShippingStatus | null
+): ShippingStatus {
+  if (explicitShippingStatus) return explicitShippingStatus;
+  switch (fulfillmentStatus) {
+    case "processing":
+      return "label_created";
+    case "shipped":
+      return "in_transit";
+    case "delivered":
+      return "delivered";
+    case "refunded":
+      return "returned";
+    default:
+      return "not_shipped";
+  }
+}
+
+/**
+ * Valid business state transition rules for fulfillment status.
  * Strictly guarantees that 'confirmed' can ONLY be transitioned into from 'pending'.
  * Once an order leaves 'pending' and enters 'confirmed' (or beyond), it cannot return to 'confirmed'.
  * This prevents duplicate execution of schema trigger trg_order_confirmation.
@@ -124,10 +212,18 @@ export function canTransitionOrderStatus(
   return allowed.includes(next);
 }
 
+/**
+ * Strict payment state machine:
+ * created -> pending -> authorized -> captured / failed / cancelled / refunded
+ */
 export const VALID_PAYMENT_TRANSITIONS: Record<PaymentStatus, PaymentStatus[]> = {
-  pending: ["paid", "failed"],
-  failed: ["pending", "paid"],
+  created: ["pending", "authorized", "captured", "failed", "cancelled"],
+  pending: ["authorized", "captured", "paid", "failed", "cancelled"],
+  authorized: ["captured", "paid", "failed", "cancelled", "refunded"],
+  captured: ["refunded"],
   paid: ["refunded"],
+  failed: ["pending", "authorized", "captured", "paid", "cancelled"],
+  cancelled: [],
   refunded: [],
 };
 
@@ -136,6 +232,13 @@ export function canTransitionPaymentStatus(
   next: PaymentStatus
 ): boolean {
   if (current === next) return false;
+  // Disallow alias bouncing between 'paid' and 'captured'
+  if (
+    (current === "paid" && next === "captured") ||
+    (current === "captured" && next === "paid")
+  ) {
+    return false;
+  }
   const allowed = VALID_PAYMENT_TRANSITIONS[current] || [];
   return allowed.includes(next);
 }

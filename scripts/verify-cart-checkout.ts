@@ -23,14 +23,14 @@ import {
   getUserOrders,
   getOrderById,
   getDemoOrdersStore,
+  isPaymentSettled,
   type AddressSnapshot,
 } from "../lib/data/orders";
 import {
-  createRazorpayOrder,
-  verifyRazorpaySignature,
+  generateDevSandboxSignature,
+  getServerRazorpayKeySecret,
+  getServerRazorpayWebhookSecret,
   verifyWebhookSignature,
-  RAZORPAY_KEY_SECRET,
-  RAZORPAY_WEBHOOK_SECRET,
 } from "../lib/razorpay";
 import { FALLBACK_PRODUCT_DETAILS } from "../lib/data/products";
 
@@ -255,10 +255,10 @@ async function runCartCheckoutSuite() {
 
   // 3.3 VALID PAYMENT SIGNATURE: Authentic verification
   const validPaymentId = `pay_valid_${Date.now()}`;
-  const validSignature = crypto
-    .createHmac("sha256", "rzp_test_placeholder_secret")
-    .update(`${rzpOrderRes.razorpayOrderId!}|${validPaymentId}`)
-    .digest("hex");
+  const validSignature = generateDevSandboxSignature(
+    rzpOrderRes.razorpayOrderId!,
+    validPaymentId
+  );
 
   const validVerifyRes = await verifyRazorpayPaymentAction({
     orderId: rzpOrderRes.orderId!,
@@ -276,7 +276,7 @@ async function runCartCheckoutSuite() {
 
   // Check verified order state in DB / store
   const verifiedOrder = await getOrderById(rzpOrderRes.orderId!, testUserId);
-  assert(verifiedOrder?.payment_status === "paid", "Order payment_status is 'paid'");
+  assert(isPaymentSettled(verifiedOrder?.payment_status), `Order payment_status is settled ('${verifiedOrder?.payment_status}')`);
   assert(verifiedOrder?.status === "confirmed", "Order status is 'confirmed'");
   assert(verifiedOrder?.razorpay_payment_id === validPaymentId, "Saves razorpay_payment_id");
 
@@ -285,7 +285,8 @@ async function runCartCheckoutSuite() {
   // ==========================================
   console.log("\n--- Section 4: Webhook Signature Verification & Idempotency ---");
 
-  const webhookSecret = "rzp_test_placeholder_webhook_secret";
+  const webhookSecret = getServerRazorpayWebhookSecret() || "rzp_test_placeholder_webhook_secret";
+  void getServerRazorpayKeySecret;
 
   // Create another order for webhook test
   await addToCartAction({ productId: prod1.id, quantity: 1 });
@@ -347,7 +348,7 @@ async function runCartCheckoutSuite() {
   }
 
   // Second delivery: Idempotency check ensures already paid orders are safely acknowledged without error
-  const isAlreadyPaid = targetOrder?.payment_status === "paid" && targetOrder?.status === "confirmed";
+  const isAlreadyPaid = isPaymentSettled(targetOrder?.payment_status) && targetOrder?.status === "confirmed";
   assert(isAlreadyPaid === true, "Idempotency check detects already paid/confirmed order");
 
   // ==========================================
