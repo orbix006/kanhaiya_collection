@@ -16,6 +16,7 @@ interface LovedProductsContextValue {
   hydrated: boolean;
   isLoved: (productId: string) => boolean;
   toggleLove: (productId: string) => boolean;
+  addLovedBatch: (productIds: string[]) => number;
   removeLoved: (productId: string) => void;
   pruneInvalidLovedIds: (validActiveIds: Set<string>) => void;
 }
@@ -110,6 +111,31 @@ export function LovedProductsProvider({ children }: { children: React.ReactNode 
     return nextActive;
   }, []);
 
+  const addLovedBatch = useCallback((productIds: string[]): number => {
+    const cleanIncoming = productIds
+      .map((id) => (id || "").trim())
+      .filter((id) => id.length > 0);
+    if (cleanIncoming.length === 0) return 0;
+
+    const prev = lovedIdsRef.current;
+    const prevSet = new Set(prev);
+    const newlyAdded: string[] = [];
+    for (const id of cleanIncoming) {
+      if (!prevSet.has(id)) {
+        prevSet.add(id);
+        newlyAdded.push(id);
+      }
+    }
+
+    if (newlyAdded.length === 0) return 0;
+
+    const next = [...newlyAdded, ...prev];
+    lovedIdsRef.current = next;
+    writeStoredIds(next);
+    setLovedIds(next);
+    return newlyAdded.length;
+  }, []);
+
   const removeLoved = useCallback((productId: string) => {
     const cleanId = (productId || "").trim();
     if (!cleanId) return;
@@ -139,6 +165,7 @@ export function LovedProductsProvider({ children }: { children: React.ReactNode 
         hydrated,
         isLoved,
         toggleLove,
+        addLovedBatch,
         removeLoved,
         pruneInvalidLovedIds,
       }}
@@ -156,6 +183,7 @@ export function useLovedProducts(): LovedProductsContextValue {
       hydrated: false,
       isLoved: () => false,
       toggleLove: () => false,
+      addLovedBatch: () => 0,
       removeLoved: () => {},
       pruneInvalidLovedIds: () => {},
     };

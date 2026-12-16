@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import {
   addToCartAction,
+  addManyToCartAction,
   updateCartQuantityAction,
   removeCartItemAction,
   getCartAction,
@@ -19,15 +20,33 @@ import { trackOfferEvent } from "@/lib/analytics/events";
 interface CartDrawerItem {
   id: string;
   product_id: string;
+  variant_id?: string | null;
   quantity: number;
   unit_price: number;
   subtotal: number;
+  variant?: {
+    id?: string;
+    variant_name?: string | null;
+  } | null;
   product?: {
     id?: string;
     name?: string;
     slug?: string;
     primary_image?: string | null;
   } | null;
+}
+
+function makeCartKey(productId: string, variantId?: string | null): string {
+  return variantId ? `${productId}__${variantId}` : productId;
+}
+
+function splitCartKey(key: string): { productId: string; variantId: string | null } {
+  const idx = key.indexOf("__");
+  if (idx < 0) return { productId: key, variantId: null };
+  return {
+    productId: key.slice(0, idx),
+    variantId: key.slice(idx + 2) || null,
+  };
 }
 
 interface CartDrawerDetails {
@@ -58,14 +77,22 @@ interface CartContextType {
   isDrawerLoading: boolean;
   openDrawer: () => void;
   closeDrawer: () => void;
-  getItemQuantity: (productId: string) => number;
+  getItemQuantity: (productId: string, variantId?: string | null) => number;
   incrementItem: (
     productId: string,
     productName?: string,
-    maxStock?: number
+    maxStock?: number,
+    variantId?: string | null
   ) => Promise<boolean>;
-  decrementItem: (productId: string, productName?: string) => Promise<boolean>;
-  isBusy: (productId: string) => boolean;
+  addMultipleItems: (
+    items: Array<{ productId: string; productName: string; maxStock?: number }>
+  ) => Promise<{ addedCount: number; skippedNames: string[] }>;
+  decrementItem: (
+    productId: string,
+    productName?: string,
+    variantId?: string | null
+  ) => Promise<boolean>;
+  isBusy: (productId: string, variantId?: string | null) => boolean;
   refreshCart: () => Promise<void>;
 }
 
@@ -147,15 +174,20 @@ export function CartProvider({
 
   // Recompute optimistic CartDrawerDetails & CartSubtotal in <1ms without waiting for Supabase
   const applyOptimisticDetailsForProduct = useCallback(
-    (productId: string, nextQty: number) => {
+    (itemKey: string, nextQty: number) => {
       const prevDetails = cartDetailsRef.current;
       if (!prevDetails) return;
 
+      const { productId, variantId } = splitCartKey(itemKey);
+      const matchesItem = (it: CartDrawerItem) =>
+        it.product_id === productId &&
+        (it.variant_id || null) === (variantId || null);
+
       const updatedItems =
         nextQty <= 0
-          ? prevDetails.items.filter((it) => it.product_id !== productId)
+          ? prevDetails.items.filter((it) => !matchesItem(it))
           : prevDetails.items.map((it) =>
-              it.product_id === productId
+              matchesItem(it)
                 ? {
                     ...it,
                     quantity: nextQty,
@@ -211,9 +243,10 @@ export function CartProvider({
       if (res?.success && res.cart) {
         const newMap: Record<string, number> = {};
         if (Array.isArray(res.cart.items)) {
-          res.cart.items.forEach((item) => {
+          res.cart.items.forEach((item: any) => {
             if (item.product_id) {
-              newMap[item.product_id] = item.quantity;
+              const key = makeCartKey(item.product_id, item.variant_id || null);
+              newMap[key] = item.quantity;
             }
           });
         }
@@ -305,13 +338,19 @@ export function CartProvider({
     };
   }, [refreshCart, applyOptimisticDetailsForProduct]);
 
-  const getItemQuantity = useCallback((productId: string): number => {
-    return itemsMap[productId] || 0;
-  }, [itemsMap]);
+  const getItemQuantity = useCallback(
+    (productId: string, variantId?: string | null): number => {
+      return itemsMap[makeCartKey(productId, variantId)] || 0;
+    },
+    [itemsMap]
+  );
 
-  const isBusy = useCallback((productId: string): boolean => {
-    return Boolean(busyMap[productId]);
-  }, [busyMap]);
+  const isBusy = useCallback(
+    (productId: string, variantId?: string | null): boolean => {
+      return Boolean(busyMap[makeCartKey(productId, variantId)]);
+    },
+    [busyMap]
+  );
 
   // Dispatch toast helper
   const showToast = (
@@ -359,55 +398,64 @@ export function CartProvider({
 
   // Coalesced background persistence with monotonic sequence protection against race conditions
   const scheduleQuantitySync = useCallback(
-    (productId: string, desiredQty: number, productName?: string, immediate = false) => {
-      if (syncTimersRef.current[productId]) {
-        clearTimeout(syncTimersRef.current[productId]);
-        delete syncTimersRef.current[productId];
+    (itemKey: string, desiredQty: number, productName?: string, immediate = false) => {
+      if (syncTimersRef.current[itemKey]) {
+        clearTimeout(syncTimersRef.current[itemKey]);
+        delete syncTimersRef.current[itemKey];
       }
 
-      const seq = (syncSeqRef.current[productId] || 0) + 1;
-      syncSeqRef.current[productId] = seq;
+      const seq = (syncSeqRef.current[itemKey] || 0) + 1;
+      syncSeqRef.current[itemKey] = seq;
 
       const executeSync = async () => {
-        delete syncTimersRef.current[productId];
+        delete syncTimersRef.current[itemKey];
         // Wait briefly if initial add-to-cart row creation is still in flight
-        if (inFlightAddRef.current[productId]) {
-          syncTimersRef.current[productId] = setTimeout(() => {
+        if (inFlightAddRef.current[itemKey]) {
+          syncTimersRef.current[itemKey] = setTimeout(() => {
             void executeSync();
           }, 90);
           return;
         }
 
-        const confirmedBefore = confirmedQtyRef.current[productId] ?? 0;
+        const confirmedBefore = confirmedQtyRef.current[itemKey] ?? 0;
+        const { productId, variantId } = splitCartKey(itemKey);
+        const matchingDrawerItem = cartDetailsRef.current?.items.find(
+          (it) =>
+            it.product_id === productId &&
+            (it.variant_id || null) === (variantId || null)
+        );
+        const serverCartItemId =
+          matchingDrawerItem?.id ||
+          (variantId ? `cart_${productId}__${variantId}` : productId);
 
         try {
           const res =
             desiredQty <= 0
-              ? await removeCartItemAction(productId)
+              ? await removeCartItemAction(serverCartItemId)
               : await updateCartQuantityAction({
-                  cartItemId: productId,
+                  cartItemId: serverCartItemId,
                   quantity: desiredQty,
                 });
 
           // Ignore superseded responses from older clicks
-          if (syncSeqRef.current[productId] !== seq) return;
+          if (syncSeqRef.current[itemKey] !== seq) return;
 
           if (res?.error) {
-            rollbackProductQuantity(productId, confirmedBefore);
+            rollbackProductQuantity(itemKey, confirmedBefore);
             showToast("error", res.error, productName);
             return;
           }
 
           if (res?.success) {
-            confirmedQtyRef.current[productId] = desiredQty;
+            confirmedQtyRef.current[itemKey] = desiredQty;
             if (typeof res.newCartCount === "number") {
               setCartCount(res.newCartCount);
               dispatchCartEvent(res.newCartCount);
             }
           }
         } catch {
-          if (syncSeqRef.current[productId] !== seq) return;
-          rollbackProductQuantity(productId, confirmedBefore);
+          if (syncSeqRef.current[itemKey] !== seq) return;
+          rollbackProductQuantity(itemKey, confirmedBefore);
           showToast("error", "Failed to update cart. Restored previous quantity.", productName);
         }
       };
@@ -415,7 +463,7 @@ export function CartProvider({
       if (immediate) {
         void executeSync();
       } else {
-        syncTimersRef.current[productId] = setTimeout(() => {
+        syncTimersRef.current[itemKey] = setTimeout(() => {
           void executeSync();
         }, 200);
       }
@@ -427,9 +475,11 @@ export function CartProvider({
     async (
       productId: string,
       productName?: string,
-      maxStock?: number
+      maxStock?: number,
+      variantId?: string | null
     ): Promise<boolean> => {
-      const currentQty = itemsMapRef.current[productId] || 0;
+      const itemKey = makeCartKey(productId, variantId);
+      const currentQty = itemsMapRef.current[itemKey] || 0;
 
       // Client-side stock ceiling validation
       if (maxStock !== undefined && currentQty >= maxStock) {
@@ -444,41 +494,42 @@ export function CartProvider({
       const nextQty = currentQty + 1;
 
       // Immediate synchronous optimistic update (<5ms)
-      const nextMap = { ...itemsMapRef.current, [productId]: nextQty };
+      const nextMap = { ...itemsMapRef.current, [itemKey]: nextQty };
       itemsMapRef.current = nextMap;
       setItemsMap(nextMap);
       setCartCount((prev) => prev + 1);
-      applyOptimisticDetailsForProduct(productId, nextQty);
+      applyOptimisticDetailsForProduct(itemKey, nextQty);
 
       if (currentQty === 0) {
-        if (syncTimersRef.current[productId]) {
-          clearTimeout(syncTimersRef.current[productId]);
-          delete syncTimersRef.current[productId];
+        if (syncTimersRef.current[itemKey]) {
+          clearTimeout(syncTimersRef.current[itemKey]);
+          delete syncTimersRef.current[itemKey];
         }
-        const seq = (syncSeqRef.current[productId] || 0) + 1;
-        syncSeqRef.current[productId] = seq;
-        inFlightAddRef.current[productId] = true;
+        const seq = (syncSeqRef.current[itemKey] || 0) + 1;
+        syncSeqRef.current[itemKey] = seq;
+        inFlightAddRef.current[itemKey] = true;
 
         try {
           const res = await addToCartAction({
             productId,
+            variantId: variantId || null,
             quantity: 1,
           });
-          inFlightAddRef.current[productId] = false;
+          inFlightAddRef.current[itemKey] = false;
 
           if (res?.error) {
             // Only rollback if no newer rapid clicks queued or add failed completely
-            rollbackProductQuantity(productId, 0);
+            rollbackProductQuantity(itemKey, 0);
             showToast("error", res.error, productName);
             return false;
           }
 
           if (res?.success) {
-            confirmedQtyRef.current[productId] = 1;
-            const latestTargetQty = itemsMapRef.current[productId] || 1;
+            confirmedQtyRef.current[itemKey] = 1;
+            const latestTargetQty = itemsMapRef.current[itemKey] || 1;
             if (latestTargetQty > 1) {
               // Flush any rapid + clicks made while initial addToCartAction was in flight
-              scheduleQuantitySync(productId, latestTargetQty, productName, true);
+              scheduleQuantitySync(itemKey, latestTargetQty, productName, true);
             } else if (typeof res.newCartCount === "number") {
               setCartCount(res.newCartCount);
               dispatchCartEvent(res.newCartCount);
@@ -490,23 +541,72 @@ export function CartProvider({
           }
           return false;
         } catch {
-          inFlightAddRef.current[productId] = false;
-          rollbackProductQuantity(productId, 0);
+          inFlightAddRef.current[itemKey] = false;
+          rollbackProductQuantity(itemKey, 0);
           showToast("error", "Failed to add product. Please try again.", productName);
           return false;
         }
       }
 
       // Existing item: coalesced debounced persistence without blocking rapid + clicks
-      scheduleQuantitySync(productId, nextQty, productName, false);
+      scheduleQuantitySync(itemKey, nextQty, productName, false);
       return true;
     },
     [applyOptimisticDetailsForProduct, refreshCart, rollbackProductQuantity, scheduleQuantitySync]
   );
 
+  const addMultipleItems = useCallback(
+    async (
+      items: Array<{ productId: string; productName: string; maxStock?: number }>
+    ): Promise<{ addedCount: number; skippedNames: string[] }> => {
+      if (!Array.isArray(items) || items.length === 0) {
+        return { addedCount: 0, skippedNames: [] };
+      }
+
+      const res = await addManyToCartAction(
+        items.map((it) => ({ productId: it.productId, productName: it.productName, quantity: 1 }))
+      );
+
+      if (res?.error) {
+        showToast("error", res.error);
+        return { addedCount: 0, skippedNames: res.skippedNames || [] };
+      }
+
+      const addedIds = res?.addedProductIds || [];
+      if (addedIds.length > 0) {
+        const nextMap = { ...itemsMapRef.current };
+        for (const pid of addedIds) {
+          nextMap[pid] = (nextMap[pid] || 0) + 1;
+          confirmedQtyRef.current[pid] = nextMap[pid];
+        }
+        itemsMapRef.current = nextMap;
+        setItemsMap(nextMap);
+
+        if (typeof res.newCartCount === "number") {
+          setCartCount(res.newCartCount);
+          dispatchCartEvent(res.newCartCount);
+        }
+        await refreshCart({ silent: true });
+        showToast(
+          "success",
+          res.message || `${addedIds.length} combo item(s) added to bag!`
+        );
+        setIsDrawerOpen(true);
+      }
+
+      return { addedCount: addedIds.length, skippedNames: res?.skippedNames || [] };
+    },
+    [refreshCart]
+  );
+
   const decrementItem = useCallback(
-    async (productId: string, productName?: string): Promise<boolean> => {
-      const currentQty = itemsMapRef.current[productId] || 0;
+    async (
+      productId: string,
+      productName?: string,
+      variantId?: string | null
+    ): Promise<boolean> => {
+      const itemKey = makeCartKey(productId, variantId);
+      const currentQty = itemsMapRef.current[itemKey] || 0;
       if (currentQty <= 0) return false;
 
       const nextQty = currentQty - 1;
@@ -514,20 +614,20 @@ export function CartProvider({
       // Immediate synchronous optimistic state update (<5ms)
       const optimistic = { ...itemsMapRef.current };
       if (nextQty <= 0) {
-        delete optimistic[productId];
+        delete optimistic[itemKey];
       } else {
-        optimistic[productId] = nextQty;
+        optimistic[itemKey] = nextQty;
       }
       itemsMapRef.current = optimistic;
       setItemsMap(optimistic);
       setCartCount((prev) => Math.max(0, prev - 1));
-      applyOptimisticDetailsForProduct(productId, nextQty);
+      applyOptimisticDetailsForProduct(itemKey, nextQty);
 
       if (nextQty <= 0) {
         showToast("info", "Item removed from cart", productName);
-        scheduleQuantitySync(productId, 0, productName, true);
+        scheduleQuantitySync(itemKey, 0, productName, true);
       } else {
-        scheduleQuantitySync(productId, nextQty, productName, false);
+        scheduleQuantitySync(itemKey, nextQty, productName, false);
       }
       return true;
     },
@@ -550,6 +650,7 @@ export function CartProvider({
         closeDrawer,
         getItemQuantity,
         incrementItem,
+        addMultipleItems,
         decrementItem,
         isBusy,
         refreshCart,
@@ -577,6 +678,7 @@ export function useCart(): CartContextType {
       closeDrawer: () => {},
       getItemQuantity: () => 0,
       incrementItem: async () => false,
+      addMultipleItems: async () => ({ addedCount: 0, skippedNames: [] }),
       decrementItem: async () => false,
       isBusy: () => false,
       refreshCart: async () => {},

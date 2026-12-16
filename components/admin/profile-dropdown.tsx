@@ -2,7 +2,6 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
   ShieldCheck,
   ChevronDown,
@@ -24,6 +23,7 @@ interface ProfileDropdownProps {
 
 export function ProfileDropdown({ userEmail, profile }: ProfileDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const displayName = profile?.full_name || userEmail || "Administrator";
@@ -51,14 +51,15 @@ export function ProfileDropdown({ userEmail, profile }: ProfileDropdownProps) {
         className="flex items-center gap-2.5 p-1.5 sm:px-2.5 rounded-xl border border-border/80 bg-muted/40 hover:bg-muted transition-colors text-left"
         aria-label="Admin profile menu"
       >
-        {avatarUrl ? (
-          <div className="relative h-8 w-8 rounded-full overflow-hidden border border-primary/40 shrink-0">
-            <Image
+        {avatarUrl && !avatarError ? (
+          <div className="h-8 w-8 rounded-full overflow-hidden border border-primary/40 shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
               src={avatarUrl}
-              alt="Admin avatar"
-              fill
-              className="object-cover"
-              unoptimized
+              alt={displayName}
+              referrerPolicy="no-referrer"
+              onError={() => setAvatarError(true)}
+              className="w-full h-full object-cover rounded-full"
             />
           </div>
         ) : (

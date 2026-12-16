@@ -97,6 +97,8 @@ export interface StoreData {
   festive_offer: FestiveOffer;
 }
 
+import { sortVariantsByPoshakSize } from "@/lib/catalog/poshak-sizes";
+
 // Initial seed data empty
 const INITIAL_STORE_DATA: StoreData = {
   banners: [],
@@ -342,16 +344,25 @@ export async function getAllBanners(): Promise<Banner[]> {
 }
 
 export function normalizeCategoryRow(row: any): Category {
+  const name = row.category_name || row.name || "Sacred Collection";
+  const rawThumb = row.thumbnail_url || row.image_url;
+  const usableThumb =
+    typeof rawThumb === "string" &&
+    rawThumb.trim() &&
+    !rawThumb.includes("default-category.svg")
+      ? rawThumb.trim()
+      : null;
+
   return {
     id: String(row.id),
     parent_id: row.parent_id || null,
-    name: row.category_name || row.name || "Sacred Collection",
+    name,
     slug: row.slug || String(row.id),
     description: row.description || "",
-    image_url: row.image_url || getCategoryDefaultImage(row.slug, row.category_name || row.name),
-    display_order: Number(row.display_order) || 0,
+    image_url: usableThumb || getCategoryDefaultImage(row.slug, name),
+    display_order: Number(row.sort_order ?? row.display_order ?? 0),
     is_active: Boolean(row.is_active ?? true),
-    show_on_homepage: Boolean(row.show_on_homepage ?? true),
+    show_on_homepage: Boolean(row.is_visible ?? row.show_on_homepage ?? true),
     created_at: row.created_at || new Date().toISOString(),
     updated_at: row.updated_at || new Date().toISOString(),
   };
@@ -398,8 +409,11 @@ export async function getActiveCategories(): Promise<Category[]> {
       if (!error && data && data.length > 0) {
         return data.map(normalizeCategoryRow);
       }
-    } catch {
-      // Fallback below
+      if (error) {
+        console.error("[lib/store:getActiveCategories] Supabase query error:", error);
+      }
+    } catch (err) {
+      console.error("[lib/store:getActiveCategories] Unexpected error:", err);
     }
   }
 
@@ -424,8 +438,11 @@ export async function getAllCategories(): Promise<Category[]> {
       if (!error && data && data.length > 0) {
         return data.map(normalizeCategoryRow);
       }
-    } catch {
-      // Fallback below
+      if (error) {
+        console.error("[lib/store:getAllCategories] Supabase query error:", error);
+      }
+    } catch (err) {
+      console.error("[lib/store:getAllCategories] Unexpected error:", err);
     }
   }
 
@@ -490,9 +507,130 @@ function normalizeStoreProduct(p: any): Product {
     avg_rating: Number(p.avg_rating || 0),
     review_count: Number(p.review_count || 0),
     images: images,
-    variants: p.variants || p.product_variants || [],
+    variants: sortVariantsByPoshakSize(
+      (Array.isArray(p.variants) ? p.variants : Array.isArray(p.product_variants) ? p.product_variants : [])
+        .filter((v: any) => v && v.is_active !== false)
+        .map((v: any) => ({
+          id: String(v.id),
+          product_id: String(v.product_id || p.id),
+          variant_name: v.variant_name || v.size_label || "Standard",
+          sku: v.sku || null,
+          attributes:
+            typeof v.attributes === "object" && v.attributes !== null
+              ? v.attributes
+              : v.size_label
+              ? { size: v.size_label }
+              : {},
+          price: v.price !== null && v.price !== undefined ? Number(v.price) : null,
+          compare_at_price:
+            v.compare_at_price !== null && v.compare_at_price !== undefined
+              ? Number(v.compare_at_price)
+              : null,
+          stock_quantity: Number(v.stock_quantity ?? v.stock ?? 0),
+          image_url: v.image_url || null,
+          is_active: v.is_active !== false,
+        }))
+    ),
     category: p.category || null,
   };
+}
+
+const PRODUCT_SELECT_MINIMAL = `
+  id,
+  category_id,
+  subcategory_id,
+  name,
+  slug,
+  description,
+  sku,
+  price,
+  stock,
+  is_active,
+  created_at,
+  product_images (
+    id,
+    product_id,
+    url,
+    storage_path,
+    sort_order,
+    is_primary
+  )
+`;
+
+const PRODUCT_SELECT_BASE = `
+  id,
+  category_id,
+  subcategory_id,
+  sub_subcategory_id,
+  name,
+  slug,
+  description,
+  sku,
+  price,
+  stock,
+  is_active,
+  created_at,
+  product_images (
+    id,
+    product_id,
+    url,
+    storage_path,
+    sort_order,
+    is_primary
+  )
+`;
+
+const PRODUCT_SELECT_WITH_VARIANTS = `
+  ${PRODUCT_SELECT_BASE},
+  product_variants (
+    id,
+    product_id,
+    variant_name,
+    sku,
+    attributes,
+    price,
+    compare_at_price,
+    stock_quantity,
+    image_url,
+    is_active
+  )
+`;
+
+function isRecoverableSchemaError(error: any): boolean {
+  if (!error) return false;
+  const code = String(error.code || "");
+  const msg = String(error.message || "").toLowerCase();
+  return (
+    code === "PGRST200" ||
+    code === "42703" ||
+    code === "42P01" ||
+    msg.includes("product_variants") ||
+    msg.includes("sub_subcategory_id") ||
+    msg.includes("relationship")
+  );
+}
+
+async function runProductSelectWithFallback<T>(
+  contextLabel: string,
+  runSelect: (selectClause: string) => Promise<{ data: T | null; error: any }>
+): Promise<{ data: T | null; error: any }> {
+  const first = await runSelect(PRODUCT_SELECT_WITH_VARIANTS);
+  if (!first.error) return first;
+
+  console.error(`[lib/store:${contextLabel}] Primary query failed:`, first.error);
+  if (!isRecoverableSchemaError(first.error)) return first;
+
+  const second = await runSelect(PRODUCT_SELECT_BASE);
+  if (!second.error) return second;
+
+  console.error(`[lib/store:${contextLabel}] Fallback base query failed:`, second.error);
+  if (!isRecoverableSchemaError(second.error)) return second;
+
+  const third = await runSelect(PRODUCT_SELECT_MINIMAL);
+  if (third.error) {
+    console.error(`[lib/store:${contextLabel}] Minimal fallback query failed:`, third.error);
+  }
+  return third;
 }
 
 export async function getAllProducts(): Promise<Product[]> {
@@ -501,37 +639,23 @@ export async function getAllProducts(): Promise<Product[]> {
   if (supabaseUrl && supabaseUrl !== "https://placeholder-project.supabase.co") {
     try {
       const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("products")
-        .select(`
-          id,
-          category_id,
-          subcategory_id,
-          sub_subcategory_id,
-          name,
-          slug,
-          description,
-          sku,
-          price,
-          stock,
-          is_active,
-          created_at,
-          product_images (
-            id,
-            product_id,
-            url,
-            storage_path,
-            sort_order,
-            is_primary
-          )
-        `)
-        .order("created_at", { ascending: false });
+      const { data, error } = await runProductSelectWithFallback<any[]>(
+        "getAllProducts",
+        async (selectClause) =>
+          await supabase
+            .from("products")
+            .select(selectClause)
+            .order("created_at", { ascending: false })
+      );
 
-      if (!error && data && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         return data.map(normalizeStoreProduct);
       }
-    } catch {
-      // Fallback below
+      if (error) {
+        console.error("[lib/store:getAllProducts] Returning fallback due to error:", error);
+      }
+    } catch (err) {
+      console.error("[lib/store:getAllProducts] Unexpected exception:", err);
     }
   }
 
@@ -551,41 +675,24 @@ export async function getAllProducts(): Promise<Product[]> {
 export async function getProductById(id: string): Promise<Product | null> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
-  if (supabaseUrl) {
+  if (supabaseUrl && supabaseUrl !== "https://placeholder-project.supabase.co") {
     try {
       const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("products")
-        .select(`
-          id,
-          category_id,
-          subcategory_id,
-          sub_subcategory_id,
-          name,
-          slug,
-          description,
-          sku,
-          price,
-          stock,
-          is_active,
-          created_at,
-          product_images (
-            id,
-            product_id,
-            url,
-            storage_path,
-            sort_order,
-            is_primary
-          )
-        `)
-        .eq("id", id)
-        .maybeSingle();
+      const { data, error } = await runProductSelectWithFallback<any>(
+        "getProductById",
+        async (selectClause) =>
+          await supabase
+            .from("products")
+            .select(selectClause)
+            .eq("id", id)
+            .maybeSingle()
+      );
 
       if (!error && data) {
         return normalizeStoreProduct(data);
       }
-    } catch {
-      // Fallback
+    } catch (err) {
+      console.error("[lib/store:getProductById] Unexpected exception:", err);
     }
   }
 
@@ -609,38 +716,21 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   if (supabaseUrl && supabaseUrl !== "https://placeholder-project.supabase.co") {
     try {
       const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("products")
-        .select(`
-          id,
-          category_id,
-          subcategory_id,
-          sub_subcategory_id,
-          name,
-          slug,
-          description,
-          sku,
-          price,
-          stock,
-          is_active,
-          created_at,
-          product_images (
-            id,
-            product_id,
-            url,
-            storage_path,
-            sort_order,
-            is_primary
-          )
-        `)
-        .eq("slug", slug)
-        .maybeSingle();
+      const { data, error } = await runProductSelectWithFallback<any>(
+        "getProductBySlug",
+        async (selectClause) =>
+          await supabase
+            .from("products")
+            .select(selectClause)
+            .eq("slug", slug)
+            .maybeSingle()
+      );
 
       if (!error && data) {
         return normalizeStoreProduct(data);
       }
-    } catch {
-      // Fallback
+    } catch (err) {
+      console.error("[lib/store:getProductBySlug] Unexpected exception:", err);
     }
   }
 

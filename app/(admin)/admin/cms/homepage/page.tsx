@@ -8,6 +8,7 @@ import {
 } from "@/lib/data/cms";
 import { getFestiveOffer, getAllProducts } from "@/lib/store";
 import { HomepageManager } from "@/components/admin/cms/homepage-manager";
+import Link from "next/link";
 import { Layers, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -46,9 +47,18 @@ export default async function AdminHomepageSectionsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/60 px-3 py-1.5 rounded-xl border border-border shrink-0">
-          <Layers className="h-4 w-4 text-primary" />
-          <span>3 Internal Content Areas</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <Link
+            href="/admin/combos"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground hover:bg-muted transition-colors"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-primary" />
+            <span>Shringar Combos</span>
+          </Link>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/60 px-3 py-1.5 rounded-xl border border-border">
+            <Layers className="h-4 w-4 text-primary" />
+            <span>3 Internal Content Areas</span>
+          </div>
         </div>
       </div>
 

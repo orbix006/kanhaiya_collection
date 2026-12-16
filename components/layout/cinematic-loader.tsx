@@ -4,8 +4,10 @@ import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
 const INTRO_COMPLETE_EVENT = "kc-intro-complete";
-const EXIT_START_MS = 2400;
-const COMPLETE_MS = 3000;
+const SESSION_STORAGE_KEY = "kc_intro_shown";
+const DISPLAY_DURATION_MS = 5000;
+const FADE_DURATION_MS = 450;
+const COMPLETE_MS = DISPLAY_DURATION_MS + FADE_DURATION_MS;
 const REDUCED_EXIT_MS = 250;
 const REDUCED_COMPLETE_MS = 500;
 
@@ -17,8 +19,8 @@ declare global {
 
 /**
  * Module-level flag scoped to the current browser document instance.
- * True across client-side SPA route transitions & back/forward history,
- * false on initial entry, browser refresh, and new browser sessions.
+ * True after the intro finishes/skips in the current SPA document, paired with
+ * sessionStorage (`kc_intro_shown`) so initial site entry plays once per browser session.
  */
 let hasPlayedForDocumentLoad = false;
 
@@ -35,13 +37,22 @@ export function CinematicLoader() {
       return;
     }
 
-    if (hasPlayedForDocumentLoad) {
+    let alreadyShownInSession = false;
+    try {
+      alreadyShownInSession =
+        typeof window !== "undefined" &&
+        window.sessionStorage.getItem(SESSION_STORAGE_KEY) === "1";
+    } catch {
+      alreadyShownInSession = false;
+    }
+
+    if (hasPlayedForDocumentLoad || alreadyShownInSession) {
+      hasPlayedForDocumentLoad = true;
       window.__kcIntroActive = false;
       setDismissed(true);
       return;
     }
 
-    hasPlayedForDocumentLoad = true;
     window.__kcIntroActive = true;
 
     const prefersReducedMotion =
@@ -49,33 +60,8 @@ export function CinematicLoader() {
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const exitDelay = prefersReducedMotion ? REDUCED_EXIT_MS : EXIT_START_MS;
-    const doneDelay = prefersReducedMotion ? REDUCED_COMPLETE_MS : COMPLETE_MS;
-
-    // Align React exit timing with initial CSS paint so total visible duration stays ~3.0s
-    let elapsedSinceResponse = 0;
-    try {
-      const navEntry = performance.getEntriesByType("navigation")[0] as
-        | PerformanceNavigationTiming
-        | undefined;
-      if (navEntry && Number.isFinite(navEntry.responseEnd) && navEntry.responseEnd > 0) {
-        elapsedSinceResponse = Math.max(
-          0,
-          Math.min(1200, performance.now() - navEntry.responseEnd)
-        );
-      }
-    } catch {
-      elapsedSinceResponse = 0;
-    }
-
-    const effectiveExitDelay = Math.max(
-      prefersReducedMotion ? 150 : 1200,
-      exitDelay - elapsedSinceResponse
-    );
-    const effectiveDoneDelay = Math.max(
-      effectiveExitDelay + (prefersReducedMotion ? 220 : 580),
-      doneDelay - elapsedSinceResponse
-    );
+    const effectiveExitDelay = prefersReducedMotion ? REDUCED_EXIT_MS : DISPLAY_DURATION_MS;
+    const effectiveDoneDelay = prefersReducedMotion ? REDUCED_COMPLETE_MS : COMPLETE_MS;
 
     const prevHtmlOverflow = document.documentElement.style.overflow;
     const prevBodyOverflow = document.body.style.overflow;
@@ -84,13 +70,24 @@ export function CinematicLoader() {
       document.body.style.overflow = "hidden";
     }
 
+    const markIntroShown = () => {
+      hasPlayedForDocumentLoad = true;
+      try {
+        window.sessionStorage.setItem(SESSION_STORAGE_KEY, "1");
+      } catch {
+        // Ignore storage quota / privacy mode restrictions
+      }
+    };
+
     const exitTimer = window.setTimeout(() => {
+      markIntroShown();
       setIsExiting(true);
       document.documentElement.style.overflow = prevHtmlOverflow;
       document.body.style.overflow = prevBodyOverflow;
     }, effectiveExitDelay);
 
     const completeTimer = window.setTimeout(() => {
+      markIntroShown();
       window.__kcIntroActive = false;
       window.dispatchEvent(new CustomEvent(INTRO_COMPLETE_EVENT));
       setDismissed(true);
@@ -115,8 +112,10 @@ export function CinematicLoader() {
       aria-live="polite"
       aria-label="Loading Kanhaiya Collection"
       aria-hidden={isExiting ? true : undefined}
-      className={`kc-intro-root fixed inset-0 z-[120] flex items-center justify-center overflow-hidden select-none px-4 ${
-        isExiting ? "kc-intro-exiting pointer-events-none" : "pointer-events-auto"
+      className={`kc-intro-root fixed inset-0 z-[120] flex items-center justify-center overflow-hidden select-none px-4 transition-opacity duration-[450ms] ease-out ${
+        isExiting
+          ? "kc-intro-exiting opacity-0 pointer-events-none"
+          : "opacity-100 pointer-events-auto"
       }`}
     >
       {/* Stage 0.0-0.6s: Deep tilak maroon atmosphere */}

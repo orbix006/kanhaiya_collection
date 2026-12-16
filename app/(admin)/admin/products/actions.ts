@@ -115,6 +115,103 @@ async function verifyAdminCaller() {
   return { authorized: true, isDemo: false, user, supabase };
 }
 
+async function syncProductVariants(
+  writeClient: any,
+  targetProductId: string,
+  isExistingProduct: boolean,
+  sanitizedVariants: Array<{
+    id?: string;
+    variant_name: string;
+    sku: string | null;
+    price: number | null;
+    compare_at_price: number | null;
+    stock_quantity: number;
+    image_url: string | null;
+    is_active: boolean;
+    attributes: Record<string, any>;
+  }>
+) {
+  const isUuid = (val: string | null | undefined): boolean =>
+    Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim()));
+
+  try {
+    if (sanitizedVariants.length === 0) {
+      if (isExistingProduct) {
+        await writeClient
+          .from("product_variants")
+          .delete()
+          .eq("product_id", targetProductId);
+      }
+      return [];
+    }
+
+    const keepVariantIds = sanitizedVariants
+      .map((v) => v.id)
+      .filter((id): id is string => isUuid(id));
+
+    if (isExistingProduct) {
+      if (keepVariantIds.length > 0) {
+        await writeClient
+          .from("product_variants")
+          .delete()
+          .eq("product_id", targetProductId)
+          .not("id", "in", `(${keepVariantIds.join(",")})`);
+      } else {
+        await writeClient
+          .from("product_variants")
+          .delete()
+          .eq("product_id", targetProductId);
+      }
+    }
+
+    const variantsToUpdate = sanitizedVariants.filter((v) => isUuid(v.id));
+    const variantsToInsert = sanitizedVariants.filter((v) => !isUuid(v.id));
+
+    await Promise.all([
+      ...variantsToUpdate.map((v) =>
+        writeClient
+          .from("product_variants")
+          .update({
+            variant_name: v.variant_name,
+            sku: v.sku,
+            price: v.price,
+            compare_at_price: v.compare_at_price,
+            stock_quantity: v.stock_quantity,
+            image_url: v.image_url,
+            is_active: v.is_active,
+            attributes: v.attributes,
+          })
+          .eq("id", v.id)
+      ),
+      variantsToInsert.length > 0
+        ? writeClient.from("product_variants").insert(
+            variantsToInsert.map((v) => ({
+              product_id: targetProductId,
+              variant_name: v.variant_name,
+              sku: v.sku,
+              price: v.price,
+              compare_at_price: v.compare_at_price,
+              stock_quantity: v.stock_quantity,
+              image_url: v.image_url,
+              is_active: v.is_active,
+              attributes: v.attributes,
+            }))
+          )
+        : Promise.resolve(),
+    ]);
+
+    const { data: latestVariants } = await writeClient
+      .from("product_variants")
+      .select("*")
+      .eq("product_id", targetProductId);
+
+    return Array.isArray(latestVariants) ? latestVariants : sanitizedVariants;
+  } catch (variantErr) {
+    console.warn("[saveProductAction] product_variants table omitted or error:", variantErr);
+    return sanitizedVariants;
+  }
+}
+
 /**
  * Creates or updates a product with all schema-backed fields,
  * synchronized product_images and product_variants, and strict primary-image enforcement.
@@ -291,6 +388,12 @@ export async function saveProductAction(payload: ProductSavePayload) {
     } else if (rpcResult) {
       const resProd = rpcResult.product || rpcResult;
       if (resProd?.id) {
+        const persistedVariants = await syncProductVariants(
+          dbClient,
+          resProd.id,
+          Boolean(payload.id),
+          sanitizedVariants
+        );
         revalidateProductStorefront(resProd.slug || slug);
 
         const normalizedRpcProduct = {
@@ -304,6 +407,7 @@ export async function saveProductAction(payload: ProductSavePayload) {
             sanitizedImages[0]?.image_url ||
             null,
           images: sanitizedImages,
+          variants: persistedVariants,
         };
 
         return {
@@ -490,63 +594,12 @@ export async function saveProductAction(payload: ProductSavePayload) {
     }
 
     // 7. Synchronize product_variants (if table exists)
-    if (sanitizedVariants.length > 0) {
-      try {
-        const keepVariantIds = sanitizedVariants.map((v) => v.id).filter(Boolean) as string[];
-        if (payload.id) {
-          if (keepVariantIds.length > 0) {
-            await (writeClient as any)
-              .from("product_variants")
-              .delete()
-              .eq("product_id", targetProductId)
-              .not("id", "in", `(${keepVariantIds.join(",")})`);
-          } else {
-            await (writeClient as any)
-              .from("product_variants")
-              .delete()
-              .eq("product_id", targetProductId);
-          }
-        }
-
-        const variantsToUpdate = sanitizedVariants.filter((v) => v.id && isValidUUID(v.id));
-        const variantsToInsert = sanitizedVariants.filter((v) => !(v.id && isValidUUID(v.id)));
-
-        await Promise.all([
-          ...variantsToUpdate.map((v) =>
-            (writeClient as any)
-              .from("product_variants")
-              .update({
-                variant_name: v.variant_name,
-                sku: v.sku,
-                price: v.price,
-                compare_at_price: v.compare_at_price,
-                stock_quantity: v.stock_quantity,
-                image_url: v.image_url,
-                is_active: v.is_active,
-                attributes: v.attributes,
-              })
-              .eq("id", v.id)
-          ),
-          variantsToInsert.length > 0
-            ? (writeClient as any).from("product_variants").insert(
-                variantsToInsert.map((v) => ({
-                  product_id: targetProductId,
-                  variant_name: v.variant_name,
-                  sku: v.sku,
-                  price: v.price,
-                  compare_at_price: v.compare_at_price,
-                  stock_quantity: v.stock_quantity,
-                  image_url: v.image_url,
-                  is_active: v.is_active,
-                  attributes: v.attributes,
-                }))
-              )
-            : Promise.resolve(),
-        ]);
-      } catch (variantErr) {
-        console.warn("[saveProductAction] product_variants table omitted or error:", variantErr);
-      }
-    }
+    const persistedVariants = await syncProductVariants(
+      writeClient,
+      targetProductId,
+      Boolean(payload.id),
+      sanitizedVariants
+    );
 
     revalidateProductStorefront(slug);
 
@@ -567,12 +620,15 @@ export async function saveProductAction(payload: ProductSavePayload) {
         sub_subcategory_id: safeSubSubcategoryId || null,
         name,
         slug,
+        sku: productRecord.sku,
+        batch_no: productRecord.batch_no,
+        batch_number: productRecord.batch_no,
         brand: payload.brand || "Kanhaiya Collection",
         base_price: Number(payload.base_price),
         stock_quantity: Number(payload.stock_quantity),
         image_url: primaryImgUrl,
         images: sanitizedImages,
-        variants: sanitizedVariants,
+        variants: persistedVariants,
       },
     };
   } catch (err: any) {

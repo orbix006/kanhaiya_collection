@@ -48,6 +48,7 @@ export default async function AdminLayout({
         avatar_url:
           profileData?.avatar_url ||
           auth.user.user_metadata?.avatar_url ||
+          auth.user.user_metadata?.picture ||
           null,
       };
     } catch (err: any) {

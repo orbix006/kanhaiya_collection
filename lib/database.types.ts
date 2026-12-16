@@ -206,6 +206,84 @@ export type Database = {
         }
         Relationships: any[]
       }
+      shringar_combos: {
+        Row: {
+          [key: string]: any
+          id: string
+          title: string
+          subtitle: string | null
+          image_url: string
+          image_path: string | null
+          display_order: number
+          is_active: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          [key: string]: any
+          id?: string
+          title: string
+          subtitle?: string | null
+          image_url: string
+          image_path?: string | null
+          display_order?: number
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          [key: string]: any
+          id?: string
+          title?: string
+          subtitle?: string | null
+          image_url?: string
+          image_path?: string | null
+          display_order?: number
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: any[]
+      }
+      shringar_combo_items: {
+        Row: {
+          [key: string]: any
+          id: string
+          combo_id: string
+          product_id: string
+          custom_label: string | null
+          size_info: string | null
+          hotspot_x: number
+          hotspot_y: number
+          display_order: number
+          created_at: string
+        }
+        Insert: {
+          [key: string]: any
+          id?: string
+          combo_id: string
+          product_id: string
+          custom_label?: string | null
+          size_info?: string | null
+          hotspot_x?: number
+          hotspot_y?: number
+          display_order?: number
+          created_at?: string
+        }
+        Update: {
+          [key: string]: any
+          id?: string
+          combo_id?: string
+          product_id?: string
+          custom_label?: string | null
+          size_info?: string | null
+          hotspot_x?: number
+          hotspot_y?: number
+          display_order?: number
+          created_at?: string
+        }
+        Relationships: any[]
+      }
       categories: {
         Row: {
           [key: string]: any

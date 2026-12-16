@@ -41,11 +41,15 @@ export default async function PublicLayout({
         if (supabaseUser) {
           const { data: profileData } = await supabase
             .from("profiles")
-            .select("id, full_name, role")
+            .select("id, full_name, avatar_url, role")
             .eq("id", supabaseUser.id)
             .single();
 
           const role = profileData?.role || "user";
+          const metadataAvatar =
+            (supabaseUser.user_metadata?.avatar_url as string | undefined) ||
+            (supabaseUser.user_metadata?.picture as string | undefined) ||
+            null;
           return {
             user: {
               id: supabaseUser.id,
@@ -59,9 +63,7 @@ export default async function PublicLayout({
                 supabaseUser.email ||
                 "Account",
               avatar_url:
-                (profileData as any)?.avatar_url ||
-                supabaseUser.user_metadata?.avatar_url ||
-                null,
+                (profileData as any)?.avatar_url || metadataAvatar || null,
               role,
             },
           };
@@ -79,7 +81,7 @@ export default async function PublicLayout({
         user: { id: session.id, email: session.email, role },
         profile: {
           full_name: session.full_name,
-          avatar_url: null,
+          avatar_url: (session as { avatar_url?: string | null }).avatar_url || null,
           role,
         },
       };

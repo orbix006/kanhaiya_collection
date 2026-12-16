@@ -95,7 +95,7 @@ export function HorizontalProductRow({
       {/* Scrollable Track */}
       <div
         ref={scrollContainerRef}
-        className="flex items-stretch gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth snap-x snap-mandatory px-1"
+        className="flex items-stretch gap-5 sm:gap-6 overflow-x-auto pb-8 pt-4 no-scrollbar scroll-smooth snap-x snap-mandatory px-2"
       >
         {safeProducts.map((product) => (
           <div

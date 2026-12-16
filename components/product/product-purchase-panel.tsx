@@ -587,7 +587,7 @@ export function ProductPurchasePanel({
                       aria-disabled={!isAvailable}
                       aria-label={isAvailable ? `Select ${v.variant_name}` : `${v.variant_name} out of stock`}
                       onClick={() => handleVariantSelect(v)}
-                      className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-medium border transition-all duration-200 font-sans focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32] ${
+                      className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-medium border transition-all duration-200 font-sans focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32] inline-flex items-center gap-1.5 ${
                         isSelected
                           ? "bg-[#800020] text-[#FFFCF5] border-[#800020] ring-2 ring-[#C99A32]/45 shadow-xs cursor-pointer"
                           : isAvailable
@@ -596,6 +596,15 @@ export function ProductPurchasePanel({
                       }`}
                     >
                       <span>{v.variant_name}</span>
+                      {v.price !== null && v.price !== undefined && (
+                        <span
+                          className={`text-[11px] font-semibold tabular-nums ${
+                            isSelected ? "text-[#F8E2AA]" : "text-[#776D64]"
+                          }`}
+                        >
+                          · ₹{Number(v.price).toLocaleString("en-IN")}
+                        </span>
+                      )}
                     </button>
                   );
                 })}

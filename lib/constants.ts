@@ -1,4 +1,7 @@
-const rawBusinessPhone = process.env.NEXT_PUBLIC_BUSINESS_PHONE?.trim() || "+91 8240262142";
+const rawBusinessPhone =
+  process.env.NEXT_PUBLIC_SUPPORT_PHONE?.trim() ||
+  process.env.NEXT_PUBLIC_BUSINESS_PHONE?.trim() ||
+  "+91 8240262142";
 const cleanBusinessPhone = rawBusinessPhone.replace(/[\s\-()]/g, "");
 const rawWhatsAppNumber =
   process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.trim() ||
@@ -9,6 +12,9 @@ const whatsappDigits =
 
 export const OUTSIDE_WB_WHATSAPP_MESSAGE =
   "Hi Kanhaiya Collection, I am ordering from outside West Bengal and would like to inquire about these products:";
+
+export const SUPPORT_WHATSAPP_MESSAGE =
+  "Namaste Kanhaiya Collection, I have an inquiry regarding Thakur Ji Poshak sizing, Shringar sets, Chitrapatt frames, or placing an order:";
 
 export function getWhatsAppOrderUrl(message: string = OUTSIDE_WB_WHATSAPP_MESSAGE): string {
   return `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(message)}`;
@@ -37,11 +43,40 @@ export const CONTACT_CONFIG = {
     "https://maps.app.goo.gl/nVrrRFisJ8Kw3mE87",
   whatsappNumber: whatsappDigits,
   whatsappUrl: `https://wa.me/${whatsappDigits}`,
+  supportWhatsappUrl: getWhatsAppOrderUrl(SUPPORT_WHATSAPP_MESSAGE),
   outsideWbWhatsappUrl: getWhatsAppOrderUrl(OUTSIDE_WB_WHATSAPP_MESSAGE),
   phoneUrl: `tel:${cleanBusinessPhone}`,
   phoneDisplay: rawBusinessPhone,
-  email: process.env.NEXT_PUBLIC_BUSINESS_EMAIL?.trim() || "care@kanhaiyacollection.com",
+  address:
+    process.env.NEXT_PUBLIC_STORE_ADDRESS?.trim() ||
+    process.env.NEXT_PUBLIC_BUSINESS_ADDRESS?.trim() ||
+    "RD ENCLAVE, 269, GT Rd, Belur Math, Belur, Liluah, Howrah, West Bengal 711204",
+  businessHours:
+    process.env.NEXT_PUBLIC_BUSINESS_HOURS?.trim() ||
+    "Monday – Saturday: 10:00 AM – 8:00 PM IST",
+  email:
+    process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() ||
+    process.env.NEXT_PUBLIC_BUSINESS_EMAIL?.trim() ||
+    "",
 };
+
+export function isPlaceholderContactEmail(email?: string | null): boolean {
+  const normalized = (email || "").trim().toLowerCase();
+  return (
+    !normalized ||
+    normalized === "care@kanhaiyacollection.com" ||
+    normalized === "privacy@kanhaiyacollection.com"
+  );
+}
+
+export function isPlaceholderBusinessAddress(address?: string | null): boolean {
+  const normalized = (address || "").trim().toLowerCase();
+  return (
+    !normalized ||
+    normalized.includes("heritage boulevard") ||
+    normalized.includes("kanhaiya bhavan")
+  );
+}
 
 export interface SearchProduct {
   id: string;

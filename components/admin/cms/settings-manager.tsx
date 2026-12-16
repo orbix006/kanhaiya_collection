@@ -261,7 +261,7 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
                     onChange={(e) =>
                       setSettings({ ...settings, email: e.target.value })
                     }
-                    placeholder="care@kanhaiyacollection.com"
+                    placeholder="support@yourdomain.com"
                   />
                 </div>
               </FormField>
@@ -277,7 +277,7 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
                     onChange={(e) =>
                       setSettings({ ...settings, address: e.target.value })
                     }
-                    placeholder="108 Heritage Boulevard, Varanasi, Uttar Pradesh 221001"
+                    placeholder="Kolkata, West Bengal, India"
                   />
                 </div>
               </FormField>

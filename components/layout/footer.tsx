@@ -1,14 +1,12 @@
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { cookies } from "next/headers";
 import { MapPin, Phone } from "lucide-react";
+import { BrandLogoImage } from "@/components/ui/brand-logo-image";
 import { CONTACT_CONFIG } from "@/lib/constants";
 import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 import { getServerI18n } from "@/lib/i18n/server";
-import { CalmModeToggle } from "@/components/layout/calm-mode-toggle";
 import { CinematicFooterExperience } from "@/components/layout/cinematic-footer-experience";
-import { CALM_MODE_COOKIE_NAME, isAmbientBgEnabled } from "@/lib/ambient-config";
+import { isAmbientBgEnabled } from "@/lib/ambient-config";
 
 function LineInstagramIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -47,9 +45,6 @@ function LineWhatsAppIcon({ className = "h-4 w-4" }: { className?: string }) {
 export async function Footer() {
   const { t } = await getServerI18n();
   const ambientEnabled = isAmbientBgEnabled();
-  const cookieStore = ambientEnabled ? await cookies() : null;
-  const initialCalmMode =
-    cookieStore?.get(CALM_MODE_COOKIE_NAME)?.value === "1";
 
   return (
     <footer
@@ -68,15 +63,7 @@ export async function Footer() {
             {/* Brand Logo & Name */}
             <Link href="/" className="group flex items-center gap-3" aria-label={t("brand.name")}>
               <div className="flex h-11 w-11 items-center justify-center rounded-full bg-card border border-border text-primary shadow-xs transition-transform group-hover:scale-105 p-1 shrink-0 overflow-hidden">
-                <Image
-                  src="/logo.png"
-                  alt="Kanhaiya Collection Logo"
-                  width={44}
-                  height={44}
-                  sizes="44px"
-                  loading="lazy"
-                  className="h-full w-full object-contain"
-                />
+                <BrandLogoImage size={44} />
               </div>
 
               <span className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#29201D] leading-[1.35] transition-colors group-hover:text-[#800020]">
@@ -212,20 +199,32 @@ export async function Footer() {
                 </li>
                 <li>
                   <a
+                    href={CONTACT_CONFIG.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#800020] transition-colors inline-block leading-relaxed max-w-[230px]"
+                  >
+                    {CONTACT_CONFIG.address}
+                  </a>
+                </li>
+                <li>
+                  <a
                     href={CONTACT_CONFIG.phoneUrl}
                     className="hover:text-[#800020] transition-colors inline-block"
                   >
                     {CONTACT_CONFIG.phoneDisplay}
                   </a>
                 </li>
-                <li>
-                  <a
-                    href={`mailto:${CONTACT_CONFIG.email}`}
-                    className="hover:text-[#C8891A] transition-colors inline-block break-all"
-                  >
-                    {CONTACT_CONFIG.email}
-                  </a>
-                </li>
+                {CONTACT_CONFIG.email ? (
+                  <li>
+                    <a
+                      href={`mailto:${CONTACT_CONFIG.email}`}
+                      className="hover:text-[#C8891A] transition-colors inline-block break-all"
+                    >
+                      {CONTACT_CONFIG.email}
+                    </a>
+                  </li>
+                ) : null}
                 <li>
                   <Link
                     href="/contact"
@@ -251,11 +250,8 @@ export async function Footer() {
             {t("footer.madeWith")}
           </p>
 
-          {/* Right: Policy Links + Optional Calm Mode Toggle */}
+          {/* Right: Policy & Support Links */}
           <div className="order-2 sm:order-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            {ambientEnabled ? (
-              <CalmModeToggle initialCalmMode={initialCalmMode} />
-            ) : null}
             <Link href="/terms" className="hover:text-[#800020] transition-colors">
               {t("footer.termsOfService")}
             </Link>

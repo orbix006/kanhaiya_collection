@@ -32,9 +32,26 @@ function safeRevalidate(path: string, type?: "layout" | "page") {
   }
 }
 
-function extractProductId(cartItemId: string): string {
-  const sepIdx = cartItemId.lastIndexOf("_");
-  return sepIdx >= 0 ? cartItemId.slice(sepIdx + 1) : cartItemId;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function parseCompositeCartItemId(cartItemId: string): {
+  rowId: string | null;
+  productId: string;
+  variantId: string | null;
+} {
+  if (UUID_PATTERN.test(cartItemId)) {
+    return { rowId: cartItemId, productId: cartItemId, variantId: null };
+  }
+  const variantSplitIdx = cartItemId.lastIndexOf("__");
+  let basePart = cartItemId;
+  let variantId: string | null = null;
+  if (variantSplitIdx >= 0) {
+    basePart = cartItemId.slice(0, variantSplitIdx);
+    variantId = cartItemId.slice(variantSplitIdx + 2) || null;
+  }
+  const sepIdx = basePart.lastIndexOf("_");
+  const productId = sepIdx >= 0 ? basePart.slice(sepIdx + 1) : basePart;
+  return { rowId: null, productId, variantId };
 }
 
 /**
@@ -118,9 +135,18 @@ export async function addToCartAction(input: AddToCartInput): Promise<{
         return { error: "Product not found or unavailable." };
       }
 
-      const availableStock = Number(
+      let availableStock = Number(
         (prod as any).stock_quantity ?? (prod as any).stock ?? 0
       );
+      if (variantId && Array.isArray((prod as any).variants)) {
+        const matchedVariant = (prod as any).variants.find(
+          (v: any) => String(v.id) === String(variantId) && v.is_active !== false
+        );
+        if (!matchedVariant) {
+          return { error: "Selected size option is no longer available." };
+        }
+        availableStock = Number(matchedVariant.stock_quantity ?? 0);
+      }
       if (availableStock <= 0) {
         return { error: "This item is currently out of stock." };
       }
@@ -131,7 +157,9 @@ export async function addToCartAction(input: AddToCartInput): Promise<{
       const userItems =
         existingCookieItems.length > 0
           ? existingCookieItems.map((it) => ({
-              id: `${userId}_${it.productId}`,
+              id: it.variantId
+                ? `${userId}_${it.productId}__${it.variantId}`
+                : `${userId}_${it.productId}`,
               user_id: userId,
               product_id: it.productId,
               variant_id: it.variantId || null,
@@ -154,11 +182,15 @@ export async function addToCartAction(input: AddToCartInput): Promise<{
         };
       }
 
+      const itemCompositeId = variantId
+        ? `${userId}_${productId}__${variantId}`
+        : `${userId}_${productId}`;
+
       if (existingIdx >= 0) {
         userItems[existingIdx].quantity = requestedTotalQty;
       } else {
         userItems.push({
-          id: `${userId}_${productId}`,
+          id: itemCompositeId,
           user_id: userId,
           product_id: productId,
           variant_id: variantId || null,
@@ -202,19 +234,38 @@ export async function addToCartAction(input: AddToCartInput): Promise<{
     if (pErr || !product || !product.is_active) {
       return { error: "The product is no longer available." };
     }
-    const availableStock = product.stock;
+    let availableStock = product.stock;
+
+    if (variantId) {
+      const { data: variantRow } = await supabase
+        .from("product_variants")
+        .select("stock_quantity, is_active")
+        .eq("id", variantId)
+        .eq("product_id", productId)
+        .maybeSingle();
+
+      if (!variantRow || variantRow.is_active === false) {
+        return { error: "Selected size option is no longer available." };
+      }
+      availableStock = Number(variantRow.stock_quantity ?? 0);
+    }
 
     if (availableStock <= 0) {
       return { error: "This item is currently out of stock." };
     }
 
-    // 2. Check existing cart row for this user
-    const { data: existingCartItem } = await supabase
+    // 2. Check existing cart row for this user + product + optional variant
+    let existingQuery = supabase
       .from("cart_items")
-      .select("quantity")
+      .select("id, quantity")
       .eq("user_id", userId)
-      .eq("product_id", productId)
-      .maybeSingle();
+      .eq("product_id", productId);
+
+    existingQuery = variantId
+      ? existingQuery.eq("variant_id", variantId)
+      : existingQuery.is("variant_id", null);
+
+    const { data: existingCartItem } = await existingQuery.maybeSingle();
 
     const currentCartQty = existingCartItem ? existingCartItem.quantity : 0;
     const requestedTotalQty = currentCartQty + quantity;
@@ -226,16 +277,25 @@ export async function addToCartAction(input: AddToCartInput): Promise<{
       };
     }
 
-    // 3. Upsert cart item (primary key: user_id, product_id)
-    const { error: upsertErr } = await supabase.from("cart_items").upsert({
-      user_id: userId,
-      product_id: productId,
-      quantity: requestedTotalQty,
-      added_at: new Date().toISOString(),
-    });
-
-    if (upsertErr) {
-      return { error: upsertErr.message };
+    // 3. Update or insert cart item
+    if (existingCartItem?.id) {
+      const { error: updateErr } = await supabase
+        .from("cart_items")
+        .update({
+          quantity: requestedTotalQty,
+          added_at: new Date().toISOString(),
+        })
+        .eq("id", existingCartItem.id);
+      if (updateErr) return { error: updateErr.message };
+    } else {
+      const { error: insertErr } = await supabase.from("cart_items").insert({
+        user_id: userId,
+        product_id: productId,
+        variant_id: variantId || null,
+        quantity: requestedTotalQty,
+        added_at: new Date().toISOString(),
+      });
+      if (insertErr) return { error: insertErr.message };
     }
 
     const newCartCount = await getUserCartCount(userId);
@@ -251,6 +311,226 @@ export async function addToCartAction(input: AddToCartInput): Promise<{
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to add item to cart.";
+    return { error: message };
+  }
+}
+
+/**
+ * Batch add multiple distinct products (e.g. "Add All to Bag" from Shop the Combo)
+ * cleanly in a single request without cookie race conditions.
+ */
+export async function addManyToCartAction(
+  items: Array<{ productId: string; productName?: string; quantity?: number }>
+): Promise<{
+  success?: boolean;
+  addedProductIds?: string[];
+  skippedNames?: string[];
+  newCartCount?: number;
+  message?: string;
+  error?: string;
+}> {
+  if (!Array.isArray(items) || items.length === 0) {
+    return { error: "No items provided to add." };
+  }
+
+  const uniqueItems: Array<{ productId: string; productName?: string; quantity: number }> = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const pid = typeof item?.productId === "string" ? item.productId.trim() : "";
+    if (!pid || seen.has(pid)) continue;
+    seen.add(pid);
+    uniqueItems.push({
+      productId: pid,
+      productName: item.productName,
+      quantity: Math.max(1, Math.floor(Number(item.quantity || 1))),
+    });
+  }
+
+  if (uniqueItems.length === 0) {
+    return { error: "No valid products selected." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const isConfigured =
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co";
+
+  let userId = await getCartUserId();
+  if (!user && (userId === "guest_default" || userId === "demo-user-id")) {
+    userId = createGuestCartSessionId();
+  }
+
+  try {
+    const cookieStore = await cookies();
+    if (!user && userId.startsWith("guest_")) {
+      cookieStore.set(GUEST_ID_COOKIE, userId, {
+        path: "/",
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    }
+  } catch {
+    // Non-fatal
+  }
+
+  const isGuestOrLocal =
+    !isConfigured || userId.startsWith("guest_") || userId === "demo-user-id";
+
+  const addedProductIds: string[] = [];
+  const skippedNames: string[] = [];
+
+  try {
+    if (isGuestOrLocal) {
+      const isGuest = userId.startsWith("guest_");
+      const store = getDemoCartStore();
+      const existingCookieItems = isGuest ? await readGuestCartCookie() : [];
+      const userItems =
+        existingCookieItems.length > 0
+          ? existingCookieItems.map((it) => ({
+              id: `${userId}_${it.productId}`,
+              user_id: userId,
+              product_id: it.productId,
+              variant_id: it.variantId || null,
+              quantity: it.quantity,
+              added_at: it.addedAt,
+            }))
+          : store.get(userId) || [];
+
+      for (const reqItem of uniqueItems) {
+        const prod = await getProductById(reqItem.productId);
+        if (!prod || !prod.is_active) {
+          skippedNames.push(reqItem.productName || "Unavailable item");
+          continue;
+        }
+        const availableStock = Number((prod as any).stock_quantity ?? (prod as any).stock ?? 0);
+        const existingIdx = userItems.findIndex(
+          (it) => it.product_id === reqItem.productId && !it.variant_id
+        );
+        const currentQty = existingIdx >= 0 ? userItems[existingIdx].quantity : 0;
+        const targetQty = currentQty + reqItem.quantity;
+
+        if (availableStock <= 0 || targetQty > availableStock) {
+          skippedNames.push(prod.name || reqItem.productName || "Out of stock item");
+          continue;
+        }
+
+        if (existingIdx >= 0) {
+          userItems[existingIdx].quantity = targetQty;
+        } else {
+          userItems.push({
+            id: `${userId}_${reqItem.productId}`,
+            user_id: userId,
+            product_id: reqItem.productId,
+            variant_id: null,
+            quantity: reqItem.quantity,
+            added_at: new Date().toISOString(),
+          });
+        }
+        addedProductIds.push(reqItem.productId);
+      }
+
+      store.set(userId, userItems);
+      if (isGuest) {
+        await writeGuestCartCookie(
+          userItems.map((it) => ({
+            productId: it.product_id,
+            variantId: it.variant_id,
+            quantity: it.quantity,
+            addedAt: it.added_at,
+          }))
+        );
+      }
+
+      const newCartCount = userItems.reduce((acc, i) => acc + i.quantity, 0);
+      safeRevalidate("/cart");
+      safeRevalidate("/checkout");
+      safeRevalidate("/", "layout");
+
+      if (addedProductIds.length === 0) {
+        return {
+          error: "All items in this combo are currently out of stock or at maximum cart stock.",
+          skippedNames,
+        };
+      }
+
+      return {
+        success: true,
+        addedProductIds,
+        skippedNames,
+        newCartCount,
+        message: `${addedProductIds.length} item${addedProductIds.length === 1 ? "" : "s"} added to your bag!`,
+      };
+    }
+
+    // Authenticated Supabase batch flow
+    for (const reqItem of uniqueItems) {
+      const { data: product, error: pErr } = await supabase
+        .from("products")
+        .select("stock, is_active, name")
+        .eq("id", reqItem.productId)
+        .maybeSingle();
+
+      if (pErr || !product || !product.is_active) {
+        skippedNames.push(reqItem.productName || "Unavailable item");
+        continue;
+      }
+
+      const { data: existingCartItem } = await supabase
+        .from("cart_items")
+        .select("quantity")
+        .eq("user_id", userId)
+        .eq("product_id", reqItem.productId)
+        .maybeSingle();
+
+      const currentQty = existingCartItem ? existingCartItem.quantity : 0;
+      const targetQty = currentQty + reqItem.quantity;
+
+      if (product.stock <= 0 || targetQty > product.stock) {
+        skippedNames.push(product.name || reqItem.productName || "Out of stock item");
+        continue;
+      }
+
+      const { error: upsertErr } = await supabase.from("cart_items").upsert({
+        user_id: userId,
+        product_id: reqItem.productId,
+        quantity: targetQty,
+        added_at: new Date().toISOString(),
+      });
+
+      if (!upsertErr) {
+        addedProductIds.push(reqItem.productId);
+      } else {
+        skippedNames.push(product.name || reqItem.productName || "Item");
+      }
+    }
+
+    const newCartCount = await getUserCartCount(userId);
+    safeRevalidate("/cart");
+    safeRevalidate("/checkout");
+    safeRevalidate("/", "layout");
+
+    if (addedProductIds.length === 0) {
+      return {
+        error: "All items in this combo are currently out of stock or at maximum cart stock.",
+        skippedNames,
+      };
+    }
+
+    return {
+      success: true,
+      addedProductIds,
+      skippedNames,
+      newCartCount,
+      message: `${addedProductIds.length} item${addedProductIds.length === 1 ? "" : "s"} added to your bag!`,
+    };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to add combo items to bag.";
     return { error: message };
   }
 }
@@ -282,7 +562,9 @@ export async function updateCartQuantityAction(input: UpdateQuantityInput) {
       const userItems =
         existingCookieItems.length > 0
           ? existingCookieItems.map((it) => ({
-              id: `${userId}_${it.productId}`,
+              id: it.variantId
+                ? `${userId}_${it.productId}__${it.variantId}`
+                : `${userId}_${it.productId}`,
               user_id: userId,
               product_id: it.productId,
               variant_id: it.variantId || null,
@@ -291,9 +573,12 @@ export async function updateCartQuantityAction(input: UpdateQuantityInput) {
             }))
           : store.get(userId) || [];
 
-      const targetProductId = extractProductId(cartItemId);
+      const parsed = parseCompositeCartItemId(cartItemId);
       const itemIdx = userItems.findIndex(
-        (it) => it.id === cartItemId || it.product_id === cartItemId || it.product_id === targetProductId
+        (it) =>
+          it.id === cartItemId ||
+          (it.product_id === parsed.productId &&
+            (it.variant_id || null) === (parsed.variantId || null))
       );
 
       if (itemIdx < 0) {
@@ -304,9 +589,17 @@ export async function updateCartQuantityAction(input: UpdateQuantityInput) {
       const prod = await getProductById(item.product_id);
       if (!prod) return { error: "Product not found." };
 
-      const availableStock = Number(
+      let availableStock = Number(
         (prod as any).stock_quantity ?? (prod as any).stock ?? 0
       );
+      if (item.variant_id && Array.isArray((prod as any).variants)) {
+        const matchedVariant = (prod as any).variants.find(
+          (v: any) => String(v.id) === String(item.variant_id)
+        );
+        if (matchedVariant) {
+          availableStock = Number(matchedVariant.stock_quantity ?? 0);
+        }
+      }
       if (quantity > availableStock) {
         return {
           error:
@@ -334,35 +627,93 @@ export async function updateCartQuantityAction(input: UpdateQuantityInput) {
       return { success: true, newCartCount };
     }
 
-    const targetProductId = extractProductId(cartItemId);
+    const parsed = parseCompositeCartItemId(cartItemId);
 
-    // 1. Fetch stock
-    const { data: prod, error: fetchErr } = await supabase
-      .from("products")
-      .select("stock, is_active")
-      .eq("id", targetProductId)
-      .maybeSingle();
+    if (parsed.rowId) {
+      const { data: cartRow } = await supabase
+        .from("cart_items")
+        .select("id, product_id, variant_id")
+        .eq("id", parsed.rowId)
+        .eq("user_id", userId)
+        .maybeSingle();
 
-    if (fetchErr || !prod || !prod.is_active) {
-      return { error: "Product not found or unavailable." };
-    }
+      if (!cartRow) {
+        return { error: "Cart item not found." };
+      }
 
-    const availableStock = prod.stock;
-    if (quantity > availableStock) {
-      return {
-        error:
-          "Requested quantity is currently unavailable. Please choose a smaller quantity.",
-      };
-    }
+      let availableStock = 0;
+      if (cartRow.variant_id) {
+        const { data: vRow } = await supabase
+          .from("product_variants")
+          .select("stock_quantity, is_active")
+          .eq("id", cartRow.variant_id)
+          .maybeSingle();
+        if (!vRow || vRow.is_active === false) {
+          return { error: "Selected size option is no longer available." };
+        }
+        availableStock = Number(vRow.stock_quantity ?? 0);
+      } else {
+        const { data: prod, error: fetchErr } = await supabase
+          .from("products")
+          .select("stock, is_active")
+          .eq("id", cartRow.product_id)
+          .maybeSingle();
+        if (fetchErr || !prod || !prod.is_active) {
+          return { error: "Product not found or unavailable." };
+        }
+        availableStock = Number(prod.stock ?? 0);
+      }
 
-    const { error: updateErr } = await supabase
-      .from("cart_items")
-      .update({ quantity })
-      .eq("user_id", userId)
-      .eq("product_id", targetProductId);
+      if (quantity > availableStock) {
+        return {
+          error:
+            "Requested quantity is currently unavailable. Please choose a smaller quantity.",
+        };
+      }
 
-    if (updateErr) {
-      return { error: updateErr.message };
+      const { error: updateErr } = await supabase
+        .from("cart_items")
+        .update({ quantity })
+        .eq("id", cartRow.id)
+        .eq("user_id", userId);
+
+      if (updateErr) {
+        return { error: updateErr.message };
+      }
+    } else {
+      const targetProductId = parsed.productId;
+      const { data: prod, error: fetchErr } = await supabase
+        .from("products")
+        .select("stock, is_active")
+        .eq("id", targetProductId)
+        .maybeSingle();
+
+      if (fetchErr || !prod || !prod.is_active) {
+        return { error: "Product not found or unavailable." };
+      }
+
+      const availableStock = prod.stock;
+      if (quantity > availableStock) {
+        return {
+          error:
+            "Requested quantity is currently unavailable. Please choose a smaller quantity.",
+        };
+      }
+
+      let updateQuery = supabase
+        .from("cart_items")
+        .update({ quantity })
+        .eq("user_id", userId)
+        .eq("product_id", targetProductId);
+
+      updateQuery = parsed.variantId
+        ? updateQuery.eq("variant_id", parsed.variantId)
+        : updateQuery.is("variant_id", null);
+
+      const { error: updateErr } = await updateQuery;
+      if (updateErr) {
+        return { error: updateErr.message };
+      }
     }
 
     const newCartCount = await getUserCartCount(userId);
@@ -398,7 +749,9 @@ export async function removeCartItemAction(cartItemId: string) {
       const userItems =
         existingCookieItems.length > 0
           ? existingCookieItems.map((it) => ({
-              id: `${userId}_${it.productId}`,
+              id: it.variantId
+                ? `${userId}_${it.productId}__${it.variantId}`
+                : `${userId}_${it.productId}`,
               user_id: userId,
               product_id: it.productId,
               variant_id: it.variantId || null,
@@ -407,9 +760,14 @@ export async function removeCartItemAction(cartItemId: string) {
             }))
           : store.get(userId) || [];
 
-      const targetProductId = extractProductId(cartItemId);
+      const parsed = parseCompositeCartItemId(cartItemId);
       const filtered = userItems.filter(
-        (it) => it.id !== cartItemId && it.product_id !== cartItemId && it.product_id !== targetProductId
+        (it) =>
+          it.id !== cartItemId &&
+          !(
+            it.product_id === parsed.productId &&
+            (it.variant_id || null) === (parsed.variantId || null)
+          )
       );
       store.set(userId, filtered);
       if (isGuest) {
@@ -430,16 +788,31 @@ export async function removeCartItemAction(cartItemId: string) {
       return { success: true, newCartCount };
     }
 
-    const targetProductId = extractProductId(cartItemId);
+    const parsed = parseCompositeCartItemId(cartItemId);
 
-    const { error } = await supabase
-      .from("cart_items")
-      .delete()
-      .eq("user_id", userId)
-      .eq("product_id", targetProductId);
+    let deleteError: any = null;
+    if (parsed.rowId) {
+      const { error } = await supabase
+        .from("cart_items")
+        .delete()
+        .eq("id", parsed.rowId)
+        .eq("user_id", userId);
+      deleteError = error;
+    } else {
+      let delQuery = supabase
+        .from("cart_items")
+        .delete()
+        .eq("user_id", userId)
+        .eq("product_id", parsed.productId);
+      delQuery = parsed.variantId
+        ? delQuery.eq("variant_id", parsed.variantId)
+        : delQuery.is("variant_id", null);
+      const { error } = await delQuery;
+      deleteError = error;
+    }
 
-    if (error) {
-      return { error: error.message };
+    if (deleteError) {
+      return { error: deleteError.message };
     }
 
     const newCartCount = await getUserCartCount(userId);

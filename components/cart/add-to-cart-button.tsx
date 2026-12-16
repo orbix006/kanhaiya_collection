@@ -9,6 +9,7 @@ export interface AddToCartButtonProps {
   productId: string;
   productName: string;
   productSlug?: string;
+  variantId?: string | null;
   stockQuantity?: number;
   isOutOfStock?: boolean;
   className?: string;
@@ -17,6 +18,7 @@ export interface AddToCartButtonProps {
 export function AddToCartButton({
   productId,
   productName,
+  variantId = null,
   stockQuantity,
   isOutOfStock,
   className = "",
@@ -24,8 +26,8 @@ export function AddToCartButton({
   const { t } = useI18n();
   const { getItemQuantity, incrementItem, decrementItem, isBusy } = useCart();
 
-  const quantity = getItemQuantity(productId);
-  const busy = isBusy(productId);
+  const quantity = getItemQuantity(productId, variantId);
+  const busy = isBusy(productId, variantId);
 
   const outOfStock = Boolean(
     isOutOfStock || (stockQuantity !== undefined && stockQuantity <= 0)
@@ -36,7 +38,7 @@ export function AddToCartButton({
     e.stopPropagation();
 
     if (outOfStock || busy) return;
-    await incrementItem(productId, productName, stockQuantity);
+    await incrementItem(productId, productName, stockQuantity, variantId);
   };
 
   const handleDecrement = async (e: React.MouseEvent) => {
@@ -44,7 +46,7 @@ export function AddToCartButton({
     e.stopPropagation();
 
     if (busy || quantity <= 0) return;
-    await decrementItem(productId, productName);
+    await decrementItem(productId, productName, variantId);
   };
 
   // If item is completely out of stock and not in user's cart
@@ -66,14 +68,14 @@ export function AddToCartButton({
     );
   }
 
-  // If item is in cart: show persistent Amazon-style quantity selector [-] [qty] [+]
+  // If item is in cart: show persistent centered quantity selector pill (- qty +)
   if (quantity > 0) {
     const isAtMaxStock =
       stockQuantity !== undefined && quantity >= stockQuantity;
 
     return (
       <div
-        className={`inline-flex items-center rounded-xl border border-[#C99A32] bg-[#FFFCF5] shadow-xs overflow-hidden shrink-0 select-none transition-all duration-200 hover:shadow-sm ${className}`}
+        className="inline-flex items-center justify-between gap-4 px-4 py-1.5 rounded-full border border-[#C99A32] bg-[#FFFCF5] shadow-xs overflow-hidden shrink-0 select-none transition-all duration-200 hover:shadow-sm"
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -85,18 +87,18 @@ export function AddToCartButton({
           disabled={busy}
           onClick={handleDecrement}
           aria-label={t("product.decreaseQty", { name: productName })}
-          className="h-8 w-7 min-[380px]:h-9 min-[380px]:w-8 flex items-center justify-center text-[#800020] hover:bg-[#800020] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className="w-7 h-7 flex items-center justify-center rounded-full text-[#800020] hover:bg-[#800020] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
           title={quantity === 1 ? t("product.removeFromCart") : t("product.decreaseQty", { name: productName })}
         >
-          <Minus className="h-3 w-3 min-[380px]:h-3.5 min-[380px]:w-3.5 stroke-[2.5]" />
+          <Minus className="h-3.5 w-3.5 stroke-[2.5]" />
         </button>
 
         {/* Quantity Display */}
-        <div className="min-w-[24px] min-[380px]:min-w-[28px] px-1 text-center font-bold text-xs min-[380px]:text-sm text-[#29201D]">
+        <div className="w-7 h-7 flex items-center justify-center font-bold text-xs min-[380px]:text-sm text-[#29201D] tabular-nums shrink-0">
           {busy ? (
-            <Loader2 className="h-3 w-3 min-[380px]:h-3.5 min-[380px]:w-3.5 animate-spin text-[#800020] mx-auto" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#800020]" />
           ) : (
-            <span key={quantity} className="inline-block luxury-qty-pop">
+            <span key={quantity} className="inline-block tabular-nums luxury-qty-pop">
               {quantity}
             </span>
           )}
@@ -108,10 +110,10 @@ export function AddToCartButton({
           disabled={busy || isAtMaxStock}
           onClick={handleIncrement}
           aria-label={t("product.increaseQty", { name: productName })}
-          className="h-8 w-7 min-[380px]:h-9 min-[380px]:w-8 flex items-center justify-center text-[#800020] hover:bg-[#800020] hover:text-white transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#800020] disabled:cursor-not-allowed cursor-pointer"
+          className="w-7 h-7 flex items-center justify-center rounded-full text-[#800020] hover:bg-[#800020] hover:text-white transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#800020] disabled:cursor-not-allowed cursor-pointer shrink-0"
           title={isAtMaxStock ? t("product.maxStockReached") : t("product.increaseQty", { name: productName })}
         >
-          <Plus className="h-3 w-3 min-[380px]:h-3.5 min-[380px]:w-3.5 stroke-[2.5]" />
+          <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
         </button>
       </div>
     );

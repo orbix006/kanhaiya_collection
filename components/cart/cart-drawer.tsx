@@ -193,17 +193,26 @@ export function CartDrawer() {
 
                   <div className="flex-1 min-w-0 flex flex-col justify-between">
                     <div className="flex items-start justify-between gap-2">
-                      <Link
-                        href={slug ? `/shop/product/${slug}` : "/shop"}
-                        onClick={closeDrawer}
-                        className="text-xs sm:text-sm font-serif font-semibold text-[#29201D] hover:text-[#800020] transition-colors line-clamp-2 leading-snug"
-                      >
-                        {name}
-                      </Link>
+                      <div className="min-w-0">
+                        <Link
+                          href={slug ? `/shop/product/${slug}` : "/shop"}
+                          onClick={closeDrawer}
+                          className="text-xs sm:text-sm font-serif font-semibold text-[#29201D] hover:text-[#800020] transition-colors line-clamp-2 leading-snug"
+                        >
+                          {name}
+                        </Link>
+                        {item.variant?.variant_name ? (
+                          <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#F8F3E9] border border-[#EAE2D5] text-[10px] font-medium text-[#776D64]">
+                            Size: {item.variant.variant_name}
+                          </span>
+                        ) : null}
+                      </div>
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => void decrementItem(item.product_id, name)}
+                        onClick={() =>
+                          void decrementItem(item.product_id, name, item.variant_id)
+                        }
                         aria-label={`Remove ${name}`}
                         className="p-1 text-[#776D64] hover:text-red-600 transition-colors shrink-0 cursor-pointer disabled:opacity-40"
                       >
@@ -216,7 +225,9 @@ export function CartDrawer() {
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => void decrementItem(item.product_id, name)}
+                          onClick={() =>
+                            void decrementItem(item.product_id, name, item.variant_id)
+                          }
                           aria-label={`Decrease quantity of ${name}`}
                           className="h-7 w-7 flex items-center justify-center text-[#29201D] hover:bg-[#F8F3E9] transition-colors cursor-pointer disabled:opacity-40"
                         >
@@ -231,7 +242,14 @@ export function CartDrawer() {
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => void incrementItem(item.product_id, name)}
+                          onClick={() =>
+                            void incrementItem(
+                              item.product_id,
+                              name,
+                              undefined,
+                              item.variant_id
+                            )
+                          }
                           aria-label={`Increase quantity of ${name}`}
                           className="h-7 w-7 flex items-center justify-center text-[#29201D] hover:bg-[#F8F3E9] transition-colors cursor-pointer disabled:opacity-40"
                         >

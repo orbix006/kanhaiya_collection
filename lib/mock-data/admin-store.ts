@@ -1152,7 +1152,7 @@ At Kanhaiya Collection, protecting your privacy and spiritual sanctity is fundam
 We do not sell, rent, or trade your contact information to external advertisers. All stored data is protected using industrial 256-bit SSL encryption.
 
 ### 4. Your Rights
-You may request an export of your stored personal details or request deletion of your account at any time by writing to care@kanhaiyacollection.com.`,
+You may request an export of your stored personal details or request deletion of your account at any time by contacting us via our Support page (/contact) or calling +91 8240262142.`,
     updated_at: "2026-10-01T10:00:00.000Z",
   },
   {
@@ -1214,7 +1214,7 @@ You may cancel your sacred order free of charge at any time before the consignme
 
 ### 2. How to Request Cancellation
 - Navigate to your account order history and click **Cancel Order**, or
-- Email **care@kanhaiyacollection.com** or call **+91 98290 12345** with your order number.
+- Reach us via our Contact page (/contact) or call **+91 8240262142** with your order number.
 
 ### 3. Post-Dispatch Cancellations
 Once an order has been handed over to our courier partner and a tracking AWB has been issued, it cannot be canceled in transit. You may instead refuse delivery upon arrival or initiate a return within 7 days.
@@ -1239,7 +1239,7 @@ We want you to have complete peace of mind when acquiring sacred brass idols, th
 - **Cash on Delivery (COD) Orders**: Refunded securely via instant UPI transfer or direct NEFT bank transfer upon receiving your verified bank details.
 
 ### 4. Damaged or In-Transit Defect Protection
-In the rare event of transit damage to brass idols or glass chimneys, report within 48 hours of delivery with photos to **care@kanhaiyacollection.com** for an instant priority replacement or full refund.`,
+In the rare event of transit damage to brass idols or glass chimneys, report within 48 hours of delivery with photos on WhatsApp at **+91 8240262142** for an instant priority replacement or full refund.`,
     updated_at: "2026-10-01T10:00:00.000Z",
   },
 ];
@@ -1250,17 +1250,17 @@ In the rare event of transit damage to brass idols or glass chimneys, report wit
 export const SEED_SETTINGS: Record<string, any> = {
   footer: {
     brand_name: "Kanhaiya Collection",
-    tagline: "Sacred Devotion & Spiritual Living — Authentic Temple Craftsmanship",
-    logo_url: "/logo.svg",
-    phone: "+91 98290 12345",
-    email: "care@kanhaiyacollection.com",
-    address: "108 Heritage Boulevard, Godowlia Ghat Road, Varanasi, Uttar Pradesh 221001, India",
-    business_hours: "Monday – Saturday: 9:00 AM – 8:00 PM IST",
+    tagline: "Sacred Poshak, Shringar, Chitrapatt & Temple Artistry",
+    logo_url: "/logo.png",
+    phone: "+91 8240262142",
+    email: "",
+    address: "Kolkata, West Bengal, India",
+    business_hours: "Monday – Saturday: 10:00 AM – 8:00 PM IST",
     social: {
-      instagram: "https://instagram.com/kanhaiya_collection",
-      facebook: "https://facebook.com/kanhaiyacollection",
-      twitter: "https://twitter.com/kanhaiyacoll",
-      youtube: "https://youtube.com/@kanhaiyacollection",
+      instagram: "https://www.instagram.com/kanhaiyacollection_/",
+      facebook: "",
+      twitter: "",
+      youtube: "",
     },
   },
 };

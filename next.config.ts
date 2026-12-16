@@ -16,7 +16,7 @@ export function buildContentSecurityPolicy(): string {
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://*.razorpay.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
-    `img-src 'self' data: blob: ${SUPABASE_HOST} https://*.supabase.co https://images.unsplash.com https://checkout.razorpay.com https://*.razorpay.com`,
+    `img-src 'self' data: blob: ${SUPABASE_HOST} https://*.supabase.co https://images.unsplash.com https://lh3.googleusercontent.com https://*.googleusercontent.com https://checkout.razorpay.com https://*.razorpay.com`,
     "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com",
     `connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://lumberjack-cx.razorpay.com https://*.razorpay.com ${SUPABASE_HOST} https://*.supabase.co wss://*.supabase.co`,
     "object-src 'none'",
@@ -107,6 +107,14 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "**.supabase.co",
+      },
+      {
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
+      },
+      {
+        protocol: "https",
+        hostname: "**.googleusercontent.com",
       },
       {
         protocol: "https",

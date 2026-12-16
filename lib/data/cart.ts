@@ -697,17 +697,53 @@ export async function getUserCart(
       const prod = await getProductById(raw.product_id);
       if (!prod) continue;
 
-      const unitPrice = Number((prod as any).base_price ?? (prod as any).price ?? 0);
-      const availableStock = Number(
-        (prod as any).stock_quantity ?? (prod as any).stock ?? 0
-      );
+      let variantObj: any = null;
+      if (raw.variant_id && Array.isArray((prod as any).variants)) {
+        const matched = (prod as any).variants.find(
+          (v: any) => String(v.id) === String(raw.variant_id)
+        );
+        if (matched) {
+          variantObj = {
+            id: String(matched.id),
+            product_id: prod.id,
+            variant_name: matched.variant_name || "Standard",
+            sku: matched.sku || null,
+            attributes: matched.attributes || {},
+            price:
+              matched.price !== null && matched.price !== undefined
+                ? Number(matched.price)
+                : null,
+            compare_at_price:
+              matched.compare_at_price !== null && matched.compare_at_price !== undefined
+                ? Number(matched.compare_at_price)
+                : null,
+            stock_quantity: Number(matched.stock_quantity ?? 0),
+            image_url: matched.image_url || null,
+            is_active: matched.is_active !== false,
+          };
+        }
+      }
+
+      const unitPrice =
+        variantObj && variantObj.price !== null
+          ? Number(variantObj.price)
+          : Number((prod as any).base_price ?? (prod as any).price ?? 0);
+      const availableStock =
+        variantObj && variantObj.stock_quantity !== undefined
+          ? Number(variantObj.stock_quantity)
+          : Number((prod as any).stock_quantity ?? (prod as any).stock ?? 0);
       const primaryImg =
+        variantObj?.image_url ||
         (prod as any).primary_image ||
         (prod.images && prod.images[0]?.image_url) ||
         null;
 
+      const compositeId = raw.variant_id
+        ? `${raw.user_id}_${raw.product_id}__${raw.variant_id}`
+        : raw.id || `${raw.user_id}_${raw.product_id}`;
+
       detailedItems.push({
-        id: raw.id,
+        id: compositeId,
         user_id: raw.user_id,
         product_id: raw.product_id,
         variant_id: raw.variant_id || null,
@@ -723,7 +759,7 @@ export async function getUserCart(
           is_active: prod.is_active,
           primary_image: primaryImg,
         },
-        variant: null,
+        variant: variantObj,
         unit_price: unitPrice,
         subtotal: unitPrice * raw.quantity,
         available_stock: availableStock > 0 ? 1 : 0,
@@ -757,38 +793,82 @@ export async function getUserCart(
 
   const supabase = await createClient();
 
-  // Primary key on cart_items is (user_id, product_id)
+  // Query cart_items including variant_id and joined product_variants
   const [
     dbOffersConfig,
     bundleEntries,
-    { data: cartRows, error: cartError },
+    cartQueryRes,
   ] = await Promise.all([
     getDbOffersConfig(),
     readAppliedBundlesCookie(),
-    supabase
-      .from("cart_items")
-      .select(`
-        user_id,
-        product_id,
-        quantity,
-        added_at,
-        products (
+    (async () => {
+      const withVariant = await supabase
+        .from("cart_items")
+        .select(`
           id,
-          name,
-          slug,
-          price,
-          stock,
-          is_active,
-          product_images (
-            url,
-            is_primary,
-            sort_order
+          user_id,
+          product_id,
+          variant_id,
+          quantity,
+          added_at,
+          products (
+            id,
+            name,
+            slug,
+            price,
+            stock,
+            is_active,
+            product_images (
+              url,
+              is_primary,
+              sort_order
+            )
+          ),
+          product_variants (
+            id,
+            product_id,
+            variant_name,
+            sku,
+            attributes,
+            price,
+            compare_at_price,
+            stock_quantity,
+            image_url,
+            is_active
           )
-        )
-      `)
-      .eq("user_id", userId)
-      .order("added_at", { ascending: false }),
+        `)
+        .eq("user_id", userId)
+        .order("added_at", { ascending: false });
+
+      if (!withVariant.error) return withVariant;
+
+      return supabase
+        .from("cart_items")
+        .select(`
+          user_id,
+          product_id,
+          quantity,
+          added_at,
+          products (
+            id,
+            name,
+            slug,
+            price,
+            stock,
+            is_active,
+            product_images (
+              url,
+              is_primary,
+              sort_order
+            )
+          )
+        `)
+        .eq("user_id", userId)
+        .order("added_at", { ascending: false });
+    })(),
   ]);
+
+  const { data: cartRows, error: cartError } = cartQueryRes;
 
   if (cartError || !cartRows) {
     console.error("[getUserCart] Query error:", cartError?.message);
@@ -812,8 +892,38 @@ export async function getUserCart(
     const prod = row.products;
     if (!prod) continue;
 
-    const unitPrice = Number(prod.price ?? 0);
-    const availableStock = Number(prod.stock ?? 0);
+    const rawVar = Array.isArray(row.product_variants)
+      ? row.product_variants[0]
+      : row.product_variants || null;
+    const variantObj = rawVar
+      ? {
+          id: String(rawVar.id),
+          product_id: prod.id,
+          variant_name: rawVar.variant_name || "Standard",
+          sku: rawVar.sku || null,
+          attributes: rawVar.attributes || {},
+          price:
+            rawVar.price !== null && rawVar.price !== undefined
+              ? Number(rawVar.price)
+              : null,
+          compare_at_price:
+            rawVar.compare_at_price !== null && rawVar.compare_at_price !== undefined
+              ? Number(rawVar.compare_at_price)
+              : null,
+          stock_quantity: Number(rawVar.stock_quantity ?? 0),
+          image_url: rawVar.image_url || null,
+          is_active: rawVar.is_active !== false,
+        }
+      : null;
+
+    const unitPrice =
+      variantObj && variantObj.price !== null
+        ? Number(variantObj.price)
+        : Number(prod.price ?? 0);
+    const availableStock =
+      variantObj && variantObj.stock_quantity !== undefined
+        ? Number(variantObj.stock_quantity)
+        : Number(prod.stock ?? 0);
 
     const images = (prod.product_images || []) as {
       url: string;
@@ -821,17 +931,23 @@ export async function getUserCart(
       sort_order?: number;
     }[];
     const primaryImg =
+      variantObj?.image_url ||
       images.find((img) => img.is_primary)?.url ||
       images.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0]?.url ||
       null;
 
     const qty = Number(row.quantity);
+    const itemId =
+      row.id ||
+      (row.variant_id
+        ? `${row.user_id}_${row.product_id}__${row.variant_id}`
+        : `${row.user_id}_${row.product_id}`);
 
     detailedItems.push({
-      id: `${row.user_id}_${row.product_id}`,
+      id: itemId,
       user_id: row.user_id,
       product_id: row.product_id,
-      variant_id: null,
+      variant_id: row.variant_id || null,
       quantity: qty,
       added_at: row.added_at,
       product: {
@@ -844,7 +960,7 @@ export async function getUserCart(
         is_active: prod.is_active,
         primary_image: primaryImg,
       },
-      variant: null,
+      variant: variantObj,
       unit_price: unitPrice,
       subtotal: unitPrice * qty,
       available_stock: availableStock > 0 ? 1 : 0,

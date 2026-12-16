@@ -7,6 +7,17 @@ import { SkeletonImage } from "@/components/ui/skeleton-image";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { useLovedProducts } from "@/components/loved/loved-context";
 import { useI18n } from "@/lib/i18n/client";
+import { sortVariantsByPoshakSize } from "@/lib/catalog/poshak-sizes";
+
+interface ProductCardVariant {
+  id: string;
+  variant_name: string;
+  price?: number | null;
+  compare_at_price?: number | null;
+  stock_quantity?: number;
+  in_stock?: boolean;
+  is_active?: boolean;
+}
 
 interface ProductCardItem {
   id: string;
@@ -19,6 +30,7 @@ interface ProductCardItem {
   stock?: number;
   is_active?: boolean;
   in_stock?: boolean;
+  variants?: ProductCardVariant[];
 }
 
 interface ProductCardProps<T extends ProductCardItem> {
@@ -39,9 +51,47 @@ export function ProductCard<T extends ProductCardItem>({
   const { t } = useI18n();
   const { isLoved, toggleLove, hydrated } = useLovedProducts();
   const productLoved = hydrated && isLoved(product.id);
-  const effectiveBasePrice = Number(product.base_price ?? (product as any).price ?? 0);
+  const activeVariants = React.useMemo(() => {
+    const raw = Array.isArray(product.variants) ? product.variants : [];
+    return sortVariantsByPoshakSize(raw.filter((v) => v && v.is_active !== false));
+  }, [product.variants]);
+
+  const [selectedVariantId, setSelectedVariantId] = React.useState<string | null>(() => {
+    if (activeVariants.length === 0) return null;
+    const firstInStock = activeVariants.find(
+      (v) => v.in_stock ?? (v.stock_quantity ?? 0) > 0
+    );
+    return (firstInStock || activeVariants[0])?.id || null;
+  });
+
+  React.useEffect(() => {
+    if (activeVariants.length === 0) {
+      setSelectedVariantId(null);
+      return;
+    }
+    if (!activeVariants.some((v) => v.id === selectedVariantId)) {
+      const firstInStock = activeVariants.find(
+        (v) => v.in_stock ?? (v.stock_quantity ?? 0) > 0
+      );
+      setSelectedVariantId((firstInStock || activeVariants[0])?.id || null);
+    }
+  }, [activeVariants, selectedVariantId]);
+
+  const selectedVariant = React.useMemo(
+    () => activeVariants.find((v) => v.id === selectedVariantId) || null,
+    [activeVariants, selectedVariantId]
+  );
+
+  const effectiveBasePrice =
+    selectedVariant && selectedVariant.price !== null && selectedVariant.price !== undefined
+      ? Number(selectedVariant.price)
+      : Number(product.base_price ?? (product as any).price ?? 0);
   const effectiveComparePrice =
-    product.compare_at_price !== undefined && product.compare_at_price !== null
+    selectedVariant &&
+    selectedVariant.compare_at_price !== undefined &&
+    selectedVariant.compare_at_price !== null
+      ? Number(selectedVariant.compare_at_price)
+      : product.compare_at_price !== undefined && product.compare_at_price !== null
       ? Number(product.compare_at_price)
       : (product as any).compare_price !== undefined && (product as any).compare_price !== null
         ? Number((product as any).compare_price)
@@ -70,10 +120,13 @@ export function ProductCard<T extends ProductCardItem>({
       )
       : null;
 
-  const rawStock = (product as any).stock_quantity ?? (product as any).stock;
+  const rawStock = selectedVariant
+    ? selectedVariant.stock_quantity
+    : (product as any).stock_quantity ?? (product as any).stock;
   const effectiveStock = rawStock !== undefined ? Number(rawStock) : undefined;
-  const isOutOfStock =
-    (product as any).in_stock !== undefined
+  const isOutOfStock = selectedVariant
+    ? !(selectedVariant.in_stock ?? (selectedVariant.stock_quantity ?? 0) > 0)
+    : (product as any).in_stock !== undefined
       ? !Boolean((product as any).in_stock)
       : effectiveStock !== undefined && effectiveStock <= 0;
 
@@ -181,13 +234,13 @@ export function ProductCard<T extends ProductCardItem>({
     <article
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className={`group relative flex h-full flex-col rounded-xl bg-white border border-[#EAE2D5] overflow-hidden transition-[box-shadow,border-color,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:hover:bg-[#FFFCF5] md:hover:border-[#C99A32]/65 md:hover:shadow-[0_14px_34px_rgba(41,32,29,0.08)] ${className}`}
+      className={`group relative flex h-full flex-col rounded-xl bg-white border border-[#EAE2D5] transition-all duration-300 ease-out transform-gpu motion-reduce:transition-none hover:-translate-y-2 hover:scale-[1.03] hover:z-20 hover:shadow-[0_20px_40px_-12px_rgba(120,80,20,0.22)] hover:border-amber-600/50 hover:bg-[#FFFCF5] ${className}`}
     >
       {/* Dominant Edge-to-Edge Product Photography Area */}
       <Link
         href={`/shop/product/${product.slug}`}
         onClick={handleClick}
-        className="relative aspect-[4/5] w-full overflow-hidden bg-[#F8F3E9] flex items-center justify-center"
+        className="relative aspect-[4/5] w-full overflow-hidden rounded-t-[11px] bg-[#F8F3E9] flex items-center justify-center"
         tabIndex={-1}
       >
         {imageUrls.length > 0 ? (
@@ -315,32 +368,76 @@ export function ProductCard<T extends ProductCardItem>({
           </Link>
         </h3>
 
-        {/* Centered Understated Pricing */}
-        <div className="mt-1.5 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 font-sans">
-          <span className="text-sm sm:text-[15px] font-semibold tracking-wide text-[#29201D]">
-            {formattedPrice}
-          </span>
-          {formattedComparePrice ? (
-            <span className="text-[11px] sm:text-xs text-[#776D64] line-through">
-              {formattedComparePrice}
-            </span>
-          ) : null}
-          {discountPercent ? (
-            <span className="text-[10px] sm:text-[11px] font-semibold tracking-wide text-[#B83232]">
-              {t("product.discountOff", { percent: discountPercent })}
-            </span>
-          ) : null}
-        </div>
+        {/* Centered Price + Poshak Size Pills + Add-to-Cart / Quantity Stepper */}
+        <div className="mt-auto pt-2 flex flex-col items-center justify-center w-full gap-2.5">
+          {activeVariants.length > 0 && (
+            <div
+              className="flex flex-wrap items-center justify-center gap-1"
+              role="group"
+              aria-label={`Select size for ${product.name}`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+            >
+              {activeVariants.map((v) => {
+                const isSelected = selectedVariant?.id === v.id;
+                const variantAvailable = Boolean(
+                  v.in_stock ?? (v.stock_quantity ?? 0) > 0
+                );
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    disabled={!variantAvailable}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setSelectedVariantId(v.id);
+                    }}
+                    aria-pressed={isSelected}
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-[#800020] text-[#FFFCF5] border-[#800020]"
+                        : variantAvailable
+                        ? "bg-[#FFFCF5] text-[#29201D] border-[#EAE2D5] hover:border-[#C99A32]"
+                        : "bg-[#F8F3E9] text-[#776D64] border-[#EAE2D5] line-through opacity-55 cursor-not-allowed"
+                    }`}
+                  >
+                    {v.variant_name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-        {/* Preserved Add-to-Cart / Stock Action aligned cleanly at bottom */}
-        <div className="mt-auto pt-3 w-full flex justify-center">
-          <AddToCartButton
-            productId={product.id}
-            productName={product.name}
-            productSlug={product.slug}
-            isOutOfStock={isOutOfStock}
-            className="w-full max-w-[172px] rounded-md"
-          />
+          <div className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 font-sans">
+            <span className="text-sm sm:text-[15px] font-semibold tracking-wide text-[#29201D]">
+              {formattedPrice}
+            </span>
+            {formattedComparePrice ? (
+              <span className="text-[11px] sm:text-xs text-[#776D64] line-through">
+                {formattedComparePrice}
+              </span>
+            ) : null}
+            {discountPercent ? (
+              <span className="text-[10px] sm:text-[11px] font-semibold tracking-wide text-[#B83232]">
+                {t("product.discountOff", { percent: discountPercent })}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="w-full flex items-center justify-center">
+            <AddToCartButton
+              productId={product.id}
+              productName={product.name}
+              productSlug={product.slug}
+              variantId={selectedVariant?.id || null}
+              stockQuantity={effectiveStock}
+              isOutOfStock={isOutOfStock}
+              className="w-full max-w-[172px] rounded-md"
+            />
+          </div>
         </div>
       </div>
     </article>

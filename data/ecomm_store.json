@@ -119,58 +119,7 @@
       "updated_at": "2026-11-24T04:29:46.613Z"
     }
   ],
-  "products": [
-    {
-      "id": "sec-prod-main-1797438636511",
-      "category_id": "cat-1",
-      "name": "Test Mode Panchaloha Krishna Idol",
-      "slug": "test-mode-panchaloha-krishna-1797438636511",
-      "description": "Test fixture item",
-      "brand": "Kanhaiya Collection",
-      "base_price": 2499,
-      "compare_at_price": 2999,
-      "stock_quantity": 8,
-      "sold_count": 2,
-      "is_active": true,
-      "is_featured_top_seller": false,
-      "image_url": "/images/hero-murti.jpg",
-      "created_at": "2026-12-16T16:30:36.511Z",
-      "updated_at": "2026-12-16T16:30:36.511Z",
-      "images": [
-        {
-          "image_url": "/images/hero-murti.jpg",
-          "display_order": 1,
-          "is_primary": true
-        }
-      ],
-      "variants": []
-    },
-    {
-      "id": "sec-prod-limited-1797438636511",
-      "category_id": "cat-1",
-      "name": "Limited Edition 1-Piece Brass Shankh",
-      "slug": "limited-brass-shankh-1797438636511",
-      "description": "Test fixture item",
-      "brand": "Kanhaiya Collection",
-      "base_price": 2100,
-      "compare_at_price": 2999,
-      "stock_quantity": 1,
-      "sold_count": 0,
-      "is_active": true,
-      "is_featured_top_seller": false,
-      "image_url": "/images/hero-murti.jpg",
-      "created_at": "2026-12-16T16:30:36.511Z",
-      "updated_at": "2026-12-16T16:30:36.511Z",
-      "images": [
-        {
-          "image_url": "/images/hero-murti.jpg",
-          "display_order": 1,
-          "is_primary": true
-        }
-      ],
-      "variants": []
-    }
-  ],
+  "products": [],
   "festive_offer": {
     "enabled": false,
     "title": "",

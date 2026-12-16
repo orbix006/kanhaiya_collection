@@ -2,7 +2,8 @@ import { verifyAdminCaller } from "@/lib/auth/admin";
 import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { ProductManager } from "@/components/admin/product-manager";
 import { getAllActiveCategories } from "@/lib/data/homepage";
-import { type ProductDetail } from "@/lib/data/products";
+import { type ProductDetail, type ProductVariant } from "@/lib/data/products";
+import { sortVariantsByPoshakSize } from "@/lib/catalog/poshak-sizes";
 import { Package, Sparkles } from "lucide-react";
 import type { Category } from "@/lib/data/homepage";
 import type { Metadata } from "next";
@@ -37,6 +38,30 @@ function mapDbProductToAdminDetail(p: any): ProductDetail {
 
   const effectivePrice = Number(p.price ?? p.base_price ?? 0);
   const effectiveStock = Number(p.stock ?? p.stock_quantity ?? 0);
+
+  const rawVariants = Array.isArray(p.variants) ? p.variants : [];
+  const mappedVariants: ProductVariant[] = sortVariantsByPoshakSize(
+    rawVariants.map((v: any) => ({
+      id: v.id,
+      product_id: v.product_id || p.id,
+      variant_name: v.variant_name || v.size_label || "Standard",
+      sku: v.sku || null,
+      attributes:
+        typeof v.attributes === "object" && v.attributes !== null
+          ? v.attributes
+          : v.size_label
+          ? { size: v.size_label }
+          : {},
+      price: v.price !== null && v.price !== undefined ? Number(v.price) : null,
+      compare_at_price:
+        v.compare_at_price !== null && v.compare_at_price !== undefined
+          ? Number(v.compare_at_price)
+          : null,
+      stock_quantity: Number(v.stock_quantity ?? v.stock ?? 0),
+      image_url: v.image_url || null,
+      is_active: v.is_active !== false,
+    }))
+  );
 
   return {
     id: p.id,
@@ -73,7 +98,7 @@ function mapDbProductToAdminDetail(p: any): ProductDetail {
       p.image_url ||
       null,
     images: sortedImages,
-    variants: [],
+    variants: mappedVariants,
     batch_number: p.batch_no || p.batch_number || null,
   } as ProductDetail;
 }
@@ -111,7 +136,8 @@ export default async function AdminProductsPage() {
                   id, name, slug, description, category_id, subcategory_id, sub_subcategory_id,
                   sku, batch_no, hsn_code, price, stock, low_stock_threshold, is_active, created_at,
                   category:categories!products_category_id_fkey(id, name, slug, parent_id),
-                  images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
+                  images:product_images(id, product_id, url, storage_path, sort_order, is_primary),
+                  variants:product_variants(id, product_id, variant_name, sku, attributes, price, compare_at_price, stock_quantity, image_url, is_active)
                 `)
                 .order("created_at", { ascending: false })
             : (supabase as any)
@@ -119,7 +145,8 @@ export default async function AdminProductsPage() {
                 .select(`
                   id, name, slug, description, category_id, subcategory_id, sku, price, stock, is_active, created_at,
                   category:categories!products_category_id_fkey(id, name, slug, parent_id),
-                  images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
+                  images:product_images(id, product_id, url, storage_path, sort_order, is_primary),
+                  variants:product_variants(id, product_id, variant_name, sku, attributes, price, compare_at_price, stock_quantity, image_url, is_active)
                 `)
                 .order("created_at", { ascending: false }),
         ]);
@@ -144,29 +171,42 @@ export default async function AdminProductsPage() {
         let dbProducts: any[] | null = prodResInitial?.data ?? null;
         let prodError: any = prodResInitial?.error ?? null;
 
-        // Fallback if sub_subcategory_id column does not exist yet
-        if (
-          prodError &&
-          (prodError.message || "").includes("sub_subcategory_id")
-        ) {
-          const fallbackClient = isSupabaseServiceConfigured() ? queryClient : supabase;
-          const retry = await (fallbackClient as any)
-            .from("products")
-            .select(`
-              id, name, slug, description, category_id, subcategory_id,
-              sku, batch_no, hsn_code, price, stock, low_stock_threshold, is_active, created_at,
-              category:categories!products_category_id_fkey(id, name, slug, parent_id),
-              images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
-            `)
-            .order("created_at", { ascending: false });
-          dbProducts = retry.data;
-          prodError = retry.error;
+        // Graceful fallback if product_variants or sub_subcategory_id is not yet in Supabase schema cache
+        if (prodError) {
+          console.error("[AdminProductsPage] Initial products query error:", prodError);
+          const msg = String(prodError.message || "").toLowerCase();
+          const code = String(prodError.code || "");
+          if (
+            code === "PGRST200" ||
+            code === "42703" ||
+            code === "42P01" ||
+            msg.includes("product_variants") ||
+            msg.includes("sub_subcategory_id") ||
+            msg.includes("relationship")
+          ) {
+            const fallbackClient = isSupabaseServiceConfigured() ? queryClient : supabase;
+            const retryNoVariants = await (fallbackClient as any)
+              .from("products")
+              .select(`
+                id, name, slug, description, category_id, subcategory_id,
+                sku, batch_no, hsn_code, price, stock, low_stock_threshold, is_active, created_at,
+                category:categories!products_category_id_fkey(id, name, slug, parent_id),
+                images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
+              `)
+              .order("created_at", { ascending: false });
+            dbProducts = retryNoVariants.data;
+            prodError = retryNoVariants.error;
+            if (prodError) {
+              console.error("[AdminProductsPage] Fallback products query error:", prodError);
+            }
+          }
         }
 
         if (!prodError && Array.isArray(dbProducts)) {
           products = dbProducts.map(mapDbProductToAdminDetail);
         } else if (prodError) {
-          console.error("[AdminProductsPage] Failed to fetch products:", prodError.message);
+          console.error("[AdminProductsPage] Failed to fetch products:", prodError);
+          loadError = prodError.message || "Failed to load products from database.";
         }
       }
     } catch (err) {
@@ -188,7 +228,31 @@ export default async function AdminProductsPage() {
         p.image_url ||
         null;
 
-      return {
+      const rawVariants = Array.isArray(p.variants) ? p.variants : [];
+  const mappedVariants: ProductVariant[] = sortVariantsByPoshakSize(
+    rawVariants.map((v: any) => ({
+      id: v.id,
+      product_id: v.product_id || p.id,
+      variant_name: v.variant_name || v.size_label || "Standard",
+      sku: v.sku || null,
+      attributes:
+        typeof v.attributes === "object" && v.attributes !== null
+          ? v.attributes
+          : v.size_label
+          ? { size: v.size_label }
+          : {},
+      price: v.price !== null && v.price !== undefined ? Number(v.price) : null,
+      compare_at_price:
+        v.compare_at_price !== null && v.compare_at_price !== undefined
+          ? Number(v.compare_at_price)
+          : null,
+      stock_quantity: Number(v.stock_quantity ?? v.stock ?? 0),
+      image_url: v.image_url || null,
+      is_active: v.is_active !== false,
+    }))
+  );
+
+  return {
         ...p,
         base_price: Number(p.base_price ?? p.price ?? 0),
         stock_quantity: Number(p.stock_quantity ?? p.stock ?? 0),

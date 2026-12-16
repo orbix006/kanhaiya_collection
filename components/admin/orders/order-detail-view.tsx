@@ -603,10 +603,10 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
               Handcrafted Sacred Brass Murtis, Pooja Thalis & Spiritual Artifacts
             </p>
             <p className="text-xs text-gray-600">
-              12 Kanhaiya Bhavan, Godowlia Chowk, Varanasi, UP 221001 · care@kanhaiyacollection.com
+              RD ENCLAVE, 269, GT Rd, Belur Math, Belur, Liluah, Howrah, West Bengal 711204 · Tel: +91 8240262142
             </p>
             <p className="text-[11px] text-gray-500 font-mono mt-0.5">
-              GSTIN: 09AAAFK1234F1Z5 · State Code: 09 (Uttar Pradesh)
+              Official Storefront Invoice · Kanhaiya Collection
             </p>
           </div>
           <div className="text-right">

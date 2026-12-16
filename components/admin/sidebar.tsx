@@ -14,8 +14,10 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeft,
+  Sparkles,
 } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
+import { BrandLogoImage } from "@/components/ui/brand-logo-image";
 
 interface SidebarProps {
   onCloseMobile?: () => void;
@@ -70,6 +72,12 @@ export function AdminSidebar({
       active: pathname.startsWith("/admin/cms/homepage"),
     },
     {
+      label: "Shringar Combos",
+      href: "/admin/combos",
+      icon: Sparkles,
+      active: pathname.startsWith("/admin/combos"),
+    },
+    {
       label: "Site Policies",
       href: "/admin/cms/policies",
       icon: ShieldCheck,
@@ -103,11 +111,7 @@ export function AdminSidebar({
         >
           {/* Official Brand Logo */}
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white ring-1 ring-[#C8891A]/30 shrink-0 group-hover:scale-105 transition-transform shadow-2xs p-1 overflow-hidden">
-            <img
-              src="/logo.png"
-              alt="Kanhaiya Collection Logo"
-              className="h-full w-full object-contain"
-            />
+            <BrandLogoImage size={40} />
           </div>
 
           {!isCollapsed && (

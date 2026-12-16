@@ -17,6 +17,9 @@ import { BestsellerSection } from "@/components/home/bestseller-section";
 import { NewlyAddedSection } from "@/components/home/newly-added-section";
 import { ExploreProductsSection } from "@/components/home/explore-products-section";
 import { MathuraBrandBanner } from "@/components/home/mathura-brand-banner";
+import { ExploreCollectionsSection } from "@/components/home/explore-collections-section";
+import { ShopTheComboSection } from "@/components/home/shop-the-combo-section";
+import { getActiveShringarCombos } from "@/lib/data/shringar-combos";
 import { FestiveOfferSection } from "@/components/home/festive-offer-section";
 import { CategoriesSection } from "@/components/home/categories-section";
 import { FeaturedItemsSection } from "@/components/home/featured-items-section";
@@ -56,6 +59,7 @@ export default async function HomePage() {
     exploreProducts,
     festiveOfferData,
     festiveCampaigns,
+    shringarCombos,
   ] = await Promise.all([
     getActiveBanners(),
     getActiveCategories(),
@@ -65,6 +69,7 @@ export default async function HomePage() {
     getExploreProducts(12),
     getFestiveOffer(),
     getActiveFestiveCampaigns(),
+    getActiveShringarCombos(),
   ]);
 
   const testimonials = readTestimonialsJson();
@@ -126,6 +131,16 @@ export default async function HomePage() {
 
       {/* 3. Divine Tools */}
       <DevoteeToolsStrip />
+
+      {/* 3B. Explore Our Sacred Collections (Dynamic Categories + Subcategory Hover Menu) */}
+      <RevealOnScroll delayMs={20} className="relative z-40">
+        <ExploreCollectionsSection categories={categories} products={allProducts} />
+      </RevealOnScroll>
+
+      {/* 3C. Shop the Combo (Interactive Shringar Lookbook Accordion) */}
+      <RevealOnScroll delayMs={30}>
+        <ShopTheComboSection combos={shringarCombos} />
+      </RevealOnScroll>
 
       {/* 4. Recently Viewed */}
       <RevealOnScroll>

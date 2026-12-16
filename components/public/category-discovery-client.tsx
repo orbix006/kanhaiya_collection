@@ -633,7 +633,7 @@ export function CategoryDiscoveryClient({
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6 overflow-visible">
                 {filteredProducts.map((product) => {
                   const catName = product.sub_subcategory_id
                     ? categoryMap.get(product.sub_subcategory_id)
@@ -655,7 +655,7 @@ export function CategoryDiscoveryClient({
                         stock_quantity: product.stock_quantity,
                       }}
                       categoryName={catName}
-                      className="bg-white rounded-2xl border border-[#EAE2D5] shadow-xs hover:border-[#C99A32]/60 hover:shadow-md transition-all duration-300"
+                      className="rounded-2xl shadow-xs"
                     />
                   );
                 })}

@@ -29,6 +29,7 @@ import { isUserAdmin } from "@/lib/auth/role-check";
 import { createClient, isBrowserSupabaseConfigured } from "@/lib/supabase/client";
 import { useCart } from "@/components/cart/cart-context";
 import { useI18n } from "@/lib/i18n/client";
+import { BrandLogoImage } from "@/components/ui/brand-logo-image";
 
 interface HeaderProps {
   user?: {
@@ -54,6 +55,7 @@ export function Header({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const [categoriesDropdownOpen, setCategoriesDropdownOpen] = useState(false);
   const [toolsDropdownOpen, setToolsDropdownOpen] = useState(false);
   const [mobileAccordions, setMobileAccordions] = useState<Record<string, boolean>>({
@@ -276,26 +278,35 @@ export function Header({
 
         if (authUser) {
           setProfileLoading(true);
-          const { data: dbUser, error } = await supabase
+          const { data: dbUser } = await supabase
             .from("profiles")
-            .select("id, full_name, email, role")
+            .select("id, full_name, email, avatar_url, role")
             .eq("id", authUser.id)
             .single();
 
-          if (error) {
-            setProfileLoading(false);
-            return;
-          }
-
+          const metaAvatar =
+            (authUser.user_metadata?.avatar_url as string | undefined) ||
+            (authUser.user_metadata?.picture as string | undefined) ||
+            null;
           const role = dbUser?.role || "user";
           setCurrentUser({
             id: authUser.id,
             email: dbUser?.email || authUser.email,
             role,
           });
+          setAvatarError(false);
           setCurrentProfile((prev) => ({
-            full_name: dbUser?.full_name || prev?.full_name || authUser.email || "Account",
-            avatar_url: (dbUser as any)?.avatar_url || prev?.avatar_url || null,
+            full_name:
+              dbUser?.full_name ||
+              (authUser.user_metadata?.full_name as string | undefined) ||
+              prev?.full_name ||
+              authUser.email ||
+              "Account",
+            avatar_url:
+              (dbUser as { avatar_url?: string | null } | null)?.avatar_url ||
+              metaAvatar ||
+              prev?.avatar_url ||
+              null,
             role,
           }));
           setProfileLoading(false);
@@ -315,25 +326,37 @@ export function Header({
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === "SIGNED_IN" || event === "USER_UPDATED" || event === "TOKEN_REFRESHED") {
         if (session?.user) {
-          const { data: dbUser, error } = await supabase
+          const { data: dbUser } = await supabase
             .from("profiles")
-            .select("id, full_name, email, role")
+            .select("id, full_name, email, avatar_url, role")
             .eq("id", session.user.id)
             .single();
 
-          if (!error && dbUser) {
-            const role = dbUser.role || "user";
-            setCurrentUser({
-              id: session.user.id,
-              email: dbUser.email || session.user.email,
-              role,
-            });
-            setCurrentProfile((prev) => ({
-              full_name: dbUser.full_name || prev?.full_name || session.user.email || "Account",
-              avatar_url: (dbUser as any)?.avatar_url || prev?.avatar_url || null,
-              role,
-            }));
-          }
+          const metaAvatar =
+            (session.user.user_metadata?.avatar_url as string | undefined) ||
+            (session.user.user_metadata?.picture as string | undefined) ||
+            null;
+          const role = dbUser?.role || "user";
+          setCurrentUser({
+            id: session.user.id,
+            email: dbUser?.email || session.user.email,
+            role,
+          });
+          setAvatarError(false);
+          setCurrentProfile((prev) => ({
+            full_name:
+              dbUser?.full_name ||
+              (session.user.user_metadata?.full_name as string | undefined) ||
+              prev?.full_name ||
+              session.user.email ||
+              "Account",
+            avatar_url:
+              (dbUser as { avatar_url?: string | null } | null)?.avatar_url ||
+              metaAvatar ||
+              prev?.avatar_url ||
+              null,
+            role,
+          }));
         }
       } else if (event === "SIGNED_OUT") {
         setCurrentUser(null);
@@ -353,6 +376,10 @@ export function Header({
   const avatarUrl = currentProfile?.avatar_url;
   const displayName = currentProfile?.full_name || currentUser?.email || "Account";
   const shortLocation = location ? location.split(",")[0].trim() : null;
+
+  React.useEffect(() => {
+    setAvatarError(false);
+  }, [avatarUrl]);
 
   const isForYouActive = pathname === "/";
   const isCategoriesActive =
@@ -410,15 +437,7 @@ export function Header({
                 aria-label={t("brand.name")}
               >
                 <div className="flex h-8 w-8 md:h-10 md:w-10 items-center justify-center rounded-full bg-white border border-[#EAE2D5] shadow-2xs transition-transform duration-200 group-hover:scale-105 p-1 shrink-0 overflow-hidden">
-                  <Image
-                    src="/logo.png"
-                    alt="Kanhaiya Collection Logo"
-                    width={40}
-                    height={40}
-                    sizes="40px"
-                    priority
-                    className="h-full w-full object-contain"
-                  />
+                  <BrandLogoImage size={40} priority />
                 </div>
 
                 <div className="flex flex-col min-w-0">
@@ -745,19 +764,19 @@ export function Header({
                   aria-expanded={userMenuOpen}
                   className="flex items-center justify-center h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 rounded-full text-[#29201D] hover:bg-[#F8F3E9] hover:text-[#800020] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32]"
                 >
-                  {currentUser && avatarUrl ? (
-                    <div className="relative h-7 w-7 rounded-full overflow-hidden ring-1 ring-[#EAE2D5]">
-                      <Image
+                  {currentUser && avatarUrl && !avatarError ? (
+                    <div className="h-8 w-8 rounded-full overflow-hidden ring-1 ring-[#EAE2D5] bg-[#F8F3E9] shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
                         src={avatarUrl}
-                        alt="User Avatar"
-                        fill
-                        sizes="28px"
-                        className="object-cover"
-                        unoptimized
+                        alt={displayName}
+                        referrerPolicy="no-referrer"
+                        onError={() => setAvatarError(true)}
+                        className="w-full h-full object-cover rounded-full"
                       />
                     </div>
                   ) : currentUser ? (
-                    <div className="h-7 w-7 rounded-full bg-[#F8F3E9] text-[#800020] ring-1 ring-[#C99A32]/50 flex items-center justify-center font-bold text-xs">
+                    <div className="h-8 w-8 rounded-full bg-[#F8F3E9] text-[#800020] ring-1 ring-[#C99A32]/50 flex items-center justify-center font-bold text-xs shrink-0">
                       {displayName.charAt(0).toUpperCase()}
                     </div>
                   ) : (
