@@ -218,6 +218,22 @@ export async function Footer() {
                     {CONTACT_CONFIG.phoneDisplay}
                   </a>
                 </li>
+                <li>
+                  <a
+                    href={`mailto:${CONTACT_CONFIG.email}`}
+                    className="hover:text-[#C8891A] transition-colors inline-block break-all"
+                  >
+                    {CONTACT_CONFIG.email}
+                  </a>
+                </li>
+                <li>
+                  <Link
+                    href="/contact"
+                    className="hover:text-[#C8891A] transition-colors inline-block"
+                  >
+                    Customer Support
+                  </Link>
+                </li>
               </ul>
             </div>
           </div>
@@ -248,12 +264,20 @@ export async function Footer() {
               {t("footer.privacyPolicy")}
             </Link>
             <span className="text-[#C99A32]/50">•</span>
+            <Link href="/shipping" className="hover:text-[#800020] transition-colors">
+              Shipping Policy
+            </Link>
+            <span className="text-[#C99A32]/50">•</span>
             <Link href="/cancellation" className="hover:text-[#800020] transition-colors">
               {t("footer.cancellationPolicy")}
             </Link>
             <span className="text-[#C99A32]/50">•</span>
             <Link href="/return" className="hover:text-[#800020] transition-colors">
               {t("footer.returnPolicy")}
+            </Link>
+            <span className="text-[#C99A32]/50">•</span>
+            <Link href="/contact" className="hover:text-[#800020] transition-colors">
+              Support
             </Link>
           </div>
         </div>

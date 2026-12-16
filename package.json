@@ -10,7 +10,8 @@
     "lint": "eslint",
     "seed": "tsx scripts/seed.ts",
     "set-admin": "tsx scripts/set-admin.ts",
-    "list-users": "tsx scripts/list-users.ts"
+    "list-users": "tsx scripts/list-users.ts",
+    "test:razorpay": "tsx scripts/test-razorpay-security.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.5",

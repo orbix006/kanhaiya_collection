@@ -18,10 +18,12 @@ import {
   ShieldCheck,
   Loader2,
   Sparkles,
+  Printer,
 } from "lucide-react";
 import type { OrderDetails } from "@/lib/data/order-types";
 import { isOrderCancellableByCustomer } from "@/lib/data/order-types";
 import { cancelOrderAction } from "@/app/(public)/account/orders/actions";
+import { CONTACT_CONFIG } from "@/lib/constants";
 
 interface OrderDetailViewProps {
   order: OrderDetails;
@@ -196,8 +198,17 @@ export function OrderDetailView({
             </p>
           </div>
 
-          {/* Cancellation Control */}
-          <div className="flex items-center gap-3">
+          {/* Cancellation & Print Invoice Controls */}
+          <div className="flex items-center gap-2.5 flex-wrap print:hidden">
+            <button
+              type="button"
+              onClick={() => typeof window !== "undefined" && window.print()}
+              className="px-3.5 py-2 rounded-xl border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              <span>Print Tax Summary</span>
+            </button>
+
             {order.can_cancel && isOrderCancellableByCustomer(order) && (
               <button
                 type="button"
@@ -349,15 +360,50 @@ export function OrderDetailView({
               <div className="flex justify-between text-muted-foreground">
                 <span>Taxes & GST</span>
                 <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                  Inclusive (18%)
+                  {order.tax > 0 ? `₹${order.tax.toLocaleString("en-IN")}` : "Inclusive (GST 18%)"}
                 </span>
               </div>
+
+              {order.discount > 0 && (
+                <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
+                  <span>Discount Applied</span>
+                  <span>-₹{order.discount.toLocaleString("en-IN")}</span>
+                </div>
+              )}
+
+              {(order.refunded_amount_paise || 0) > 0 && (
+                <div className="flex justify-between text-orange-600 dark:text-orange-400 font-semibold">
+                  <span>Refunded Amount</span>
+                  <span>
+                    -₹{((order.refunded_amount_paise || 0) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              )}
 
               <div className="pt-3 border-t border-border flex justify-between items-baseline">
                 <span className="text-sm font-bold text-foreground">Order Total</span>
                 <span className="text-xl font-black text-primary">
                   ₹{order.total.toLocaleString("en-IN")}
                 </span>
+              </div>
+            </div>
+
+            {/* Support & Policy Links */}
+            <div className="pt-3 border-t border-border/60 text-[11px] text-muted-foreground space-y-1 print:hidden">
+              <p className="font-semibold text-foreground">Need Help with This Order?</p>
+              <p>
+                Contact{" "}
+                <a href={`mailto:${CONTACT_CONFIG.email}`} className="text-primary hover:underline">
+                  {CONTACT_CONFIG.email}
+                </a>{" "}
+                or call {CONTACT_CONFIG.phoneDisplay}.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Link href="/return" className="text-primary hover:underline">Returns & Refunds</Link>
+                <span>•</span>
+                <Link href="/cancellation" className="text-primary hover:underline">Cancellations</Link>
+                <span>•</span>
+                <Link href="/shipping" className="text-primary hover:underline">Shipping</Link>
               </div>
             </div>
 
@@ -371,11 +417,19 @@ export function OrderDetailView({
                 </span>
               </div>
               <div className="flex items-center justify-between text-muted-foreground">
-                <span>Status:</span>
+                <span>Payment Status:</span>
                 <span className="font-bold capitalize text-foreground">
-                  {order.payment_status}
+                  {order.payment_status === "captured" ? "Paid (Captured)" : order.payment_status}
                 </span>
               </div>
+              {order.shipping_status && (
+                <div className="flex items-center justify-between text-muted-foreground">
+                  <span>Shipping:</span>
+                  <span className="font-semibold capitalize text-foreground">
+                    {order.shipping_status.replace(/_/g, " ")}
+                  </span>
+                </div>
+              )}
               {order.razorpay_payment_id && (
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span>Transaction ID:</span>

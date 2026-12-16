@@ -34,13 +34,17 @@ import {
   Archive,
   Trash2,
   Loader2,
+  Download,
+  Scale,
 } from "lucide-react";
-import type {
-  OrderDetails,
-  OrderStatus,
-  PaymentStatus,
-  AdminOrderListResult,
+import {
+  isPaymentSettled,
+  type OrderDetails,
+  type OrderStatus,
+  type PaymentStatus,
+  type AdminOrderListResult,
 } from "@/lib/data/order-types";
+import { maskPhone } from "@/lib/security/pii-mask";
 import { getOrderKPIs } from "@/lib/mock-data/admin-store";
 import {
   updateOrderStatusAction,
@@ -122,20 +126,40 @@ const PAYMENT_STATUS_CONFIG: Record<
   PaymentStatus,
   { label: string; bg: string; text: string }
 > = {
-  paid: {
-    label: "Paid",
-    bg: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
-    text: "Paid",
+  created: {
+    label: "Created",
+    bg: "bg-slate-500/15 text-slate-700 dark:text-slate-300",
+    text: "Created",
   },
   pending: {
     label: "Pending",
     bg: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
     text: "Pending",
   },
+  authorized: {
+    label: "Authorized",
+    bg: "bg-blue-500/15 text-blue-700 dark:text-blue-400",
+    text: "Authorized",
+  },
+  captured: {
+    label: "Captured",
+    bg: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+    text: "Captured",
+  },
+  paid: {
+    label: "Paid",
+    bg: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+    text: "Paid",
+  },
   failed: {
     label: "Failed",
     bg: "bg-destructive/15 text-destructive",
     text: "Failed",
+  },
+  cancelled: {
+    label: "Cancelled",
+    bg: "bg-zinc-500/15 text-zinc-700 dark:text-zinc-400",
+    text: "Cancelled",
   },
   refunded: {
     label: "Refunded",
@@ -157,6 +181,7 @@ const PAYMENT_STATUS_CONFIG: Record<
 export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
   // Orders State (initialized safely from server props)
   const [orders, setOrders] = useState<OrderDetails[]>(initialOrders);
+  const [viewMode, setViewMode] = useState<"orders" | "reconciliation">("orders");
 
   // Search & Filter States
   const [searchTerm, setSearchTerm] = useState("");
@@ -274,6 +299,41 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
       setTimeout(() => setActionFeedback(null), 4000);
     }
   };
+
+  // Financial & Settlement Reconciliation Aggregates
+  const settlementStats = useMemo(() => {
+    let grossCapturedPaise = 0;
+    let processedRefundPaise = 0;
+    let pendingRefundPaise = 0;
+    let totalGatewayFeePaise = 0;
+
+    for (const o of orders) {
+      const amountPaise = o.amount_paise ?? Math.round((o.total || 0) * 100);
+      if (isPaymentSettled(o.payment_status) || o.payment_status === "refunded") {
+        grossCapturedPaise += amountPaise;
+        totalGatewayFeePaise += (o.gateway_fee_paise || 0) + (o.gateway_tax_paise || 0);
+      }
+      processedRefundPaise += o.refunded_amount_paise || 0;
+      for (const r of o.refund_records || []) {
+        if (r.status === "pending") {
+          pendingRefundPaise += r.amountPaise;
+        }
+      }
+    }
+
+    const netSettlementPaise = Math.max(
+      0,
+      grossCapturedPaise - processedRefundPaise - totalGatewayFeePaise
+    );
+
+    return {
+      grossCapturedPaise,
+      processedRefundPaise,
+      pendingRefundPaise,
+      totalGatewayFeePaise,
+      netSettlementPaise,
+    };
+  }, [orders]);
 
   // Copy order ID helper
   const handleCopyOrderId = (id: string, e?: React.MouseEvent) => {
@@ -954,9 +1014,12 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
               className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground focus:outline-none shadow-2xs"
             >
               <option value="all">All Payments</option>
-              <option value="paid">Paid</option>
+              <option value="captured">Captured</option>
+              <option value="authorized">Authorized</option>
+              <option value="paid">Paid (Legacy / COD)</option>
               <option value="pending">Pending</option>
               <option value="failed">Failed</option>
+              <option value="cancelled">Cancelled</option>
               <option value="refunded">Refunded</option>
             </select>
 
@@ -1012,7 +1075,43 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="inline-flex rounded-xl border border-border bg-background p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode("orders")}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                  viewMode === "orders"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Fulfillment View
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("reconciliation")}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
+                  viewMode === "reconciliation"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Scale className="h-3.5 w-3.5" />
+                <span>Reconciliation Ledger</span>
+              </button>
+            </div>
+
+            <a
+              href={`/api/admin/orders/reconciliation/export?paymentStatus=${encodeURIComponent(
+                paymentStatusFilter
+              )}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold transition-colors shadow-2xs"
+            >
+              <Download className="h-3.5 w-3.5 text-primary" />
+              <span>Export Reconciliation CSV</span>
+            </a>
+
             <span>Rows per page:</span>
             <select
               value={pageSize}
@@ -1032,7 +1131,154 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
         </div>
       </div>
 
+      {/* 3A. FINANCIAL & SETTLEMENT RECONCILIATION VIEW */}
+      {viewMode === "reconciliation" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 rounded-2xl border border-border/80 bg-card shadow-xs">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Gross Captured
+              </p>
+              <p className="text-xl font-black text-foreground font-mono mt-1">
+                ₹{(settlementStats.grossCapturedPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl border border-border/80 bg-card shadow-xs">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Processed Refunds
+              </p>
+              <p className="text-xl font-black text-orange-600 font-mono mt-1">
+                ₹{(settlementStats.processedRefundPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl border border-border/80 bg-card shadow-xs">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Pending Refunds
+              </p>
+              <p className="text-xl font-black text-amber-600 font-mono mt-1">
+                ₹{(settlementStats.pendingRefundPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl border border-border/80 bg-card shadow-xs">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Net Settlement (Post Fee/Refund)
+              </p>
+              <p className="text-xl font-black text-emerald-600 font-mono mt-1">
+                ₹{(settlementStats.netSettlementPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border/80 bg-card shadow-xs overflow-x-auto">
+            {paginatedOrders.length === 0 ? (
+              <div className="p-12 text-center text-sm text-muted-foreground">
+                No transactions match the selected reconciliation filters.
+              </div>
+            ) : (
+              <table className="w-full text-left text-xs">
+                <thead className="bg-muted/40 border-b border-border/80 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="py-3 px-4">Order # / Internal ID</th>
+                    <th className="py-3 px-4">Razorpay IDs</th>
+                    <th className="py-3 px-4">Refund IDs</th>
+                    <th className="py-3 px-4">Method & Fee</th>
+                    <th className="py-3 px-4 text-right">Gross (₹)</th>
+                    <th className="py-3 px-4 text-right">Refunded (₹)</th>
+                    <th className="py-3 px-4">Payment / Fulfillment</th>
+                    <th className="py-3 px-4">Timestamps</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {paginatedOrders.map((order) => {
+                    const grossPaise = order.amount_paise ?? Math.round((order.total || 0) * 100);
+                    const refundedPaise = order.refunded_amount_paise || 0;
+                    const feeTotalPaise =
+                      (order.gateway_fee_paise || 0) + (order.gateway_tax_paise || 0);
+                    const payBadge = PAYMENT_STATUS_CONFIG[order.payment_status] || {
+                      label: order.payment_status,
+                      bg: "bg-muted text-foreground",
+                    };
+
+                    return (
+                      <tr key={order.id} className="hover:bg-muted/10">
+                        <td className="py-3 px-4 align-top">
+                          <Link
+                            href={`/admin/orders/${order.id}`}
+                            className="font-bold text-primary hover:underline block"
+                          >
+                            {order.order_number}
+                          </Link>
+                          <span className="font-mono text-[10px] text-muted-foreground">
+                            {order.id}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 align-top font-mono text-[11px] space-y-0.5">
+                          <div className="text-foreground">
+                            O: {order.razorpay_order_id || "—"}
+                          </div>
+                          <div className="text-muted-foreground">
+                            P: {order.razorpay_payment_id || "—"}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 align-top font-mono text-[11px]">
+                          {(order.razorpay_refund_ids || []).length > 0 ? (
+                            <div className="space-y-0.5">
+                              {order.razorpay_refund_ids!.map((rid) => (
+                                <div key={rid}>{rid}</div>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 align-top">
+                          <span className="font-semibold capitalize block">
+                            {order.gateway_payment_method || order.payment_method || "—"}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground font-mono">
+                            Fee+Tax:{" "}
+                            {order.gateway_fee_paise !== null && order.gateway_fee_paise !== undefined
+                              ? `₹${(feeTotalPaise / 100).toFixed(2)}`
+                              : "N/A"}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 align-top text-right font-mono font-bold text-foreground">
+                          ₹{(grossPaise / 100).toFixed(2)}
+                        </td>
+                        <td className="py-3 px-4 align-top text-right font-mono text-orange-600 font-semibold">
+                          ₹{(refundedPaise / 100).toFixed(2)}
+                        </td>
+                        <td className="py-3 px-4 align-top space-y-1">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold ${payBadge.bg}`}
+                          >
+                            {payBadge.label}
+                          </span>
+                          <span className="block text-[10px] text-muted-foreground capitalize">
+                            Fulfillment: {order.fulfillment_status || order.status}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 align-top text-[10px] text-muted-foreground font-mono space-y-0.5">
+                          <div>Placed: {new Date(order.placed_at).toLocaleString("en-IN")}</div>
+                          <div>
+                            Captured:{" "}
+                            {order.captured_at || order.payment_verified_at
+                              ? new Date(order.captured_at || order.payment_verified_at!).toLocaleString("en-IN")
+                              : "—"}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 3. ORDER TABLE (Phase 2 Requirement B - Fits at desktop width without horizontal scroll) */}
+      {viewMode === "orders" && (
       <div className="rounded-2xl border border-border/80 bg-card shadow-xs overflow-hidden">
         {orders.length === 0 ? (
           <div className="py-16 text-center text-stone-400">
@@ -1147,8 +1393,10 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                           <span className="font-semibold text-foreground truncate" title={customerName}>
                             {customerName}
                           </span>
-                          <span className="text-[11px] text-muted-foreground truncate" title={customerEmail}>
-                            {customerEmail}
+                          <span className="text-[11px] text-muted-foreground truncate font-mono" title={customerEmail}>
+                            {order.shipping_address?.city
+                              ? `${order.shipping_address.city}, ${order.shipping_address.state}`
+                              : maskPhone(order.shipping_address?.phone) || "Patron on file"}
                           </span>
                         </div>
                       </td>
@@ -1438,6 +1686,7 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
           </>
         )}
       </div>
+      )}
 
       {/* 5. ORDER DETAIL DRAWER (Phase 2 Requirement C & D) */}
       {selectedDrawerOrder && (

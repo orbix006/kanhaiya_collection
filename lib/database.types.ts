@@ -867,11 +867,32 @@ export type Database = {
           customer_name: string
           customer_email: string
           customer_phone: string | null
+          fulfillment_status: string
+          shipping_status: string
+          razorpay_order_id: string | null
+          razorpay_payment_id: string | null
+          razorpay_signature: string | null
+          razorpay_refund_ids: Json
+          refund_records: Json
+          refunded_amount_paise: number
+          amount_paise: number | null
+          currency: string
+          gateway_payment_method: string | null
+          gateway_fee_paise: number | null
+          gateway_tax_paise: number | null
+          captured_at: string | null
+          payment_audit_log: Json
+          expires_at: string | null
+          payment_verified_at: string | null
+          stock_decremented: boolean
+          stock_restored: boolean
           shipping_address: Json
           subtotal: number
+          discount: number
           discount_total: number
           coupon_discount: number
           shipping_fee: number
+          tax: number
           tax_total: number
           tax_rate_percent: number
           prices_include_tax: boolean
@@ -881,12 +902,12 @@ export type Database = {
           is_read: boolean
           read_at: string | null
           read_by: string | null
-          status: 'pending' | 'in_progress' | 'delivered' | 'cancelled'
+          status: 'pending' | 'in_progress' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded'
           confirmed_at: string | null
           delivered_at: string | null
           cancelled_at: string | null
           payment_method: string
-          payment_status: 'pending' | 'paid' | 'failed' | 'partially_refunded' | 'refunded' | 'voided'
+          payment_status: 'created' | 'pending' | 'authorized' | 'captured' | 'paid' | 'failed' | 'partially_refunded' | 'cancelled' | 'refunded' | 'voided'
           notes: string | null
           created_at: string
           updated_at: string
@@ -901,8 +922,28 @@ export type Database = {
           customer_name?: string
           customer_email?: string
           customer_phone?: string | null
+          fulfillment_status?: string
+          shipping_status?: string
+          razorpay_order_id?: string | null
+          razorpay_payment_id?: string | null
+          razorpay_signature?: string | null
+          razorpay_refund_ids?: Json
+          refund_records?: Json
+          refunded_amount_paise?: number
+          amount_paise?: number | null
+          currency?: string
+          gateway_payment_method?: string | null
+          gateway_fee_paise?: number | null
+          gateway_tax_paise?: number | null
+          captured_at?: string | null
+          payment_audit_log?: Json
+          expires_at?: string | null
+          payment_verified_at?: string | null
+          stock_decremented?: boolean
+          stock_restored?: boolean
           shipping_address?: Json
           subtotal?: number
+          discount?: number
           discount_total?: number
           coupon_discount?: number
           shipping_fee?: number
@@ -915,12 +956,12 @@ export type Database = {
           is_read?: boolean
           read_at?: string | null
           read_by?: string | null
-          status?: 'pending' | 'in_progress' | 'delivered' | 'cancelled'
+          status?: 'pending' | 'in_progress' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded'
           confirmed_at?: string | null
           delivered_at?: string | null
           cancelled_at?: string | null
           payment_method?: string
-          payment_status?: 'pending' | 'paid' | 'failed' | 'partially_refunded' | 'refunded' | 'voided'
+          payment_status?: 'created' | 'pending' | 'authorized' | 'captured' | 'paid' | 'failed' | 'partially_refunded' | 'cancelled' | 'refunded' | 'voided'
           notes?: string | null
           created_at?: string
           updated_at?: string
@@ -935,11 +976,32 @@ export type Database = {
           customer_name?: string
           customer_email?: string
           customer_phone?: string | null
+          fulfillment_status?: string
+          shipping_status?: string
+          razorpay_order_id?: string | null
+          razorpay_payment_id?: string | null
+          razorpay_signature?: string | null
+          razorpay_refund_ids?: Json
+          refund_records?: Json
+          refunded_amount_paise?: number
+          amount_paise?: number | null
+          currency?: string
+          gateway_payment_method?: string | null
+          gateway_fee_paise?: number | null
+          gateway_tax_paise?: number | null
+          captured_at?: string | null
+          payment_audit_log?: Json
+          expires_at?: string | null
+          payment_verified_at?: string | null
+          stock_decremented?: boolean
+          stock_restored?: boolean
           shipping_address?: Json
           subtotal?: number
+          discount?: number
           discount_total?: number
           coupon_discount?: number
           shipping_fee?: number
+          tax?: number
           tax_total?: number
           tax_rate_percent?: number
           prices_include_tax?: boolean
@@ -949,17 +1011,47 @@ export type Database = {
           is_read?: boolean
           read_at?: string | null
           read_by?: string | null
-          status?: 'pending' | 'in_progress' | 'delivered' | 'cancelled'
+          status?: 'pending' | 'in_progress' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded'
           confirmed_at?: string | null
           delivered_at?: string | null
           cancelled_at?: string | null
           payment_method?: string
-          payment_status?: 'pending' | 'paid' | 'failed' | 'partially_refunded' | 'refunded' | 'voided'
+          payment_status?: 'created' | 'pending' | 'authorized' | 'captured' | 'paid' | 'failed' | 'partially_refunded' | 'cancelled' | 'refunded' | 'voided'
           notes?: string | null
           created_at?: string
           updated_at?: string
         }
         Relationships: any[]
+      }
+      razorpay_webhook_events: {
+        Row: {
+          event_id: string
+          event_type: string
+          razorpay_order_id: string | null
+          razorpay_payment_id: string | null
+          status: string
+          payload_hash: string
+          processed_at: string
+        }
+        Insert: {
+          event_id: string
+          event_type: string
+          razorpay_order_id?: string | null
+          razorpay_payment_id?: string | null
+          status?: string
+          payload_hash: string
+          processed_at?: string
+        }
+        Update: {
+          event_id?: string
+          event_type?: string
+          razorpay_order_id?: string | null
+          razorpay_payment_id?: string | null
+          status?: string
+          payload_hash?: string
+          processed_at?: string
+        }
+        Relationships: []
       }
       order_items: {
         Row: {
@@ -1982,6 +2074,18 @@ export type Database = {
         Args: { p_search?: string | null; p_page?: number; p_page_size?: number }
         Returns: { total: number; page: number; page_size: number; rows: any[] }
       }
+    }
+    Enums: {
+      user_role: 'admin' | 'user'
+      order_status: 'pending' | 'in_progress' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded'
+      payment_status: 'created' | 'pending' | 'authorized' | 'captured' | 'paid' | 'failed' | 'partially_refunded' | 'cancelled' | 'refunded' | 'voided'
+      address_type: 'shipping' | 'billing'
+      lead_status: 'new' | 'contacted' | 'converted' | 'closed'
+      contact_status: 'new' | 'in_progress' | 'resolved'
+      site_policy_type: 'privacy' | 'terms' | 'shipping' | 'return'
+    }
+    CompositeTypes: {
+      [_ in never]: never
     }
   }
 }

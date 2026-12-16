@@ -119,183 +119,62 @@
       "updated_at": "2026-11-24T04:29:46.613Z"
     }
   ],
-  "products": [],
+  "products": [
+    {
+      "id": "sec-prod-main-1797438636511",
+      "category_id": "cat-1",
+      "name": "Test Mode Panchaloha Krishna Idol",
+      "slug": "test-mode-panchaloha-krishna-1797438636511",
+      "description": "Test fixture item",
+      "brand": "Kanhaiya Collection",
+      "base_price": 2499,
+      "compare_at_price": 2999,
+      "stock_quantity": 8,
+      "sold_count": 2,
+      "is_active": true,
+      "is_featured_top_seller": false,
+      "image_url": "/images/hero-murti.jpg",
+      "created_at": "2026-12-16T16:30:36.511Z",
+      "updated_at": "2026-12-16T16:30:36.511Z",
+      "images": [
+        {
+          "image_url": "/images/hero-murti.jpg",
+          "display_order": 1,
+          "is_primary": true
+        }
+      ],
+      "variants": []
+    },
+    {
+      "id": "sec-prod-limited-1797438636511",
+      "category_id": "cat-1",
+      "name": "Limited Edition 1-Piece Brass Shankh",
+      "slug": "limited-brass-shankh-1797438636511",
+      "description": "Test fixture item",
+      "brand": "Kanhaiya Collection",
+      "base_price": 2100,
+      "compare_at_price": 2999,
+      "stock_quantity": 1,
+      "sold_count": 0,
+      "is_active": true,
+      "is_featured_top_seller": false,
+      "image_url": "/images/hero-murti.jpg",
+      "created_at": "2026-12-16T16:30:36.511Z",
+      "updated_at": "2026-12-16T16:30:36.511Z",
+      "images": [
+        {
+          "image_url": "/images/hero-murti.jpg",
+          "display_order": 1,
+          "is_primary": true
+        }
+      ],
+      "variants": []
+    }
+  ],
   "festive_offer": {
     "enabled": false,
     "title": "",
     "subtitle": "",
     "product_ids": []
-  },
-  "announcements": [],
-  "festive_campaigns": [],
-  "contactSubmissions": [
-    {
-      "id": "sub-1796147996468",
-      "name": "nina",
-      "email": "neon@gmail.com",
-      "phone": "7890765432",
-      "message": "seawe hhjgbvghbvnbvmbvb",
-      "status": "new",
-      "created_at": "2026-12-01T17:59:56.468Z",
-      "updated_at": "2026-12-01T17:59:56.468Z"
-    },
-    {
-      "id": "sub-1",
-      "name": "Sunil Narang",
-      "email": "sunil.narang@example.com",
-      "phone": "+91 98220 11223",
-      "message": "Seeking custom 24-inch brass Radha Krishna murti consecrated for new temple consecration in Varanasi.",
-      "status": "new",
-      "created_at": "2026-11-21T13:22:36.741Z",
-      "updated_at": "2026-11-21T13:22:36.742Z"
-    },
-    {
-      "id": "sub-2",
-      "name": "Ananya Deshmukh",
-      "email": "ananya.d@example.com",
-      "phone": "+91 97110 33445",
-      "message": "Would like to inquire about wholesale Akhand Diya gift packaging for Diwali corporate gifting.",
-      "status": "in_progress",
-      "created_at": "2026-11-20T05:22:36.742Z",
-      "updated_at": "2026-11-21T05:22:36.742Z"
-    },
-    {
-      "id": "sub-3",
-      "name": "Rajendra Prasad Goel",
-      "email": "rp.goel@heritagefoundation.org",
-      "phone": "+91 98334 55667",
-      "message": "Requesting certified chemical test report and brass purity guarantee certificate for temple bell installation.",
-      "status": "resolved",
-      "created_at": "2026-11-18T17:22:36.742Z",
-      "updated_at": "2026-11-20T23:22:36.742Z"
-    },
-    {
-      "id": "sub-4",
-      "name": "Dr. Malini Iyer",
-      "email": "malini.iyer@aims.edu.in",
-      "phone": "+91 94450 67890",
-      "message": "Can the Ashtalakshmi puja thali set be engraved with custom family kuladevata shlokas on the outer rim?",
-      "status": "new",
-      "created_at": "2026-11-21T15:22:36.742Z",
-      "updated_at": "2026-11-21T15:22:36.742Z"
-    }
-  ],
-  "leads": [
-    {
-      "id": "lead-1",
-      "name": "Sri Vrindavan Dham Trust",
-      "email": "trust@vrindavandham.org",
-      "phone": "+91 98100 44321",
-      "source": "Temple Bulk Order Inquiry",
-      "message": "Requested catalog and pricing schedule for 50+ brass murtis and 200 akhand deepams.",
-      "status": "new",
-      "created_at": "2026-11-21T11:22:36.742Z",
-      "updated_at": "2026-11-21T11:22:36.742Z"
-    },
-    {
-      "id": "lead-2",
-      "name": "Omkar Spiritual Boutique",
-      "email": "orders@omkarboutique.in",
-      "phone": "+91 98200 99887",
-      "source": "Wholesale Partner Portal",
-      "message": "Commercial retail inquiries for stocking Kanhaiya certified sambrani dhoop cones in Mumbai outlets.",
-      "status": "contacted",
-      "created_at": "2026-11-19T17:22:36.742Z",
-      "updated_at": "2026-11-20T21:22:36.742Z"
-    },
-    {
-      "id": "lead-3",
-      "name": "Aditi Mathur",
-      "email": "aditi.mathur@gmail.com",
-      "phone": "+91 91670 12345",
-      "source": "newsletter",
-      "message": "Subscribed to auspicious muhurat alerts and festival restock drops.",
-      "status": "converted",
-      "created_at": "2026-11-18T09:22:36.742Z",
-      "updated_at": "2026-11-20T17:22:36.742Z"
-    },
-    {
-      "id": "lead-4",
-      "name": "Gaurav Khandelwal",
-      "email": "gaurav.k@exports.com",
-      "phone": "+91 99880 76543",
-      "source": "popup",
-      "message": "Inquired about international air express shipping rates for Germany delivery.",
-      "status": "closed",
-      "created_at": "2026-11-16T17:22:36.742Z",
-      "updated_at": "2026-11-20T05:22:36.742Z"
-    }
-  ],
-  "responseNotes": [
-    {
-      "id": "note-1",
-      "inquiry_id": "sub-2",
-      "entity_type": "contact_submission",
-      "note": "Discussed bulk packaging options for Akhand Diya gift boxes over phone with Ananya. Sent digital catalog sample via mock note.",
-      "responder": "Admin (Amber)",
-      "created_at": "2026-11-21T05:22:36.742Z"
-    },
-    {
-      "id": "note-2",
-      "inquiry_id": "sub-3",
-      "entity_type": "contact_submission",
-      "note": "Emailed metallurgical brass certification doc and purity report. Client acknowledged receipt.",
-      "responder": "Admin (Amber)",
-      "created_at": "2026-11-20T23:22:36.742Z"
-    },
-    {
-      "id": "note-3",
-      "inquiry_id": "lead-2",
-      "entity_type": "lead",
-      "note": "Followed up with Omkar Spiritual Boutique buyer regarding sambrani cones consignment terms.",
-      "responder": "Admin (Amber)",
-      "created_at": "2026-11-20T21:22:36.742Z"
-    }
-  ],
-  "sitePolicies": [
-    {
-      "id": "pol-privacy",
-      "type": "privacy",
-      "title": "Privacy Policy",
-      "content": "### 1. Introduction & Devotional Commitment\nAt Kanhaiya Collection, protecting your privacy and spiritual sanctity is fundamental to our core values. This policy explains how we collect, store, and safeguard your personal details when you browse our sacred catalog or place orders.\n\n### 2. Information We Collect\n- **Personal Details**: Your full name, delivery address, contact telephone, and email address for order fulfillment.\n- **Payment Security**: Payment card and UPI transactions are encrypted and processed by RBI-authorized payment gateways. We never store credit/debit card numbers or CVVs on our servers.\n- **Account Preferences**: Saved addresses, wishlist items, and order history for smooth repeat worship preparations.\n\n### 3. Data Protection Standards\nWe do not sell, rent, or trade your contact information to external advertisers. All stored data is protected using industrial 256-bit SSL encryption.\n\n### 4. Your Rights\nYou may request an export of your stored personal details or request deletion of your account at any time by writing to care@kanhaiyacollection.com.",
-      "updated_at": "2026-10-01T10:00:00.000Z"
-    },
-    {
-      "id": "pol-terms",
-      "type": "terms",
-      "title": "Terms of Service",
-      "content": "### 1. Agreement to Spiritual Terms\nBy visiting Kanhaiya Collection or placing orders for brass murtis, akhand deepams, and puja accessories, you agree to comply with all applicable terms, conditions, and Indian commercial laws.\n\n### 2. Handcrafted Artisan Uniqueness\nBecause our brass statues, thalis, and bells are individually hand-cast and buffed by traditional artisans, minor variations in tone, weight, and polish are natural hallmarks of genuine handcrafting rather than defects.\n\n### 3. Pricing & Sacred Catalog Accuracy\nAll prices are displayed in Indian Rupees (INR) and are inclusive of GST. While we strive for extreme catalog accuracy, errors in stock or pricing will be promptly corrected upon discovery with immediate notification to the customer.\n\n### 4. Intellectual Property\nAll photographs, sacred descriptions, 3D idol scans, and logo emblems are proprietary intellectual property of Kanhaiya Collection and may not be copied or repurposed without written authorization.",
-      "updated_at": "2026-10-01T10:00:00.000Z"
-    },
-    {
-      "id": "pol-shipping",
-      "type": "shipping",
-      "title": "Shipping & Delivery Policy",
-      "content": "### 1. Dispatch & Transit Timelines\nAll standard orders are dispatched from our Varanasi artisan center within **24 to 48 business hours** following order confirmation.\n- **Metro Cities (Delhi, Mumbai, Bengaluru, Kolkata, Chennai)**: 2 to 4 business days.\n- **Rest of India**: 4 to 6 business days.\n- **International Deliveries**: 4 to 7 business days via air express courier.\n\n### 2. Free Shipping Threshold\nWe offer complimentary shipping across India on all prepaid orders exceeding **₹1,999**. For smaller orders under ₹1,999, a nominal flat rate of ₹99 is charged.\n\n### 3. Consecrated Fragile Packing\nBrass idols and borosilicate glass chimneys receive multi-layer bubble cushioning, styrofoam bracing, and rigid corrugated boxing to ensure unbroken arrival.",
-      "updated_at": "2026-10-01T10:00:00.000Z"
-    },
-    {
-      "id": "pol-return",
-      "type": "return",
-      "title": "Return & Refund Policy",
-      "content": "### 1. 7-Day Hassle-Free Returns\nWe desire that your sacred murti brings complete serenity to your home mandir. If you wish to return or exchange an item, you may request a return within **7 days of delivery**.\n\n### 2. Return Eligibility\n- The item must be in its original, undamaged condition with authentic brass tag seals, pooja boxes, and protective packaging intact.\n- Custom-engraved temple thalis or bespoke sanctum murtis cannot be returned unless damaged during transit.\n\n### 3. Refund Process\n- Reverse courier pickups are scheduled within 48 hours of return acceptance.\n- Refunds are credited to the original payment source (UPI/Bank/Card) within 3–5 working days following inspection at our fulfillment warehouse.",
-      "updated_at": "2026-10-01T10:00:00.000Z"
-    },
-    {
-      "id": "pol-cancellation",
-      "type": "cancellation",
-      "title": "Cancellation Policy",
-      "content": "### 1. Order Cancellation Window\nYou may cancel your sacred order free of charge at any time before the consignment is dispatched from our fulfillment center (typically within **24 hours** of order placement).\n\n### 2. How to Request Cancellation\n- Navigate to your account order history and click **Cancel Order**, or\n- Email **care@kanhaiyacollection.com** or call **+91 98290 12345** with your order number.\n\n### 3. Post-Dispatch Cancellations\nOnce an order has been handed over to our courier partner and a tracking AWB has been issued, it cannot be canceled in transit. You may instead refuse delivery upon arrival or initiate a return within 7 days.\n\n### 4. Refund on Cancellation\nFor prepaid orders canceled prior to dispatch, an immediate 100% refund is initiated back to your original payment mode (UPI, card, or net banking) and typically reflects within 24–48 banking hours.",
-      "updated_at": "2026-10-01T10:00:00.000Z"
-    },
-    {
-      "id": "pol-refund",
-      "type": "refund",
-      "title": "Refund Policy",
-      "content": "### 1. 7-Day Refund Commitment\nWe want you to have complete peace of mind when acquiring sacred brass idols, thalis, and temple textiles from Kanhaiya Collection. If you are not entirely satisfied, you may request a full refund within **7 days of delivery**.\n\n### 2. Refund Verification & Quality Inspection\n- All returned sacred items undergo inspection at our artisan center within 48 business hours of receipt.\n- Returned goods must be unblemished, in original brass tag seals, pooja boxes, and protective packaging.\n\n### 3. Refund Timelines & Payment Channels\n- **Prepaid Orders (UPI, Net Banking, Credit/Debit Cards)**: Credited to the original payment source within **3 to 5 business days**.\n- **Cash on Delivery (COD) Orders**: Refunded securely via instant UPI transfer or direct NEFT bank transfer upon receiving your verified bank details.\n\n### 4. Damaged or In-Transit Defect Protection\nIn the rare event of transit damage to brass idols or glass chimneys, report within 48 hours of delivery with photos to **care@kanhaiyacollection.com** for an instant priority replacement or full refund.",
-      "updated_at": "2026-10-01T10:00:00.000Z"
-    }
-  ],
-  "hero_banners": [],
-  "festiveCampaigns": []
+  }
 }

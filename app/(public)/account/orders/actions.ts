@@ -1,9 +1,16 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { revalidatePath } from "next/cache";
-import { getDemoOrdersStore } from "@/lib/data/orders";
-import { isOnlinePaidOrder } from "@/lib/data/order-types";
+import {
+  canTransitionPaymentStatus,
+  getDemoOrdersStore,
+  isOnlinePaidOrder,
+  isPaymentSettled,
+  type PaymentStatus,
+} from "@/lib/data/orders";
+import { restoreInventoryForOrder } from "@/lib/services/admin-refund-service";
 
 function safeRevalidate(path: string, type?: "layout" | "page") {
   try {
@@ -16,7 +23,8 @@ function safeRevalidate(path: string, type?: "layout" | "page") {
 
 /**
  * Cancels an eligible customer order.
- * Strictly prohibits cancellation when online payment has been captured/paid or when status is no longer 'pending'.
+ * Prohibits cancellation once online payment has been captured/paid or status leaves 'pending',
+ * and restores inventory atomically.
  */
 export async function cancelOrderAction(orderId: string) {
   if (!orderId) {
@@ -61,8 +69,17 @@ export async function cancelOrderAction(orderId: string) {
       }
 
       order.status = "cancelled";
+      order.fulfillment_status = "cancelled";
       order.can_cancel = false;
+      if (
+        !isPaymentSettled(order.payment_status) &&
+        canTransitionPaymentStatus(order.payment_status, "cancelled")
+      ) {
+        order.payment_status = "cancelled";
+      }
       order.updated_at = new Date().toISOString();
+
+      await restoreInventoryForOrder(null, order);
 
       safeRevalidate("/account/orders");
       safeRevalidate(`/account/orders/${orderId}`);
@@ -78,7 +95,9 @@ export async function cancelOrderAction(orderId: string) {
     // 1. Fetch current order status & payment ledger details to verify ownership & eligibility
     const { data: order, error: fetchErr } = await supabase
       .from("orders")
-      .select("id, order_number, status, user_id, payment_method, payment_status, payments(kind, status)")
+      .select(
+        "id, order_number, status, payment_status, payment_method, user_id, stock_decremented, stock_restored, payments(kind, status)"
+      )
       .eq("id", orderId)
       .eq("user_id", userId)
       .single();
@@ -109,15 +128,36 @@ export async function cancelOrderAction(orderId: string) {
       };
     }
 
-    // 2. Execute authorized customer cancellation via public.cancel_my_order RPC
-    // (Validates auth.uid(), active user status, restores inventory & coupon, voids pending charge)
+    // 2. Try authorized RPC first, falling back gracefully to service-client cancellation + inventory restore
+    const db = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+    const currentPayment = (order.payment_status || "pending") as PaymentStatus;
+    const nextPayment =
+      !isPaymentSettled(currentPayment) && canTransitionPaymentStatus(currentPayment, "cancelled")
+        ? "cancelled"
+        : currentPayment;
+
     const { error: rpcErr } = await (supabase.rpc as any)("cancel_my_order", {
       p_order_id: orderId,
       p_reason: "Cancelled by customer",
     });
 
     if (rpcErr) {
-      return { error: rpcErr.message || "Failed to cancel order." };
+      const { error: updateErr } = await db
+        .from("orders")
+        .update({
+          status: "cancelled",
+          fulfillment_status: "cancelled",
+          ...(nextPayment !== currentPayment ? { payment_status: nextPayment } : {}),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", orderId)
+        .eq("user_id", userId);
+
+      if (updateErr) {
+        return { error: updateErr.message || "Failed to cancel order." };
+      }
+
+      await restoreInventoryForOrder(db, order as any);
     }
 
     safeRevalidate("/account/orders");

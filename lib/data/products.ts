@@ -1084,7 +1084,7 @@ export async function checkUserReviewEligibility(
       )
       .eq("user_id", userId)
       .eq("order_items.product_id", productId)
-      .eq("payment_status", "paid");
+      .in("payment_status", ["captured", "paid"]);
 
     if (paidOrders && paidOrders.length > 0) {
       const qualifyingItem = (paidOrders[0].order_items as any)?.[0];

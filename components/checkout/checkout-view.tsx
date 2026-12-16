@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect, useRef } from "react";
+import { useState, useTransition, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -17,13 +17,13 @@ import {
   Lock,
   Building,
   Tag,
+  RefreshCw,
 } from "lucide-react";
 import type { CartSummary } from "@/lib/data/cart";
 import type { AddressItem } from "@/components/account/address-manager";
 import type { AddressSnapshot } from "@/lib/data/order-types";
 import {
   placeCodOrderAction,
-  createRazorpayOrderAction,
   recordFailedRazorpayPaymentAction,
 } from "@/app/(public)/checkout/actions";
 import { addAddressAction } from "@/app/(public)/account/actions";
@@ -52,6 +52,7 @@ function ensureRazorpayScriptLoaded(): Promise<boolean> {
         once: true,
       });
       existing.addEventListener("error", () => resolve(false), { once: true });
+      setTimeout(() => resolve(Boolean(window.Razorpay)), 6000);
       return;
     }
 
@@ -84,10 +85,14 @@ export function CheckoutView({
   const router = useRouter();
   const { t } = useI18n();
   const [isPending, startTransition] = useTransition();
-  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [isPaymentBusy, setIsPaymentBusy] = useState(false);
+  const [isReconciling, setIsReconciling] = useState(false);
+  const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [shippingPhoneError, setShippingPhoneError] = useState<string | null>(null);
   const [billingPhoneError, setBillingPhoneError] = useState<string | null>(null);
+  const paymentLockRef = useRef(false);
   const shippingPhoneRef = useRef<HTMLInputElement | null>(null);
   const billingPhoneRef = useRef<HTMLInputElement | null>(null);
 
@@ -192,6 +197,8 @@ export function CheckoutView({
   // Payment method: "cod" | "razorpay"
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "razorpay">("razorpay");
 
+  const PENDING_ORDER_STORAGE_KEY = "kc_pending_rzp_order_id";
+
   // Preload Razorpay Standard Checkout script and hydrate checkout draft on mount
   useEffect(() => {
     void ensureRazorpayScriptLoaded();
@@ -278,7 +285,7 @@ export function CheckoutView({
     paymentMethod,
   ]);
 
-  const dispatchCartEvent = (newCount: number) => {
+  const dispatchCartEvent = useCallback((newCount: number) => {
     if (typeof window !== "undefined") {
       window.dispatchEvent(
         new CustomEvent("cart:updated", {
@@ -286,7 +293,103 @@ export function CheckoutView({
         })
       );
     }
+  }, []);
+
+  const postJsonWithTimeout = async <T = Record<string, any>>(
+    url: string,
+    payload: Record<string, unknown>,
+    timeoutMs = 25000
+  ): Promise<{ ok: boolean; status: number; data: T }> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      const data = await response.json().catch(() => ({}));
+      return { ok: response.ok, status: response.status, data };
+    } finally {
+      clearTimeout(timer);
+    }
   };
+
+  const handleReconcilePendingOrder = useCallback(
+    async (orderIdToCheck: string, silentIfPending = false) => {
+      if (!orderIdToCheck) return;
+      setIsReconciling(true);
+      try {
+        const res = await postJsonWithTimeout<{
+          success?: boolean;
+          error?: string;
+          paymentStatus?: string;
+          note?: string;
+        }>("/api/payments/reconcile", { orderId: orderIdToCheck });
+
+        if (!res.ok) {
+          if (!silentIfPending) {
+            setErrorMessage(res.data?.error || "Could not reconcile payment status yet.");
+          }
+          return;
+        }
+
+        const pStatus = res.data?.paymentStatus;
+        if (pStatus === "captured" || pStatus === "paid") {
+          sessionStorage.removeItem(PENDING_ORDER_STORAGE_KEY);
+          setPendingOrderId(null);
+          dispatchCartEvent(0);
+          router.push(`/account/orders/${orderIdToCheck}?confirmed=true`);
+          return;
+        }
+
+        if (pStatus === "authorized") {
+          setStatusNotice(
+            "Payment is authorized with your bank and awaiting final capture confirmation. Your order will confirm automatically."
+          );
+          return;
+        }
+
+        if (pStatus === "cancelled" || pStatus === "failed") {
+          sessionStorage.removeItem(PENDING_ORDER_STORAGE_KEY);
+          setPendingOrderId(null);
+          if (!silentIfPending) {
+            setErrorMessage(
+              res.data?.note || "Previous payment attempt did not complete. Your bag items are safe to retry."
+            );
+          }
+          return;
+        }
+
+        if (!silentIfPending) {
+          setStatusNotice(
+            res.data?.note || "Payment confirmation is still pending at Razorpay."
+          );
+        }
+      } catch {
+        if (!silentIfPending) {
+          setErrorMessage("Network timeout while checking payment status. Please try again.");
+        }
+      } finally {
+        setIsReconciling(false);
+      }
+    },
+    [dispatchCartEvent, router]
+  );
+
+  // Reconcile any interrupted session after page refresh
+  useEffect(() => {
+    try {
+      const savedPendingId = sessionStorage.getItem(PENDING_ORDER_STORAGE_KEY);
+      if (savedPendingId) {
+        setPendingOrderId(savedPendingId);
+        handleReconcilePendingOrder(savedPendingId, true);
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [handleReconcilePendingOrder]);
 
   const getResolvedShippingAddress = (): AddressSnapshot | null => {
     if (selectedAddressId && selectedAddressId !== "new") {
@@ -328,11 +431,13 @@ export function CheckoutView({
     };
   };
 
-  const submitLockRef = useRef(false);
+  const handlePlaceOrder = async () => {
+    if (paymentLockRef.current || isPending || isPaymentBusy || isReconciling) {
+      return;
+    }
 
-  const handlePlaceOrder = () => {
-    if (submitLockRef.current || isProcessingPayment || isPending) return;
     setErrorMessage(null);
+    setStatusNotice(null);
     setShippingPhoneError(null);
     setBillingPhoneError(null);
     const shipping = getResolvedShippingAddress();
@@ -434,77 +539,129 @@ export function CheckoutView({
       addAddressAction(null, formData).catch(() => {});
     }
 
+    const appliedCouponCode = cart.applied_coupon?.code || null;
+
     if (paymentMethod === "cod") {
-      submitLockRef.current = true;
+      paymentLockRef.current = true;
       startTransition(async () => {
         try {
           const res = await placeCodOrderAction({
             shippingAddress: validatedShipping,
             billingAddress: validatedBilling,
             useSameBilling,
+            couponCode: appliedCouponCode,
             idempotencyKey: getCheckoutIdempotencyKey(),
           });
 
           if (res?.error) {
-            submitLockRef.current = false;
             setErrorMessage(res.error);
           } else if (res?.success) {
             clearPersistedCheckoutDraft();
             dispatchCartEvent(0);
-            router.push("/my-account/orders");
+            router.push(`/account/orders/${res.orderId}?confirmed=true`);
           }
         } catch {
-          submitLockRef.current = false;
           setErrorMessage("Unable to place your order right now. Please try again.");
+        } finally {
+          paymentLockRef.current = false;
         }
       });
       return;
     }
 
-    // Razorpay Standard Checkout Payment Flow
-    submitLockRef.current = true;
-    setIsProcessingPayment(true);
-    startTransition(async () => {
-      const res = await createRazorpayOrderAction({
+    // Hardened Razorpay Online Payment Flow
+    paymentLockRef.current = true;
+    setIsPaymentBusy(true);
+
+    try {
+      const createRes = await postJsonWithTimeout<{
+        success?: boolean;
+        error?: string;
+        orderId?: string;
+        razorpayOrderId?: string;
+        amount?: number;
+        currency?: string;
+        keyId?: string;
+        isTestMode?: boolean;
+        prefill?: { name?: string; email?: string; contact?: string };
+      }>("/api/payments/create-order", {
         shippingAddress: validatedShipping,
         billingAddress: validatedBilling,
         useSameBilling,
+        couponCode: appliedCouponCode,
         idempotencyKey: getCheckoutIdempotencyKey(),
       });
 
-      if (res?.error) {
-        submitLockRef.current = false;
-        setIsProcessingPayment(false);
-        setErrorMessage(res.error);
+      if (!createRes.ok || !createRes.data?.success) {
+        setErrorMessage(createRes.data?.error || "Failed to initialize Razorpay checkout session.");
+        paymentLockRef.current = false;
+        setIsPaymentBusy(false);
         return;
       }
 
-      const { orderId, razorpayOrderId, amount, currency, keyId, prefill } = res;
-      const resolvedKeyId = keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+      const { orderId, razorpayOrderId, amount, currency, keyId, prefill, isTestMode } =
+        createRes.data;
 
-      if (!resolvedKeyId || !razorpayOrderId) {
-        submitLockRef.current = false;
-        setIsProcessingPayment(false);
-        setErrorMessage("Unable to initialize Razorpay payment session. Please try again.");
+      if (!orderId || !razorpayOrderId || !keyId) {
+        setErrorMessage("Received an incomplete payment session from server. Please retry.");
+        paymentLockRef.current = false;
+        setIsPaymentBusy(false);
         return;
       }
 
-      const scriptReady = await ensureRazorpayScriptLoaded();
-      if (!scriptReady || typeof window.Razorpay === "undefined") {
-        submitLockRef.current = false;
-        setIsProcessingPayment(false);
+      try {
+        sessionStorage.setItem(PENDING_ORDER_STORAGE_KEY, orderId);
+      } catch {
+        // Ignore storage error
+      }
+      setPendingOrderId(orderId);
+
+      // Development-only sandbox mode when Razorpay keys/Checkout.js are unconfigured locally
+      const scriptLoaded = await ensureRazorpayScriptLoaded();
+      if (isTestMode && !scriptLoaded) {
+        const verifyRes = await postJsonWithTimeout<{
+          success?: boolean;
+          error?: string;
+          orderId?: string;
+          requiresCapture?: boolean;
+        }>("/api/payments/verify", {
+          orderId,
+          razorpayOrderId,
+          confirmDevSandbox: true,
+        });
+
+        if (!verifyRes.ok || !verifyRes.data?.success) {
+          setErrorMessage(verifyRes.data?.error || "Sandbox verification failed.");
+        } else if (verifyRes.data.requiresCapture) {
+          setStatusNotice("Payment is authorized and awaiting capture before confirmation.");
+        } else {
+          clearPersistedCheckoutDraft();
+          sessionStorage.removeItem(PENDING_ORDER_STORAGE_KEY);
+          setPendingOrderId(null);
+          dispatchCartEvent(0);
+          router.push(`/account/orders/${verifyRes.data.orderId}?confirmed=true`);
+        }
+        paymentLockRef.current = false;
+        setIsPaymentBusy(false);
+        return;
+      }
+
+      if (!scriptLoaded || typeof window.Razorpay === "undefined") {
         setErrorMessage(
-          "Unable to load Razorpay Checkout. Please check your network connection or disable ad blockers and try again."
+          "Unable to load Razorpay Checkout script. Please check your internet connection and retry."
         );
+        paymentLockRef.current = false;
+        setIsPaymentBusy(false);
         return;
       }
 
+      // Pass strictly server-generated order_id, amount, currency, and public key_id
       const options = {
-        key: resolvedKeyId,
+        key: keyId,
         amount,
         currency,
         name: "Kanhaiya Collection",
-        description: `Order Payment for ${cart.item_count} items`,
+        description: `Order Payment for ${cart.item_count} item(s)`,
         order_id: razorpayOrderId,
         prefill: {
           name: prefill?.name || "",
@@ -516,9 +673,11 @@ export function CheckoutView({
         },
         modal: {
           ondismiss: () => {
-            submitLockRef.current = false;
-            setIsProcessingPayment(false);
-            setErrorMessage("Payment cancelled. Your bag items remain intact.");
+            paymentLockRef.current = false;
+            setIsPaymentBusy(false);
+            setErrorMessage(
+              "Payment window was closed before confirmation. Your bag items remain safe — you can retry or verify payment status below."
+            );
           },
         },
         handler: async (response: {
@@ -526,76 +685,81 @@ export function CheckoutView({
           razorpay_order_id: string;
           razorpay_signature: string;
         }) => {
+          // Treat checkout handler strictly as a trigger to verify on the server
+          setIsPaymentBusy(true);
+          setErrorMessage(null);
           try {
-            const verifyResponse = await fetch("/api/verify-payment", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                order_id: orderId,
-              }),
+            const verifyRes = await postJsonWithTimeout<{
+              success?: boolean;
+              error?: string;
+              orderId?: string;
+              requiresCapture?: boolean;
+            }>("/api/payments/verify", {
+              orderId,
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
             });
 
-            const verifyRes = (await verifyResponse.json().catch(() => ({}))) as {
-              verified?: boolean;
-              success?: boolean;
-              orderId?: string;
-              error?: string;
-            };
-
-            if (!verifyResponse.ok || !verifyRes?.verified || !verifyRes?.success) {
-              submitLockRef.current = false;
-              setIsProcessingPayment(false);
+            if (!verifyRes.ok || !verifyRes.data?.success) {
               setErrorMessage(
-                verifyRes?.error ||
-                  "We could not confirm your payment yet. Please contact support if the amount was debited."
+                verifyRes.data?.error ||
+                  "Payment verification failed. Use Check Payment Status if money was debited."
               );
-              return;
+            } else if (verifyRes.data.requiresCapture) {
+              setStatusNotice(
+                "Payment authorized! Awaiting final capture confirmation before order dispatch."
+              );
+            } else {
+              clearPersistedCheckoutDraft();
+              try {
+                sessionStorage.removeItem(PENDING_ORDER_STORAGE_KEY);
+              } catch {
+                // Ignore
+              }
+              setPendingOrderId(null);
+              dispatchCartEvent(0);
+              router.push(`/account/orders/${verifyRes.data.orderId || orderId}?confirmed=true`);
             }
-
-            clearPersistedCheckoutDraft();
-            dispatchCartEvent(0);
-            router.push("/my-account/orders");
           } catch {
-            submitLockRef.current = false;
-            setIsProcessingPayment(false);
             setErrorMessage(
-              "Unable to verify payment right now. Please check your order history before retrying."
+              "Network interruption while verifying payment. Click 'Check Payment Status' to confirm safely."
             );
+          } finally {
+            paymentLockRef.current = false;
+            setIsPaymentBusy(false);
           }
         },
       };
 
-      try {
-        const rzp = new window.Razorpay(options);
-        rzp.on("payment.failed", (failedRes: any) => {
-          submitLockRef.current = false;
-          setIsProcessingPayment(false);
-          const failureDesc =
-            failedRes?.error?.description ||
-            failedRes?.error?.reason ||
-            "Payment failed at gateway. Your bag items remain intact. Please try again.";
-          setErrorMessage(failureDesc);
+      const rzp = new window.Razorpay(options);
+      rzp.on("payment.failed", (failedRes: any) => {
+        paymentLockRef.current = false;
+        setIsPaymentBusy(false);
+        const failureDesc =
+          failedRes?.error?.description ||
+          failedRes?.error?.reason ||
+          "Payment failed at gateway. Your bag items remain intact. Please try again.";
+        setErrorMessage(failureDesc);
 
-          if (orderId && razorpayOrderId) {
-            void recordFailedRazorpayPaymentAction({
-              orderId,
-              razorpayOrderId,
-              razorpayPaymentId: failedRes?.error?.metadata?.payment_id,
-              errorCode: failedRes?.error?.code,
-              errorDescription: failureDesc,
-            });
-          }
-        });
-        rzp.open();
-      } catch (err: any) {
-        submitLockRef.current = false;
-        setIsProcessingPayment(false);
-        setErrorMessage(err?.message || "Failed to open Razorpay payment gateway.");
-      }
-    });
+        if (orderId && razorpayOrderId) {
+          void recordFailedRazorpayPaymentAction({
+            orderId,
+            razorpayOrderId,
+            razorpayPaymentId: failedRes?.error?.metadata?.payment_id,
+            errorCode: failedRes?.error?.code,
+            errorDescription: failureDesc,
+          });
+        }
+      });
+      rzp.open();
+    } catch {
+      paymentLockRef.current = false;
+      setIsPaymentBusy(false);
+      setErrorMessage(
+        "Slow or interrupted network while initiating payment. Please check your connection and try again."
+      );
+    }
   };
 
   const activePricing = computeOrderTotals({
@@ -630,14 +794,50 @@ export function CheckoutView({
         </div>
       </div>
 
-      {/* Global Error Banner */}
+      {/* Global Error / Reconciliation Banner */}
       {errorMessage && (
-        <div className="mt-6 p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-sm flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold">{t("checkout.checkoutAlert")}</p>
-            <p className="text-xs mt-0.5 opacity-90">{errorMessage}</p>
+        <div className="mt-6 p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold">{t("checkout.checkoutAlert")}</p>
+              <p className="text-xs mt-0.5 opacity-90">{errorMessage}</p>
+            </div>
           </div>
+          {pendingOrderId && (
+            <button
+              type="button"
+              disabled={isReconciling}
+              onClick={() => handleReconcilePendingOrder(pendingOrderId)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background border border-destructive/30 text-foreground text-xs font-semibold hover:bg-muted transition-colors shrink-0 self-start sm:self-center"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isReconciling ? "animate-spin" : ""}`} />
+              <span>{isReconciling ? "Checking..." : "Check Payment Status"}</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {statusNotice && (
+        <div className="mt-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 text-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="h-5 w-5 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold">Payment Status Update</p>
+              <p className="text-xs mt-0.5 opacity-90">{statusNotice}</p>
+            </div>
+          </div>
+          {pendingOrderId && (
+            <button
+              type="button"
+              disabled={isReconciling}
+              onClick={() => handleReconcilePendingOrder(pendingOrderId)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background border border-amber-500/30 text-foreground text-xs font-semibold hover:bg-muted transition-colors shrink-0 self-start sm:self-center"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isReconciling ? "animate-spin" : ""}`} />
+              <span>{isReconciling ? "Checking..." : "Refresh Status"}</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -1203,13 +1403,13 @@ export function CheckoutView({
             <button
               type="button"
               onClick={handlePlaceOrder}
-              disabled={isPending || isProcessingPayment || cart.has_out_of_stock || cart.has_stock_exceeded}
+              disabled={isPending || isPaymentBusy || isReconciling || cart.has_out_of_stock || cart.has_stock_exceeded}
               className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground font-bold text-sm shadow-md hover:bg-primary/90 transition-all hover:scale-[1.01] disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isPending || isProcessingPayment ? (
+              {isPending || isPaymentBusy ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Processing Order...</span>
+                  <span>{isPaymentBusy ? "Completing Secure Payment..." : "Processing Order..."}</span>
                 </>
               ) : paymentMethod === "cod" ? (
                 <>

@@ -144,11 +144,38 @@ export function OrdersList({
   const getPaymentStatusBadge = (status: OrderDetails["payment_status"], method: string | null) => {
     const isCod = method === "cod";
 
-    if (status === "paid") {
+    if (status === "captured" || status === "paid") {
       return (
         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
           <CheckCircle2 className="h-3 w-3" />
-          <span>Paid Online</span>
+          <span>{isCod ? "Paid (COD)" : "Paid Online"}</span>
+        </span>
+      );
+    }
+
+    if (status === "authorized") {
+      return (
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+          <Clock className="h-3 w-3" />
+          <span>Authorized (Awaiting Capture)</span>
+        </span>
+      );
+    }
+
+    if (status === "refunded") {
+      return (
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-600 dark:text-orange-400">
+          <Clock className="h-3 w-3" />
+          <span>Refunded</span>
+        </span>
+      );
+    }
+
+    if (status === "cancelled") {
+      return (
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
+          <AlertCircle className="h-3 w-3" />
+          <span>Payment Cancelled</span>
         </span>
       );
     }

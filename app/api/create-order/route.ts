@@ -54,10 +54,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const currency =
+  const currencyRaw =
     typeof body?.currency === "string" && body.currency.trim()
       ? body.currency.trim().toUpperCase()
       : "INR";
+
+  if (currencyRaw !== "INR") {
+    return NextResponse.json(
+      { error: "Only INR currency is supported." },
+      { status: 400 }
+    );
+  }
 
   const receipt =
     typeof body?.receipt === "string" && body.receipt.trim()
@@ -74,7 +81,7 @@ export async function POST(request: NextRequest) {
   try {
     const order = await createRazorpayOrder({
       amount: Math.round(parsedAmount),
-      currency,
+      currency: "INR",
       receipt,
       requireConfigured: true,
     });

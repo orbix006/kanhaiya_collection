@@ -1,8 +1,18 @@
 const rawBusinessPhone = process.env.NEXT_PUBLIC_BUSINESS_PHONE?.trim() || "+91 8240262142";
 const cleanBusinessPhone = rawBusinessPhone.replace(/[\s\-()]/g, "");
-const whatsappDigits =
+const rawWhatsAppNumber =
+  process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.trim() ||
   process.env.NEXT_PUBLIC_BUSINESS_WHATSAPP?.trim() ||
-  cleanBusinessPhone.replace(/^\+/, "");
+  cleanBusinessPhone;
+const whatsappDigits =
+  rawWhatsAppNumber.replace(/\D/g, "") || cleanBusinessPhone.replace(/^\+/, "");
+
+export const OUTSIDE_WB_WHATSAPP_MESSAGE =
+  "Hi Kanhaiya Collection, I am ordering from outside West Bengal and would like to inquire about these products:";
+
+export function getWhatsAppOrderUrl(message: string = OUTSIDE_WB_WHATSAPP_MESSAGE): string {
+  return `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(message)}`;
+}
 
 export const MAX_LOVED_PRODUCTS = 8;
 export const MIN_LOVED_SECTION_PRODUCTS = 3;
@@ -25,7 +35,9 @@ export const CONTACT_CONFIG = {
   googleMapsUrl:
     process.env.NEXT_PUBLIC_GOOGLE_MAPS_URL?.trim() ||
     "https://maps.app.goo.gl/nVrrRFisJ8Kw3mE87",
+  whatsappNumber: whatsappDigits,
   whatsappUrl: `https://wa.me/${whatsappDigits}`,
+  outsideWbWhatsappUrl: getWhatsAppOrderUrl(OUTSIDE_WB_WHATSAPP_MESSAGE),
   phoneUrl: `tel:${cleanBusinessPhone}`,
   phoneDisplay: rawBusinessPhone,
   email: process.env.NEXT_PUBLIC_BUSINESS_EMAIL?.trim() || "care@kanhaiyacollection.com",

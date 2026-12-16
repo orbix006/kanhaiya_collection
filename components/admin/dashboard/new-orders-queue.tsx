@@ -268,12 +268,18 @@ export function NewOrdersQueue({ orders, onOrderUpdated }: NewOrdersQueueProps) 
                       <div className="flex flex-col gap-0.5 items-start">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                            order.payment_status === "paid"
+                            order.payment_status === "captured" || order.payment_status === "paid"
                               ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                              : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                              : order.payment_status === "authorized"
+                                ? "bg-blue-500/15 text-blue-700 dark:text-blue-400"
+                                : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
                           }`}
                         >
-                          {order.payment_status === "paid" ? "Paid" : "Payment Pending"}
+                          {order.payment_status === "captured" || order.payment_status === "paid"
+                            ? "Paid"
+                            : order.payment_status === "authorized"
+                              ? "Authorized"
+                              : "Payment Pending"}
                         </span>
                         <span className="text-[10px] text-muted-foreground truncate max-w-[120px]">
                           {order.payment_method || "Online UPI"}

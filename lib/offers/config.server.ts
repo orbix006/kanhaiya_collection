@@ -1,4 +1,6 @@
-import "server-only";
+if (typeof window !== "undefined") {
+  throw new Error("SECURITY VIOLATION: lib/offers/config.server.ts must never be imported in client code.");
+}
 
 import fs from "node:fs";
 import path from "node:path";

@@ -3,6 +3,7 @@ import { VisitorTracker } from "@/components/analytics/visitor-tracker";
 import { CinematicLoader } from "@/components/layout/cinematic-loader";
 import { getServerI18n, getServerLocale } from "@/lib/i18n/server";
 import "./globals.css";
+import { OutsideWbBanner } from "@/components/layout/outside-wb-banner";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -81,6 +82,7 @@ export default async function RootLayout({
       >
         <CinematicLoader />
         <VisitorTracker />
+        <OutsideWbBanner />
         {children}
       </body>
     </html>
