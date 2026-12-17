@@ -1,0 +1,139 @@
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
+import { getAllProducts, type Product } from "@/lib/store";
+
+export interface StoreReel {
+  id: string;
+  title: string;
+  video_url: string;
+  thumbnail_url: string | null;
+  instagram_url: string | null;
+  linked_product_id: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  linked_product: {
+    id: string;
+    name: string;
+    slug: string;
+    price: number;
+    image_url: string | null;
+  } | null;
+}
+
+function isReelsTableMissingError(error: any): boolean {
+  if (!error) return false;
+  const code = String(error.code || "");
+  const msg = String(error.message || "").toLowerCase();
+  return (
+    code === "PGRST205" ||
+    code === "42P01" ||
+    msg.includes("store_reels") ||
+    msg.includes("does not exist")
+  );
+}
+
+function mapReelRow(row: any, productMap: Map<string, Product>): StoreReel {
+  const linkedProd = row.linked_product_id
+    ? productMap.get(String(row.linked_product_id)) || null
+    : null;
+
+  return {
+    id: String(row.id),
+    title: row.title || "Sacred Shringar Reel",
+    video_url: row.video_url || "",
+    thumbnail_url: row.thumbnail_url || null,
+    instagram_url: row.instagram_url || null,
+    linked_product_id: row.linked_product_id ? String(row.linked_product_id) : null,
+    sort_order: Number(row.sort_order ?? 0),
+    is_active: row.is_active !== false,
+    created_at: row.created_at || new Date().toISOString(),
+    linked_product: linkedProd
+      ? {
+          id: linkedProd.id,
+          name: linkedProd.name,
+          slug: linkedProd.slug,
+          price: Number(linkedProd.base_price ?? 0),
+          image_url: linkedProd.image_url || null,
+        }
+      : null,
+  };
+}
+
+export async function getActiveStoreReels(): Promise<StoreReel[]> {
+  if (!isSupabaseConfigured()) return [];
+
+  try {
+    const [supabase, products] = await Promise.all([
+      createClient(),
+      getAllProducts(),
+    ]);
+    const productMap = new Map(products.map((p) => [p.id, p]));
+
+    const { data, error } = await (supabase as any)
+      .from("store_reels")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      if (isReelsTableMissingError(error)) {
+        console.warn("[getActiveStoreReels] store_reels table not migrated yet.");
+      } else {
+        console.warn("[getActiveStoreReels] Supabase query warning:", error.message);
+      }
+      return [];
+    }
+
+    if (!Array.isArray(data) || data.length === 0) {
+      return [];
+    }
+
+    return data
+      .map((row: any) => mapReelRow(row, productMap))
+      .filter((r) => Boolean(r.video_url || r.instagram_url));
+  } catch (err) {
+    console.warn("[getActiveStoreReels] Unexpected error:", err);
+    return [];
+  }
+}
+
+export async function getAllStoreReelsAdmin(): Promise<{
+  reels: StoreReel[];
+  tableMissing: boolean;
+}> {
+  if (!isSupabaseConfigured()) {
+    return { reels: [], tableMissing: false };
+  }
+
+  try {
+    const client = isSupabaseServiceConfigured()
+      ? createServiceClient()
+      : await createClient();
+    const [reelsRes, products] = await Promise.all([
+      (client as any)
+        .from("store_reels")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: false }),
+      getAllProducts(),
+    ]);
+
+    if (reelsRes.error) {
+      return {
+        reels: [],
+        tableMissing: isReelsTableMissingError(reelsRes.error),
+      };
+    }
+
+    const productMap = new Map(products.map((p) => [p.id, p]));
+    const reels = Array.isArray(reelsRes.data)
+      ? reelsRes.data.map((row: any) => mapReelRow(row, productMap))
+      : [];
+
+    return { reels, tableMissing: false };
+  } catch {
+    return { reels: [], tableMissing: false };
+  }
+}

@@ -152,14 +152,14 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-8">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#F8F3E9] border border-[#EAE2D5] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#C99A32] mb-3">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#B5D2E6] border border-[#B5D2E6] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#805232] mb-3">
             <ShoppingBag className="h-3.5 w-3.5" />
             <span>{t("shop.badge")}</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#29201D]">
+          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#1E2E3B]">
             {selectedCategory?.name || t("shop.title")}
           </h1>
-          <p className="mt-3 text-xs sm:text-sm text-[#776D64] font-normal leading-relaxed">
+          <p className="mt-3 text-xs sm:text-sm text-[#5A4638] font-normal leading-relaxed">
             {selectedCategory?.description || t("shop.subtitle")}
           </p>
         </div>

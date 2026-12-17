@@ -21,10 +21,10 @@ export default function SizeFinderPage() {
     >
       <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-8">
         <header className="text-center max-w-2xl mx-auto space-y-2.5">
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium text-[#29201D]">
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium text-[#1E2E3B]">
             Laddu Gopal Size Finder
           </h1>
-          <p className="text-sm sm:text-base text-[#776D64]">
+          <p className="text-sm sm:text-base text-[#5A4638]">
             Find your idol&apos;s exact size (0 to 14) in 3 simple steps and browse matching poshaks immediately.
           </p>
         </header>

@@ -94,22 +94,22 @@ export function FestiveOfferSection({
         className={`relative py-10 sm:py-20 ${
           isAmbientBgEnabled()
             ? "ambient-band-ivory"
-            : "bg-gradient-to-b from-[#FFFFFF] via-[#FFFCF5] to-[#FFFFFF]"
-        } border-b border-[#EAE2D5]/60 transition-colors`}
+            : "bg-gradient-to-b from-[#FFFFFF] via-[#FFF1E7] to-[#FFFFFF]"
+        } border-b border-[#B5D2E6]/60 transition-colors`}
       >
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-3xl border border-[#EAE2D5] bg-[#FFFFFF]/95 p-4 sm:p-8 lg:p-10 shadow-[0_8px_30px_rgba(41,32,29,0.05)]">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 sm:mb-10 gap-4 pb-5 border-b border-[#EAE2D5]">
+          <div className="rounded-3xl border border-[#B5D2E6] bg-[#FFFFFF]/95 p-4 sm:p-8 lg:p-10 shadow-[0_8px_30px_rgba(41,32,29,0.05)]">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 sm:mb-10 gap-4 pb-5 border-b border-[#B5D2E6]">
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFCF5] border border-[#EAE2D5] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#AE8128] mb-2.5 font-sans">
-                  <Flame className="h-3.5 w-3.5 text-[#C99A32]" />
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF1E7] border border-[#B5D2E6] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#805232] mb-2.5 font-sans">
+                  <Flame className="h-3.5 w-3.5 text-[#805232]" />
                   <span>Festive Campaign</span>
                 </div>
-                <h2 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-[#29201D]">
+                <h2 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-[#1E2E3B]">
                   {offer.title || "Festive Offerings"}
                 </h2>
                 {offer.subtitle && (
-                  <p className="mt-1.5 text-xs sm:text-sm text-[#776D64] font-sans font-normal max-w-xl">
+                  <p className="mt-1.5 text-xs sm:text-sm text-[#5A4638] font-sans font-normal max-w-xl">
                     {offer.subtitle}
                   </p>
                 )}
@@ -117,7 +117,7 @@ export function FestiveOfferSection({
 
               <Link
                 href="/shop"
-                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#800020] hover:bg-[#5B1025] text-xs sm:text-sm font-semibold text-[#FFFCF5] transition-all font-sans shrink-0 shadow-xs"
+                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#326080] hover:bg-[#244861] text-xs sm:text-sm font-semibold text-[#FFF1E7] transition-all font-sans shrink-0 shadow-xs"
               >
                 <span>Explore Festive Catalog</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 text-[#E5C77F]" />
@@ -180,33 +180,33 @@ export function FestiveOfferSection({
         isAmbientBgEnabled()
           ? "ambient-band-ivory"
           : "bg-[#FFFFFF]"
-      } border-b border-[#EAE2D5]/80 transition-colors select-none`}
+      } border-b border-[#B5D2E6]/80 transition-colors select-none`}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
         {/* Ivory White × Temple Gold × Tilak Maroon Editorial Campaign Showcase */}
-        <div className="rounded-3xl border border-[#EAE2D5] bg-[#FFFFFF]/95 p-4 sm:p-8 lg:p-10 shadow-[0_8px_30px_rgba(41,32,29,0.05)] space-y-6 sm:space-y-8 transition-all duration-300">
+        <div className="rounded-3xl border border-[#B5D2E6] bg-[#FFFFFF]/95 p-4 sm:p-8 lg:p-10 shadow-[0_8px_30px_rgba(41,32,29,0.05)] space-y-6 sm:space-y-8 transition-all duration-300">
           {/* Header Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#EAE2D5]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#B5D2E6]">
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2.5">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFCF5] border border-[#EAE2D5] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#AE8128] font-sans">
-                <Flame className="h-3.5 w-3.5 text-[#C99A32]" />
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF1E7] border border-[#B5D2E6] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#805232] font-sans">
+                <Flame className="h-3.5 w-3.5 text-[#805232]" />
                 <span>Festive Campaign</span>
                 {currentCampaign.discount_tag && (
-                  <span className="ml-1 pl-2 border-l border-[#C99A32]/40 text-[#800020] font-semibold">
+                  <span className="ml-1 pl-2 border-l border-[#805232]/40 text-[#326080] font-semibold">
                     {currentCampaign.discount_tag}
                   </span>
                 )}
               </div>
               {currentCampaign.coupon_code && (
-                <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#800020]/8 border border-[#800020]/25 text-[#800020] text-xs font-mono font-bold tracking-wider">
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#326080]/8 border border-[#326080]/25 text-[#326080] text-xs font-mono font-bold tracking-wider">
                   Code: {currentCampaign.coupon_code}
                 </span>
               )}
               {currentCampaign.ends_at && (
-                <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#FFFCF5] border border-[#EAE2D5] text-[#776D64] text-[11px] font-medium">
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#FFF1E7] border border-[#B5D2E6] text-[#5A4638] text-[11px] font-medium">
                   Valid till{" "}
                   {new Date(currentCampaign.ends_at).toLocaleDateString("en-IN", {
                     day: "2-digit",
@@ -216,11 +216,11 @@ export function FestiveOfferSection({
                 </span>
               )}
             </div>
-              <h2 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-[#29201D]">
+              <h2 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-[#1E2E3B]">
                 {currentCampaign.name}
               </h2>
               {currentCampaign.description && (
-                <p className="mt-2 text-xs sm:text-sm text-[#776D64] font-sans font-normal max-w-2xl leading-relaxed">
+                <p className="mt-2 text-xs sm:text-sm text-[#5A4638] font-sans font-normal max-w-2xl leading-relaxed">
                   {currentCampaign.description}
                 </p>
               )}
@@ -229,12 +229,12 @@ export function FestiveOfferSection({
             <div className="flex items-center gap-3 shrink-0">
               {/* Slideshow Controls (rendered if multiple campaigns) */}
               {activeCampaigns.length > 1 && (
-                <div className="flex items-center gap-1 bg-[#FFFCF5] p-1 rounded-xl border border-[#EAE2D5]">
+                <div className="flex items-center gap-1 bg-[#FFF1E7] p-1 rounded-xl border border-[#B5D2E6]">
                   <button
                     type="button"
                     onClick={handlePrev}
                     aria-label="Previous campaign"
-                    className="p-1.5 rounded-lg text-[#29201D] hover:bg-white hover:text-[#800020] transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg text-[#1E2E3B] hover:bg-white hover:text-[#326080] transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -242,7 +242,7 @@ export function FestiveOfferSection({
                     type="button"
                     onClick={() => setIsPaused(!isPaused)}
                     aria-label={isPaused ? "Resume slideshow" : "Pause slideshow"}
-                    className="p-1.5 rounded-lg text-[#29201D] hover:bg-white hover:text-[#800020] transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg text-[#1E2E3B] hover:bg-white hover:text-[#326080] transition-colors cursor-pointer"
                     title={isPaused ? "Resume rotation" : "Pause rotation"}
                   >
                     {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
@@ -251,7 +251,7 @@ export function FestiveOfferSection({
                     type="button"
                     onClick={handleNext}
                     aria-label="Next campaign"
-                    className="p-1.5 rounded-lg text-[#29201D] hover:bg-white hover:text-[#800020] transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg text-[#1E2E3B] hover:bg-white hover:text-[#326080] transition-colors cursor-pointer"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -260,7 +260,7 @@ export function FestiveOfferSection({
 
               <Link
                 href="/shop"
-                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#800020] hover:bg-[#5B1025] text-xs sm:text-sm font-semibold text-[#FFFCF5] transition-all font-sans shrink-0 shadow-xs"
+                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#326080] hover:bg-[#244861] text-xs sm:text-sm font-semibold text-[#FFF1E7] transition-all font-sans shrink-0 shadow-xs"
               >
                 <span>Explore All</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 text-[#E5C77F]" />
@@ -276,7 +276,7 @@ export function FestiveOfferSection({
 
             if (bannerImageUrl) {
               return (
-                <div className="group/banner relative w-full aspect-[16/9] sm:aspect-[21/9] lg:aspect-[24/9] min-h-[180px] max-h-[340px] rounded-2xl overflow-hidden border border-[#C99A32]/35 shadow-sm bg-[#29201D]">
+                <div className="group/banner relative w-full aspect-[16/9] sm:aspect-[21/9] lg:aspect-[24/9] min-h-[180px] max-h-[340px] rounded-2xl overflow-hidden border border-[#805232]/35 shadow-sm bg-[#1E2E3B]">
                   <Image
                     src={bannerImageUrl}
                     alt={currentCampaign.name}
@@ -289,15 +289,15 @@ export function FestiveOfferSection({
                     }
                     className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/banner:scale-[1.02]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#29201D]/85 via-[#29201D]/30 to-transparent pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#1E2E3B]/85 via-[#1E2E3B]/30 to-transparent pointer-events-none" />
                   <div className="absolute bottom-3 left-4 right-4 sm:bottom-5 sm:left-6 sm:right-6 text-white flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                     <div>
                       {discountValue > 0 && (
-                        <span className="inline-block px-3 py-1 rounded-full bg-[#800020] border border-[#C99A32]/50 text-[#FFFCF5] font-sans text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1.5 shadow-sm">
+                        <span className="inline-block px-3 py-1 rounded-full bg-[#326080] border border-[#805232]/50 text-[#FFF1E7] font-sans text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1.5 shadow-sm">
                           Special -{discountValue}% Off Selected Items
                         </span>
                       )}
-                      <h3 className="font-serif text-base sm:text-2xl font-medium tracking-tight text-[#FFFCF5]">
+                      <h3 className="font-serif text-base sm:text-2xl font-medium tracking-tight text-[#FFF1E7]">
                         {currentCampaign.name}
                       </h3>
                     </div>
@@ -308,7 +308,7 @@ export function FestiveOfferSection({
 
             return (
               /* Clean Devotional Bannerless Card: Never displays broken media tags */
-              <div className="relative w-full rounded-2xl overflow-hidden border border-[#C99A32]/40 bg-gradient-to-r from-[#5B1025] via-[#800020] to-[#5B1025] p-6 sm:p-8 text-[#FFFFFF] shadow-sm">
+              <div className="relative w-full rounded-2xl overflow-hidden border border-[#805232]/40 bg-gradient-to-r from-[#244861] via-[#326080] to-[#244861] p-6 sm:p-8 text-[#FFFFFF] shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1.5 max-w-2xl">
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#E5C77F] text-xs font-bold uppercase tracking-wider border border-[#E5C77F]/35 font-sans">
@@ -320,18 +320,18 @@ export function FestiveOfferSection({
                         </span>
                       )}
                     </div>
-                    <h3 className="font-serif text-xl sm:text-2xl lg:text-3xl font-medium text-[#FFFCF5]">
+                    <h3 className="font-serif text-xl sm:text-2xl lg:text-3xl font-medium text-[#FFF1E7]">
                       {currentCampaign.name}
                     </h3>
                     {currentCampaign.description && (
-                      <p className="text-xs sm:text-sm text-[#F8F3E9]/90 font-sans leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#B5D2E6]/90 font-sans leading-relaxed">
                         {currentCampaign.description}
                       </p>
                     )}
                   </div>
 
                   <div className="shrink-0">
-                    <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FFFCF5] text-[#800020] border border-[#E5C77F]/50 text-xs font-bold font-sans shadow-sm">
+                    <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FFF1E7] text-[#326080] border border-[#E5C77F]/50 text-xs font-bold font-sans shadow-sm">
                       <span>{campaignProducts.length} Sacred Items Featured</span>
                     </span>
                   </div>
@@ -349,7 +349,7 @@ export function FestiveOfferSection({
               />
             </div>
           ) : (
-            <div className="p-8 text-center rounded-2xl border border-dashed border-[#EAE2D5] bg-[#FFFCF5]/60 text-xs text-[#776D64]">
+            <div className="p-8 text-center rounded-2xl border border-dashed border-[#B5D2E6] bg-[#FFF1E7]/60 text-xs text-[#5A4638]">
               No products currently assigned to this festive campaign.
             </div>
           )}
@@ -363,8 +363,8 @@ export function FestiveOfferSection({
                   onClick={() => setCurrentIndex(idx)}
                   className={`h-2 rounded-full transition-all cursor-pointer ${
                     idx === currentIndex
-                      ? "w-7 bg-[#800020]"
-                      : "w-2 bg-[#EAE2D5] hover:bg-[#C99A32]"
+                      ? "w-7 bg-[#326080]"
+                      : "w-2 bg-[#B5D2E6] hover:bg-[#805232]"
                   }`}
                   aria-label={`Jump to campaign slide ${idx + 1}`}
                 />

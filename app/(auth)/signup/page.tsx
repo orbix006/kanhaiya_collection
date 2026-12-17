@@ -235,44 +235,44 @@ export default function SignupPage() {
   // Confirmation screen shown after successful account creation requiring email verification
   if (verificationState) {
     return (
-      <div className="w-full max-w-md p-5 sm:p-8 space-y-5 sm:space-y-6 bg-[#FFFFFF] border border-[#EAE2D5] rounded-2xl shadow-[0_12px_40px_rgba(59,36,22,0.08)] font-sans">
+      <div className="w-full max-w-md p-5 sm:p-8 space-y-5 sm:space-y-6 bg-[#FFFFFF] border border-[#B5D2E6] rounded-2xl shadow-[0_12px_40px_rgba(59,36,22,0.08)] font-sans">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={handleChangeEmail}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#776D64] hover:text-[#29201D] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5A4638] hover:text-[#1E2E3B] transition-colors cursor-pointer"
           >
-            <Pencil className="h-3.5 w-3.5 text-[#C99A32]" />
+            <Pencil className="h-3.5 w-3.5 text-[#805232]" />
             <span>Change email</span>
           </button>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFCF5] border border-[#EAE2D5] px-2.5 py-1 text-[11px] font-medium text-[#776D64]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#C99A32]" />
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF1E7] border border-[#B5D2E6] px-2.5 py-1 text-[11px] font-medium text-[#5A4638]">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#805232]" />
             Email Verification Required
           </span>
         </div>
 
         <div className="flex flex-col items-center text-center space-y-3">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFFCF5] border border-[#EAE2D5] shadow-2xs">
-            <MailCheck className="h-7 w-7 text-[#C99A32]" />
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF1E7] border border-[#B5D2E6] shadow-2xs">
+            <MailCheck className="h-7 w-7 text-[#805232]" />
           </div>
-          <h1 className="font-serif text-2xl sm:text-[26px] font-semibold tracking-tight text-[#29201D]">
+          <h1 className="font-serif text-2xl sm:text-[26px] font-semibold tracking-tight text-[#1E2E3B]">
             Verify Your Email Address
           </h1>
-          <p className="text-xs sm:text-sm text-[#776D64] leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#5A4638] leading-relaxed">
             Your account has been created successfully. We&apos;ve sent a verification link to your email address. Please verify your email before logging in.
           </p>
         </div>
 
-        <div className="rounded-xl bg-[#FFFFFF] border border-[#EAE2D5] p-3.5 flex items-center justify-between gap-3">
+        <div className="rounded-xl bg-[#FFFFFF] border border-[#B5D2E6] p-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFFCF5] border border-[#EAE2D5]">
-              <Mail className="h-4 w-4 text-[#C99A32]" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF1E7] border border-[#B5D2E6]">
+              <Mail className="h-4 w-4 text-[#805232]" />
             </div>
             <div className="min-w-0 text-left">
-              <p className="text-[11px] uppercase tracking-wider font-medium text-[#776D64]">
+              <p className="text-[11px] uppercase tracking-wider font-medium text-[#5A4638]">
                 Verification email sent to
               </p>
-              <p className="text-sm font-medium text-[#29201D] truncate">
+              <p className="text-sm font-medium text-[#1E2E3B] truncate">
                 {verificationState.email}
               </p>
             </div>
@@ -304,7 +304,7 @@ export default function SignupPage() {
             type="button"
             onClick={handleResendEmail}
             disabled={isResending}
-            className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-[#800020] text-white font-medium text-sm hover:bg-[#5B1025] transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-sm cursor-pointer"
+            className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-[#326080] text-white font-medium text-sm hover:bg-[#244861] transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-sm cursor-pointer"
           >
             {isResending ? (
               <>
@@ -323,20 +323,20 @@ export default function SignupPage() {
             type="button"
             onClick={handleChangeEmail}
             disabled={isResending}
-            className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl border border-[#EAE2D5] bg-[#FFFFFF] text-[#29201D] font-medium text-sm hover:bg-[#FFFCF5] transition-colors disabled:opacity-60 cursor-pointer"
+            className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl border border-[#B5D2E6] bg-[#FFFFFF] text-[#1E2E3B] font-medium text-sm hover:bg-[#FFF1E7] transition-colors disabled:opacity-60 cursor-pointer"
           >
-            <Pencil className="h-4 w-4 text-[#C99A32]" />
+            <Pencil className="h-4 w-4 text-[#805232]" />
             <span>Change Email Address</span>
           </button>
         </div>
 
-        <div className="pt-2 border-t border-[#EAE2D5]/70 text-center space-y-2">
-          <p className="text-xs text-[#776D64]">
+        <div className="pt-2 border-t border-[#B5D2E6]/70 text-center space-y-2">
+          <p className="text-xs text-[#5A4638]">
             Already clicked the verification link in your inbox?
           </p>
           <Link
             href="/login"
-            className="inline-flex items-center justify-center gap-1.5 text-sm font-medium text-[#C99A32] hover:underline"
+            className="inline-flex items-center justify-center gap-1.5 text-sm font-medium text-[#805232] hover:underline"
           >
             <span>Go to Sign In</span>
             <ArrowRight className="h-4 w-4" />
@@ -347,32 +347,32 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="w-full max-w-md p-5 sm:p-8 space-y-5 sm:space-y-6 bg-[#FFFFFF] border border-[#EAE2D5] rounded-2xl shadow-[0_12px_40px_rgba(59,36,22,0.08)] font-sans">
+    <div className="w-full max-w-md p-5 sm:p-8 space-y-5 sm:space-y-6 bg-[#FFFFFF] border border-[#B5D2E6] rounded-2xl shadow-[0_12px_40px_rgba(59,36,22,0.08)] font-sans">
       <div className="flex items-center justify-between gap-2">
         <BackButton fallbackHref="/login" label="Back" />
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFCF5] border border-[#EAE2D5] px-2.5 py-1 text-[11px] font-medium text-[#776D64]">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#C99A32]" />
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF1E7] border border-[#B5D2E6] px-2.5 py-1 text-[11px] font-medium text-[#5A4638]">
+          <ShieldCheck className="h-3.5 w-3.5 text-[#805232]" />
           Secure Registration
         </span>
       </div>
 
       <div className="flex flex-col items-center text-center space-y-2">
         <Link href="/" className="flex items-center gap-2.5 group transition-opacity">
-          <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-white border border-[#EAE2D5] ring-1 ring-[#C99A32]/20 p-1 overflow-hidden shrink-0 shadow-2xs">
+          <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-white border border-[#B5D2E6] ring-1 ring-[#805232]/20 p-1 overflow-hidden shrink-0 shadow-2xs">
             <img
               src="/logo.png"
               alt="Kanhaiya Collection Logo"
               className="h-full w-full object-contain"
             />
           </div>
-          <span className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-[#29201D]">
+          <span className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-[#1E2E3B]">
             Kanhaiya Collection
           </span>
         </Link>
-        <h1 className="font-serif text-2xl sm:text-[26px] font-semibold tracking-tight text-[#29201D] pt-2">
+        <h1 className="font-serif text-2xl sm:text-[26px] font-semibold tracking-tight text-[#1E2E3B] pt-2">
           Create an Account
         </h1>
-        <p className="text-xs sm:text-sm text-[#776D64] font-normal">
+        <p className="text-xs sm:text-sm text-[#5A4638] font-normal">
           Sign up to track orders, manage addresses, and shop securely
         </p>
       </div>
@@ -390,13 +390,13 @@ export default function SignupPage() {
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="space-y-1.5 text-left">
           <label
-            className="text-xs font-medium uppercase tracking-wider text-[#776D64]"
+            className="text-xs font-medium uppercase tracking-wider text-[#5A4638]"
             htmlFor="fullName"
           >
             Full Name
           </label>
           <div className="relative">
-            <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#776D64]/75" />
+            <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5A4638]/75" />
             <input
               ref={fullNameInputRef}
               id="fullName"
@@ -408,8 +408,8 @@ export default function SignupPage() {
               onChange={(e) => setFullName(e.target.value)}
               disabled={isSubmitting}
               placeholder="Your Name"
-              className={`w-full h-11 pl-10 pr-3.5 rounded-xl border bg-[#FFFFFF] text-sm text-[#29201D] placeholder-[#776D64]/60 focus:outline-none focus:ring-2 focus:ring-[#C99A32]/35 focus:border-[#C99A32] transition-colors disabled:opacity-60 ${
-                errorField === "fullName" ? "border-red-400" : "border-[#EAE2D5]"
+              className={`w-full h-11 pl-10 pr-3.5 rounded-xl border bg-[#FFFFFF] text-sm text-[#1E2E3B] placeholder-[#5A4638]/60 focus:outline-none focus:ring-2 focus:ring-[#805232]/35 focus:border-[#805232] transition-colors disabled:opacity-60 ${
+                errorField === "fullName" ? "border-red-400" : "border-[#B5D2E6]"
               }`}
             />
           </div>
@@ -417,13 +417,13 @@ export default function SignupPage() {
 
         <div className="space-y-1.5 text-left">
           <label
-            className="text-xs font-medium uppercase tracking-wider text-[#776D64]"
+            className="text-xs font-medium uppercase tracking-wider text-[#5A4638]"
             htmlFor="email"
           >
             Email Address
           </label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#776D64]/75" />
+            <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5A4638]/75" />
             <input
               ref={emailInputRef}
               id="email"
@@ -435,8 +435,8 @@ export default function SignupPage() {
               onChange={(e) => setEmail(e.target.value)}
               disabled={isSubmitting}
               placeholder="you@example.com"
-              className={`w-full h-11 pl-10 pr-3.5 rounded-xl border bg-[#FFFFFF] text-sm text-[#29201D] placeholder-[#776D64]/60 focus:outline-none focus:ring-2 focus:ring-[#C99A32]/35 focus:border-[#C99A32] transition-colors disabled:opacity-60 ${
-                errorField === "email" ? "border-red-400" : "border-[#EAE2D5]"
+              className={`w-full h-11 pl-10 pr-3.5 rounded-xl border bg-[#FFFFFF] text-sm text-[#1E2E3B] placeholder-[#5A4638]/60 focus:outline-none focus:ring-2 focus:ring-[#805232]/35 focus:border-[#805232] transition-colors disabled:opacity-60 ${
+                errorField === "email" ? "border-red-400" : "border-[#B5D2E6]"
               }`}
             />
           </div>
@@ -444,7 +444,7 @@ export default function SignupPage() {
 
         <div className="space-y-1.5 text-left">
           <label
-            className="text-xs font-medium uppercase tracking-wider text-[#776D64]"
+            className="text-xs font-medium uppercase tracking-wider text-[#5A4638]"
             htmlFor="phone"
           >
             Phone Number
@@ -454,15 +454,15 @@ export default function SignupPage() {
             <div className="relative shrink-0">
               <div
                 aria-hidden="true"
-                className={`h-11 px-2.5 sm:px-3 inline-flex items-center justify-between gap-1.5 rounded-xl border bg-[#FFFFFF] text-sm text-[#29201D] min-w-[92px] sm:min-w-[104px] transition-colors ${
-                  errorField === "phone" ? "border-red-400" : "border-[#EAE2D5]"
+                className={`h-11 px-2.5 sm:px-3 inline-flex items-center justify-between gap-1.5 rounded-xl border bg-[#FFFFFF] text-sm text-[#1E2E3B] min-w-[92px] sm:min-w-[104px] transition-colors ${
+                  errorField === "phone" ? "border-red-400" : "border-[#B5D2E6]"
                 } ${isSubmitting ? "opacity-60" : ""}`}
               >
                 <span className="text-base leading-none">{selectedCountry.flag}</span>
                 <span className="tabular-nums text-xs sm:text-sm font-semibold">
                   {selectedCountry.dialCode}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#776D64]" />
+                <ChevronDown className="h-3.5 w-3.5 text-[#5A4638]" />
               </div>
               <select
                 id="countryCode"
@@ -483,7 +483,7 @@ export default function SignupPage() {
 
             {/* National / International Phone Input */}
             <div className="relative flex-1 min-w-0">
-              <Phone className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#776D64]/75" />
+              <Phone className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5A4638]/75" />
               <input
                 ref={phoneInputRef}
                 id="phone"
@@ -496,13 +496,13 @@ export default function SignupPage() {
                 onChange={(e) => handlePhoneChange(e.target.value)}
                 disabled={isSubmitting}
                 placeholder={selectedCountry.example}
-                className={`w-full h-11 pl-10 pr-3.5 rounded-xl border bg-[#FFFFFF] text-sm text-[#29201D] placeholder-[#776D64]/60 focus:outline-none focus:ring-2 focus:ring-[#C99A32]/35 focus:border-[#C99A32] transition-colors disabled:opacity-60 ${
-                  errorField === "phone" ? "border-red-400" : "border-[#EAE2D5]"
+                className={`w-full h-11 pl-10 pr-3.5 rounded-xl border bg-[#FFFFFF] text-sm text-[#1E2E3B] placeholder-[#5A4638]/60 focus:outline-none focus:ring-2 focus:ring-[#805232]/35 focus:border-[#805232] transition-colors disabled:opacity-60 ${
+                  errorField === "phone" ? "border-red-400" : "border-[#B5D2E6]"
                 }`}
               />
             </div>
           </div>
-          <p className="text-[11px] text-[#776D64]/85">
+          <p className="text-[11px] text-[#5A4638]/85">
             {selectedCountry.name} ({selectedCountry.dialCode}) &middot; e.g.{" "}
             {selectedCountry.dialCode} {selectedCountry.example}
           </p>
@@ -510,13 +510,13 @@ export default function SignupPage() {
 
         <div className="space-y-1.5 text-left">
           <label
-            className="text-xs font-medium uppercase tracking-wider text-[#776D64]"
+            className="text-xs font-medium uppercase tracking-wider text-[#5A4638]"
             htmlFor="password"
           >
             Password
           </label>
           <div className="relative">
-            <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#776D64]/75" />
+            <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5A4638]/75" />
             <input
               ref={passwordInputRef}
               id="password"
@@ -529,8 +529,8 @@ export default function SignupPage() {
               onChange={(e) => setPassword(e.target.value)}
               disabled={isSubmitting}
               placeholder="Minimum 6 characters"
-              className={`w-full h-11 pl-10 pr-11 rounded-xl border bg-[#FFFFFF] text-sm text-[#29201D] placeholder-[#776D64]/60 focus:outline-none focus:ring-2 focus:ring-[#C99A32]/35 focus:border-[#C99A32] transition-colors disabled:opacity-60 ${
-                errorField === "password" ? "border-red-400" : "border-[#EAE2D5]"
+              className={`w-full h-11 pl-10 pr-11 rounded-xl border bg-[#FFFFFF] text-sm text-[#1E2E3B] placeholder-[#5A4638]/60 focus:outline-none focus:ring-2 focus:ring-[#805232]/35 focus:border-[#805232] transition-colors disabled:opacity-60 ${
+                errorField === "password" ? "border-red-400" : "border-[#B5D2E6]"
               }`}
             />
             <button
@@ -539,7 +539,7 @@ export default function SignupPage() {
               disabled={isSubmitting}
               aria-label={showPassword ? "Hide password" : "Show password"}
               aria-pressed={showPassword}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-[#776D64] hover:text-[#29201D] hover:bg-[#FFFCF5] focus:outline-none focus:ring-2 focus:ring-[#C99A32]/35 transition-colors cursor-pointer disabled:opacity-50"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-[#5A4638] hover:text-[#1E2E3B] hover:bg-[#FFF1E7] focus:outline-none focus:ring-2 focus:ring-[#805232]/35 transition-colors cursor-pointer disabled:opacity-50"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -552,13 +552,13 @@ export default function SignupPage() {
 
         <div className="space-y-1.5 text-left">
           <label
-            className="text-xs font-medium uppercase tracking-wider text-[#776D64]"
+            className="text-xs font-medium uppercase tracking-wider text-[#5A4638]"
             htmlFor="confirmPassword"
           >
             Confirm Password
           </label>
           <div className="relative">
-            <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#776D64]/75" />
+            <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5A4638]/75" />
             <input
               id="confirmPassword"
               name="confirmPassword"
@@ -570,8 +570,8 @@ export default function SignupPage() {
               onChange={(e) => setConfirmPassword(e.target.value)}
               disabled={isSubmitting}
               placeholder="Re-enter password"
-              className={`w-full h-11 pl-10 pr-11 rounded-xl border bg-[#FFFFFF] text-sm text-[#29201D] placeholder-[#776D64]/60 focus:outline-none focus:ring-2 focus:ring-[#C99A32]/35 focus:border-[#C99A32] transition-colors disabled:opacity-60 ${
-                errorField === "confirmPassword" ? "border-red-400" : "border-[#EAE2D5]"
+              className={`w-full h-11 pl-10 pr-11 rounded-xl border bg-[#FFFFFF] text-sm text-[#1E2E3B] placeholder-[#5A4638]/60 focus:outline-none focus:ring-2 focus:ring-[#805232]/35 focus:border-[#805232] transition-colors disabled:opacity-60 ${
+                errorField === "confirmPassword" ? "border-red-400" : "border-[#B5D2E6]"
               }`}
             />
             <button
@@ -580,7 +580,7 @@ export default function SignupPage() {
               disabled={isSubmitting}
               aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
               aria-pressed={showConfirmPassword}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-[#776D64] hover:text-[#29201D] hover:bg-[#FFFCF5] focus:outline-none focus:ring-2 focus:ring-[#C99A32]/35 transition-colors cursor-pointer disabled:opacity-50"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-[#5A4638] hover:text-[#1E2E3B] hover:bg-[#FFF1E7] focus:outline-none focus:ring-2 focus:ring-[#805232]/35 transition-colors cursor-pointer disabled:opacity-50"
             >
               {showConfirmPassword ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -594,7 +594,7 @@ export default function SignupPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-[#800020] text-white font-medium text-sm hover:bg-[#5B1025] transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-sm cursor-pointer"
+          className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-[#326080] text-white font-medium text-sm hover:bg-[#244861] transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-sm cursor-pointer"
         >
           {isSubmitting ? (
             <>
@@ -610,9 +610,9 @@ export default function SignupPage() {
         </button>
       </form>
 
-      <div className="pt-2 border-t border-[#EAE2D5]/70 text-center text-xs sm:text-sm text-[#776D64]">
+      <div className="pt-2 border-t border-[#B5D2E6]/70 text-center text-xs sm:text-sm text-[#5A4638]">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium text-[#C99A32] hover:underline">
+        <Link href="/login" className="font-medium text-[#805232] hover:underline">
           Sign in
         </Link>
       </div>

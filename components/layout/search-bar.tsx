@@ -202,11 +202,11 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
         onSubmit={handleSubmit}
         className={`relative flex items-center w-full h-10 px-3.5 rounded-full border transition-all duration-200 ${
           isFocused
-            ? "border-[#C99A32] bg-white ring-2 ring-[#C99A32]/15 shadow-sm"
-            : "border-[#EAE2D5] bg-white hover:bg-[#FFFFFF] hover:border-[#C99A32]/40 shadow-2xs"
+            ? "border-[#805232] bg-white ring-2 ring-[#805232]/15 shadow-sm"
+            : "border-[#B5D2E6] bg-white hover:bg-[#FFFFFF] hover:border-[#805232]/40 shadow-2xs"
         }`}
       >
-        <Search className="h-4 w-4 text-[#776D64] shrink-0" aria-hidden="true" />
+        <Search className="h-4 w-4 text-[#5A4638] shrink-0" aria-hidden="true" />
 
         {/* Text Input with Dynamic Animated Rotating Placeholder */}
         <div className="relative flex-1 h-full mx-2 flex items-center overflow-hidden">
@@ -225,13 +225,13 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
             }}
             onFocus={() => setIsFocused(true)}
             aria-label="Search products and categories"
-            className="w-full h-full bg-transparent text-sm text-[#29201D] placeholder-transparent font-normal focus:outline-none"
+            className="w-full h-full bg-transparent text-sm text-[#1E2E3B] placeholder-transparent font-normal focus:outline-none"
           />
 
           {/* Animated Rotating Placeholder overlay when input is empty */}
           {!query && (
             <span
-              className={`pointer-events-none absolute left-0 text-xs sm:text-sm text-[#776D64]/80 font-normal transition-all duration-250 ${
+              className={`pointer-events-none absolute left-0 text-xs sm:text-sm text-[#5A4638]/80 font-normal transition-all duration-250 ${
                 isFading ? "opacity-0 -translate-y-1.5" : "opacity-100 translate-y-0"
               }`}
             >
@@ -251,7 +251,7 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
               setIsSearching(false);
             }}
             aria-label="Clear search query"
-            className="p-1 rounded-full text-[#776D64] hover:text-[#29201D] hover:bg-[#EAE2D5]/50 transition-colors cursor-pointer"
+            className="p-1 rounded-full text-[#5A4638] hover:text-[#1E2E3B] hover:bg-[#B5D2E6]/50 transition-colors cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -260,7 +260,7 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
 
       {/* Live Search Results Dropdown */}
       {showDropdown && (
-        <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white border border-[#EAE2D5] rounded-2xl shadow-xl overflow-hidden p-3 animate-in fade-in-50 slide-in-from-top-1 duration-150 max-h-[75vh] overflow-y-auto font-sans">
+        <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white border border-[#B5D2E6] rounded-2xl shadow-xl overflow-hidden p-3 animate-in fade-in-50 slide-in-from-top-1 duration-150 max-h-[75vh] overflow-y-auto font-sans">
           {isSearching ? (
             showDelayedSkeleton ? (
               <SearchDropdownSkeleton />
@@ -272,11 +272,11 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
               <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-600">
                 <AlertCircle className="h-4 w-4" />
               </div>
-              <p className="text-xs font-medium text-[#29201D]">{searchError}</p>
+              <p className="text-xs font-medium text-[#1E2E3B]">{searchError}</p>
               <button
                 type="button"
                 onClick={() => void executeProductSearch(query.trim())}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#EAE2D5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#C99A32] hover:bg-[#F8F3E9] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#B5D2E6] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#805232] hover:bg-[#B5D2E6] transition-colors cursor-pointer"
               >
                 <RotateCw className="h-3 w-3" />
                 <span>{t("common.retry")}</span>
@@ -287,7 +287,7 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
               {/* Category Search Results */}
               {matchedCategories.length > 0 && (
                 <div>
-                  <div className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium tracking-wider uppercase text-[#C99A32]">
+                  <div className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium tracking-wider uppercase text-[#805232]">
                     <Layers className="h-3.5 w-3.5" />
                     <span>{t("search.categoriesHeading")}</span>
                   </div>
@@ -297,15 +297,15 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
                         key={cat.id}
                         href={`/shop?category=${encodeURIComponent(cat.slug)}`}
                         onClick={handleItemClick}
-                        className="group flex items-center justify-between p-2 rounded-xl text-xs text-[#29201D] hover:bg-[#F8F3E9] transition-colors"
+                        className="group flex items-center justify-between p-2 rounded-xl text-xs text-[#1E2E3B] hover:bg-[#B5D2E6] transition-colors"
                       >
                         <div className="flex items-center gap-2">
-                          <span className="text-[#C99A32]">→</span>
-                          <span className="font-medium text-sm group-hover:text-[#800020] transition-colors">
+                          <span className="text-[#805232]">→</span>
+                          <span className="font-medium text-sm group-hover:text-[#326080] transition-colors">
                             {cat.name}
                           </span>
                         </div>
-                        <span className="text-[10px] text-[#776D64] bg-[#EAE2D5]/40 px-2 py-0.5 rounded-full font-normal">
+                        <span className="text-[10px] text-[#5A4638] bg-[#B5D2E6]/40 px-2 py-0.5 rounded-full font-normal">
                           Browse Collection
                         </span>
                       </Link>
@@ -317,7 +317,7 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
               {/* Product Search Results */}
               {visibleProducts.length > 0 && (
                 <div>
-                  <div className="flex items-center justify-between px-2 py-1 text-[11px] font-medium tracking-wider uppercase text-[#C99A32]">
+                  <div className="flex items-center justify-between px-2 py-1 text-[11px] font-medium tracking-wider uppercase text-[#805232]">
                     <span className="inline-flex items-center gap-1.5">
                       <Package className="h-3.5 w-3.5" />
                       <span>{t("search.productsHeading")} ({visibleProducts.length})</span>
@@ -325,7 +325,7 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
                     <Link
                       href={`/shop?q=${encodeURIComponent(query.trim())}`}
                       onClick={handleItemClick}
-                      className="text-[11px] font-semibold underline hover:text-[#AE8128]"
+                      className="text-[11px] font-semibold underline hover:text-[#805232]"
                     >
                       {t("header.viewAll")}
                     </Link>
@@ -340,10 +340,10 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
                           key={prod.id}
                           href={`/shop/product/${prod.slug}`}
                           onClick={handleItemClick}
-                          className="group flex items-center justify-between p-2 rounded-xl text-xs text-[#29201D] hover:bg-[#F8F3E9] transition-colors gap-3"
+                          className="group flex items-center justify-between p-2 rounded-xl text-xs text-[#1E2E3B] hover:bg-[#B5D2E6] transition-colors gap-3"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="relative h-10 w-10 rounded-lg overflow-hidden shrink-0 bg-[#F8F3E9] border border-[#EAE2D5]/60 flex items-center justify-center">
+                            <div className="relative h-10 w-10 rounded-lg overflow-hidden shrink-0 bg-[#B5D2E6] border border-[#B5D2E6]/60 flex items-center justify-center">
                               {primaryImg ? (
                                 <SkeletonImage
                                   src={primaryImg}
@@ -353,16 +353,16 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
                                   sizes="40px"
                                 />
                               ) : (
-                                <Package className="h-4 w-4 text-[#C99A32]" />
+                                <Package className="h-4 w-4 text-[#805232]" />
                               )}
                             </div>
                             <div className="flex flex-col min-w-0">
-                              <span className="font-medium text-sm text-[#29201D] group-hover:text-[#800020] transition-colors truncate">
+                              <span className="font-medium text-sm text-[#1E2E3B] group-hover:text-[#326080] transition-colors truncate">
                                 {prod.name}
                               </span>
-                              <div className="flex items-center gap-2 text-[11px] text-[#776D64]">
+                              <div className="flex items-center gap-2 text-[11px] text-[#5A4638]">
                                 {catName && (
-                                  <span className="text-[#C99A32] font-medium">{catName}</span>
+                                  <span className="text-[#805232] font-medium">{catName}</span>
                                 )}
                                 {prod.sku && (
                                   <>
@@ -375,7 +375,7 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
                           </div>
 
                           <div className="flex flex-col items-end shrink-0">
-                            <span className="font-semibold text-xs text-[#800020]">
+                            <span className="font-semibold text-xs text-[#326080]">
                               ₹{Number(prod.base_price || 0).toLocaleString("en-IN")}
                             </span>
                             {prod.compare_at_price && prod.compare_at_price > prod.base_price && (
@@ -393,8 +393,8 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
             </div>
           ) : (
             <div className="py-6 px-4 text-center">
-              <p className="text-sm font-medium text-[#29201D]">No active products found</p>
-              <p className="text-xs text-[#776D64] mt-1 font-normal">
+              <p className="text-sm font-medium text-[#1E2E3B]">No active products found</p>
+              <p className="text-xs text-[#5A4638] mt-1 font-normal">
                 No items or categories matching &ldquo;{query}&rdquo;
               </p>
             </div>

@@ -4,8 +4,6 @@ import {
   getActiveCategories,
   getAllProducts,
   getBestsellerProducts,
-  getNewlyAddedProducts,
-  getExploreProducts,
   getFestiveOffer,
 } from "@/lib/store";
 import { isAmbientBgEnabled } from "@/lib/ambient-config";
@@ -14,18 +12,17 @@ import { readTestimonialsJson } from "@/lib/data/testimonials";
 import { HeroBanner } from "@/components/home/hero-banner";
 import { RecentlyViewed } from "@/components/home/recently-viewed";
 import { BestsellerSection } from "@/components/home/bestseller-section";
-import { NewlyAddedSection } from "@/components/home/newly-added-section";
 import { ExploreProductsSection } from "@/components/home/explore-products-section";
-import { MathuraBrandBanner } from "@/components/home/mathura-brand-banner";
 import { ExploreCollectionsSection } from "@/components/home/explore-collections-section";
+import { CuratedEditsSection } from "@/components/home/curated-edits-section";
 import { ShopTheComboSection } from "@/components/home/shop-the-combo-section";
+import { WatchAndShopReels } from "@/components/home/watch-and-shop-reels";
+import { DeitySizeStrip } from "@/components/home/deity-size-strip";
+import { ArtisanTrustSection } from "@/components/home/artisan-trust-section";
 import { getActiveShringarCombos } from "@/lib/data/shringar-combos";
+import { getActiveStoreReels } from "@/lib/data/store-reels";
 import { FestiveOfferSection } from "@/components/home/festive-offer-section";
-import { CategoriesSection } from "@/components/home/categories-section";
-import { FeaturedItemsSection } from "@/components/home/featured-items-section";
 import { Testimonials } from "@/components/home/testimonials-section";
-import { DevoteeToolsStrip } from "@/components/home/devotee-tools-strip";
-import { GopalShringarVideoBanner } from "@/components/home/gopal-shringar-video-banner";
 import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 import { getServerI18n } from "@/lib/i18n/server";
 
@@ -55,121 +52,49 @@ export default async function HomePage() {
     categories,
     allProducts,
     bestsellers,
-    newlyAdded,
-    exploreProducts,
     festiveOfferData,
     festiveCampaigns,
     shringarCombos,
+    storeReels,
   ] = await Promise.all([
     getActiveBanners(),
     getActiveCategories(),
     getAllProducts(),
     getBestsellerProducts(10),
-    getNewlyAddedProducts(20),
-    getExploreProducts(12),
     getFestiveOffer(),
     getActiveFestiveCampaigns(),
     getActiveShringarCombos(),
+    getActiveStoreReels(),
   ]);
 
   const testimonials = readTestimonialsJson();
-
-  const poshakCategory =
-    categories.find((c) => /poshak/i.test(c.slug) || /poshak/i.test(c.name)) ||
-    categories.find((c) => /laddu.?gopal|krishna|vastra/i.test(`${c.slug} ${c.name}`)) ||
-    null;
-
-  const poshakHref = poshakCategory?.slug
-    ? `/shop?category=${encodeURIComponent(poshakCategory.slug)}`
-    : "/shop";
-
-  const poshakCategoryIds = new Set<string>();
-  if (poshakCategory) {
-    poshakCategoryIds.add(poshakCategory.id);
-    for (const c of categories) {
-      if (c.parent_id === poshakCategory.id) {
-        poshakCategoryIds.add(c.id);
-      }
-    }
-    for (const c of categories) {
-      if (c.parent_id && poshakCategoryIds.has(c.parent_id)) {
-        poshakCategoryIds.add(c.id);
-      }
-    }
-  }
-
-  const mathuraFeaturedProducts = allProducts
-    .filter((p) => {
-      if (p.is_active === false || !p.image_url) return false;
-      if (
-        poshakCategoryIds.size > 0 &&
-        ((p.category_id && poshakCategoryIds.has(p.category_id)) ||
-          (p.subcategory_id && poshakCategoryIds.has(p.subcategory_id)) ||
-          (p.sub_subcategory_id && poshakCategoryIds.has(p.sub_subcategory_id)))
-      ) {
-        return true;
-      }
-      return /poshak|kanha|krishna|gopal/i.test(p.name || "");
-    })
-    .slice(0, 3)
-    .map((p) => ({
-      id: p.id,
-      name: p.name,
-      slug: p.slug,
-      base_price: p.base_price,
-      image_url: p.image_url || null,
-    }));
 
   return (
     <div
       className={`flex flex-col min-h-screen ${
         ambientEnabled ? "bg-transparent" : "bg-[#FFFFFF]"
-      } text-[#29201D] font-sans w-full max-w-full overflow-x-hidden`}
+      } text-[#1E2E3B] font-sans w-full max-w-full overflow-x-hidden`}
     >
-      {/* 2. Hero Banner (1. Header rendered in layout) */}
+      {/* 1. Editorial Hero Banner / Carousel */}
       <HeroBanner banners={banners} />
 
-      {/* 3. Divine Tools */}
-      <DevoteeToolsStrip />
-
-      {/* 3B. Explore Our Sacred Collections (Dynamic Categories + Subcategory Hover Menu) */}
-      <RevealOnScroll delayMs={20} className="relative z-40">
+      {/* 2. Shop by Category Strip (Dynamic Supabase Categories + Subcategory Popup Modal) */}
+      <RevealOnScroll delayMs={20}>
         <ExploreCollectionsSection categories={categories} products={allProducts} />
       </RevealOnScroll>
 
-      {/* 3C. Shop the Combo (Interactive Shringar Lookbook Accordion) */}
+      {/* 2B. Shop by Standard Poshak Size (0–6 No.) */}
+      <RevealOnScroll delayMs={25}>
+        <DeitySizeStrip />
+      </RevealOnScroll>
+
+      {/* 3. Bespoke & Custom Orders via WhatsApp */}
       <RevealOnScroll delayMs={30}>
-        <ShopTheComboSection combos={shringarCombos} />
+        <CuratedEditsSection />
       </RevealOnScroll>
 
-      {/* 4. Recently Viewed */}
-      <RevealOnScroll>
-        <RecentlyViewed allProducts={allProducts} categories={categories} />
-      </RevealOnScroll>
-
-      {/* 5. Newly Added */}
+      {/* 3B. Winter Collection / Festive Campaign */}
       <RevealOnScroll delayMs={40}>
-        <NewlyAddedSection products={newlyAdded} categories={categories} />
-      </RevealOnScroll>
-
-      {/* 6. Explore Products */}
-      <RevealOnScroll delayMs={60}>
-        <ExploreProductsSection products={exploreProducts} categories={categories} />
-      </RevealOnScroll>
-
-      {/* Existing Bestseller Collection preserved */}
-      <RevealOnScroll delayMs={60}>
-        <BestsellerSection products={bestsellers} categories={categories} />
-      </RevealOnScroll>
-
-      {/* 7. Banner */}
-      <MathuraBrandBanner
-        poshakHref={poshakHref}
-        featuredProducts={mathuraFeaturedProducts}
-      />
-
-      {/* 8. Festive Campaign */}
-      <RevealOnScroll delayMs={60}>
         <FestiveOfferSection
           offer={festiveOfferData.offer}
           campaigns={festiveCampaigns}
@@ -178,23 +103,41 @@ export default async function HomePage() {
         />
       </RevealOnScroll>
 
-      {/* 9. Sacred Categories */}
-      <RevealOnScroll delayMs={80}>
-        <CategoriesSection categories={categories} />
+      {/* 4. "Shop the Shringar" Interactive Lookbook Accordion */}
+      <RevealOnScroll delayMs={50}>
+        <ShopTheComboSection combos={shringarCombos} />
       </RevealOnScroll>
 
-      {/* 10. Our Featured Items (LocalStorage Loved Products immediately after Sacred Categories) */}
+      {/* 6. Artisan Story & Trust Strip */}
+      <RevealOnScroll delayMs={70}>
+        <ArtisanTrustSection />
+      </RevealOnScroll>
+
+      {/* Recently Viewed & Full Catalog Gallery */}
+      <RevealOnScroll>
+        <RecentlyViewed allProducts={allProducts} categories={categories} />
+      </RevealOnScroll>
+
       <RevealOnScroll delayMs={80}>
-        <FeaturedItemsSection products={allProducts} categories={categories} />
+        <ExploreProductsSection
+          products={allProducts}
+          categories={categories}
+          bestsellerIds={bestsellers.map((p) => p.id)}
+        />
+      </RevealOnScroll>
+
+      {/* Existing Bestseller Collection preserved */}
+      <RevealOnScroll delayMs={60}>
+        <BestsellerSection products={bestsellers} categories={categories} />
+      </RevealOnScroll>
+
+      {/* 7. Watch & Shop 9:16 Reels Carousel */}
+      <RevealOnScroll delayMs={70}>
+        <WatchAndShopReels reels={storeReels} />
       </RevealOnScroll>
 
       <RevealOnScroll delayMs={100}>
         <Testimonials testimonials={testimonials} />
-      </RevealOnScroll>
-
-      {/* 10. Video Banners (11. Signature & 12. Footer rendered in layout) */}
-      <RevealOnScroll delayMs={100}>
-        <GopalShringarVideoBanner />
       </RevealOnScroll>
     </div>
   );

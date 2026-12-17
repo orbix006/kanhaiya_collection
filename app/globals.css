@@ -1,74 +1,86 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Noto+Sans+Devanagari:wght@400..700&family=Noto+Serif+Devanagari:wght@400..700&family=Playfair+Display:ital,wght@0,400..800;1,400..700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+Devanagari:wght@400..700&family=Noto+Serif+Devanagari:wght@400..700&family=Playfair+Display:ital,wght@0,400..800;1,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
 :root {
-  --font-sans: "DM Sans", "Noto Sans Devanagari", "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
-  --font-serif: "Playfair Display", "Noto Serif Devanagari", "Cormorant Garamond", Garamond, Georgia, "Times New Roman", serif;
-  --background: #FFFFFF;
-  --foreground: #29201D;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Cormorant Garamond", "Playfair Display", "Noto Serif Devanagari", Georgia, "Times New Roman", serif;
+  --color-cream: #FFF1E7;
+  --color-sky: #B5D2E6;
+  --color-marina: #326080;
+  --color-brown: #805232;
+  --background: #FFF1E7;
+  --foreground: #1E2E3B;
   --card: #FFFFFF;
-  --card-foreground: #29201D;
-  --popover: #FFFFFF;
-  --popover-foreground: #29201D;
-  --primary: #800020;
-  --primary-foreground: #FFFFFF;
-  --secondary: #FFFCF5;
-  --secondary-foreground: #29201D;
-  --muted: #F8F3E9;
-  --muted-foreground: #776D64;
-  --accent: #F8F3E9;
-  --accent-foreground: #29201D;
+  --card-foreground: #1E2E3B;
+  --popover: #FFF1E7;
+  --popover-foreground: #1E2E3B;
+  --primary: #326080;
+  --primary-foreground: #FFF1E7;
+  --secondary: #B5D2E6;
+  --secondary-foreground: #1E2E3B;
+  --muted: #B5D2E6;
+  --muted-foreground: #5A4638;
+  --accent: #B5D2E6;
+  --accent-foreground: #1E2E3B;
   --destructive: #B83232;
   --destructive-foreground: #FFFFFF;
-  --border: #EAE2D5;
-  --input: #EAE2D5;
-  --ring: #C99A32;
+  --border: #B5D2E6;
+  --input: #B5D2E6;
+  --ring: #326080;
   --surface-white: #FFFFFF;
-  --surface-ivory: #FFFCF5;
-  --surface-cream: #F8F3E9;
-  --temple-gold: #C99A32;
-  --antique-gold: #AE8128;
-  --champagne-gold: #E5C77F;
-  --tilak-maroon: #800020;
-  --deep-maroon: #5B1025;
+  --surface-ivory: #FFF1E7;
+  --surface-cream: #FFF1E7;
+  --temple-gold: #805232;
+  --antique-gold: #805232;
+  --champagne-gold: #B5D2E6;
+  --tilak-maroon: #326080;
+  --deep-maroon: #244861;
   --vermilion: #B83232;
 }
 
-/* Force light theme across entire website as requested - no dark mode overrides */
+/* Force light Marina theme across entire website - no dark mode overrides */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #FFFFFF;
-    --foreground: #29201D;
+    --color-cream: #FFF1E7;
+    --color-sky: #B5D2E6;
+    --color-marina: #326080;
+    --color-brown: #805232;
+    --background: #FFF1E7;
+    --foreground: #1E2E3B;
     --card: #FFFFFF;
-    --card-foreground: #29201D;
-    --popover: #FFFFFF;
-    --popover-foreground: #29201D;
-    --primary: #800020;
-    --primary-foreground: #FFFFFF;
-    --secondary: #FFFCF5;
-    --secondary-foreground: #29201D;
-    --muted: #F8F3E9;
-    --muted-foreground: #776D64;
-    --accent: #F8F3E9;
-    --accent-foreground: #29201D;
+    --card-foreground: #1E2E3B;
+    --popover: #FFF1E7;
+    --popover-foreground: #1E2E3B;
+    --primary: #326080;
+    --primary-foreground: #FFF1E7;
+    --secondary: #B5D2E6;
+    --secondary-foreground: #1E2E3B;
+    --muted: #B5D2E6;
+    --muted-foreground: #5A4638;
+    --accent: #B5D2E6;
+    --accent-foreground: #1E2E3B;
     --destructive: #B83232;
     --destructive-foreground: #FFFFFF;
-    --border: #EAE2D5;
-    --input: #EAE2D5;
-    --ring: #C99A32;
+    --border: #B5D2E6;
+    --input: #B5D2E6;
+    --ring: #326080;
     --surface-white: #FFFFFF;
-    --surface-ivory: #FFFCF5;
-    --surface-cream: #F8F3E9;
-    --temple-gold: #C99A32;
-    --antique-gold: #AE8128;
-    --champagne-gold: #E5C77F;
-    --tilak-maroon: #800020;
-    --deep-maroon: #5B1025;
+    --surface-ivory: #FFF1E7;
+    --surface-cream: #FFF1E7;
+    --temple-gold: #805232;
+    --antique-gold: #805232;
+    --champagne-gold: #B5D2E6;
+    --tilak-maroon: #326080;
+    --deep-maroon: #244861;
     --vermilion: #B83232;
   }
 }
 
 @theme inline {
+  --color-cream: var(--color-cream);
+  --color-sky: var(--color-sky);
+  --color-marina: var(--color-marina);
+  --color-brown: var(--color-brown);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -89,7 +101,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ivory: var(--surface-ivory);
-  --color-cream: var(--surface-cream);
+  --color-cream-surface: var(--surface-cream);
   --color-gold: var(--temple-gold);
   --color-gold-antique: var(--antique-gold);
   --color-gold-champagne: var(--champagne-gold);
@@ -133,29 +145,29 @@ html[lang="hi"] h3 {
 
 /* Devotional decorative subtle patterns */
 .bg-devotional-pattern {
-  background-color: #FFFCF5;
-  background-image: radial-gradient(circle at center, rgba(201, 154, 50, 0.045) 0%, transparent 70%);
+  background-color: #FFF1E7;
+  background-image: radial-gradient(circle at center, rgba(50, 96, 128, 0.05) 0%, transparent 70%);
 }
 
 .mandala-overlay {
-  background-image: radial-gradient(rgba(201, 154, 50, 0.065) 1px, transparent 0);
+  background-image: radial-gradient(rgba(128, 82, 50, 0.07) 1px, transparent 0);
   background-size: 24px 24px;
 }
 
 /* Auth layout decorative subtle dot pattern */
 .auth-dot-pattern {
-  background-image: radial-gradient(circle at 12px 12px, #C99A32 1px, transparent 0);
+  background-image: radial-gradient(circle at 12px 12px, #805232 1px, transparent 0);
   background-size: 24px 24px;
 }
 
 .coming-soon-pattern {
-  background-image: radial-gradient(circle at 12px 12px, #C99A32 1px, transparent 0);
+  background-image: radial-gradient(circle at 12px 12px, #805232 1px, transparent 0);
   background-size: 28px 28px;
 }
 
 /* Sacred Diya brand motif fills */
 .diya-flame {
-  fill: #C99A32;
+  fill: #805232;
   fill-opacity: 0.9;
 }
 

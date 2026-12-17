@@ -151,7 +151,7 @@ function AmbientRoseSvg({ className }: { className?: string }) {
     <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
       <path
         d="M12 3C7.9 5.5 5 9.8 5.6 14.5C6.2 18.4 9.1 21 12 21C15.4 21 18.4 18 18.4 13.9C18.4 9.2 15.6 5.2 12 3Z"
-        fill="#800020"
+        fill="#326080"
         fillOpacity="0.68"
       />
       <path
@@ -170,7 +170,7 @@ function AmbientMarigoldSvg({ className }: { className?: string }) {
     <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
       <path
         d="M12 3.5C9.5 6 7 9.6 7.5 14C8 17.8 9.8 20.2 12 20.5C14.2 20.2 16 17.8 16.5 14C17 9.6 14.5 6 12 3.5Z"
-        fill="#C99A32"
+        fill="#805232"
         fillOpacity="0.72"
       />
       <path
@@ -187,7 +187,7 @@ function DistantPeacockSilhouette({ className }: { className?: string }) {
     <svg viewBox="0 0 140 140" className={className} fill="none" aria-hidden="true">
       <path
         d="M16 124C40 86 68 56 112 24"
-        stroke="#C99A32"
+        stroke="#805232"
         strokeOpacity="0.38"
         strokeWidth="1.2"
         strokeLinecap="round"
@@ -198,7 +198,7 @@ function DistantPeacockSilhouette({ className }: { className?: string }) {
         rx="20"
         ry="12"
         transform="rotate(-35 96 36)"
-        stroke="#C99A32"
+        stroke="#805232"
         strokeOpacity="0.32"
         strokeWidth="1"
       />
@@ -208,12 +208,12 @@ function DistantPeacockSilhouette({ className }: { className?: string }) {
         rx="10"
         ry="6"
         transform="rotate(-35 96 36)"
-        fill="#5B1025"
+        fill="#244861"
         fillOpacity="0.16"
       />
       <path
         d="M48 86C58 70 74 64 88 66M38 98C46 82 60 76 74 78M62 72C72 58 84 54 96 56"
-        stroke="#C99A32"
+        stroke="#805232"
         strokeOpacity="0.24"
         strokeWidth="0.9"
         strokeLinecap="round"
@@ -227,15 +227,15 @@ function DelicateLotusOutline({ className }: { className?: string }) {
     <svg viewBox="0 0 64 48" className={className} fill="none" aria-hidden="true">
       <path
         d="M32 6C27 16 26.5 26 32 36C37.5 26 37 16 32 6Z"
-        stroke="#C99A32"
+        stroke="#805232"
         strokeOpacity="0.45"
         strokeWidth="1.1"
-        fill="#FFFCF5"
+        fill="#FFF1E7"
         fillOpacity="0.35"
       />
       <path
         d="M32 36C22 33 13 26 11 16C18.5 17.5 25.5 24 32 36Z"
-        stroke="#C99A32"
+        stroke="#805232"
         strokeOpacity="0.4"
         strokeWidth="1.1"
         fill="#E5C77F"
@@ -243,7 +243,7 @@ function DelicateLotusOutline({ className }: { className?: string }) {
       />
       <path
         d="M32 36C42 33 51 26 53 16C45.5 17.5 38.5 24 32 36Z"
-        stroke="#C99A32"
+        stroke="#805232"
         strokeOpacity="0.4"
         strokeWidth="1.1"
         fill="#E5C77F"

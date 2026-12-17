@@ -221,19 +221,19 @@ export function CategoryDiscoveryClient({
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* HEADER AREA */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#F8F3E9] border border-[#EAE2D5] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#C99A32] mb-3">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#B5D2E6] border border-[#B5D2E6] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#805232] mb-3">
             <Compass className="h-3.5 w-3.5" />
             <span>SACRED COLLECTIONS</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#29201D]">
+          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#1E2E3B]">
             Sacred Categories & Offerings
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-[#776D64] font-normal leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-[#5A4638] font-normal leading-relaxed">
             Browse our complete sacred collection of handcrafted deity poshak, sringar, mandir decor, and spiritual essentials.
           </p>
 
           {/* 2. TOP CATEGORY TABS */}
-          <div className="mt-6 inline-flex p-1 rounded-2xl bg-white border border-[#EAE2D5] shadow-xs">
+          <div className="mt-6 inline-flex p-1 rounded-2xl bg-white border border-[#B5D2E6] shadow-xs">
             <button
               type="button"
               onClick={() => {
@@ -242,8 +242,8 @@ export function CategoryDiscoveryClient({
               }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                 activeTab === "all" && !selectedCategorySlug
-                  ? "bg-[#800020] text-white shadow-xs"
-                  : "text-[#29201D]/80 hover:text-[#29201D] hover:bg-[#F8F3E9]"
+                  ? "bg-[#326080] text-white shadow-xs"
+                  : "text-[#1E2E3B]/80 hover:text-[#1E2E3B] hover:bg-[#B5D2E6]"
               }`}
             >
               All Categories ({categories.length})
@@ -256,8 +256,8 @@ export function CategoryDiscoveryClient({
               }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                 activeTab === "main" && !selectedCategorySlug
-                  ? "bg-[#800020] text-white shadow-xs"
-                  : "text-[#29201D]/80 hover:text-[#29201D] hover:bg-[#F8F3E9]"
+                  ? "bg-[#326080] text-white shadow-xs"
+                  : "text-[#1E2E3B]/80 hover:text-[#1E2E3B] hover:bg-[#B5D2E6]"
               }`}
             >
               Main Collections ({rootCategories.length})
@@ -270,8 +270,8 @@ export function CategoryDiscoveryClient({
               }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                 activeTab === "sub" && !selectedCategorySlug
-                  ? "bg-[#800020] text-white shadow-xs"
-                  : "text-[#29201D]/80 hover:text-[#29201D] hover:bg-[#F8F3E9]"
+                  ? "bg-[#326080] text-white shadow-xs"
+                  : "text-[#1E2E3B]/80 hover:text-[#1E2E3B] hover:bg-[#B5D2E6]"
               }`}
             >
               Subcategories ({subCategories.length})
@@ -284,16 +284,16 @@ export function CategoryDiscoveryClient({
           <button
             type="button"
             onClick={() => setMobileFilterOpen(true)}
-            className="flex-1 flex items-center justify-center gap-2 h-11 rounded-2xl bg-white border border-[#EAE2D5] text-xs font-bold text-[#29201D] shadow-2xs"
+            className="flex-1 flex items-center justify-center gap-2 h-11 rounded-2xl bg-white border border-[#B5D2E6] text-xs font-bold text-[#1E2E3B] shadow-2xs"
           >
-            <Filter className="h-4 w-4 text-[#C99A32]" />
+            <Filter className="h-4 w-4 text-[#805232]" />
             <span>Filter Categories & Price</span>
           </button>
           {hasActiveFilters && (
             <button
               type="button"
               onClick={handleClearFilters}
-              className="h-11 px-4 rounded-2xl bg-[#F8F3E9] border border-[#EAE2D5] text-xs font-semibold text-[#B91C1C] flex items-center gap-1"
+              className="h-11 px-4 rounded-2xl bg-[#B5D2E6] border border-[#B5D2E6] text-xs font-semibold text-[#B91C1C] flex items-center gap-1"
             >
               <FilterX className="h-3.5 w-3.5" />
               <span>Reset</span>
@@ -306,11 +306,11 @@ export function CategoryDiscoveryClient({
           {/* 3. LEFT SIDEBAR (Category Hierarchy & Product Filters) */}
           <aside className="hidden lg:block lg:col-span-3 space-y-6 sticky top-24">
             {/* Category Hierarchy Box */}
-            <div className="bg-white rounded-3xl border border-[#EAE2D5] p-5 shadow-xs">
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#EAE2D5]">
+            <div className="bg-white rounded-3xl border border-[#B5D2E6] p-5 shadow-xs">
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#B5D2E6]">
                 <div className="flex items-center gap-2">
-                  <FolderTree className="h-4 w-4 text-[#C99A32]" />
-                  <h3 className="font-serif text-base font-bold text-[#29201D]">
+                  <FolderTree className="h-4 w-4 text-[#805232]" />
+                  <h3 className="font-serif text-base font-bold text-[#1E2E3B]">
                     Category Hierarchy
                   </h3>
                 </div>
@@ -318,7 +318,7 @@ export function CategoryDiscoveryClient({
                   <button
                     type="button"
                     onClick={() => handleSelectCategory(null)}
-                    className="text-[11px] font-semibold text-[#C99A32] hover:underline cursor-pointer"
+                    className="text-[11px] font-semibold text-[#805232] hover:underline cursor-pointer"
                   >
                     View All
                   </button>
@@ -332,8 +332,8 @@ export function CategoryDiscoveryClient({
                   onClick={() => handleSelectCategory(null)}
                   className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-left ${
                     selectedCategorySlug === null
-                      ? "bg-[#800020] text-white shadow-2xs"
-                      : "text-[#29201D] hover:bg-[#F8F3E9]"
+                      ? "bg-[#326080] text-white shadow-2xs"
+                      : "text-[#1E2E3B] hover:bg-[#B5D2E6]"
                   }`}
                 >
                   <span>All Sacred Offerings</span>
@@ -352,14 +352,14 @@ export function CategoryDiscoveryClient({
                       <div
                         className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
                           isSelected
-                            ? "bg-[#F8F3E9] text-[#C99A32] font-bold border border-[#EAE2D5]"
-                            : "text-[#29201D] hover:bg-[#FFFFFF]"
+                            ? "bg-[#B5D2E6] text-[#805232] font-bold border border-[#B5D2E6]"
+                            : "text-[#1E2E3B] hover:bg-[#FFFFFF]"
                         }`}
                       >
                         <button
                           type="button"
                           onClick={() => handleSelectCategory(cat.slug)}
-                          className="flex-1 text-left truncate cursor-pointer hover:text-[#800020]"
+                          className="flex-1 text-left truncate cursor-pointer hover:text-[#326080]"
                         >
                           {cat.name}
                         </button>
@@ -368,12 +368,12 @@ export function CategoryDiscoveryClient({
                           <button
                             type="button"
                             onClick={(e) => toggleSidebarExpand(cat.id, e)}
-                            className="p-1 rounded text-[#776D64] hover:text-[#800020] cursor-pointer ml-1"
+                            className="p-1 rounded text-[#5A4638] hover:text-[#326080] cursor-pointer ml-1"
                             aria-label={isExpanded ? `Collapse ${cat.name}` : `Expand ${cat.name}`}
                           >
                             <ChevronDown
                               className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                                isExpanded ? "rotate-180 text-[#C99A32]" : ""
+                                isExpanded ? "rotate-180 text-[#805232]" : ""
                               }`}
                             />
                           </button>
@@ -382,7 +382,7 @@ export function CategoryDiscoveryClient({
 
                       {/* Subcategories & Sub-subcategories */}
                       {hasSubs && isExpanded && (
-                        <div className="pl-3.5 py-1 flex flex-col space-y-0.5 border-l-2 border-[#EAE2D5] ml-3 my-0.5">
+                        <div className="pl-3.5 py-1 flex flex-col space-y-0.5 border-l-2 border-[#B5D2E6] ml-3 my-0.5">
                           {subcats.map((sub) => {
                             const isSubSelected = selectedCategorySlug === sub.slug;
                             const subSubcats = getSubcategories(sub.id);
@@ -397,8 +397,8 @@ export function CategoryDiscoveryClient({
                                     onClick={() => handleSelectCategory(sub.slug)}
                                     className={`text-left py-1 px-2 rounded-lg text-[11px] font-medium transition-colors truncate cursor-pointer flex-1 ${
                                       isSubSelected
-                                        ? "bg-[#800020] text-white font-semibold"
-                                        : "text-[#776D64] hover:text-[#800020] hover:bg-[#F8F3E9]"
+                                        ? "bg-[#326080] text-white font-semibold"
+                                        : "text-[#5A4638] hover:text-[#326080] hover:bg-[#B5D2E6]"
                                     }`}
                                   >
                                     {sub.name}
@@ -407,19 +407,19 @@ export function CategoryDiscoveryClient({
                                     <button
                                       type="button"
                                       onClick={(e) => toggleSidebarExpand(sub.id, e)}
-                                      className="p-1 rounded text-[#776D64] hover:text-[#800020] cursor-pointer"
+                                      className="p-1 rounded text-[#5A4638] hover:text-[#326080] cursor-pointer"
                                       aria-label={isSubExpanded ? `Collapse ${sub.name}` : `Expand ${sub.name}`}
                                     >
                                       <ChevronDown
                                         className={`h-3 w-3 transition-transform duration-200 ${
-                                          isSubExpanded ? "rotate-180 text-[#C99A32]" : ""
+                                          isSubExpanded ? "rotate-180 text-[#805232]" : ""
                                         }`}
                                       />
                                     </button>
                                   )}
                                 </div>
                                 {hasSubSubs && isSubExpanded && (
-                                  <div className="pl-3 py-0.5 flex flex-col space-y-0.5 border-l-2 border-[#EAE2D5]/70 ml-2 my-0.5">
+                                  <div className="pl-3 py-0.5 flex flex-col space-y-0.5 border-l-2 border-[#B5D2E6]/70 ml-2 my-0.5">
                                     {subSubcats.map((ssc) => {
                                       const isSscSelected = selectedCategorySlug === ssc.slug;
                                       return (
@@ -429,8 +429,8 @@ export function CategoryDiscoveryClient({
                                           onClick={() => handleSelectCategory(ssc.slug)}
                                           className={`text-left py-1 px-2 rounded-lg text-[10px] font-medium transition-colors truncate cursor-pointer ${
                                             isSscSelected
-                                              ? "bg-[#800020] text-white font-semibold"
-                                              : "text-[#776D64] hover:text-[#800020] hover:bg-[#F8F3E9]"
+                                              ? "bg-[#326080] text-white font-semibold"
+                                              : "text-[#5A4638] hover:text-[#326080] hover:bg-[#B5D2E6]"
                                           }`}
                                         >
                                           • {ssc.name}
@@ -451,10 +451,10 @@ export function CategoryDiscoveryClient({
             </div>
 
             {/* Additional Product Filters: Availability & Price Range */}
-            <div className="bg-white rounded-3xl border border-[#EAE2D5] p-5 shadow-xs space-y-5">
+            <div className="bg-white rounded-3xl border border-[#B5D2E6] p-5 shadow-xs space-y-5">
               {/* Reset All Filters */}
-              <div className="flex items-center justify-between pb-3 border-b border-[#EAE2D5]">
-                <h3 className="font-serif text-base font-bold text-[#29201D]">
+              <div className="flex items-center justify-between pb-3 border-b border-[#B5D2E6]">
+                <h3 className="font-serif text-base font-bold text-[#1E2E3B]">
                   Filter Products
                 </h3>
                 {hasActiveFilters && (
@@ -471,7 +471,7 @@ export function CategoryDiscoveryClient({
 
               {/* Stock Availability */}
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-[#776D64]">
+                <label className="text-xs font-bold uppercase tracking-wider text-[#5A4638]">
                   Availability
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -480,8 +480,8 @@ export function CategoryDiscoveryClient({
                     onClick={() => setStockFilter("all")}
                     className={`py-1.5 px-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       stockFilter === "all"
-                        ? "bg-[#800020] text-white"
-                        : "bg-[#FFFFFF] border border-[#EAE2D5] text-[#29201D] hover:bg-[#F8F3E9]"
+                        ? "bg-[#326080] text-white"
+                        : "bg-[#FFFFFF] border border-[#B5D2E6] text-[#1E2E3B] hover:bg-[#B5D2E6]"
                     }`}
                   >
                     All
@@ -491,8 +491,8 @@ export function CategoryDiscoveryClient({
                     onClick={() => setStockFilter("in-stock")}
                     className={`py-1.5 px-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       stockFilter === "in-stock"
-                        ? "bg-[#800020] text-white"
-                        : "bg-[#FFFFFF] border border-[#EAE2D5] text-[#29201D] hover:bg-[#F8F3E9]"
+                        ? "bg-[#326080] text-white"
+                        : "bg-[#FFFFFF] border border-[#B5D2E6] text-[#1E2E3B] hover:bg-[#B5D2E6]"
                     }`}
                   >
                     In Stock
@@ -502,8 +502,8 @@ export function CategoryDiscoveryClient({
                     onClick={() => setStockFilter("out-of-stock")}
                     className={`py-1.5 px-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       stockFilter === "out-of-stock"
-                        ? "bg-[#800020] text-white"
-                        : "bg-[#FFFFFF] border border-[#EAE2D5] text-[#29201D] hover:bg-[#F8F3E9]"
+                        ? "bg-[#326080] text-white"
+                        : "bg-[#FFFFFF] border border-[#B5D2E6] text-[#1E2E3B] hover:bg-[#B5D2E6]"
                     }`}
                   >
                     Sold Out
@@ -512,9 +512,9 @@ export function CategoryDiscoveryClient({
               </div>
 
               {/* Price Range Presets */}
-              <div className="space-y-2 pt-2 border-t border-[#EAE2D5]">
+              <div className="space-y-2 pt-2 border-t border-[#B5D2E6]">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold uppercase tracking-wider text-[#776D64]">
+                  <label className="text-xs font-bold uppercase tracking-wider text-[#5A4638]">
                     Price Range (₹)
                   </label>
                   {(minPrice !== null || maxPrice !== null) && (
@@ -552,8 +552,8 @@ export function CategoryDiscoveryClient({
                         }}
                         className={`py-1.5 px-2 rounded-xl text-[11px] font-semibold border text-center transition-all cursor-pointer truncate ${
                           isActive
-                            ? "bg-[#800020] text-white border-[#C99A32] shadow-2xs"
-                            : "border-[#EAE2D5] bg-[#FFFFFF] text-[#29201D] hover:bg-[#F8F3E9]"
+                            ? "bg-[#326080] text-white border-[#805232] shadow-2xs"
+                            : "border-[#B5D2E6] bg-[#FFFFFF] text-[#1E2E3B] hover:bg-[#B5D2E6]"
                         }`}
                       >
                         {preset.label}
@@ -568,22 +568,22 @@ export function CategoryDiscoveryClient({
           {/* 4. RIGHT SECTION: PRODUCT SEARCH, SORT & PRODUCT GRID (~72%) */}
           <main className="lg:col-span-9 w-full">
             {/* Top Toolbar: Search, Product Count & Sort Dropdown */}
-            <div className="bg-white rounded-3xl border border-[#EAE2D5] p-4 sm:p-5 shadow-xs mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-white rounded-3xl border border-[#B5D2E6] p-4 sm:p-5 shadow-xs mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               {/* Product Search Input */}
               <div className="relative flex-1 max-w-md">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#776D64] pointer-events-none" />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5A4638] pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search products by title, sku or tags..."
-                  className="w-full h-10 pl-10 pr-9 rounded-2xl border border-[#EAE2D5] bg-[#FFFFFF] text-xs sm:text-sm text-[#29201D] placeholder:text-[#776D64]/80 focus:outline-hidden focus:border-[#C99A32] focus:bg-white shadow-2xs transition-colors"
+                  className="w-full h-10 pl-10 pr-9 rounded-2xl border border-[#B5D2E6] bg-[#FFFFFF] text-xs sm:text-sm text-[#1E2E3B] placeholder:text-[#5A4638]/80 focus:outline-hidden focus:border-[#805232] focus:bg-white shadow-2xs transition-colors"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#776D64] hover:text-[#29201D] cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#5A4638] hover:text-[#1E2E3B] cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -592,16 +592,16 @@ export function CategoryDiscoveryClient({
 
               {/* Right: Product Count & Sort Dropdown */}
               <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                <span className="text-xs font-bold text-[#776D64]">
+                <span className="text-xs font-bold text-[#5A4638]">
                   {filteredProducts.length} {filteredProducts.length === 1 ? "Product" : "Products"}
                 </span>
 
                 <div className="flex items-center gap-1.5">
-                  <ArrowUpDown className="h-3.5 w-3.5 text-[#776D64]" />
+                  <ArrowUpDown className="h-3.5 w-3.5 text-[#5A4638]" />
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as any)}
-                    className="h-10 px-3 rounded-xl border border-[#EAE2D5] bg-[#FFFFFF] text-xs font-semibold text-[#29201D] focus:border-[#C99A32] focus:outline-hidden cursor-pointer"
+                    className="h-10 px-3 rounded-xl border border-[#B5D2E6] bg-[#FFFFFF] text-xs font-semibold text-[#1E2E3B] focus:border-[#805232] focus:outline-hidden cursor-pointer"
                   >
                     <option value="featured">Featured & Best Sellers</option>
                     <option value="price-asc">Price: Low to High</option>
@@ -614,20 +614,20 @@ export function CategoryDiscoveryClient({
 
             {/* PRODUCT GRID: 3-4 columns on desktop, 2-3 on tablet, 2 on mobile */}
             {filteredProducts.length === 0 ? (
-              <div className="rounded-3xl border border-[#EAE2D5] bg-white p-12 text-center shadow-xs">
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#F8F3E9] text-[#C99A32]">
+              <div className="rounded-3xl border border-[#B5D2E6] bg-white p-12 text-center shadow-xs">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#B5D2E6] text-[#805232]">
                   <Sparkles className="h-6 w-6" />
                 </div>
-                <h3 className="font-serif text-xl font-medium text-[#29201D]">
+                <h3 className="font-serif text-xl font-medium text-[#1E2E3B]">
                   No Sacred Products Found
                 </h3>
-                <p className="mt-2 text-xs sm:text-sm text-[#776D64] max-w-sm mx-auto">
+                <p className="mt-2 text-xs sm:text-sm text-[#5A4638] max-w-sm mx-auto">
                   We couldn&apos;t find any offerings matching your current filter criteria. Try resetting your search or filters.
                 </p>
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="mt-6 inline-flex items-center justify-center h-10 px-5 rounded-xl bg-[#800020] text-xs font-semibold text-white hover:bg-[#5B1025] transition-colors shadow-sm cursor-pointer"
+                  className="mt-6 inline-flex items-center justify-center h-10 px-5 rounded-xl bg-[#326080] text-xs font-semibold text-white hover:bg-[#244861] transition-colors shadow-sm cursor-pointer"
                 >
                   Clear All Filters
                 </button>
@@ -670,14 +670,14 @@ export function CategoryDiscoveryClient({
         <div className="fixed inset-0 z-50 flex lg:hidden bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="ml-auto w-full max-w-xs h-full bg-white p-5 flex flex-col justify-between overflow-y-auto">
             <div className="space-y-6">
-              <div className="flex items-center justify-between pb-3 border-b border-[#EAE2D5]">
-                <h3 className="font-serif text-lg font-bold text-[#29201D]">
+              <div className="flex items-center justify-between pb-3 border-b border-[#B5D2E6]">
+                <h3 className="font-serif text-lg font-bold text-[#1E2E3B]">
                   Filter Catalog
                 </h3>
                 <button
                   type="button"
                   onClick={() => setMobileFilterOpen(false)}
-                  className="p-1 rounded-full text-[#776D64]"
+                  className="p-1 rounded-full text-[#5A4638]"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -685,7 +685,7 @@ export function CategoryDiscoveryClient({
 
               {/* Categories */}
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#776D64] block mb-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#5A4638] block mb-2">
                   Categories
                 </span>
                 <div className="space-y-1 max-h-48 overflow-y-auto">
@@ -694,8 +694,8 @@ export function CategoryDiscoveryClient({
                     onClick={() => handleSelectCategory(null)}
                     className={`w-full text-left py-1.5 px-2 rounded-lg text-xs font-semibold ${
                       selectedCategorySlug === null
-                        ? "bg-[#800020] text-white"
-                        : "text-[#29201D] hover:bg-[#F8F3E9]"
+                        ? "bg-[#326080] text-white"
+                        : "text-[#1E2E3B] hover:bg-[#B5D2E6]"
                     }`}
                   >
                     All Sacred Offerings
@@ -709,14 +709,14 @@ export function CategoryDiscoveryClient({
                           onClick={() => handleSelectCategory(c.slug)}
                           className={`w-full text-left py-1.5 px-2 rounded-lg text-xs font-semibold ${
                             selectedCategorySlug === c.slug
-                              ? "bg-[#800020] text-white"
-                              : "text-[#29201D] hover:bg-[#F8F3E9]"
+                              ? "bg-[#326080] text-white"
+                              : "text-[#1E2E3B] hover:bg-[#B5D2E6]"
                           }`}
                         >
                           {c.name}
                         </button>
                         {subcats.length > 0 && (
-                          <div className="pl-3 flex flex-col space-y-0.5 border-l border-[#EAE2D5] ml-2">
+                          <div className="pl-3 flex flex-col space-y-0.5 border-l border-[#B5D2E6] ml-2">
                             {subcats.map((sub) => {
                               const subSubs = getSubcategories(sub.id);
                               return (
@@ -726,14 +726,14 @@ export function CategoryDiscoveryClient({
                                     onClick={() => handleSelectCategory(sub.slug)}
                                     className={`w-full text-left py-1 px-2 rounded-lg text-[11px] font-medium ${
                                       selectedCategorySlug === sub.slug
-                                        ? "bg-[#800020] text-white"
-                                        : "text-[#776D64] hover:bg-[#F8F3E9]"
+                                        ? "bg-[#326080] text-white"
+                                        : "text-[#5A4638] hover:bg-[#B5D2E6]"
                                     }`}
                                   >
                                     {sub.name}
                                   </button>
                                   {subSubs.length > 0 && (
-                                    <div className="pl-2.5 flex flex-col space-y-0.5 border-l border-[#EAE2D5]/60 ml-2">
+                                    <div className="pl-2.5 flex flex-col space-y-0.5 border-l border-[#B5D2E6]/60 ml-2">
                                       {subSubs.map((ssc) => (
                                         <button
                                           key={ssc.id}
@@ -741,8 +741,8 @@ export function CategoryDiscoveryClient({
                                           onClick={() => handleSelectCategory(ssc.slug)}
                                           className={`w-full text-left py-0.5 px-2 rounded-lg text-[10px] ${
                                             selectedCategorySlug === ssc.slug
-                                              ? "bg-[#800020] text-white"
-                                              : "text-[#776D64]/90 hover:bg-[#F8F3E9]"
+                                              ? "bg-[#326080] text-white"
+                                              : "text-[#5A4638]/90 hover:bg-[#B5D2E6]"
                                           }`}
                                         >
                                           • {ssc.name}
@@ -763,7 +763,7 @@ export function CategoryDiscoveryClient({
 
               {/* Stock */}
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#776D64] block mb-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#5A4638] block mb-2">
                   Availability
                 </span>
                 <div className="grid grid-cols-3 gap-1">
@@ -771,7 +771,7 @@ export function CategoryDiscoveryClient({
                     type="button"
                     onClick={() => setStockFilter("all")}
                     className={`py-1 text-xs rounded-lg font-semibold ${
-                      stockFilter === "all" ? "bg-[#800020] text-white" : "border border-[#EAE2D5]"
+                      stockFilter === "all" ? "bg-[#326080] text-white" : "border border-[#B5D2E6]"
                     }`}
                   >
                     All
@@ -780,7 +780,7 @@ export function CategoryDiscoveryClient({
                     type="button"
                     onClick={() => setStockFilter("in-stock")}
                     className={`py-1 text-xs rounded-lg font-semibold ${
-                      stockFilter === "in-stock" ? "bg-[#800020] text-white" : "border border-[#EAE2D5]"
+                      stockFilter === "in-stock" ? "bg-[#326080] text-white" : "border border-[#B5D2E6]"
                     }`}
                   >
                     In Stock
@@ -789,7 +789,7 @@ export function CategoryDiscoveryClient({
                     type="button"
                     onClick={() => setStockFilter("out-of-stock")}
                     className={`py-1 text-xs rounded-lg font-semibold ${
-                      stockFilter === "out-of-stock" ? "bg-[#800020] text-white" : "border border-[#EAE2D5]"
+                      stockFilter === "out-of-stock" ? "bg-[#326080] text-white" : "border border-[#B5D2E6]"
                     }`}
                   >
                     Sold Out
@@ -798,11 +798,11 @@ export function CategoryDiscoveryClient({
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[#EAE2D5] space-y-2">
+            <div className="pt-4 border-t border-[#B5D2E6] space-y-2">
               <button
                 type="button"
                 onClick={() => setMobileFilterOpen(false)}
-                className="w-full h-10 rounded-xl bg-[#800020] text-white font-bold text-xs"
+                className="w-full h-10 rounded-xl bg-[#326080] text-white font-bold text-xs"
               >
                 Apply Filters
               </button>
@@ -810,7 +810,7 @@ export function CategoryDiscoveryClient({
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="w-full h-10 rounded-xl border border-[#EAE2D5] text-[#B91C1C] font-semibold text-xs"
+                  className="w-full h-10 rounded-xl border border-[#B5D2E6] text-[#B91C1C] font-semibold text-xs"
                 >
                   Reset All
                 </button>

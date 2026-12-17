@@ -15,6 +15,7 @@ import {
   PanelLeftClose,
   PanelLeft,
   Sparkles,
+  Film,
 } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
 import { BrandLogoImage } from "@/components/ui/brand-logo-image";
@@ -76,6 +77,12 @@ export function AdminSidebar({
       href: "/admin/combos",
       icon: Sparkles,
       active: pathname.startsWith("/admin/combos"),
+    },
+    {
+      label: "Watch & Shop Reels",
+      href: "/admin/reels",
+      icon: Film,
+      active: pathname.startsWith("/admin/reels"),
     },
     {
       label: "Site Policies",

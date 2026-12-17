@@ -95,21 +95,21 @@ export function GopalJiSizeGuideModal({
         aria-modal="true"
         aria-labelledby="gopal-size-guide-heading"
         aria-describedby="gopal-size-guide-intro"
-        className="relative z-10 flex flex-col w-full h-[100dvh] sm:h-auto sm:max-h-[88vh] sm:max-w-2xl bg-[#FFFFFF] border-0 sm:border sm:border-[#EAE2D5] sm:rounded-3xl shadow-[0_24px_64px_rgba(28,18,12,0.32)] overflow-hidden luxury-page-enter"
+        className="relative z-10 flex flex-col w-full h-[100dvh] sm:h-auto sm:max-h-[88vh] sm:max-w-2xl bg-[#FFFFFF] border-0 sm:border sm:border-[#B5D2E6] sm:rounded-3xl shadow-[0_24px_64px_rgba(28,18,12,0.32)] overflow-hidden luxury-page-enter"
       >
         {/* Top Antique Gold Accent Hairline */}
-        <div className="h-1 w-full bg-gradient-to-r from-[#C99A32]/40 via-[#C99A32] to-[#C99A32]/40 shrink-0" />
+        <div className="h-1 w-full bg-gradient-to-r from-[#805232]/40 via-[#805232] to-[#805232]/40 shrink-0" />
 
         {/* Sticky Modal Header */}
-        <div className="flex items-start justify-between gap-4 px-5 sm:px-7 py-4 sm:py-5 border-b border-[#EAE2D5] bg-[#FFFFFF] shrink-0">
+        <div className="flex items-start justify-between gap-4 px-5 sm:px-7 py-4 sm:py-5 border-b border-[#B5D2E6] bg-[#FFFFFF] shrink-0">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#AE8128] font-sans mb-1">
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#805232] font-sans mb-1">
               <Ruler className="h-3 w-3" />
               <span>Kanhaiya Collection Size Guide</span>
             </div>
             <h2
               id="gopal-size-guide-heading"
-              className="font-serif text-xl sm:text-2xl font-medium tracking-tight text-[#29201D]"
+              className="font-serif text-xl sm:text-2xl font-medium tracking-tight text-[#1E2E3B]"
             >
               Find the Right Size for Gopal Ji
             </h2>
@@ -120,7 +120,7 @@ export function GopalJiSizeGuideModal({
             type="button"
             onClick={onClose}
             aria-label="Close size guide"
-            className="h-9 w-9 shrink-0 rounded-full border border-[#EAE2D5] bg-white hover:bg-[#FFFCF5] text-[#29201D] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C99A32]"
+            className="h-9 w-9 shrink-0 rounded-full border border-[#B5D2E6] bg-white hover:bg-[#FFF1E7] text-[#1E2E3B] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805232]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -131,7 +131,7 @@ export function GopalJiSizeGuideModal({
           {/* Introductory Message */}
           <p
             id="gopal-size-guide-intro"
-            className="rounded-2xl border border-[#EAE2D5] bg-[#FFFCF5]/80 px-4 py-3 text-xs sm:text-sm text-[#29201D] leading-relaxed"
+            className="rounded-2xl border border-[#B5D2E6] bg-[#FFF1E7]/80 px-4 py-3 text-xs sm:text-sm text-[#1E2E3B] leading-relaxed"
           >
             🙏 Every Laddu Gopal Ji idol is handcrafted, so slight size variations may occur. Market sizing can also differ — please measure once before selecting.
           </p>
@@ -139,8 +139,8 @@ export function GopalJiSizeGuideModal({
           {/* Visual Measurement Guide (2 Illustrated Sections) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Illustration 1: Idol Height */}
-            <div className="rounded-2xl border border-[#EAE2D5] bg-white p-4 flex flex-col items-center text-center shadow-2xs">
-              <div className="w-full h-36 rounded-xl bg-[#FFFCF5]/70 border border-[#EAE2D5]/70 flex items-center justify-center p-3 mb-3">
+            <div className="rounded-2xl border border-[#B5D2E6] bg-white p-4 flex flex-col items-center text-center shadow-2xs">
+              <div className="w-full h-36 rounded-xl bg-[#FFF1E7]/70 border border-[#B5D2E6]/70 flex items-center justify-center p-3 mb-3">
                 <svg
                   viewBox="0 0 180 130"
                   className="h-full w-auto max-w-full"
@@ -148,41 +148,41 @@ export function GopalJiSizeGuideModal({
                   aria-label="Illustration showing vertical Idol Height measurement from flat base to top of crown"
                 >
                   {/* Base line */}
-                  <line x1="28" y1="112" x2="128" y2="112" stroke="#C99A32" strokeWidth="1.5" strokeDasharray="3 3" />
+                  <line x1="28" y1="112" x2="128" y2="112" stroke="#805232" strokeWidth="1.5" strokeDasharray="3 3" />
                   {/* Top crest reference line */}
-                  <line x1="65" y1="18" x2="128" y2="18" stroke="#C99A32" strokeWidth="1.5" strokeDasharray="3 3" />
+                  <line x1="65" y1="18" x2="128" y2="18" stroke="#805232" strokeWidth="1.5" strokeDasharray="3 3" />
 
                   {/* Minimalist Seated Laddu Gopal Idol Silhouette */}
                   {/* Crest / Mukut */}
                   <path
                     d="M72 24 C74 17, 80 17, 82 24 L85 31 L69 31 Z"
-                    fill="#F8F3E9"
+                    fill="#B5D2E6"
                     stroke="#8B5A1B"
                     strokeWidth="1.6"
                   />
                   {/* Head */}
-                  <circle cx="77" cy="43" r="13" fill="#F8F3E9" stroke="#8B5A1B" strokeWidth="1.7" />
+                  <circle cx="77" cy="43" r="13" fill="#B5D2E6" stroke="#8B5A1B" strokeWidth="1.7" />
                   {/* Torso & Seated Posture */}
                   <path
                     d="M64 58 C56 66, 52 80, 50 96 C49 105, 57 111, 77 111 C96 111, 105 104, 104 94 C102 79, 96 65, 89 58 Z"
-                    fill="#F8F3E9"
+                    fill="#B5D2E6"
                     stroke="#8B5A1B"
                     strokeWidth="1.7"
                     strokeLinejoin="round"
                   />
                   {/* Crawling hand + Laddu */}
-                  <circle cx="48" cy="79" r="5" fill="#F8F3E9" stroke="#C99A32" strokeWidth="1.5" />
+                  <circle cx="48" cy="79" r="5" fill="#B5D2E6" stroke="#805232" strokeWidth="1.5" />
                   {/* Pedestal Lotus Base */}
-                  <rect x="44" y="106" width="66" height="6" rx="3" fill="#EAE2D5" stroke="#8B5A1B" strokeWidth="1.4" />
+                  <rect x="44" y="106" width="66" height="6" rx="3" fill="#B5D2E6" stroke="#8B5A1B" strokeWidth="1.4" />
 
                   {/* Vertical Measurement Arrow */}
-                  <line x1="122" y1="21" x2="122" y2="109" stroke="#29201D" strokeWidth="1.8" />
-                  <path d="M118 26 L122 19 L126 26" fill="none" stroke="#29201D" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M118 104 L122 111 L126 104" fill="none" stroke="#29201D" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <line x1="122" y1="21" x2="122" y2="109" stroke="#1E2E3B" strokeWidth="1.8" />
+                  <path d="M118 26 L122 19 L126 26" fill="none" stroke="#1E2E3B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M118 104 L122 111 L126 104" fill="none" stroke="#1E2E3B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
 
                   {/* Vertical Label */}
-                  <rect x="130" y="53" width="46" height="24" rx="6" fill="#FFFFFF" stroke="#EAE2D5" />
-                  <text x="153" y="64" textAnchor="middle" fontSize="8" fontWeight="600" fill="#29201D">
+                  <rect x="130" y="53" width="46" height="24" rx="6" fill="#FFFFFF" stroke="#B5D2E6" />
+                  <text x="153" y="64" textAnchor="middle" fontSize="8" fontWeight="600" fill="#1E2E3B">
                     Idol
                   </text>
                   <text x="153" y="73" textAnchor="middle" fontSize="8" fontWeight="600" fill="#9A6612">
@@ -190,17 +190,17 @@ export function GopalJiSizeGuideModal({
                   </text>
                 </svg>
               </div>
-              <h3 className="font-serif text-base font-medium text-[#29201D]">
+              <h3 className="font-serif text-base font-medium text-[#1E2E3B]">
                 1. How to Measure Idol Height
               </h3>
-              <p className="mt-1 text-xs text-[#776D64] leading-relaxed">
-                Measure vertically in a straight line from the flat seated base up to the top of Gopal Ji&apos;s head/mukut. Labelled <strong className="font-medium text-[#29201D]">Idol Height</strong>.
+              <p className="mt-1 text-xs text-[#5A4638] leading-relaxed">
+                Measure vertically in a straight line from the flat seated base up to the top of Gopal Ji&apos;s head/mukut. Labelled <strong className="font-medium text-[#1E2E3B]">Idol Height</strong>.
               </p>
             </div>
 
             {/* Illustration 2: Poshak Diameter */}
-            <div className="rounded-2xl border border-[#EAE2D5] bg-white p-4 flex flex-col items-center text-center shadow-2xs">
-              <div className="w-full h-36 rounded-xl bg-[#FFFCF5]/70 border border-[#EAE2D5]/70 flex items-center justify-center p-3 mb-3">
+            <div className="rounded-2xl border border-[#B5D2E6] bg-white p-4 flex flex-col items-center text-center shadow-2xs">
+              <div className="w-full h-36 rounded-xl bg-[#FFF1E7]/70 border border-[#B5D2E6]/70 flex items-center justify-center p-3 mb-3">
                 <svg
                   viewBox="0 0 180 130"
                   className="h-full w-auto max-w-full"
@@ -208,35 +208,35 @@ export function GopalJiSizeGuideModal({
                   aria-label="Illustration showing horizontal Poshak Diameter across the widest circular edge"
                 >
                   {/* Circular Top-Down Poshak */}
-                  <circle cx="90" cy="58" r="46" fill="#F8F3E9" stroke="#8B5A1B" strokeWidth="1.7" />
-                  <circle cx="90" cy="58" r="39" fill="none" stroke="#C99A32" strokeWidth="1.2" strokeDasharray="4 3" />
-                  <circle cx="90" cy="58" r="24" fill="none" stroke="#C99A32" strokeWidth="1" strokeOpacity="0.65" />
+                  <circle cx="90" cy="58" r="46" fill="#B5D2E6" stroke="#8B5A1B" strokeWidth="1.7" />
+                  <circle cx="90" cy="58" r="39" fill="none" stroke="#805232" strokeWidth="1.2" strokeDasharray="4 3" />
+                  <circle cx="90" cy="58" r="24" fill="none" stroke="#805232" strokeWidth="1" strokeOpacity="0.65" />
                   {/* Waist Cutout */}
                   <circle cx="90" cy="58" r="11" fill="#FFFFFF" stroke="#8B5A1B" strokeWidth="1.5" />
                   {/* Front tie slit */}
                   <line x1="90" y1="69" x2="90" y2="104" stroke="#8B5A1B" strokeWidth="1.4" />
 
                   {/* Edge extension guidelines */}
-                  <line x1="44" y1="58" x2="44" y2="117" stroke="#C99A32" strokeWidth="1.2" strokeDasharray="3 3" />
-                  <line x1="136" y1="58" x2="136" y2="117" stroke="#C99A32" strokeWidth="1.2" strokeDasharray="3 3" />
+                  <line x1="44" y1="58" x2="44" y2="117" stroke="#805232" strokeWidth="1.2" strokeDasharray="3 3" />
+                  <line x1="136" y1="58" x2="136" y2="117" stroke="#805232" strokeWidth="1.2" strokeDasharray="3 3" />
 
                   {/* Horizontal Diameter Caliper Arrow */}
-                  <line x1="47" y1="114" x2="133" y2="114" stroke="#29201D" strokeWidth="1.8" />
-                  <path d="M52 110 L45 114 L52 118" fill="none" stroke="#29201D" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M128 110 L135 114 L128 118" fill="none" stroke="#29201D" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <line x1="47" y1="114" x2="133" y2="114" stroke="#1E2E3B" strokeWidth="1.8" />
+                  <path d="M52 110 L45 114 L52 118" fill="none" stroke="#1E2E3B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M128 110 L135 114 L128 118" fill="none" stroke="#1E2E3B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
 
                   {/* Horizontal Label Pill */}
-                  <rect x="48" y="104" width="84" height="19" rx="9.5" fill="#FFFFFF" stroke="#EAE2D5" />
-                  <text x="90" y="116.5" textAnchor="middle" fontSize="8.5" fontWeight="600" fill="#29201D">
+                  <rect x="48" y="104" width="84" height="19" rx="9.5" fill="#FFFFFF" stroke="#B5D2E6" />
+                  <text x="90" y="116.5" textAnchor="middle" fontSize="8.5" fontWeight="600" fill="#1E2E3B">
                     Poshak Diameter
                   </text>
                 </svg>
               </div>
-              <h3 className="font-serif text-base font-medium text-[#29201D]">
+              <h3 className="font-serif text-base font-medium text-[#1E2E3B]">
                 2. How to Measure Poshak Diameter
               </h3>
-              <p className="mt-1 text-xs text-[#776D64] leading-relaxed">
-                Lay an existing well-fitting poshak flat in a circle and measure straight across its widest outer edge. Labelled <strong className="font-medium text-[#29201D]">Poshak Diameter</strong>.
+              <p className="mt-1 text-xs text-[#5A4638] leading-relaxed">
+                Lay an existing well-fitting poshak flat in a circle and measure straight across its widest outer edge. Labelled <strong className="font-medium text-[#1E2E3B]">Poshak Diameter</strong>.
               </p>
             </div>
           </div>
@@ -244,19 +244,19 @@ export function GopalJiSizeGuideModal({
           {/* Reference Size Chart Table */}
           <div>
             <div className="flex items-center justify-between mb-2.5">
-              <h3 className="font-serif text-base sm:text-lg font-medium text-[#29201D]">
+              <h3 className="font-serif text-base sm:text-lg font-medium text-[#1E2E3B]">
                 Standard Size Reference Chart
               </h3>
-              <span className="text-[11px] text-[#776D64]">
+              <span className="text-[11px] text-[#5A4638]">
                 Sizes 0–14 &amp; Free size (in / cm)
               </span>
             </div>
 
-            <div className="rounded-2xl border border-[#EAE2D5] overflow-hidden bg-white shadow-2xs">
+            <div className="rounded-2xl border border-[#B5D2E6] overflow-hidden bg-white shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs sm:text-sm">
                   <thead>
-                    <tr className="bg-[#FFFCF5] border-b border-[#EAE2D5] text-[#29201D]">
+                    <tr className="bg-[#FFF1E7] border-b border-[#B5D2E6] text-[#1E2E3B]">
                       <th scope="col" className="py-3 px-4 font-semibold">
                         Size No.
                       </th>
@@ -271,7 +271,7 @@ export function GopalJiSizeGuideModal({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAE2D5]/70">
+                  <tbody className="divide-y divide-[#B5D2E6]/70">
                     {GOPAL_JI_SIZE_CHART.map((row, idx) => {
                       const matchesVariant =
                         normalizedAvailable.has(normalizeSizeToken(row.size)) ||
@@ -282,24 +282,24 @@ export function GopalJiSizeGuideModal({
                           key={row.size}
                           className={
                             matchesVariant
-                              ? "bg-[#FFFCF5]"
+                              ? "bg-[#FFF1E7]"
                               : idx % 2 === 1
-                              ? "bg-[#FFFDF9]"
+                              ? "bg-[#FFF1E7]"
                               : "bg-white"
                           }
                         >
-                          <td className="py-2.5 px-4 font-medium text-[#29201D] whitespace-nowrap">
+                          <td className="py-2.5 px-4 font-medium text-[#1E2E3B] whitespace-nowrap">
                             <span>{row.label}</span>
                             {matchesVariant && (
-                              <span className="ml-2 inline-block rounded-full border border-[#C99A32]/40 bg-white px-2 py-0.5 text-[10px] font-medium text-[#AE8128]">
+                              <span className="ml-2 inline-block rounded-full border border-[#805232]/40 bg-white px-2 py-0.5 text-[10px] font-medium text-[#805232]">
                                 Available
                               </span>
                             )}
                           </td>
-                          <td className="py-2.5 px-4 text-right tabular-nums text-[#776D64] whitespace-nowrap">
+                          <td className="py-2.5 px-4 text-right tabular-nums text-[#5A4638] whitespace-nowrap">
                             {row.heightInches} ({row.heightCm})
                           </td>
-                          <td className="py-2.5 px-4 text-right tabular-nums text-[#776D64] whitespace-nowrap">
+                          <td className="py-2.5 px-4 text-right tabular-nums text-[#5A4638] whitespace-nowrap">
                             {row.chestMeasurement === "TODO_CONFIRM" ? (
                               <span className="inline-block rounded-md bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-mono text-amber-800">
                                 TODO_CONFIRM
@@ -308,7 +308,7 @@ export function GopalJiSizeGuideModal({
                               row.chestMeasurement
                             )}
                           </td>
-                          <td className="py-2.5 px-4 text-right tabular-nums text-[#776D64] whitespace-nowrap">
+                          <td className="py-2.5 px-4 text-right tabular-nums text-[#5A4638] whitespace-nowrap">
                             {row.poshakDiameterInches}
                           </td>
                         </tr>
@@ -321,14 +321,14 @@ export function GopalJiSizeGuideModal({
           </div>
 
           {/* How to Measure Note */}
-          <div className="rounded-2xl border border-[#EAE2D5] bg-white px-4 py-3.5 space-y-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#29201D]">
+          <div className="rounded-2xl border border-[#B5D2E6] bg-white px-4 py-3.5 space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E2E3B]">
               How to Measure Your Laddu Gopal
             </h4>
-            <p className="text-xs text-[#776D64] leading-relaxed">
+            <p className="text-xs text-[#5A4638] leading-relaxed">
               {sizeGuideData.unitNote}
             </p>
-            <ul className="list-disc pl-4 space-y-1 text-xs text-[#776D64]">
+            <ul className="list-disc pl-4 space-y-1 text-xs text-[#5A4638]">
               {sizeGuideData.howToMeasure.map((step, idx) => (
                 <li key={idx}>{step}</li>
               ))}
@@ -336,9 +336,9 @@ export function GopalJiSizeGuideModal({
           </div>
 
           {/* Important Sizing Note */}
-          <div className="rounded-2xl border border-[#C99A32]/35 bg-[#FFFCF5] px-4 py-3.5 flex items-start gap-2.5">
-            <Info className="h-4 w-4 text-[#C99A32] shrink-0 mt-0.5" />
-            <p className="text-xs sm:text-sm font-medium text-[#29201D] leading-relaxed">
+          <div className="rounded-2xl border border-[#805232]/35 bg-[#FFF1E7] px-4 py-3.5 flex items-start gap-2.5">
+            <Info className="h-4 w-4 text-[#805232] shrink-0 mt-0.5" />
+            <p className="text-xs sm:text-sm font-medium text-[#1E2E3B] leading-relaxed">
               If your Gopal Ji&apos;s size falls between two sizes, always choose the bigger size.
             </p>
           </div>

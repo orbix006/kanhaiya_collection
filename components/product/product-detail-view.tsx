@@ -94,17 +94,17 @@ export function ProductDetailView({
       <div className="flex items-center justify-between gap-4 mb-6 sm:mb-8">
         <nav
           aria-label="Breadcrumb"
-          className="flex items-center gap-2 text-xs font-medium text-[#776D64] overflow-x-auto whitespace-nowrap scrollbar-none font-sans"
+          className="flex items-center gap-2 text-xs font-medium text-[#5A4638] overflow-x-auto whitespace-nowrap scrollbar-none font-sans"
         >
           <Link
             href="/"
-            className="hover:text-[#29201D] flex items-center gap-1 transition-colors"
+            className="hover:text-[#1E2E3B] flex items-center gap-1 transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>{t("pdp.home")}</span>
           </Link>
           <span>/</span>
-          <Link href="/shop" className="hover:text-[#29201D] transition-colors">
+          <Link href="/shop" className="hover:text-[#1E2E3B] transition-colors">
             {t("pdp.shop")}
           </Link>
           {product.category && (
@@ -112,14 +112,14 @@ export function ProductDetailView({
               <span>/</span>
               <Link
                 href={`/shop?category=${encodeURIComponent(product.category.slug)}`}
-                className="hover:text-[#800020] transition-colors"
+                className="hover:text-[#326080] transition-colors"
               >
                 {product.category.name}
               </Link>
             </>
           )}
           <span>/</span>
-          <span className="text-[#29201D] font-medium truncate max-w-[200px]">
+          <span className="text-[#1E2E3B] font-medium truncate max-w-[200px]">
             {product.name}
           </span>
         </nav>
@@ -127,7 +127,7 @@ export function ProductDetailView({
         <button
           type="button"
           onClick={handleShare}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#EAE2D5] bg-white hover:bg-[#FFFCF5] text-xs font-medium text-[#29201D] transition-colors shrink-0 cursor-pointer font-sans"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#B5D2E6] bg-white hover:bg-[#FFF1E7] text-xs font-medium text-[#1E2E3B] transition-colors shrink-0 cursor-pointer font-sans"
           title="Share this product"
         >
           {copiedLink ? (
@@ -137,7 +137,7 @@ export function ProductDetailView({
             </>
           ) : (
             <>
-              <Share2 className="h-3.5 w-3.5 text-[#776D64]" />
+              <Share2 className="h-3.5 w-3.5 text-[#5A4638]" />
               <span className="hidden sm:inline">{t("pdp.share")}</span>
             </>
           )}
@@ -172,12 +172,12 @@ export function ProductDetailView({
       <FrequentlyBoughtTogether accessories={frequentlyBoughtAccessories} />
 
       {relatedProducts.length > 0 && (
-        <section className="mt-16 border-t border-[#EAE2D5] pt-12" aria-label="Related products">
+        <section className="mt-16 border-t border-[#B5D2E6] pt-12" aria-label="Related products">
           <div className="mb-6">
-            <h2 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#29201D]">
+            <h2 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#1E2E3B]">
               {t("pdp.youMayAlsoLike")}
             </h2>
-            <p className="mt-1 text-xs sm:text-sm text-[#776D64] font-sans">
+            <p className="mt-1 text-xs sm:text-sm text-[#5A4638] font-sans">
               {t("pdp.moreFromCollection")}
             </p>
           </div>

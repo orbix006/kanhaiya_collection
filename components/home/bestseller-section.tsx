@@ -22,30 +22,30 @@ export async function BestsellerSection({ products, categories }: BestsellerSect
       aria-label={t("home.bestsellerHeading")}
       className={`py-14 sm:py-20 ${
         isAmbientBgEnabled() ? "ambient-band-ivory" : "bg-[#FFFFFF]"
-      } border-b border-[#EAE2D5]/80 transition-colors`}
+      } border-b border-[#B5D2E6]/80 transition-colors`}
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Heading & View All Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-10 gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.18em] text-[#AE8128] font-semibold font-sans mb-1.5">
-              <Flame className="h-3.5 w-3.5 text-[#C99A32]" />
+            <div className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.18em] text-[#805232] font-semibold font-sans mb-1.5">
+              <Flame className="h-3.5 w-3.5 text-[#805232]" />
               <span>{t("home.devoteeFavorites")}</span>
             </div>
-            <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#29201D]">
+            <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#1E2E3B]">
               {t("home.bestsellerHeading")}
             </h2>
-            <p className="mt-1.5 text-xs sm:text-sm text-[#776D64] font-sans font-normal max-w-md">
+            <p className="mt-1.5 text-xs sm:text-sm text-[#5A4638] font-sans font-normal max-w-md">
               {t("home.bestsellerSubtitle")}
             </p>
           </div>
 
           <Link
             href="/shop?sort=bestseller"
-            className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#800020] hover:text-[#5B1025] transition-colors py-1 font-sans shrink-0"
+            className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#326080] hover:text-[#244861] transition-colors py-1 font-sans shrink-0"
           >
             <span>{t("home.viewAllBestsellers")}</span>
-            <ArrowRight className="h-4 w-4 text-[#C99A32] transition-transform group-hover:translate-x-1" />
+            <ArrowRight className="h-4 w-4 text-[#805232] transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
 

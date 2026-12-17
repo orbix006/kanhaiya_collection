@@ -80,7 +80,7 @@ export function AnnouncementRibbon({ initialAnnouncements }: AnnouncementRibbonP
     <div
       role="region"
       aria-label="Store Announcements"
-      className="relative z-50 w-full bg-gradient-to-r from-[#5B1025] via-[#800020] to-[#5B1025] text-[#FFFCF5] border-b border-[#C99A32]/40 py-1.5 px-3 sm:px-6 transition-all font-sans select-none"
+      className="relative z-50 w-full bg-gradient-to-r from-[#244861] via-[#326080] to-[#244861] text-[#FFF1E7] border-b border-[#805232]/40 py-1.5 px-3 sm:px-6 transition-all font-sans select-none"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -107,20 +107,20 @@ export function AnnouncementRibbon({ initialAnnouncements }: AnnouncementRibbonP
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block text-[11px] sm:text-xs font-medium leading-snug tracking-wide text-[#FFFCF5] hover:text-[#F5CC7D] underline-offset-4 hover:underline break-words line-clamp-2 sm:line-clamp-1 transition-colors"
+                className="inline-block text-[11px] sm:text-xs font-medium leading-snug tracking-wide text-[#FFF1E7] hover:text-[#F5CC7D] underline-offset-4 hover:underline break-words line-clamp-2 sm:line-clamp-1 transition-colors"
               >
                 {localizedText}
               </a>
             ) : (
               <Link
                 href={href}
-                className="inline-block text-[11px] sm:text-xs font-medium leading-snug tracking-wide text-[#FFFCF5] hover:text-[#F5CC7D] underline-offset-4 hover:underline break-words line-clamp-2 sm:line-clamp-1 transition-colors"
+                className="inline-block text-[11px] sm:text-xs font-medium leading-snug tracking-wide text-[#FFF1E7] hover:text-[#F5CC7D] underline-offset-4 hover:underline break-words line-clamp-2 sm:line-clamp-1 transition-colors"
               >
                 {localizedText}
               </Link>
             )
           ) : (
-            <p className="text-[11px] sm:text-xs font-medium leading-snug tracking-wide text-[#FFFCF5] break-words line-clamp-2 sm:line-clamp-1">
+            <p className="text-[11px] sm:text-xs font-medium leading-snug tracking-wide text-[#FFF1E7] break-words line-clamp-2 sm:line-clamp-1">
               {localizedText}
             </p>
           )}
