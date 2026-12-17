@@ -65,12 +65,12 @@ export function BundleCard({ bundle }: BundleCardProps) {
   };
 
   return (
-    <article className="rounded-3xl bg-white border border-[#B5D2E6] shadow-[0_14px_40px_rgba(59,36,22,0.06)] overflow-hidden flex flex-col">
+    <article className="rounded-3xl bg-white border border-[#E5DDD0] shadow-[0_14px_40px_rgba(59,36,22,0.06)] overflow-hidden flex flex-col">
       {/* Header Banner */}
-      <div className="p-6 sm:p-8 bg-gradient-to-br from-[#FFF1E7] via-[#FBF1DC] to-[#FFFFFF] border-b border-[#B5D2E6]">
+      <div className="p-6 sm:p-8 bg-gradient-to-br from-[#F8F5EF] via-[#FBF1DC] to-[#FFFFFF] border-b border-[#E5DDD0]">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#805232]/35 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#805232]">
-            <Sparkles className="h-3.5 w-3.5 text-[#805232]" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#722F37]/35 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#722F37]">
+            <Sparkles className="h-3.5 w-3.5 text-[#722F37]" />
             <span>{bundle.badge}</span>
           </span>
 
@@ -81,7 +81,7 @@ export function BundleCard({ bundle }: BundleCardProps) {
           )}
         </div>
 
-        <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#1E2E3B] tracking-tight">
+        <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#172A40] tracking-tight">
           {bundle.name}
         </h2>
         {bundle.subtitle && (
@@ -94,16 +94,16 @@ export function BundleCard({ bundle }: BundleCardProps) {
       {/* Included Items List */}
       <div className="p-6 sm:p-8 space-y-6 flex-1">
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#5A4638] mb-3">
+          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#292929] mb-3">
             4 Coordinated Pieces Included
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {bundle.slots.map((slot) => (
               <div
                 key={slot.key}
-                className="flex items-center gap-3 p-3 rounded-2xl border border-[#B5D2E6] bg-[#FFF1E7]"
+                className="flex items-center gap-3 p-3 rounded-2xl border border-[#E5DDD0] bg-[#F8F5EF]"
               >
-                <div className="relative h-14 w-14 rounded-xl bg-[#B5D2E6] border border-[#B5D2E6] overflow-hidden shrink-0 flex items-center justify-center">
+                <div className="relative h-14 w-14 rounded-xl bg-[#E5DDD0] border border-[#E5DDD0] overflow-hidden shrink-0 flex items-center justify-center">
                   {slot.matchedProduct?.image_url ? (
                     <Image
                       src={slot.matchedProduct.image_url}
@@ -115,28 +115,28 @@ export function BundleCard({ bundle }: BundleCardProps) {
                       className="object-cover"
                     />
                   ) : (
-                    <PackageCheck className="h-5 w-5 text-[#805232]" />
+                    <PackageCheck className="h-5 w-5 text-[#722F37]" />
                   )}
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#805232] block">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#722F37] block">
                     {slot.role}
                     {slot.appliesSelectedSize ? ` • Size ${selectedSize}` : ""}
                   </span>
                   {slot.matchedProduct ? (
                     <Link
                       href={`/shop/product/${slot.matchedProduct.slug}`}
-                      className="text-xs sm:text-sm font-serif font-medium text-[#1E2E3B] hover:text-[#326080] line-clamp-1"
+                      className="text-xs sm:text-sm font-serif font-medium text-[#172A40] hover:text-[#172A40] line-clamp-1"
                     >
                       {slot.matchedProduct.name}
                     </Link>
                   ) : (
-                    <p className="text-xs sm:text-sm font-serif font-medium text-[#1E2E3B] line-clamp-1">
+                    <p className="text-xs sm:text-sm font-serif font-medium text-[#172A40] line-clamp-1">
                       {slot.label}
                     </p>
                   )}
-                  <p className="text-xs text-[#5A4638] mt-0.5">
+                  <p className="text-xs text-[#292929] mt-0.5">
                     Separate price: ₹{slot.displayPrice.toLocaleString("en-IN")}
                   </p>
                 </div>
@@ -146,12 +146,12 @@ export function BundleCard({ bundle }: BundleCardProps) {
         </div>
 
         {/* Single Size Selector (applied automatically to the Poshak slot) */}
-        <div className="space-y-2.5 pt-2 border-t border-[#B5D2E6]/70">
+        <div className="space-y-2.5 pt-2 border-t border-[#E5DDD0]/70">
           <div className="flex items-center justify-between gap-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-[#1E2E3B]">
+            <label className="text-xs font-bold uppercase tracking-wider text-[#172A40]">
               Select Gopal Ji Size (Applies to Poshak)
             </label>
-            <span className="text-xs font-semibold text-[#805232]">Size {selectedSize}</span>
+            <span className="text-xs font-semibold text-[#722F37]">Size {selectedSize}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {bundle.sizeOptions.map((size) => {
@@ -163,8 +163,8 @@ export function BundleCard({ bundle }: BundleCardProps) {
                   onClick={() => setSelectedSize(size)}
                   className={`h-10 min-w-[44px] px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                     active
-                      ? "bg-[#326080] text-[#FFF1E7] border-[#326080] shadow-xs"
-                      : "bg-white text-[#1E2E3B] border-[#B5D2E6] hover:border-[#805232]"
+                      ? "bg-[#172A40] text-[#F8F5EF] border-[#172A40] shadow-xs"
+                      : "bg-white text-[#172A40] border-[#E5DDD0] hover:border-[#722F37]"
                   }`}
                 >
                   Size {size}
@@ -175,14 +175,14 @@ export function BundleCard({ bundle }: BundleCardProps) {
         </div>
 
         {/* Pricing Comparison Footer */}
-        <div className="rounded-2xl bg-[#FFF1E7] border border-[#B5D2E6] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl bg-[#F8F5EF] border border-[#E5DDD0] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-baseline gap-2.5">
-              <span className="font-sans text-2xl sm:text-3xl font-extrabold text-[#1E2E3B]">
+              <span className="font-sans text-2xl sm:text-3xl font-extrabold text-[#172A40]">
                 ₹{bundle.pricing.bundlePrice.toLocaleString("en-IN")}
               </span>
               {bundle.pricing.separateTotal > bundle.pricing.bundlePrice && (
-                <span className="text-sm text-[#5A4638] line-through">
+                <span className="text-sm text-[#292929] line-through">
                   ₹{bundle.pricing.separateTotal.toLocaleString("en-IN")}
                 </span>
               )}
@@ -198,7 +198,7 @@ export function BundleCard({ bundle }: BundleCardProps) {
             type="button"
             disabled={isAdding}
             onClick={() => void handleAddBundle()}
-            className="h-12 px-6 rounded-xl bg-[#326080] hover:bg-[#244861] text-white text-sm font-bold inline-flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-60"
+            className="h-12 px-6 rounded-xl bg-[#172A40] hover:bg-[#101E2E] text-white text-sm font-bold inline-flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-60"
           >
             {isAdding ? (
               <>

@@ -105,33 +105,33 @@ export function CategoryDirectoryClient({
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* 1. HEADER AREA */}
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#B5D2E6] border border-[#B5D2E6] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#805232] mb-3">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#E5DDD0] border border-[#E5DDD0] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#722F37] mb-3">
             <Compass className="h-3.5 w-3.5" />
             <span>SACRED COLLECTIONS</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#1E2E3B]">
+          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#172A40]">
             Sacred Categories
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-[#5A4638] font-normal leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-[#292929] font-normal leading-relaxed">
             Browse our complete collection of handcrafted deity poshak, sacred sringar, mandir decor, and devotional accessories.
           </p>
 
           {/* Search Bar */}
           <form onSubmit={handleSearchSubmit} className="mt-6 max-w-md mx-auto relative">
             <div className="relative flex items-center">
-              <Search className="absolute left-3.5 h-4 w-4 text-[#5A4638] pointer-events-none" />
+              <Search className="absolute left-3.5 h-4 w-4 text-[#292929] pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search categories (e.g. Poshak, Mukut, Diya)..."
-                className="w-full h-11 pl-10 pr-9 rounded-2xl border border-[#B5D2E6] bg-white text-xs sm:text-sm text-[#1E2E3B] placeholder:text-[#5A4638]/80 focus:outline-hidden focus:border-[#805232] focus:ring-1 focus:ring-[#805232] shadow-xs transition-colors"
+                className="w-full h-11 pl-10 pr-9 rounded-2xl border border-[#E5DDD0] bg-white text-xs sm:text-sm text-[#172A40] placeholder:text-[#292929]/80 focus:outline-hidden focus:border-[#722F37] focus:ring-1 focus:ring-[#722F37] shadow-xs transition-colors"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-3 p-1 rounded-full text-[#5A4638] hover:text-[#1E2E3B] cursor-pointer"
+                  className="absolute right-3 p-1 rounded-full text-[#292929] hover:text-[#172A40] cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -140,7 +140,7 @@ export function CategoryDirectoryClient({
           </form>
 
           {/* Three Filter Options */}
-          <div className="mt-6 inline-flex p-1 rounded-2xl bg-white border border-[#B5D2E6] shadow-xs">
+          <div className="mt-6 inline-flex p-1 rounded-2xl bg-white border border-[#E5DDD0] shadow-xs">
             <button
               type="button"
               onClick={() => {
@@ -149,8 +149,8 @@ export function CategoryDirectoryClient({
               }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                 activeTab === "all" && !selectedSidebarSlug
-                  ? "bg-[#326080] text-white shadow-xs"
-                  : "text-[#1E2E3B]/80 hover:text-[#1E2E3B] hover:bg-[#B5D2E6]"
+                  ? "bg-[#172A40] text-white shadow-xs"
+                  : "text-[#172A40]/80 hover:text-[#172A40] hover:bg-[#E5DDD0]"
               }`}
             >
               All Categories ({categories.length})
@@ -163,8 +163,8 @@ export function CategoryDirectoryClient({
               }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                 activeTab === "main" && !selectedSidebarSlug
-                  ? "bg-[#326080] text-white shadow-xs"
-                  : "text-[#1E2E3B]/80 hover:text-[#1E2E3B] hover:bg-[#B5D2E6]"
+                  ? "bg-[#172A40] text-white shadow-xs"
+                  : "text-[#172A40]/80 hover:text-[#172A40] hover:bg-[#E5DDD0]"
               }`}
             >
               Main Collections ({rootCategories.length})
@@ -177,8 +177,8 @@ export function CategoryDirectoryClient({
               }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                 activeTab === "sub" && !selectedSidebarSlug
-                  ? "bg-[#326080] text-white shadow-xs"
-                  : "text-[#1E2E3B]/80 hover:text-[#1E2E3B] hover:bg-[#B5D2E6]"
+                  ? "bg-[#172A40] text-white shadow-xs"
+                  : "text-[#172A40]/80 hover:text-[#172A40] hover:bg-[#E5DDD0]"
               }`}
             >
               Subcategories ({subCategories.length})
@@ -191,14 +191,14 @@ export function CategoryDirectoryClient({
           <button
             type="button"
             onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
-            className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#B5D2E6] text-xs font-bold text-[#1E2E3B] shadow-2xs"
+            className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#E5DDD0] text-xs font-bold text-[#172A40] shadow-2xs"
           >
             <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-[#805232]" />
+              <Filter className="h-4 w-4 text-[#722F37]" />
               <span>Category Navigation Filter</span>
             </div>
             <ChevronDown
-              className={`h-4 w-4 text-[#805232] transition-transform ${
+              className={`h-4 w-4 text-[#722F37] transition-transform ${
                 mobileSidebarOpen ? "rotate-180" : ""
               }`}
             />
@@ -211,12 +211,12 @@ export function CategoryDirectoryClient({
           <aside
             className={`lg:col-span-4 lg:block ${
               mobileSidebarOpen ? "block" : "hidden"
-            } bg-white rounded-2xl sm:rounded-3xl border border-[#B5D2E6] p-5 shadow-xs sticky top-24`}
+            } bg-white rounded-2xl sm:rounded-3xl border border-[#E5DDD0] p-5 shadow-xs sticky top-24`}
           >
-            <div className="flex items-center justify-between pb-3.5 mb-3 border-b border-[#B5D2E6]">
+            <div className="flex items-center justify-between pb-3.5 mb-3 border-b border-[#E5DDD0]">
               <div className="flex items-center gap-2">
-                <FolderTree className="h-4 w-4 text-[#805232]" />
-                <h3 className="font-serif text-base font-bold text-[#1E2E3B]">
+                <FolderTree className="h-4 w-4 text-[#722F37]" />
+                <h3 className="font-serif text-base font-bold text-[#172A40]">
                   Category Hierarchy
                 </h3>
               </div>
@@ -224,7 +224,7 @@ export function CategoryDirectoryClient({
                 <button
                   type="button"
                   onClick={() => setSelectedSidebarSlug(null)}
-                  className="text-[11px] font-semibold text-[#805232] hover:underline"
+                  className="text-[11px] font-semibold text-[#722F37] hover:underline"
                 >
                   View All
                 </button>
@@ -241,8 +241,8 @@ export function CategoryDirectoryClient({
                 }}
                 className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-left ${
                   selectedSidebarSlug === null
-                    ? "bg-[#326080] text-white shadow-2xs"
-                    : "text-[#1E2E3B] hover:bg-[#B5D2E6]"
+                    ? "bg-[#172A40] text-white shadow-2xs"
+                    : "text-[#172A40] hover:bg-[#E5DDD0]"
                 }`}
               >
                 <span>All Sacred Offerings</span>
@@ -261,8 +261,8 @@ export function CategoryDirectoryClient({
                     <div
                       className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
                         isSelected
-                          ? "bg-[#B5D2E6] text-[#805232] font-bold border border-[#B5D2E6]"
-                          : "text-[#1E2E3B] hover:bg-[#FFFFFF]"
+                          ? "bg-[#E5DDD0] text-[#722F37] font-bold border border-[#E5DDD0]"
+                          : "text-[#172A40] hover:bg-[#FFFFFF]"
                       }`}
                     >
                       <button
@@ -271,7 +271,7 @@ export function CategoryDirectoryClient({
                           setSelectedSidebarSlug(cat.slug);
                           setMobileSidebarOpen(false);
                         }}
-                        className="flex-1 text-left truncate cursor-pointer hover:text-[#326080]"
+                        className="flex-1 text-left truncate cursor-pointer hover:text-[#172A40]"
                       >
                         {cat.name}
                       </button>
@@ -280,11 +280,11 @@ export function CategoryDirectoryClient({
                         <button
                           type="button"
                           onClick={(e) => toggleSidebarExpand(cat.id, e)}
-                          className="p-1 rounded text-[#5A4638] hover:text-[#326080] cursor-pointer ml-1"
+                          className="p-1 rounded text-[#292929] hover:text-[#172A40] cursor-pointer ml-1"
                         >
                           <ChevronDown
                             className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                              isExpanded ? "rotate-180 text-[#805232]" : ""
+                              isExpanded ? "rotate-180 text-[#722F37]" : ""
                             }`}
                           />
                         </button>
@@ -293,13 +293,13 @@ export function CategoryDirectoryClient({
 
                     {/* Subcategories in sidebar */}
                     {hasSubs && isExpanded && (
-                      <div className="pl-4 py-1 flex flex-col space-y-0.5 border-l-2 border-[#B5D2E6] ml-3 my-0.5">
+                      <div className="pl-4 py-1 flex flex-col space-y-0.5 border-l-2 border-[#E5DDD0] ml-3 my-0.5">
                         {subcats.map((sub) => (
                           <Link
                             key={sub.id}
                             href={`/shop?category=${sub.slug}`}
                             onClick={() => setMobileSidebarOpen(false)}
-                            className="py-1 px-2 rounded-lg text-[11px] font-medium text-[#5A4638] hover:text-[#326080] hover:bg-[#B5D2E6] transition-colors truncate"
+                            className="py-1 px-2 rounded-lg text-[11px] font-medium text-[#292929] hover:text-[#172A40] hover:bg-[#E5DDD0] transition-colors truncate"
                           >
                             {sub.name}
                           </Link>
@@ -315,28 +315,28 @@ export function CategoryDirectoryClient({
           {/* RIGHT CONTENT AREA (Horizontal Category Rows, Left Expand Control, Far-Right Gold Arrow) */}
           <main className="lg:col-span-8 w-full">
             {categories.length === 0 ? (
-              <div className="rounded-3xl border border-[#B5D2E6] bg-white p-12 text-center shadow-sm">
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#B5D2E6] text-[#805232]">
+              <div className="rounded-3xl border border-[#E5DDD0] bg-white p-12 text-center shadow-sm">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#E5DDD0] text-[#722F37]">
                   <Sparkles className="h-6 w-6" />
                 </div>
-                <h3 className="font-serif text-xl font-medium text-[#1E2E3B]">
+                <h3 className="font-serif text-xl font-medium text-[#172A40]">
                   No Categories Available
                 </h3>
-                <p className="mt-2 text-xs sm:text-sm text-[#5A4638]">
+                <p className="mt-2 text-xs sm:text-sm text-[#292929]">
                   Sacred collections are currently being refreshed. Please check back shortly.
                 </p>
                 <Link
                   href="/shop"
-                  className="mt-6 inline-flex items-center justify-center h-10 px-5 rounded-xl bg-[#326080] text-xs font-semibold text-white hover:bg-[#244861] transition-colors shadow-sm"
+                  className="mt-6 inline-flex items-center justify-center h-10 px-5 rounded-xl bg-[#172A40] text-xs font-semibold text-white hover:bg-[#101E2E] transition-colors shadow-sm"
                 >
                   Browse All Offerings
                 </Link>
               </div>
             ) : activeTab === "sub" ? (
               /* Subcategories List View */
-              <div className="divide-y divide-[#B5D2E6] rounded-2xl sm:rounded-3xl border border-[#B5D2E6] bg-white shadow-sm overflow-hidden">
+              <div className="divide-y divide-[#E5DDD0] rounded-2xl sm:rounded-3xl border border-[#E5DDD0] bg-white shadow-sm overflow-hidden">
                 {filteredSubCategories.length === 0 ? (
-                  <div className="p-8 text-center text-[#5A4638] text-sm">
+                  <div className="p-8 text-center text-[#292929] text-sm">
                     No subcategories found matching &ldquo;{searchQuery}&rdquo;.
                   </div>
                 ) : (
@@ -349,17 +349,17 @@ export function CategoryDirectoryClient({
                       >
                         <div className="flex items-center gap-3.5 sm:gap-4 flex-1 min-w-0 py-3">
                           <div className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0">
-                            <span className="h-2 w-2 rounded-full bg-[#805232]" />
+                            <span className="h-2 w-2 rounded-full bg-[#722F37]" />
                           </div>
                           <div className="flex flex-col min-w-0">
                             <Link
                               href={`/shop?category=${sub.slug}`}
-                              className="font-serif text-lg sm:text-[19px] font-bold text-[#1E2E3B] group-hover:text-[#326080] transition-colors truncate"
+                              className="font-serif text-lg sm:text-[19px] font-bold text-[#172A40] group-hover:text-[#172A40] transition-colors truncate"
                             >
                               {sub.name}
                             </Link>
                             {parentCat && (
-                              <span className="text-[12px] text-[#5A4638] truncate mt-0.5">
+                              <span className="text-[12px] text-[#292929] truncate mt-0.5">
                                 In {parentCat.name}
                               </span>
                             )}
@@ -370,7 +370,7 @@ export function CategoryDirectoryClient({
                         <Link
                           href={`/shop?category=${sub.slug}`}
                           aria-label={`View ${sub.name}`}
-                          className="p-2 -mr-2 text-[#805232] hover:translate-x-1 transition-transform shrink-0"
+                          className="p-2 -mr-2 text-[#722F37] hover:translate-x-1 transition-transform shrink-0"
                         >
                           <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6 stroke-[2.2]" />
                         </Link>
@@ -381,9 +381,9 @@ export function CategoryDirectoryClient({
               </div>
             ) : (
               /* Main Category Directory (Horizontal Rows, Left Expand Control, Far-Right Gold Arrow) */
-              <div className="divide-y divide-[#B5D2E6] rounded-2xl sm:rounded-3xl border border-[#B5D2E6] bg-white shadow-sm overflow-hidden">
+              <div className="divide-y divide-[#E5DDD0] rounded-2xl sm:rounded-3xl border border-[#E5DDD0] bg-white shadow-sm overflow-hidden">
                 {filteredRootCategories.length === 0 ? (
-                  <div className="p-8 text-center text-[#5A4638] text-sm">
+                  <div className="p-8 text-center text-[#292929] text-sm">
                     No categories found matching &ldquo;{searchQuery}&rdquo;.
                   </div>
                 ) : (
@@ -405,29 +405,29 @@ export function CategoryDirectoryClient({
                                 type="button"
                                 onClick={(e) => toggleExpand(cat.id, e)}
                                 aria-label={isExpanded ? `Collapse ${cat.name}` : `Expand ${cat.name}`}
-                                className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg border border-[#B5D2E6] bg-[#FFFFFF] hover:bg-[#B5D2E6] flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-2xs"
+                                className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg border border-[#E5DDD0] bg-[#FFFFFF] hover:bg-[#E5DDD0] flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-2xs"
                               >
                                 <ChevronDown
-                                  className={`h-4 w-4 text-[#805232] stroke-[2.2] transition-transform duration-200 ${
+                                  className={`h-4 w-4 text-[#722F37] stroke-[2.2] transition-transform duration-200 ${
                                     isExpanded ? "rotate-180" : ""
                                   }`}
                                 />
                               </button>
                             ) : (
                               <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg flex items-center justify-center shrink-0">
-                                <span className="h-2 w-2 rounded-full bg-[#805232]" />
+                                <span className="h-2 w-2 rounded-full bg-[#722F37]" />
                               </div>
                             )}
 
                             <div className="flex flex-col min-w-0">
                               <Link
                                 href={`/shop?category=${cat.slug}`}
-                                className="font-serif text-lg sm:text-[20px] font-bold text-[#1E2E3B] hover:text-[#326080] transition-colors truncate leading-snug"
+                                className="font-serif text-lg sm:text-[20px] font-bold text-[#172A40] hover:text-[#172A40] transition-colors truncate leading-snug"
                               >
                                 {cat.name}
                               </Link>
                               {hasSubs && (
-                                <span className="text-[12px] sm:text-[13px] text-[#5A4638] font-normal mt-0.5">
+                                <span className="text-[12px] sm:text-[13px] text-[#292929] font-normal mt-0.5">
                                   {subcats.length} {subcats.length === 1 ? "subcategory" : "subcategories"}
                                 </span>
                               )}
@@ -439,7 +439,7 @@ export function CategoryDirectoryClient({
                             <Link
                               href={`/shop?category=${cat.slug}`}
                               aria-label={`View ${cat.name}`}
-                              className="p-2 -mr-2 text-[#805232] hover:translate-x-1 transition-transform"
+                              className="p-2 -mr-2 text-[#722F37] hover:translate-x-1 transition-transform"
                             >
                               <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6 stroke-[2.2]" />
                             </Link>
@@ -448,29 +448,29 @@ export function CategoryDirectoryClient({
 
                         {/* Subcategories & Sub-subcategories (Revealed below parent with indentation) */}
                         {hasSubs && isExpanded && (
-                          <div className="bg-[#FFFFFF] px-6 sm:px-12 py-3 border-t border-[#B5D2E6]/70">
+                          <div className="bg-[#FFFFFF] px-6 sm:px-12 py-3 border-t border-[#E5DDD0]/70">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               {subcats.map((sub) => {
                                 const subSubs = getSubcategories(sub.id);
                                 return (
                                   <div
                                     key={sub.id}
-                                    className="flex flex-col p-2.5 rounded-xl bg-white/70 border border-[#B5D2E6]/60"
+                                    className="flex flex-col p-2.5 rounded-xl bg-white/70 border border-[#E5DDD0]/60"
                                   >
                                     <Link
                                       href={`/shop?category=${sub.slug}`}
-                                      className="flex items-center justify-between text-xs sm:text-sm font-bold text-[#1E2E3B] hover:text-[#326080] transition-all group"
+                                      className="flex items-center justify-between text-xs sm:text-sm font-bold text-[#172A40] hover:text-[#172A40] transition-all group"
                                     >
                                       <span className="truncate">{sub.name}</span>
-                                      <ChevronRight className="h-3.5 w-3.5 text-[#805232] group-hover:translate-x-0.5 transition-transform shrink-0" />
+                                      <ChevronRight className="h-3.5 w-3.5 text-[#722F37] group-hover:translate-x-0.5 transition-transform shrink-0" />
                                     </Link>
                                     {subSubs.length > 0 && (
-                                      <div className="flex flex-wrap gap-1.5 mt-2 pt-1.5 border-t border-[#B5D2E6]/40">
+                                      <div className="flex flex-wrap gap-1.5 mt-2 pt-1.5 border-t border-[#E5DDD0]/40">
                                         {subSubs.map((ssc) => (
                                           <Link
                                             key={ssc.id}
                                             href={`/shop?category=${ssc.slug}`}
-                                            className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#B5D2E6] text-[#5A4638] hover:bg-[#326080] hover:text-white transition-colors"
+                                            className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#E5DDD0] text-[#292929] hover:bg-[#172A40] hover:text-white transition-colors"
                                           >
                                             {ssc.name}
                                           </Link>

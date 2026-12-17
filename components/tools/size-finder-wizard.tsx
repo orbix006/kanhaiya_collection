@@ -34,21 +34,21 @@ export function SizeFinderWizard() {
   };
 
   return (
-    <div className="rounded-3xl border border-[#B5D2E6] bg-white p-6 sm:p-8 shadow-sm space-y-6">
+    <div className="rounded-3xl border border-[#E5DDD0] bg-white p-6 sm:p-8 shadow-sm space-y-6">
       {/* Stepper Header */}
-      <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#B5D2E6]">
+      <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E5DDD0]">
         {[1, 2, 3].map((n) => (
           <div key={n} className="flex items-center gap-2">
             <span
               className={`h-7 w-7 rounded-full text-xs font-bold flex items-center justify-center ${
                 step >= n
-                  ? "bg-[#326080] text-[#FFF1E7]"
-                  : "bg-[#B5D2E6] text-[#5A4638]"
+                  ? "bg-[#172A40] text-[#F8F5EF]"
+                  : "bg-[#E5DDD0] text-[#292929]"
               }`}
             >
               {n}
             </span>
-            <span className="hidden sm:inline text-xs font-semibold text-[#1E2E3B]">
+            <span className="hidden sm:inline text-xs font-semibold text-[#172A40]">
               {n === 1 ? "Choose Method" : n === 2 ? "Pick Detail" : "Your Size"}
             </span>
           </div>
@@ -58,43 +58,43 @@ export function SizeFinderWizard() {
       {/* Step 1: Lookup Method */}
       {step === 1 && (
         <div className="space-y-4">
-          <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#1E2E3B]">
+          <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#172A40]">
             Step 1: How would you like to find Gopal Ji&apos;s size?
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <button
               type="button"
               onClick={() => handleChooseMode("height")}
-              className="p-4 rounded-2xl border border-[#B5D2E6] hover:border-[#805232] bg-[#FFFFFF] text-left space-y-1 transition-colors cursor-pointer"
+              className="p-4 rounded-2xl border border-[#E5DDD0] hover:border-[#722F37] bg-[#FFFFFF] text-left space-y-1 transition-colors cursor-pointer"
             >
-              <span className="font-serif text-base font-semibold text-[#1E2E3B] block">
+              <span className="font-serif text-base font-semibold text-[#172A40] block">
                 By Height (Inches)
               </span>
-              <span className="text-xs text-[#5A4638]">
+              <span className="text-xs text-[#292929]">
                 Measure from base to top of head.
               </span>
             </button>
             <button
               type="button"
               onClick={() => handleChooseMode("altar")}
-              className="p-4 rounded-2xl border border-[#B5D2E6] hover:border-[#805232] bg-[#FFFFFF] text-left space-y-1 transition-colors cursor-pointer"
+              className="p-4 rounded-2xl border border-[#E5DDD0] hover:border-[#722F37] bg-[#FFFFFF] text-left space-y-1 transition-colors cursor-pointer"
             >
-              <span className="font-serif text-base font-semibold text-[#1E2E3B] block">
+              <span className="font-serif text-base font-semibold text-[#172A40] block">
                 By Idol Age / Scale
               </span>
-              <span className="text-xs text-[#5A4638]">
+              <span className="text-xs text-[#292929]">
                 Pick small, standard, medium, or grand idol scale.
               </span>
             </button>
             <button
               type="button"
               onClick={() => handleChooseMode("current")}
-              className="p-4 rounded-2xl border border-[#B5D2E6] hover:border-[#805232] bg-[#FFFFFF] text-left space-y-1 transition-colors cursor-pointer"
+              className="p-4 rounded-2xl border border-[#E5DDD0] hover:border-[#722F37] bg-[#FFFFFF] text-left space-y-1 transition-colors cursor-pointer"
             >
-              <span className="font-serif text-base font-semibold text-[#1E2E3B] block">
+              <span className="font-serif text-base font-semibold text-[#172A40] block">
                 Current Size Worn
               </span>
-              <span className="text-xs text-[#5A4638]">
+              <span className="text-xs text-[#292929]">
                 Select the size number you usually buy (0–14).
               </span>
             </button>
@@ -106,7 +106,7 @@ export function SizeFinderWizard() {
       {step === 2 && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#1E2E3B]">
+            <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#172A40]">
               Step 2:{" "}
               {mode === "height"
                 ? "Pick Idol Height"
@@ -117,7 +117,7 @@ export function SizeFinderWizard() {
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="text-xs font-semibold text-[#805232] hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[#722F37] hover:underline cursor-pointer"
             >
               ← Back
             </button>
@@ -130,12 +130,12 @@ export function SizeFinderWizard() {
                   key={preset.label}
                   type="button"
                   onClick={() => handlePickSize(preset.recommendedSize)}
-                  className="p-4 rounded-2xl border border-[#B5D2E6] hover:border-[#805232] bg-[#FFFFFF] text-left cursor-pointer"
+                  className="p-4 rounded-2xl border border-[#E5DDD0] hover:border-[#722F37] bg-[#FFFFFF] text-left cursor-pointer"
                 >
-                  <span className="font-medium text-sm text-[#1E2E3B] block">
+                  <span className="font-medium text-sm text-[#172A40] block">
                     {preset.label}
                   </span>
-                  <span className="text-xs text-[#5A4638] mt-0.5 block">
+                  <span className="text-xs text-[#292929] mt-0.5 block">
                     {preset.hint}
                   </span>
                 </button>
@@ -148,12 +148,12 @@ export function SizeFinderWizard() {
                   key={row.size}
                   type="button"
                   onClick={() => handlePickSize(row.size)}
-                  className="p-3 rounded-xl border border-[#B5D2E6] hover:border-[#805232] bg-[#FFFFFF] text-center cursor-pointer transition-colors"
+                  className="p-3 rounded-xl border border-[#E5DDD0] hover:border-[#722F37] bg-[#FFFFFF] text-center cursor-pointer transition-colors"
                 >
-                  <span className="font-semibold text-sm text-[#1E2E3B] block">
+                  <span className="font-semibold text-sm text-[#172A40] block">
                     {mode === "height" ? row.heightInches : row.label}
                   </span>
-                  <span className="text-[11px] text-[#5A4638]">
+                  <span className="text-[11px] text-[#292929]">
                     {mode === "height" ? `${row.label} (${row.heightCm})` : row.heightInches}
                   </span>
                 </button>
@@ -165,23 +165,23 @@ export function SizeFinderWizard() {
 
       {/* Step 3: Recommendation */}
       {step === 3 && matchedRow && (
-        <div className="rounded-2xl border border-[#805232]/40 bg-[#FFF1E7] p-6 space-y-4">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#805232]">
-            <Ruler className="h-4 w-4 text-[#805232]" />
+        <div className="rounded-2xl border border-[#722F37]/40 bg-[#F8F5EF] p-6 space-y-4">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#722F37]">
+            <Ruler className="h-4 w-4 text-[#722F37]" />
             <span>Recommended Laddu Gopal Size</span>
           </div>
           <div>
-            <p className="font-serif text-3xl sm:text-4xl font-semibold text-[#1E2E3B]">
+            <p className="font-serif text-3xl sm:text-4xl font-semibold text-[#172A40]">
               Size {matchedRow.size} ({matchedRow.label})
             </p>
-            <p className="mt-1 text-sm text-[#5A4638]">
+            <p className="mt-1 text-sm text-[#292929]">
               Idol Height: {matchedRow.heightInches} ({matchedRow.heightCm}) • Poshak Diameter: {matchedRow.poshakDiameterInches}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Link
               href={`/shop?size=${encodeURIComponent(matchedRow.size)}`}
-              className="h-11 px-6 rounded-xl bg-[#1E2E3B] hover:bg-[#1E2E3B] text-white text-sm font-semibold inline-flex items-center gap-2"
+              className="h-11 px-6 rounded-xl bg-[#172A40] hover:bg-[#172A40] text-white text-sm font-semibold inline-flex items-center gap-2"
             >
               <span>Shop Size {matchedRow.size} Poshaks</span>
               <ArrowRight className="h-4 w-4" />
@@ -189,7 +189,7 @@ export function SizeFinderWizard() {
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="h-11 px-4 rounded-xl border border-[#B5D2E6] bg-white text-xs font-semibold text-[#1E2E3B] inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-11 px-4 rounded-xl border border-[#E5DDD0] bg-white text-xs font-semibold text-[#172A40] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Start Over</span>

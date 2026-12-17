@@ -669,7 +669,7 @@ export function CheckoutView({
           contact: prefill?.contact || "",
         },
         theme: {
-          color: "#326080",
+          color: "#172A40",
         },
         modal: {
           ondismiss: () => {

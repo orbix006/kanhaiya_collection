@@ -26,10 +26,10 @@ export default async function PoshakBuilderPage() {
     >
       <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
         <header className="text-center max-w-2xl mx-auto space-y-2.5">
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium text-[#1E2E3B]">
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium text-[#172A40]">
             Laddu Gopal Poshak Builder
           </h1>
-          <p className="text-sm sm:text-base text-[#5A4638]">
+          <p className="text-sm sm:text-base text-[#292929]">
             Choose your size, match a poshak, mukut, and jewellery piece side by side, and add the complete look in one tap.
           </p>
         </header>

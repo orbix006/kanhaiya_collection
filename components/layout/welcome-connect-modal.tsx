@@ -125,8 +125,8 @@ export function WelcomeConnectModal() {
       cta: "Follow Us",
       href: CONTACT_CONFIG.instagramUrl,
       external: true,
-      iconBg: "bg-gradient-to-br from-[#FDF2F8] to-[#FFF1E6] border-[#B5D2E6] text-[#805232]",
-      ctaStyle: "bg-[#FFF1E7] text-[#805232] border-[#B5D2E6] group-hover:bg-[#326080] group-hover:text-white group-hover:border-[#805232]",
+      iconBg: "bg-gradient-to-br from-[#FDF2F8] to-[#FFF1E6] border-[#E5DDD0] text-[#722F37]",
+      ctaStyle: "bg-[#F8F5EF] text-[#722F37] border-[#E5DDD0] group-hover:bg-[#172A40] group-hover:text-white group-hover:border-[#722F37]",
       icon: <InstagramIcon className="h-4.5 w-4.5" />,
     },
     {
@@ -136,8 +136,8 @@ export function WelcomeConnectModal() {
       cta: "Get Directions",
       href: CONTACT_CONFIG.googleMapsUrl,
       external: true,
-      iconBg: "bg-[#B5D2E6] border-[#B5D2E6] text-[#805232]",
-      ctaStyle: "bg-[#FFF1E7] text-[#1E2E3B] border-[#B5D2E6] group-hover:bg-[#1E2E3B] group-hover:text-white group-hover:border-[#326080]",
+      iconBg: "bg-[#E5DDD0] border-[#E5DDD0] text-[#722F37]",
+      ctaStyle: "bg-[#F8F5EF] text-[#172A40] border-[#E5DDD0] group-hover:bg-[#172A40] group-hover:text-white group-hover:border-[#172A40]",
       icon: <MapPin className="h-4.5 w-4.5" />,
     },
     {
@@ -147,8 +147,8 @@ export function WelcomeConnectModal() {
       cta: "Call Now",
       href: CONTACT_CONFIG.phoneUrl,
       external: false,
-      iconBg: "bg-[#B5D2E6] border-[#B5D2E6] text-[#805232]",
-      ctaStyle: "bg-[#FFF1E7] text-[#1E2E3B] border-[#B5D2E6] group-hover:bg-[#326080] group-hover:text-white group-hover:border-[#805232]",
+      iconBg: "bg-[#E5DDD0] border-[#E5DDD0] text-[#722F37]",
+      ctaStyle: "bg-[#F8F5EF] text-[#172A40] border-[#E5DDD0] group-hover:bg-[#172A40] group-hover:text-white group-hover:border-[#722F37]",
       icon: <Phone className="h-4.5 w-4.5" />,
     },
     {
@@ -183,12 +183,12 @@ export function WelcomeConnectModal() {
         aria-modal="true"
         aria-labelledby="welcome-connect-heading"
         aria-describedby="welcome-connect-subtitle"
-        className={`relative z-10 w-full max-w-md rounded-3xl bg-[#FFFFFF] border border-[#B5D2E6] shadow-[0_24px_64px_rgba(28,18,12,0.32)] overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative z-10 w-full max-w-md rounded-3xl bg-[#FFFFFF] border border-[#E5DDD0] shadow-[0_24px_64px_rgba(28,18,12,0.32)] overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isVisible ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-[0.96] translate-y-3"
         }`}
       >
         {/* Decorative Gold Top Accent Strip */}
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#805232]/70 via-[#805232] to-[#805232]/70" />
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#722F37]/70 via-[#722F37] to-[#722F37]/70" />
 
         {/* Close Button */}
         <button
@@ -196,7 +196,7 @@ export function WelcomeConnectModal() {
           type="button"
           onClick={handleClose}
           aria-label="Close welcome popup"
-          className="absolute top-4 right-4 h-9 w-9 rounded-full border border-[#B5D2E6] bg-white/90 hover:bg-[#B5D2E6] text-[#1E2E3B] flex items-center justify-center transition-colors shadow-2xs cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805232]"
+          className="absolute top-4 right-4 h-9 w-9 rounded-full border border-[#E5DDD0] bg-white/90 hover:bg-[#E5DDD0] text-[#172A40] flex items-center justify-center transition-colors shadow-2xs cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#722F37]"
         >
           <X className="h-4 w-4" />
         </button>
@@ -204,7 +204,7 @@ export function WelcomeConnectModal() {
         <div className="p-6 sm:p-7 space-y-5 font-sans">
           {/* Brand Crest & Header */}
           <div className="text-center space-y-2.5 pr-4 pl-4 pt-1">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white border border-[#B5D2E6] shadow-xs p-1.5 overflow-hidden">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white border border-[#E5DDD0] shadow-xs p-1.5 overflow-hidden">
               <img
                 src="/logo.png"
                 alt="Kanhaiya Collection"
@@ -212,21 +212,21 @@ export function WelcomeConnectModal() {
               />
             </div>
 
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#B5D2E6] border border-[#B5D2E6] px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#805232]">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#E5DDD0] border border-[#E5DDD0] px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#722F37]">
               <Sparkles className="h-3 w-3" />
               <span>Welcome</span>
             </div>
 
             <h2
               id="welcome-connect-heading"
-              className="font-serif text-2xl sm:text-[26px] font-semibold tracking-tight text-[#1E2E3B] leading-snug"
+              className="font-serif text-2xl sm:text-[26px] font-semibold tracking-tight text-[#172A40] leading-snug"
             >
               Stay Connected With Kanhaiya Collection
             </h2>
 
             <p
               id="welcome-connect-subtitle"
-              className="text-xs sm:text-sm text-[#5A4638] leading-relaxed max-w-sm mx-auto"
+              className="text-xs sm:text-sm text-[#292929] leading-relaxed max-w-sm mx-auto"
             >
               Follow us, explore our store and get in touch with us.
             </p>
@@ -241,7 +241,7 @@ export function WelcomeConnectModal() {
                 target={channel.external ? "_blank" : undefined}
                 rel={channel.external ? "noopener noreferrer" : undefined}
                 onClick={() => handleClose()}
-                className="group flex items-center justify-between gap-3 p-3 sm:p-3.5 rounded-2xl bg-white border border-[#B5D2E6] hover:border-[#805232]/70 hover:shadow-[0_8px_22px_rgba(59,36,22,0.08)] hover:-translate-y-0.5 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                className="group flex items-center justify-between gap-3 p-3 sm:p-3.5 rounded-2xl bg-white border border-[#E5DDD0] hover:border-[#722F37]/70 hover:shadow-[0_8px_22px_rgba(59,36,22,0.08)] hover:-translate-y-0.5 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
@@ -250,10 +250,10 @@ export function WelcomeConnectModal() {
                     {channel.icon}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs sm:text-sm font-semibold text-[#1E2E3B] leading-tight">
+                    <p className="text-xs sm:text-sm font-semibold text-[#172A40] leading-tight">
                       {channel.title}
                     </p>
-                    <p className="text-[11px] text-[#5A4638] truncate mt-0.5">
+                    <p className="text-[11px] text-[#292929] truncate mt-0.5">
                       {channel.detail}
                     </p>
                   </div>
@@ -274,7 +274,7 @@ export function WelcomeConnectModal() {
             <button
               type="button"
               onClick={handleClose}
-              className="text-xs font-medium text-[#5A4638] hover:text-[#1E2E3B] transition-colors cursor-pointer"
+              className="text-xs font-medium text-[#292929] hover:text-[#172A40] transition-colors cursor-pointer"
             >
               Continue to Storefront
             </button>

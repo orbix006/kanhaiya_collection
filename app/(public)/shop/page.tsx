@@ -152,14 +152,14 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-8">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#B5D2E6] border border-[#B5D2E6] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#805232] mb-3">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#E5DDD0] border border-[#E5DDD0] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#722F37] mb-3">
             <ShoppingBag className="h-3.5 w-3.5" />
             <span>{t("shop.badge")}</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#1E2E3B]">
+          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#172A40]">
             {selectedCategory?.name || t("shop.title")}
           </h1>
-          <p className="mt-3 text-xs sm:text-sm text-[#5A4638] font-normal leading-relaxed">
+          <p className="mt-3 text-xs sm:text-sm text-[#292929] font-normal leading-relaxed">
             {selectedCategory?.description || t("shop.subtitle")}
           </p>
         </div>
@@ -228,7 +228,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 overflow-visible">
+                <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 overflow-visible">
                   {safeProducts.map((product: any, idx: number) => (
                     <div
                       key={product.id}

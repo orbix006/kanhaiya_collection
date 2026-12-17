@@ -60,7 +60,7 @@ export function AddToCartButton({
           e.stopPropagation();
         }}
         aria-label={t("product.outOfStockAria", { name: productName })}
-        className={`inline-flex items-center justify-center px-2 py-1 min-[380px]:px-2.5 min-[380px]:py-1.5 rounded-lg text-[10px] min-[380px]:text-xs font-medium bg-[#B5D2E6] text-[#5A4638] border border-[#B5D2E6] cursor-not-allowed select-none shrink-0 ${className}`}
+        className={`inline-flex items-center justify-center px-2 py-1 min-[380px]:px-2.5 min-[380px]:py-1.5 rounded-lg text-[10px] min-[380px]:text-xs font-medium bg-[#E5DDD0] text-[#292929] border border-[#E5DDD0] cursor-not-allowed select-none shrink-0 ${className}`}
         title={t("product.outOfStock")}
       >
         <span>{t("product.outOfStock")}</span>
@@ -75,7 +75,7 @@ export function AddToCartButton({
 
     return (
       <div
-        className="inline-flex items-center justify-between gap-4 px-4 py-1.5 rounded-full border border-[#805232] bg-[#FFF1E7] shadow-xs overflow-hidden shrink-0 select-none transition-all duration-200 hover:shadow-sm"
+        className="inline-flex items-center justify-between gap-4 px-4 py-1.5 rounded-full border border-[#722F37] bg-[#F8F5EF] shadow-xs overflow-hidden shrink-0 select-none transition-all duration-200 hover:shadow-sm"
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -87,16 +87,16 @@ export function AddToCartButton({
           disabled={busy}
           onClick={handleDecrement}
           aria-label={t("product.decreaseQty", { name: productName })}
-          className="w-7 h-7 flex items-center justify-center rounded-full text-[#326080] hover:bg-[#326080] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+          className="w-7 h-7 flex items-center justify-center rounded-full text-[#172A40] hover:bg-[#172A40] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
           title={quantity === 1 ? t("product.removeFromCart") : t("product.decreaseQty", { name: productName })}
         >
           <Minus className="h-3.5 w-3.5 stroke-[2.5]" />
         </button>
 
         {/* Quantity Display */}
-        <div className="w-7 h-7 flex items-center justify-center font-bold text-xs min-[380px]:text-sm text-[#1E2E3B] tabular-nums shrink-0">
+        <div className="w-7 h-7 flex items-center justify-center font-bold text-xs min-[380px]:text-sm text-[#172A40] tabular-nums shrink-0">
           {busy ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#326080]" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#172A40]" />
           ) : (
             <span key={quantity} className="inline-block tabular-nums luxury-qty-pop">
               {quantity}
@@ -110,7 +110,7 @@ export function AddToCartButton({
           disabled={busy || isAtMaxStock}
           onClick={handleIncrement}
           aria-label={t("product.increaseQty", { name: productName })}
-          className="w-7 h-7 flex items-center justify-center rounded-full text-[#326080] hover:bg-[#326080] hover:text-white transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#326080] disabled:cursor-not-allowed cursor-pointer shrink-0"
+          className="w-7 h-7 flex items-center justify-center rounded-full text-[#172A40] hover:bg-[#172A40] hover:text-white transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#172A40] disabled:cursor-not-allowed cursor-pointer shrink-0"
           title={isAtMaxStock ? t("product.maxStockReached") : t("product.increaseQty", { name: productName })}
         >
           <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
@@ -126,7 +126,7 @@ export function AddToCartButton({
       disabled={busy}
       onClick={handleIncrement}
       aria-label={t("product.addedToCartAria", { name: productName })}
-      className={`group/btn relative inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 py-1 min-[380px]:px-2.5 min-[380px]:py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] min-[380px]:text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer shadow-xs active:scale-95 disabled:cursor-not-allowed disabled:opacity-75 bg-[#326080] text-white hover:bg-[#244861] hover:shadow-md hover:shadow-[#326080]/18 shrink-0 ${className}`}
+      className={`group/btn relative inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 py-1 min-[380px]:px-2.5 min-[380px]:py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] min-[380px]:text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer shadow-xs active:scale-95 disabled:cursor-not-allowed disabled:opacity-75 bg-[#172A40] text-white hover:bg-[#101E2E] hover:shadow-md hover:shadow-[#172A40]/18 shrink-0 ${className}`}
     >
       {busy ? (
         <>

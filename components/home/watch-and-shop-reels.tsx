@@ -1,14 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
 import {
   ChevronLeft,
   ChevronRight,
-  Pause,
   Play,
-  ShoppingBag,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -18,135 +14,37 @@ interface WatchAndShopReelsProps {
   reels: StoreReel[];
 }
 
-interface WatchAndShopReelItem extends StoreReel {
-  isMock?: boolean;
-}
-
-const FALLBACK_MOCK_REELS: WatchAndShopReelItem[] = [
-  {
-    id: "mock-reel-poshak",
-    title: "Handcrafted Laddu Gopal Poshak Showcase",
-    video_url: "/videos/braj-journey-mobile.mp4",
-    thumbnail_url: "/images/mathura-poshak-campaign.jpg",
-    instagram_url: null,
-    linked_product_id: null,
-    sort_order: 0,
-    is_active: true,
-    created_at: "2026-12-17T00:00:00.000Z",
-    isMock: true,
-    linked_product: {
-      id: "mock-prod-poshak",
-      name: "Handcrafted Velvet Thakur Ji Poshak",
-      slug: "",
-      price: 799,
-      image_url: "/images/mathura-poshak-campaign.jpg",
-    },
-  },
-  {
-    id: "mock-reel-shringar",
-    title: "Festive Shringar & Mukut Set",
-    video_url: "/videos/braj-journey-desktop.mp4",
-    thumbnail_url: "/images/preview-murti.jpg",
-    instagram_url: null,
-    linked_product_id: null,
-    sort_order: 1,
-    is_active: true,
-    created_at: "2026-12-17T00:00:00.000Z",
-    isMock: true,
-    linked_product: {
-      id: "mock-prod-shringar",
-      name: "Kundan Mukut & Pearl Shringar Set",
-      slug: "",
-      price: 1199,
-      image_url: "/images/preview-murti.jpg",
-    },
-  },
-  {
-    id: "mock-reel-chitrapatt",
-    title: "Custom Framed Chitrapatt Preview",
-    video_url: "/videos/braj-journey-mobile.mp4",
-    thumbnail_url: "/images/temple-atmosphere.jpg",
-    instagram_url: null,
-    linked_product_id: null,
-    sort_order: 2,
-    is_active: true,
-    created_at: "2026-12-17T00:00:00.000Z",
-    isMock: true,
-    linked_product: {
-      id: "mock-prod-chitrapatt",
-      name: "Bespoke Temple Framed Chitrapatt",
-      slug: "",
-      price: 1499,
-      image_url: "/images/temple-atmosphere.jpg",
-    },
-  },
-];
-
-function formatInr(amount: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
-function getInstagramEmbedUrl(url?: string | null): string | null {
-  if (!url) return null;
-  const match = url.match(/instagram\.com\/(?:reel|p|tv)\/([A-Za-z0-9_-]+)/i);
-  if (match && match[1]) {
-    return `https://www.instagram.com/reel/${match[1]}/embed/`;
-  }
-  return null;
-}
-
-function isDirectVideoFile(url?: string | null): boolean {
-  if (!url) return false;
-  const lower = url.toLowerCase();
-  return (
-    !lower.includes("instagram.com/") &&
-    (lower.includes(".mp4") ||
-      lower.includes(".webm") ||
-      lower.includes(".mov") ||
-      lower.includes("supabase.co/storage/") ||
-      lower.startsWith("/videos/"))
-  );
-}
-
 function ReelSlide({
   reel,
   isActive,
   isMuted,
-  isPaused,
   onToggleMute,
-  onTogglePause,
   onActivate,
 }: {
   reel: StoreReel;
   isActive: boolean;
   isMuted: boolean;
-  isPaused: boolean;
   onToggleMute: () => void;
-  onTogglePause: () => void;
   onActivate: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [videoFailed, setVideoFailed] = useState(false);
-
-  const directVideo = isDirectVideoFile(reel.video_url) && !videoFailed;
-  const igEmbedUrl = getInstagramEmbedUrl(reel.instagram_url || reel.video_url);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
     const vid = videoRef.current;
     if (!vid) return;
 
-    if (isActive && !isPaused) {
-      vid.muted = isMuted;
+    vid.muted = isMuted;
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (isActive && !isPaused && !prefersReducedMotion) {
       const p = vid.play();
       if (p && typeof p.catch === "function") {
         p.catch(() => {
-          // Autoplay may be blocked when unmuted; fallback to muted
-          vid.muted = true;
-          void vid.play().catch(() => {});
+          setIsPaused(true);
         });
       }
     } else {
@@ -154,189 +52,125 @@ function ReelSlide({
     }
   }, [isActive, isMuted, isPaused]);
 
+  useEffect(() => {
+    if (!isActive) {
+      setIsPaused(false);
+    }
+  }, [isActive]);
+
+  const handleCardClick = () => {
+    if (!isActive) {
+      onActivate();
+      return;
+    }
+
+    const vid = videoRef.current;
+    if (!vid) return;
+
+    if (vid.paused) {
+      setIsPaused(false);
+      void vid.play().catch(() => {});
+    } else {
+      setIsPaused(true);
+      vid.pause();
+    }
+  };
+
+  const cardClasses = `relative aspect-[9/16] w-[260px] min-[400px]:w-[290px] sm:w-[320px] md:w-[340px] lg:w-[360px] shrink-0 overflow-hidden rounded-lg transition-all duration-500 ease-out select-none bg-[#172A40] ${
+    isActive
+      ? "z-20 scale-100 opacity-100 border border-[#C5A46D] shadow-lg cursor-pointer pointer-events-auto"
+      : "z-10 scale-90 opacity-65 border border-[#292929]/20 shadow-sm cursor-pointer hover:opacity-85"
+  }`;
+
   return (
     <div
-      onClick={() => {
-        if (!isActive) {
-          onActivate();
-        } else if (directVideo) {
-          onTogglePause();
+      onClick={handleCardClick}
+      role={isActive ? "button" : undefined}
+      tabIndex={isActive ? 0 : undefined}
+      aria-label={
+        isActive
+          ? isPaused
+            ? `Play ${reel.title || "reel"}`
+            : `Pause ${reel.title || "reel"}`
+          : reel.title || "Select reel"
+      }
+      onKeyDown={(e) => {
+        if (isActive && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          handleCardClick();
         }
       }}
-      className={`relative aspect-[9/16] w-[250px] min-[400px]:w-[280px] sm:w-[310px] md:w-[330px] shrink-0 overflow-hidden rounded-2xl transition-all duration-500 ease-out select-none ${
-        isActive
-          ? "z-20 scale-100 opacity-100 border-2 border-[#805232] shadow-[0_24px_54px_-12px_rgba(30,46,59,0.32)] cursor-pointer bg-[#1E2E3B]"
-          : "z-10 scale-90 opacity-60 border border-[#B5D2E6]/60 shadow-md cursor-pointer bg-[#1E2E3B]/80 hover:opacity-80"
-      }`}
+      className={cardClasses}
     >
-      {/* Thumbnail / Poster Underlay */}
-      {reel.thumbnail_url ? (
-        <Image
-          src={reel.thumbnail_url}
-          alt={reel.title}
-          fill
-          sizes="(max-width: 640px) 280px, 330px"
-          unoptimized={reel.thumbnail_url.startsWith("http")}
-          className="object-cover object-center"
-        />
-      ) : null}
-
-      {/* Direct MP4 / Supabase Storage Video */}
-      {directVideo ? (
-        <video
-          ref={videoRef}
-          src={reel.video_url}
-          poster={reel.thumbnail_url || undefined}
-          autoPlay={isActive}
-          loop
-          muted={isMuted}
-          playsInline
-          preload={isActive ? "auto" : "metadata"}
-          onError={() => setVideoFailed(true)}
-          className="absolute inset-0 h-full w-full object-cover object-center"
-        />
-      ) : igEmbedUrl && isActive ? (
-        <iframe
-          src={igEmbedUrl}
-          title={reel.title}
-          allow="autoplay; encrypted-media; picture-in-picture"
-          allowFullScreen
-          className="absolute inset-0 h-full w-full border-0 bg-black"
-        />
-      ) : null}
-
-      {/* Top/Bottom Contrast Gradient */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E2E3B]/85 via-transparent to-[#1E2E3B]/35"
+      <video
+        ref={videoRef}
+        src={reel.video_url}
+        poster={reel.thumbnail_url || undefined}
+        autoPlay={isActive}
+        muted={isMuted}
+        loop
+        playsInline
+        preload="metadata"
+        className={`h-full w-full object-cover ${
+          isActive ? "pointer-events-auto" : "pointer-events-none"
+        }`}
       />
 
-      {/* Top Controls (Active Center Reel Only) */}
-      {isActive && directVideo && (
-        <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
-          <span className="rounded-full bg-[#1E2E3B]/65 backdrop-blur-xs px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#FFF1E7] border border-[#B5D2E6]/30 truncate max-w-[190px]">
-            {reel.title}
-          </span>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleMute();
-            }}
-            aria-label={isMuted ? "Unmute reel" : "Mute reel"}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1E2E3B]/70 text-[#FFF1E7] border border-[#B5D2E6]/40 hover:bg-[#326080] transition-colors cursor-pointer"
-          >
-            {isMuted ? (
-              <VolumeX className="h-3.5 w-3.5" />
-            ) : (
-              <Volume2 className="h-3.5 w-3.5" />
-            )}
-          </button>
-        </div>
-      )}
-
-      {/* Center Play Indicator when paused or inactive */}
-      {(!isActive || (directVideo && isPaused)) && (
+      {/* Play indicator only when active video is paused */}
+      {isActive && isPaused && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#172A40]/15"
         >
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FFF1E7]/90 text-[#326080] shadow-lg">
-            {isActive && isPaused ? (
-              <Play className="h-5 w-5 fill-current ml-0.5" />
-            ) : (
-              <Pause className="h-4 w-4 opacity-0" />
-            )}
-            {!isActive && <Play className="h-5 w-5 fill-current ml-0.5" />}
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F8F5EF]/90 text-[#172A40] shadow-md">
+            <Play className="h-5 w-5 fill-current ml-0.5" />
           </span>
         </div>
       )}
 
-      {/* Bottom Linked Product Strip (Active Center Reel) */}
-      {isActive && reel.linked_product ? (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="absolute bottom-3 left-3 right-3 z-20 rounded-xl border border-[#805232]/40 bg-[#FFF1E7]/95 backdrop-blur-md p-2.5 shadow-lg flex items-center justify-between gap-2.5"
+      {/* Unobtrusive Mute / Unmute Toggle in Bottom-Right (Active Card Only) */}
+      {isActive && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleMute();
+          }}
+          aria-label={isMuted ? "Unmute reel" : "Mute reel"}
+          className="absolute bottom-3 right-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-[#172A40]/70 backdrop-blur-xs text-[#F8F5EF] hover:bg-[#172A40]/90 transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="relative h-11 w-11 rounded-lg overflow-hidden border border-[#B5D2E6] bg-white shrink-0 flex items-center justify-center">
-              {reel.linked_product.image_url ? (
-                <Image
-                  src={reel.linked_product.image_url}
-                  alt={reel.linked_product.name}
-                  fill
-                  sizes="44px"
-                  unoptimized={reel.linked_product.image_url.startsWith("http")}
-                  className="object-cover"
-                />
-              ) : (
-                <ShoppingBag className="h-4 w-4 text-[#805232]" />
-              )}
-            </div>
-            <div className="min-w-0">
-              <p className="font-serif text-xs font-semibold text-[#1E2E3B] truncate">
-                {reel.linked_product.name}
-              </p>
-              <p className="text-xs font-bold text-[#805232] tabular-nums">
-                {formatInr(reel.linked_product.price)}
-              </p>
-            </div>
-          </div>
-
-          <Link
-            href={
-              reel.linked_product.slug
-                ? `/shop/product/${reel.linked_product.slug}`
-                : "/shop"
-            }
-            className="shrink-0 rounded-lg bg-[#326080] hover:bg-[#244861] text-[#FFF1E7] px-3 py-2 text-[11px] font-semibold uppercase tracking-wider transition-colors"
-          >
-            Shop Now
-          </Link>
-        </div>
-      ) : (
-        <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-10">
-          <p className="font-serif text-sm font-medium text-[#FFF1E7] drop-shadow-sm truncate">
-            {reel.title}
-          </p>
-        </div>
+          {isMuted ? (
+            <VolumeX className="h-4 w-4" />
+          ) : (
+            <Volume2 className="h-4 w-4" />
+          )}
+        </button>
       )}
     </div>
   );
 }
 
 export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
-  const usingMockReels = !Array.isArray(reels) || reels.length === 0;
-  const displayReels: WatchAndShopReelItem[] = usingMockReels
-    ? FALLBACK_MOCK_REELS
-    : reels;
+  const activeReels = Array.isArray(reels)
+    ? reels.filter((r) => r.is_active !== false && Boolean(r.video_url))
+    : [];
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
-  const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
-  useEffect(() => {
-    if (usingMockReels && process.env.NODE_ENV === "development") {
-      console.info(
-        "[WatchAndShopReels] No active Supabase store_reels found; rendering 3 sample preview reels."
-      );
-    }
-  }, [usingMockReels]);
-
-  const total = displayReels.length;
-  const safeIndex = ((activeIndex % total) + total) % total;
-  const prevIndex = (safeIndex - 1 + total) % total;
-  const nextIndex = (safeIndex + 1) % total;
+  const total = activeReels.length;
+  const safeIndex = total > 0 ? ((activeIndex % total) + total) % total : 0;
+  const prevIndex = total > 0 ? (safeIndex - 1 + total) % total : 0;
+  const nextIndex = total > 0 ? (safeIndex + 1) % total : 0;
 
   const goPrev = () => {
-    setIsPaused(false);
+    if (total <= 1) return;
     setActiveIndex((prev) => (prev - 1 + total) % total);
   };
 
   const goNext = () => {
-    setIsPaused(false);
+    if (total <= 1) return;
     setActiveIndex((prev) => (prev + 1) % total);
   };
 
@@ -358,112 +192,162 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
   return (
     <section
       aria-label="Watch & Shop Reels"
-      className="w-full overflow-hidden bg-[#FFF1E7] border-b border-[#B5D2E6]/60 py-14 sm:py-20"
+      className="w-full overflow-hidden bg-[#F8F5EF] border-b border-[#E5DDD0]/60 py-14 sm:py-20"
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Centered Header */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
-          <p className="text-[11px] uppercase tracking-[0.22em] text-[#805232] font-semibold font-sans mb-2">
+          <p className="text-[11px] uppercase tracking-[0.22em] text-[#722F37] font-semibold font-sans mb-2">
             Shringar in Motion
           </p>
-          <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#1E2E3B]">
+          <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#172A40]">
             Watch &amp; Shop
           </h2>
-          <p className="mt-2 text-xs sm:text-sm text-[#5A4638] font-sans">
-            See our handcrafted Poshak, Mukut, and Chitrapatt collections come alive — tap any reel to shop the featured piece.
+          <p className="mt-2 text-xs sm:text-sm text-[#292929] font-sans">
+            See our handcrafted Poshak, Mukut, and Chitrapatt collections come alive — tap to play or pause.
           </p>
+          <a
+            href="https://www.instagram.com/kanhaiyacollection_/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#722F37] hover:text-[#172A40] underline underline-offset-4 decoration-[#C5A46D]/60 hover:decoration-[#172A40] transition-colors"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-4 h-4 shrink-0"
+              aria-hidden="true"
+            >
+              <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+              <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+            </svg>
+            <span>@kanhaiyacollection_</span>
+          </a>
         </div>
 
-        {/* Centered 9:16 Carousel Stage with Peeking Side Reels */}
-        <div
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-          className="relative flex items-center justify-center overflow-hidden py-3"
-        >
-          <div className="flex items-center justify-center gap-3 sm:gap-6 md:gap-8">
+        {total === 0 ? (
+          <div className="mx-auto max-w-md rounded-sm border border-[#C5A46D]/40 bg-[#F8F5EF] px-6 py-12 text-center">
+            <p className="font-serif text-xl font-medium text-[#172A40]">
+              New reels coming soon
+            </p>
+            <p className="mt-2 text-xs sm:text-sm font-sans text-[#292929]/75">
+              Follow our latest Thakur Ji shringar &amp; poshak showcases on Instagram in the meantime.
+            </p>
+            <a
+              href="https://www.instagram.com/kanhaiyacollection_/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex items-center gap-2 rounded-sm border border-[#C5A46D]/60 bg-[#172A40] px-5 py-2.5 text-xs font-sans font-semibold tracking-wide text-[#F8F5EF] hover:bg-[#101E2E] transition-colors"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-4 h-4 shrink-0"
+                aria-hidden="true"
+              >
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+              </svg>
+              <span>@kanhaiyacollection_</span>
+            </a>
+          </div>
+        ) : (
+          <>
+            {/* Centered 9:16 Carousel Stage with Peeking Side Reels */}
+            <div
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+              className="relative flex items-center justify-center overflow-hidden py-3"
+            >
+              <div className="flex items-center justify-center gap-3 sm:gap-6 md:gap-8">
+                {total > 1 && (
+                  <div className="hidden min-[360px]:block">
+                    <ReelSlide
+                      reel={activeReels[prevIndex]}
+                      isActive={false}
+                      isMuted={isMuted}
+                      onToggleMute={() => setIsMuted((m) => !m)}
+                      onActivate={goPrev}
+                    />
+                  </div>
+                )}
+
+                {/* Active Center Card with Outer-Edge Navigation Arrows */}
+                <div className="relative shrink-0">
+                  <ReelSlide
+                    reel={activeReels[safeIndex]}
+                    isActive={true}
+                    isMuted={isMuted}
+                    onToggleMute={() => setIsMuted((m) => !m)}
+                    onActivate={() => {}}
+                  />
+
+                  {total > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={goPrev}
+                        aria-label="Previous reel"
+                        className="absolute -left-4 sm:-left-5 top-1/2 -translate-y-1/2 z-30 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#172A40] text-[#F8F5EF] shadow-lg border border-[#C5A46D]/40 hover:bg-[#101E2E] transition-colors cursor-pointer"
+                      >
+                        <ChevronLeft className="h-5 w-5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={goNext}
+                        aria-label="Next reel"
+                        className="absolute -right-4 sm:-right-5 top-1/2 -translate-y-1/2 z-30 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#172A40] text-[#F8F5EF] shadow-lg border border-[#C5A46D]/40 hover:bg-[#101E2E] transition-colors cursor-pointer"
+                      >
+                        <ChevronRight className="h-5 w-5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {total > 1 && (
+                  <div className="hidden min-[360px]:block">
+                    <ReelSlide
+                      reel={activeReels[nextIndex]}
+                      isActive={false}
+                      isMuted={isMuted}
+                      onToggleMute={() => setIsMuted((m) => !m)}
+                      onActivate={goNext}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Subtle Pagination Dots */}
             {total > 1 && (
-              <div className="hidden min-[360px]:block">
-                <ReelSlide
-                  reel={displayReels[prevIndex]}
-                  isActive={false}
-                  isMuted={isMuted}
-                  isPaused={isPaused}
-                  onToggleMute={() => setIsMuted((m) => !m)}
-                  onTogglePause={() => setIsPaused((p) => !p)}
-                  onActivate={goPrev}
-                />
+              <div className="mt-5 flex items-center justify-center gap-1.5">
+                {activeReels.map((r, idx) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setActiveIndex(idx)}
+                    aria-label={`View reel ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all cursor-pointer ${
+                      idx === safeIndex
+                        ? "w-6 bg-[#172A40]"
+                        : "w-2 bg-[#E5DDD0] hover:bg-[#722F37]"
+                    }`}
+                  />
+                ))}
               </div>
             )}
-
-            <ReelSlide
-              reel={displayReels[safeIndex]}
-              isActive={true}
-              isMuted={isMuted}
-              isPaused={isPaused}
-              onToggleMute={() => setIsMuted((m) => !m)}
-              onTogglePause={() => setIsPaused((p) => !p)}
-              onActivate={() => {}}
-            />
-
-            {total > 1 && (
-              <div className="hidden min-[360px]:block">
-                <ReelSlide
-                  reel={displayReels[nextIndex]}
-                  isActive={false}
-                  isMuted={isMuted}
-                  isPaused={isPaused}
-                  onToggleMute={() => setIsMuted((m) => !m)}
-                  onTogglePause={() => setIsPaused((p) => !p)}
-                  onActivate={goNext}
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Left & Right Navigation Arrows */}
-          {total > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={goPrev}
-                aria-label="Previous reel"
-                className="absolute left-2 sm:left-8 md:left-16 lg:left-28 top-1/2 -translate-y-1/2 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-[#326080] text-[#FFF1E7] shadow-lg hover:bg-[#244861] hover:ring-4 hover:ring-[#B5D2E6] transition-all cursor-pointer"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-
-              <button
-                type="button"
-                onClick={goNext}
-                aria-label="Next reel"
-                className="absolute right-2 sm:right-8 md:right-16 lg:right-28 top-1/2 -translate-y-1/2 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-[#326080] text-[#FFF1E7] shadow-lg hover:bg-[#244861] hover:ring-4 hover:ring-[#B5D2E6] transition-all cursor-pointer"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </>
-          )}
-        </div>
-
-        {/* Subtle Pagination Dots */}
-        {total > 1 && (
-          <div className="mt-5 flex items-center justify-center gap-1.5">
-            {displayReels.map((r, idx) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => {
-                  setIsPaused(false);
-                  setActiveIndex(idx);
-                }}
-                aria-label={`View reel ${idx + 1}`}
-                className={`h-2 rounded-full transition-all cursor-pointer ${
-                  idx === safeIndex
-                    ? "w-6 bg-[#326080]"
-                    : "w-2 bg-[#B5D2E6] hover:bg-[#805232]"
-                }`}
-              />
-            ))}
-          </div>
+          </>
         )}
       </div>
     </section>

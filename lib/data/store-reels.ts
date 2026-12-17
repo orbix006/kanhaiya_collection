@@ -9,6 +9,7 @@ export interface StoreReel {
   thumbnail_url: string | null;
   instagram_url: string | null;
   linked_product_id: string | null;
+  product_slug: string | null;
   sort_order: number;
   is_active: boolean;
   created_at: string;
@@ -40,11 +41,12 @@ function mapReelRow(row: any, productMap: Map<string, Product>): StoreReel {
 
   return {
     id: String(row.id),
-    title: row.title || "Sacred Shringar Reel",
+    title: row.title || "",
     video_url: row.video_url || "",
     thumbnail_url: row.thumbnail_url || null,
     instagram_url: row.instagram_url || null,
     linked_product_id: row.linked_product_id ? String(row.linked_product_id) : null,
+    product_slug: row.product_slug ? String(row.product_slug) : linkedProd?.slug || null,
     sort_order: Number(row.sort_order ?? 0),
     is_active: row.is_active !== false,
     created_at: row.created_at || new Date().toISOString(),

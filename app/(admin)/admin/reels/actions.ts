@@ -6,11 +6,11 @@ import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase
 
 export interface SaveStoreReelInput {
   id?: string;
-  title: string;
+  title?: string | null;
   video_url: string;
   thumbnail_url?: string | null;
-  instagram_url?: string | null;
   linked_product_id?: string | null;
+  product_slug?: string | null;
   sort_order?: number;
   is_active?: boolean;
 }
@@ -20,21 +20,26 @@ function revalidateReelsStorefront() {
   revalidatePath("/admin/reels");
 }
 
+function extractReelsBucketPath(url?: string | null): string | null {
+  if (!url) return null;
+  const marker = "/storage/v1/object/public/reels/";
+  const idx = url.indexOf(marker);
+  if (idx === -1) return null;
+  const rawPath = url.slice(idx + marker.length).split("?")[0];
+  return rawPath ? decodeURIComponent(rawPath) : null;
+}
+
 export async function saveStoreReelAction(input: SaveStoreReelInput) {
   const auth = await verifyAdminCaller();
   if (!auth.authorized) {
     return { error: auth.error || "Unauthorized" };
   }
 
-  const title = input.title?.trim();
+  const title = input.title?.trim() || null;
   const videoUrl = input.video_url?.trim();
-  const instagramUrl = input.instagram_url?.trim() || null;
 
-  if (!title) {
-    return { error: "Reel title is required." };
-  }
-  if (!videoUrl && !instagramUrl) {
-    return { error: "Please provide a direct video URL or an Instagram Reel URL." };
+  if (!videoUrl) {
+    return { error: "Please upload a video file or provide a video URL." };
   }
 
   const client = isSupabaseServiceConfigured()
@@ -43,10 +48,10 @@ export async function saveStoreReelAction(input: SaveStoreReelInput) {
 
   const record = {
     title,
-    video_url: videoUrl || instagramUrl || "",
+    video_url: videoUrl,
     thumbnail_url: input.thumbnail_url?.trim() || null,
-    instagram_url: instagramUrl,
     linked_product_id: input.linked_product_id?.trim() || null,
+    product_slug: input.product_slug?.trim() || null,
     sort_order: Number.isFinite(Number(input.sort_order))
       ? Number(input.sort_order)
       : 0,
@@ -113,6 +118,24 @@ export async function deleteStoreReelAction(id: string) {
   const client = isSupabaseServiceConfigured()
     ? createServiceClient()
     : auth.supabase;
+
+  // Fetch existing row so we can clean up any uploaded files in the `reels` bucket
+  const { data: existing } = await (client as any)
+    .from("store_reels")
+    .select("video_url, thumbnail_url")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (existing) {
+    const storagePaths = [
+      extractReelsBucketPath(existing.video_url),
+      extractReelsBucketPath(existing.thumbnail_url),
+    ].filter((p): p is string => Boolean(p));
+
+    if (storagePaths.length > 0) {
+      await (client as any).storage.from("reels").remove(storagePaths);
+    }
+  }
 
   const { error } = await (client as any)
     .from("store_reels")

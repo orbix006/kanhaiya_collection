@@ -37,37 +37,43 @@ export function ArtisanTrustSection() {
   return (
     <section
       aria-label="Crafted with Devotion — Store Trust Pillars"
-      className="w-full bg-[#326080] text-[#FFF1E7] py-14 sm:py-16"
+      className="w-full bg-[#F8F5EF] border-y border-[#C5A46D]/40 py-16 sm:py-20"
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Top Header Line (Single Horizontal Row on Desktop, Wraps Cleanly on Mobile) */}
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2 pb-8 border-b border-[#FFF1E7]/20">
-          <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#FFF1E7]">
+        {/* Centered Editorial Header */}
+        <div className="text-center max-w-2xl mx-auto">
+          <p className="text-[11px] sm:text-xs font-sans font-medium tracking-[0.2em] uppercase text-[#722F37]">
+            FOR YOUR MANDIR, FOR EVERY SEVA
+          </p>
+          <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#172A40] mt-2">
             Crafted with Devotion
           </h2>
-          <span className="text-xs sm:text-sm font-sans font-medium tracking-widest text-[#B5D2E6] uppercase">
-            FOR YOUR MANDIR, FOR EVERY SEVA.
-          </span>
+          <div
+            aria-hidden="true"
+            className="w-10 h-px bg-[#C5A46D] mx-auto mt-4"
+          />
         </div>
 
-        {/* 4-Column Borderless Trust Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 mt-10">
+        {/* Minimalist 4-Column Center-Stacked Pillars */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-0 mt-14 lg:divide-x lg:divide-[#C5A46D]/25">
           {TRUST_PILLARS.map((pillar) => {
             const Icon = pillar.icon;
             return (
-              <div key={pillar.title} className="flex items-start gap-4 text-left">
-                <div className="w-11 h-11 rounded-full border border-[#FFF1E7]/50 flex items-center justify-center shrink-0 text-[#FFF1E7]">
-                  <Icon className="h-5 w-5 stroke-[1.5]" aria-hidden="true" />
+              <div
+                key={pillar.title}
+                className="flex flex-col items-center text-center lg:px-6"
+              >
+                <div className="w-11 h-11 rounded-full border border-[#C5A46D]/50 flex items-center justify-center text-[#C5A46D]">
+                  <Icon className="w-5 h-5 stroke-[1.5]" aria-hidden="true" />
                 </div>
 
-                <div className="min-w-0">
-                  <h3 className="text-lg font-serif font-medium text-[#FFF1E7] leading-snug">
-                    {pillar.title}
-                  </h3>
-                  <p className="text-sm text-[#B5D2E6]/90 font-sans leading-relaxed mt-1">
-                    {pillar.description}
-                  </p>
-                </div>
+                <h3 className="font-serif text-lg sm:text-xl font-medium text-[#172A40] mt-4">
+                  {pillar.title}
+                </h3>
+
+                <p className="font-sans text-sm text-[#292929]/80 leading-relaxed mt-2 max-w-[240px] mx-auto">
+                  {pillar.description}
+                </p>
               </div>
             );
           })}

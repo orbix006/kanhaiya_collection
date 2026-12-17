@@ -23,7 +23,7 @@ const ROSE_PETALS: RosePetalConfig[] = [
     id: "petal-1",
     left: "10%",
     sizeClass: "w-4 h-4 sm:w-5 sm:h-5",
-    fill: "#326080",
+    fill: "#172A40",
     blurClass: "opacity-65",
     duration: "15s",
     delay: "-3s",
@@ -54,7 +54,7 @@ const ROSE_PETALS: RosePetalConfig[] = [
     id: "petal-4",
     left: "72%",
     sizeClass: "w-3.5 h-3.5 sm:w-4.5 sm:h-4.5",
-    fill: "#326080",
+    fill: "#172A40",
     blurClass: "opacity-60",
     duration: "17s",
     delay: "-6s",
@@ -97,7 +97,7 @@ function RosePetalSvg({ fill, className }: { fill: string; className?: string })
       />
       <path
         d="M12 4.5C10.4 8.5 10.6 13.5 12 19.5"
-        stroke="#E5C77F"
+        stroke="#C5A46D"
         strokeOpacity="0.35"
         strokeWidth="0.7"
         strokeLinecap="round"
@@ -111,27 +111,27 @@ function LotusBlossomSvg({ className }: { className?: string }) {
     <svg viewBox="0 0 32 32" className={className} fill="none" aria-hidden="true">
       <path
         d="M16 4C13.5 9.5 13 15 16 21C19 15 18.5 9.5 16 4Z"
-        fill="#FFF1E7"
+        fill="#F8F5EF"
         fillOpacity="0.72"
       />
       <path
         d="M16 21C11 19 6.5 15.5 6 10.5C9.8 11.2 13.2 14.5 16 21Z"
-        fill="#E5C77F"
+        fill="#C5A46D"
         fillOpacity="0.58"
       />
       <path
         d="M16 21C21 19 25.5 15.5 26 10.5C22.2 11.2 18.8 14.5 16 21Z"
-        fill="#E5C77F"
+        fill="#C5A46D"
         fillOpacity="0.58"
       />
       <path
         d="M16 21.5C11.5 22.2 8 20.5 6 18C10 18.2 13 19.6 16 21.5Z"
-        fill="#805232"
+        fill="#722F37"
         fillOpacity="0.5"
       />
       <path
         d="M16 21.5C20.5 22.2 24 20.5 26 18C22 18.2 19 19.6 16 21.5Z"
-        fill="#805232"
+        fill="#722F37"
         fillOpacity="0.5"
       />
     </svg>
@@ -143,7 +143,7 @@ function PeacockFiligreeSvg({ className }: { className?: string }) {
     <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
       <path
         d="M14 106C34 74 58 48 96 22"
-        stroke="#E5C77F"
+        stroke="#C5A46D"
         strokeOpacity="0.45"
         strokeWidth="1.2"
         strokeLinecap="round"
@@ -154,7 +154,7 @@ function PeacockFiligreeSvg({ className }: { className?: string }) {
         rx="16"
         ry="10"
         transform="rotate(-35 84 32)"
-        stroke="#805232"
+        stroke="#722F37"
         strokeOpacity="0.48"
         strokeWidth="1.1"
       />
@@ -164,13 +164,13 @@ function PeacockFiligreeSvg({ className }: { className?: string }) {
         rx="8"
         ry="5"
         transform="rotate(-35 84 32)"
-        fill="#805232"
+        fill="#722F37"
         fillOpacity="0.22"
       />
-      <circle cx="84" cy="32" r="2.2" fill="#FFF1E7" fillOpacity="0.65" />
+      <circle cx="84" cy="32" r="2.2" fill="#F8F5EF" fillOpacity="0.65" />
       <path
         d="M44 74C52 60 66 56 76 58M36 84C42 70 54 66 64 68M56 62C64 50 74 46 84 48"
-        stroke="#E5C77F"
+        stroke="#C5A46D"
         strokeOpacity="0.32"
         strokeWidth="0.9"
         strokeLinecap="round"
@@ -210,9 +210,9 @@ function DiyaGlow({
         />
         <path
           d="M5.5 14C5.5 17 8.4 19.2 12 19.2C15.6 19.2 18.5 17 18.5 14H5.5Z"
-          fill="#805232"
+          fill="#722F37"
           fillOpacity="0.88"
-          stroke="#244861"
+          stroke="#101E2E"
           strokeOpacity="0.35"
           strokeWidth="0.6"
         />
@@ -371,7 +371,7 @@ export function CinematicFooterExperience() {
     <div
       ref={containerRef}
       data-testid="cinematic-footer-experience"
-      className={`relative w-full min-h-[370px] sm:min-h-[430px] lg:min-h-[470px] overflow-hidden bg-[#3D0816] text-[#FFF1E7] flex items-center justify-center ${
+      className={`relative w-full min-h-[370px] sm:min-h-[430px] lg:min-h-[470px] overflow-hidden bg-[#3D0816] text-[#F8F5EF] flex items-center justify-center ${
         animationsPaused ? "kc-footer-paused" : ""
       }`}
     >
@@ -418,7 +418,7 @@ export function CinematicFooterExperience() {
       {/* LAYER 2: Cinematic Tilak Maroon & Temple Gold Color Grading + Sunlight Rays */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-b from-[#3D0816]/62 via-[#244861]/48 to-[#1E2E3B]/65"
+        className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-b from-[#3D0816]/62 via-[#101E2E]/48 to-[#172A40]/65"
       />
       <div
         aria-hidden="true"
@@ -432,7 +432,7 @@ export function CinematicFooterExperience() {
       {/* Top Subtle Temple Gold Divider */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-30 h-px bg-gradient-to-r from-transparent via-[#E5C77F]/70 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 z-30 h-px bg-gradient-to-r from-transparent via-[#C5A46D]/70 to-transparent"
       />
 
       {/* LAYER 3: Restraint Peacock Filigree + Horizon Glowing Diyas */}
@@ -511,7 +511,7 @@ export function CinematicFooterExperience() {
       {/* LAYER 5: Seamless Ivory Transition Mist Into Lower Footer Links */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 sm:h-32 bg-gradient-to-b from-transparent via-[#FFF1E7]/68 to-[#FFF1E7]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 sm:h-32 bg-gradient-to-b from-transparent via-[#F8F5EF]/68 to-[#F8F5EF]"
       />
 
       {/* LAYER 6: Centered Devotional Braj Dham Editorial Plaque */}
@@ -520,18 +520,18 @@ export function CinematicFooterExperience() {
           showReveal ? "opacity-100 translate-y-0" : "opacity-0 translate-y-5"
         }`}
       >
-        <div className="inline-flex items-center gap-2 rounded-full border border-[#E5C77F]/45 bg-[#3D0816]/55 backdrop-blur-sm px-4 py-1 text-[10px] sm:text-[11px] font-sans font-semibold uppercase tracking-[0.22em] text-[#E5C77F] shadow-sm">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#E5C77F]" aria-hidden="true" />
+        <div className="inline-flex items-center gap-2 rounded-full border border-[#C5A46D]/45 bg-[#3D0816]/55 backdrop-blur-sm px-4 py-1 text-[10px] sm:text-[11px] font-sans font-semibold uppercase tracking-[0.22em] text-[#C5A46D] shadow-sm">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#C5A46D]" aria-hidden="true" />
           <span>{isHindi ? "पावन ब्रज धाम वातावरण" : "Divine Braj Dham"}</span>
         </div>
 
-        <h2 className="mt-4 font-serif text-2xl sm:text-4xl lg:text-[2.6rem] font-medium tracking-tight text-[#FFF1E7] leading-[1.22] drop-shadow-[0_4px_18px_rgba(24,4,9,0.55)]">
+        <h2 className="mt-4 font-serif text-2xl sm:text-4xl lg:text-[2.6rem] font-medium tracking-tight text-[#F8F5EF] leading-[1.22] drop-shadow-[0_4px_18px_rgba(24,4,9,0.55)]">
           {isHindi
             ? "वृंदावन की पावन आभा, कान्हा के हर श्रृंगार में"
             : "Where Sacred Braj Blesses Every Shringar"}
         </h2>
 
-        <p className="mt-3 mx-auto max-w-xl font-sans text-xs sm:text-[15px] text-[#B5D2E6]/92 leading-relaxed drop-shadow-[0_2px_10px_rgba(24,4,9,0.55)]">
+        <p className="mt-3 mx-auto max-w-xl font-sans text-xs sm:text-[15px] text-[#E5DDD0]/92 leading-relaxed drop-shadow-[0_2px_10px_rgba(24,4,9,0.55)]">
           {isHindi
             ? "यमुना के शांत घाटों और मंदिरों की भक्ति से प्रेरित — हस्तनिर्मित पोशाक, मुकुट और श्रीकृष्ण सेवा सामग्री।"
             : "Inspired by the tranquil ghats of the Yamuna and timeless Vrindavan craftsmanship — bringing purity and devotion to your daily seva."}
@@ -540,15 +540,15 @@ export function CinematicFooterExperience() {
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/shop"
-            className="group inline-flex items-center gap-2 rounded-xl border border-[#E5C77F]/70 bg-[#FFF1E7] px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-[#244861] shadow-[0_12px_32px_rgba(32,5,12,0.34)] transition-all duration-200 hover:bg-[#E5C77F] hover:text-[#1E2E3B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5C77F]"
+            className="group inline-flex items-center gap-2 rounded-xl border border-[#C5A46D]/70 bg-[#F8F5EF] px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-[#101E2E] shadow-[0_12px_32px_rgba(32,5,12,0.34)] transition-all duration-200 hover:bg-[#C5A46D] hover:text-[#172A40] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C5A46D]"
           >
             <span>{isHindi ? "श्रृंगार संग्रह देखें" : "Explore Sacred Offerings"}</span>
-            <ArrowRight className="h-4 w-4 text-[#326080] transition-transform duration-200 group-hover:translate-x-1" />
+            <ArrowRight className="h-4 w-4 text-[#172A40] transition-transform duration-200 group-hover:translate-x-1" />
           </Link>
 
           <Link
             href="/about#story"
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E5C77F]/45 bg-[#3D0816]/55 backdrop-blur-xs px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-medium text-[#FFF1E7] transition-colors hover:bg-[#244861]/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5C77F]"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#C5A46D]/45 bg-[#3D0816]/55 backdrop-blur-xs px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-medium text-[#F8F5EF] transition-colors hover:bg-[#101E2E]/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C5A46D]"
           >
             <span>{isHindi ? "हमारी कथा" : "Our Story"}</span>
           </Link>
@@ -562,7 +562,7 @@ export function CinematicFooterExperience() {
           onClick={() => setUserPaused((p) => !p)}
           aria-label={userPaused ? "Resume ambient Braj video" : "Pause ambient Braj video"}
           title={userPaused ? "Resume ambient Braj video" : "Pause ambient Braj video"}
-          className="absolute bottom-8 right-4 sm:bottom-10 sm:right-6 z-30 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#805232]/45 bg-[#FFF1E7]/85 text-[#244861] backdrop-blur-xs shadow-xs transition-colors hover:bg-[#FFFFFF] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805232]"
+          className="absolute bottom-8 right-4 sm:bottom-10 sm:right-6 z-30 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#722F37]/45 bg-[#F8F5EF]/85 text-[#101E2E] backdrop-blur-xs shadow-xs transition-colors hover:bg-[#FFFFFF] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#722F37]"
         >
           {userPaused ? (
             <Play className="h-3.5 w-3.5 fill-current" />

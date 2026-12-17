@@ -149,11 +149,11 @@ export function CinematicLoader() {
           {/* Outer subtle temple-gold ring halo */}
           <div
             aria-hidden="true"
-            className="kc-intro-ring absolute -inset-3 sm:-inset-3.5 rounded-full border border-[#805232]/55"
+            className="kc-intro-ring absolute -inset-3 sm:-inset-3.5 rounded-full border border-[#722F37]/55"
           />
 
           {/* Pure Ivory / White Crest Medallion framing official KC monogram */}
-          <div className="relative h-24 w-24 sm:h-28 sm:w-28 md:h-32 md:w-32 rounded-full bg-[#FFFFFF] border-2 border-[#805232]/75 shadow-[0_18px_54px_rgba(91,16,37,0.22),0_0_48px_rgba(201,154,50,0.34)] p-2.5 sm:p-3 flex items-center justify-center overflow-hidden">
+          <div className="relative h-24 w-24 sm:h-28 sm:w-28 md:h-32 md:w-32 rounded-full bg-[#FFFFFF] border-2 border-[#722F37]/75 shadow-[0_18px_54px_rgba(91,16,37,0.22),0_0_48px_rgba(201,154,50,0.34)] p-2.5 sm:p-3 flex items-center justify-center overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo.png"
@@ -177,26 +177,26 @@ export function CinematicLoader() {
           aria-hidden="true"
           className="kc-intro-motif mt-6 sm:mt-7 flex items-center justify-center gap-2.5 w-44 sm:w-56"
         >
-          <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#805232]/75 to-[#805232]" />
+          <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#722F37]/75 to-[#722F37]" />
           <svg
             viewBox="0 0 24 24"
-            className="h-3.5 w-3.5 text-[#805232] shrink-0"
+            className="h-3.5 w-3.5 text-[#722F37] shrink-0"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.6"
           >
             <path d="M12 3 L15 9 L21 12 L15 15 L12 21 L9 15 L3 12 L9 9 Z" />
           </svg>
-          <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#805232]/75 to-[#805232]" />
+          <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#722F37]/75 to-[#722F37]" />
         </div>
 
         {/* Brand Name: KANHAIYA COLLECTION */}
-        <p className="kc-intro-title mt-4 sm:mt-5 font-serif text-[17px] min-[380px]:text-xl sm:text-3xl md:text-[2.15rem] font-semibold uppercase text-[#244861] leading-tight">
+        <p className="kc-intro-title mt-4 sm:mt-5 font-serif text-[17px] min-[380px]:text-xl sm:text-3xl md:text-[2.15rem] font-semibold uppercase text-[#101E2E] leading-tight">
           KANHAIYA COLLECTION
         </p>
 
         {/* Tagline: SACRED DEVOTION & CRAFT */}
-        <p className="kc-intro-subtitle mt-2 font-sans text-[10px] sm:text-xs font-semibold uppercase tracking-[0.26em] text-[#805232]">
+        <p className="kc-intro-subtitle mt-2 font-sans text-[10px] sm:text-xs font-semibold uppercase tracking-[0.26em] text-[#722F37]">
           SACRED DEVOTION &amp; CRAFT
         </p>
       </div>

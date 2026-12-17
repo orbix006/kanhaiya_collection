@@ -80,7 +80,7 @@ export function CartToast() {
         <div
           key={toast.id}
           role="status"
-          className={`pointer-events-auto flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-[#FFFFFF]/98 backdrop-blur-md border border-[#B5D2E6] shadow-[0_14px_34px_rgba(59,36,22,0.16)] text-[#1E2E3B] ${
+          className={`pointer-events-auto flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-[#FFFFFF]/98 backdrop-blur-md border border-[#E5DDD0] shadow-[0_14px_34px_rgba(59,36,22,0.16)] text-[#172A40] ${
             toast.exiting ? "luxury-toast-exit" : "luxury-toast-enter"
           }`}
         >
@@ -92,7 +92,7 @@ export function CartToast() {
                   : toast.type === "warning"
                   ? "bg-amber-50 text-amber-600 border border-amber-200/60"
                   : toast.type === "info"
-                  ? "bg-[#B5D2E6] text-[#805232] border border-[#B5D2E6]"
+                  ? "bg-[#E5DDD0] text-[#722F37] border border-[#E5DDD0]"
                   : "bg-red-50 text-red-600 border border-red-200/60"
               }`}
             >
@@ -108,18 +108,18 @@ export function CartToast() {
             </div>
 
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-semibold text-[#1E2E3B] leading-tight">
+              <p className="text-xs sm:text-sm font-semibold text-[#172A40] leading-tight">
                 {toast.message}
               </p>
               {toast.productName && (
-                <p className="text-[11px] text-[#5A4638] truncate mt-0.5 font-sans">
+                <p className="text-[11px] text-[#292929] truncate mt-0.5 font-sans">
                   {toast.productName}
                 </p>
               )}
               {toast.type === "success" && (
                 <Link
                   href="/cart"
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#805232] hover:underline mt-1"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#722F37] hover:underline mt-1"
                 >
                   <ShoppingBag className="h-3 w-3" />
                   <span>View Bag</span>
@@ -132,7 +132,7 @@ export function CartToast() {
             type="button"
             onClick={() => dismissToast(toast.id)}
             aria-label="Close notification"
-            className="p-1.5 rounded-full text-[#5A4638] hover:text-[#1E2E3B] hover:bg-[#B5D2E6] transition-colors shrink-0 cursor-pointer"
+            className="p-1.5 rounded-full text-[#292929] hover:text-[#172A40] hover:bg-[#E5DDD0] transition-colors shrink-0 cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>

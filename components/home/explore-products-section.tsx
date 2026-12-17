@@ -79,34 +79,35 @@ function CarouselProductCard({
     null;
 
   return (
-    <article className="group shrink-0 w-[72%] sm:w-[45%] md:w-[30%] lg:w-[24%] snap-start flex flex-col rounded-2xl border border-[#B5D2E6]/45 bg-[#FFF1E7]/55 overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-[#805232]/45 hover:shadow-[0_18px_36px_-12px_rgba(50,96,128,0.2)]">
+    <article className="group shrink-0 w-[72%] sm:w-[45%] md:w-[30%] lg:w-[24%] snap-start flex flex-col rounded-sm border border-[#E5DDD0] bg-white overflow-hidden transition-all duration-300 hover:border-[#C5A46D] hover:shadow-md">
       {/* Portrait 3:4 Image Frame */}
       <Link
         href={`/shop/product/${product.slug}`}
-        className="relative aspect-[3/4] w-full overflow-hidden bg-[#FFF1E7] block"
+        className="relative aspect-[3/4] w-full overflow-hidden bg-[#F8F5EF] block"
       >
         {primaryImg ? (
           <Image
             src={primaryImg}
             alt={product.name}
             fill
+            loading="lazy"
             sizes="(max-width: 640px) 72vw, (max-width: 1024px) 32vw, 24vw"
             unoptimized={
               primaryImg.startsWith("http") ||
               primaryImg.startsWith("blob:") ||
               primaryImg.startsWith("data:")
             }
-            className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+            className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center p-4 text-center text-xs font-serif text-[#5A4638]">
+          <div className="flex h-full w-full items-center justify-center p-4 text-center text-xs font-serif text-[#292929]">
             {product.name}
           </div>
         )}
 
         {/* Top-Left Badge */}
         {badgeText && (
-          <span className="absolute top-3 left-3 z-10 rounded-full bg-[#FFF1E7]/95 border border-[#805232]/25 px-2.5 py-0.5 text-[10px] font-sans font-bold uppercase tracking-wider text-[#805232] shadow-2xs">
+          <span className="absolute top-3 left-3 z-10 rounded-sm bg-[#F8F5EF]/95 border border-[#C5A46D]/40 px-2.5 py-0.5 text-[10px] font-sans font-semibold uppercase tracking-wider text-[#722F37]">
             {badgeText}
           </span>
         )}
@@ -123,12 +124,12 @@ function CarouselProductCard({
           aria-label={loved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
           className={`absolute top-3 right-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-xs transition-all cursor-pointer ${
             loved
-              ? "bg-[#FFF1E7] border-[#326080]/40 text-[#326080]"
-              : "bg-white/90 border-[#B5D2E6] text-[#5A4638] hover:text-[#326080]"
+              ? "bg-[#F8F5EF] border-[#172A40]/40 text-[#172A40]"
+              : "bg-white/90 border-[#E5DDD0] text-[#292929] hover:text-[#172A40]"
           }`}
         >
           <Heart
-            className={`h-4 w-4 ${loved ? "fill-[#326080] text-[#326080]" : ""}`}
+            className={`h-4 w-4 ${loved ? "fill-[#172A40] text-[#172A40]" : ""}`}
           />
         </button>
       </Link>
@@ -136,12 +137,12 @@ function CarouselProductCard({
       {/* Product Details */}
       <div className="flex flex-1 flex-col p-3.5 sm:p-4 space-y-2.5 bg-white">
         {categoryName ? (
-          <span className="text-[10px] font-sans font-semibold uppercase tracking-[0.16em] text-[#5A4638] truncate">
+          <span className="text-[10px] font-sans font-semibold uppercase tracking-[0.16em] text-[#292929] truncate">
             {categoryName}
           </span>
         ) : null}
 
-        <h3 className="font-serif text-[15px] sm:text-base font-medium text-[#1E2E3B] group-hover:text-[#326080] transition-colors line-clamp-2 leading-snug min-h-[2.6em]">
+        <h3 className="font-sans text-[14px] sm:text-[15px] font-medium text-[#172A40] group-hover:text-[#722F37] transition-colors line-clamp-2 leading-snug min-h-[2.6em]">
           <Link href={`/shop/product/${product.slug}`}>{product.name}</Link>
         </h3>
 
@@ -156,8 +157,8 @@ function CarouselProductCard({
                   onClick={() => setSelectedVariantId(v.id)}
                   className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors cursor-pointer ${
                     active
-                      ? "bg-[#326080] text-[#FFF1E7] border-[#326080]"
-                      : "bg-[#FFF1E7] text-[#1E2E3B] border-[#B5D2E6] hover:border-[#805232]"
+                      ? "bg-[#172A40] text-[#F8F5EF] border-[#172A40]"
+                      : "bg-[#F8F5EF] text-[#172A40] border-[#E5DDD0] hover:border-[#722F37]"
                   }`}
                 >
                   {v.variant_name}
@@ -169,11 +170,11 @@ function CarouselProductCard({
 
         <div className="mt-auto pt-1 flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-1.5">
-            <span className="text-sm sm:text-[15px] font-bold text-[#805232] tabular-nums">
+            <span className="text-sm sm:text-[15px] font-bold text-[#722F37] tabular-nums">
               {formatInr(displayPrice)}
             </span>
             {comparePrice && comparePrice > displayPrice ? (
-              <span className="text-[11px] text-[#5A4638] line-through tabular-nums">
+              <span className="text-[11px] text-[#292929] line-through tabular-nums">
                 {formatInr(comparePrice)}
               </span>
             ) : null}
@@ -287,18 +288,18 @@ export function ExploreProductsSection({
   return (
     <section
       aria-label="Top Picks for You"
-      className="w-full bg-[#FFF1E7] border-b border-[#B5D2E6]/60 py-14 sm:py-20"
+      className="w-full bg-[#F8F5EF] border-b border-[#E5DDD0]/60 py-14 sm:py-20"
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* 1. Horizontal Header Row: Left Title + Right VIEW ALL */}
         <div className="flex items-baseline justify-between gap-4 mb-5">
-          <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#1E2E3B]">
+          <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#172A40]">
             Top Picks <span className="italic font-normal">for You</span>
           </h2>
 
           <Link
             href={activeTab?.href || "/shop"}
-            className="text-xs sm:text-sm font-sans font-semibold uppercase tracking-[0.16em] text-[#326080] hover:text-[#805232] underline underline-offset-4 transition-colors shrink-0"
+            className="text-xs sm:text-sm font-sans font-semibold uppercase tracking-[0.16em] text-[#172A40] hover:text-[#722F37] underline underline-offset-4 transition-colors shrink-0"
           >
             VIEW ALL
           </Link>
@@ -308,7 +309,7 @@ export function ExploreProductsSection({
         <div
           role="tablist"
           aria-label="Filter Top Picks"
-          className="flex items-center gap-6 overflow-x-auto no-scrollbar whitespace-nowrap border-b border-[#B5D2E6]/40 mb-7"
+          className="flex items-center gap-6 overflow-x-auto no-scrollbar whitespace-nowrap border-b border-[#E5DDD0]/40 mb-7"
         >
           {tabs.map((tab) => {
             const isActive = tab.key === activeTab?.key;
@@ -324,8 +325,8 @@ export function ExploreProductsSection({
                 }}
                 className={`pb-3 text-xs sm:text-sm tracking-wider font-medium uppercase transition-colors border-b-2 cursor-pointer shrink-0 ${
                   isActive
-                    ? "text-[#326080] border-[#326080]"
-                    : "text-[#5A4638] border-transparent hover:text-[#326080]"
+                    ? "text-[#172A40] border-[#172A40]"
+                    : "text-[#292929] border-transparent hover:text-[#172A40]"
                 }`}
               >
                 {tab.label}
@@ -372,7 +373,7 @@ export function ExploreProductsSection({
                     type="button"
                     onClick={() => scrollRail(-1)}
                     aria-label="Scroll products left"
-                    className="hidden md:flex absolute -left-3 top-[40%] -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-[#326080] text-[#FFF1E7] shadow-md opacity-0 group-hover/rail:opacity-100 hover:bg-[#244861] transition-all cursor-pointer"
+                    className="hidden md:flex absolute -left-3 top-[40%] -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-[#172A40] text-[#F8F5EF] shadow-md opacity-0 group-hover/rail:opacity-100 hover:bg-[#101E2E] transition-all cursor-pointer"
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
@@ -380,7 +381,7 @@ export function ExploreProductsSection({
                     type="button"
                     onClick={() => scrollRail(1)}
                     aria-label="Scroll products right"
-                    className="hidden md:flex absolute -right-3 top-[40%] -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-[#326080] text-[#FFF1E7] shadow-md opacity-0 group-hover/rail:opacity-100 hover:bg-[#244861] transition-all cursor-pointer"
+                    className="hidden md:flex absolute -right-3 top-[40%] -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-[#172A40] text-[#F8F5EF] shadow-md opacity-0 group-hover/rail:opacity-100 hover:bg-[#101E2E] transition-all cursor-pointer"
                   >
                     <ChevronRight className="h-5 w-5" />
                   </button>
@@ -388,11 +389,11 @@ export function ExploreProductsSection({
               )}
             </>
           ) : (
-            <div className="rounded-2xl border border-[#B5D2E6]/60 bg-white/70 p-8 text-center text-sm text-[#5A4638]">
+            <div className="rounded-2xl border border-[#E5DDD0]/60 bg-white/70 p-8 text-center text-sm text-[#292929]">
               No products found in this category yet.{" "}
               <Link
                 href={activeTab?.href || "/shop"}
-                className="font-semibold text-[#326080] underline"
+                className="font-semibold text-[#172A40] underline"
               >
                 Explore full catalog
               </Link>

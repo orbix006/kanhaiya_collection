@@ -38,43 +38,41 @@ export function OutsideWbBanner() {
     <div
       role="region"
       aria-label="Outside West Bengal Ordering Notice"
-      className="relative z-50 w-full bg-[#326080] border-b border-[#B5D2E6]/40 text-[#FFF1E7] font-sans print:hidden"
+      className="relative z-50 w-full bg-[#172A40] border-b border-[#E5DDD0]/40 text-[#F8F5EF] font-sans print:hidden"
     >
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5">
-        <div className="flex items-start sm:items-center justify-between gap-2 sm:gap-4">
-          <div className="flex flex-1 min-w-0 flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap sm:items-center sm:justify-center gap-2 sm:gap-x-3 sm:gap-y-1.5 text-left sm:text-center">
-            <p className="text-xs sm:text-[13px] leading-relaxed sm:leading-snug text-[#FFF1E7] break-words">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#B5D2E6]/20 border border-[#B5D2E6]/45 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FFF1E7] mr-1.5 align-middle">
-                <MapPin className="h-3 w-3 shrink-0" />
-                <span>Outside West Bengal</span>
-              </span>
-              <span>
-                Direct website ordering outside West Bengal is coming soon. Please select the
-                products you would like and message us on WhatsApp to place your order.
-              </span>
-            </p>
+      <div className="relative mx-auto max-w-7xl px-10 sm:px-12 py-2.5 sm:py-2.5">
+        <div className="flex flex-col items-center justify-center text-center mx-auto sm:flex-row sm:flex-wrap lg:flex-nowrap sm:items-center sm:justify-center gap-2 sm:gap-3">
+          <p className="text-xs sm:text-[13px] leading-relaxed sm:leading-snug text-[#F8F5EF] break-words">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#E5DDD0]/20 border border-[#E5DDD0]/45 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F8F5EF] mr-1.5 align-middle">
+              <MapPin className="h-3 w-3 shrink-0" />
+              <span>Outside West Bengal</span>
+            </span>
+            <span>
+              Direct website ordering outside West Bengal is coming soon. Please select the
+              products you would like and message us on WhatsApp to place your order.
+            </span>
+          </p>
 
-            <a
-              href={CONTACT_CONFIG.outsideWbWhatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 self-start sm:self-center shrink-0 rounded-full bg-[#FFF1E7] hover:bg-[#B5D2E6] text-[#326080] px-3.5 py-1.5 text-xs font-bold shadow-2xs transition-colors whitespace-nowrap"
-            >
-              <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>Order on WhatsApp</span>
-            </a>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleDismiss}
-            aria-label="Dismiss ordering notice"
-            title="Dismiss"
-            className="shrink-0 p-1.5 rounded-lg text-[#B5D2E6] hover:text-[#FFF1E7] hover:bg-[#FFF1E7]/15 transition-colors cursor-pointer"
+          <a
+            href={CONTACT_CONFIG.outsideWbWhatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-1.5 shrink-0 rounded-full bg-[#F8F5EF] hover:bg-[#E5DDD0] text-[#172A40] px-3.5 py-1.5 text-xs font-bold shadow-2xs transition-colors whitespace-nowrap"
           >
-            <X className="h-4 w-4" />
-          </button>
+            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+            <span>Order on WhatsApp</span>
+          </a>
         </div>
+
+        <button
+          type="button"
+          onClick={handleDismiss}
+          aria-label="Dismiss ordering notice"
+          title="Dismiss"
+          className="absolute top-2.5 right-2.5 sm:top-1/2 sm:-translate-y-1/2 sm:right-4 p-1.5 rounded-lg text-[#E5DDD0] hover:text-[#F8F5EF] hover:bg-[#F8F5EF]/15 transition-colors cursor-pointer"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
     </div>
   );

@@ -74,7 +74,7 @@ export function HorizontalProductRow({
           type="button"
           onClick={() => scroll("left")}
           aria-label="Scroll left"
-          className="hidden md:flex absolute -left-3.5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-[#FFFFFF]/95 border border-[#B5D2E6] text-[#1E2E3B] hover:text-[#326080] hover:bg-[#FFFFFF] shadow-md transition-all hover:scale-105"
+          className="hidden md:flex absolute -left-3.5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-[#FFFFFF]/95 border border-[#E5DDD0] text-[#172A40] hover:text-[#172A40] hover:bg-[#FFFFFF] shadow-md transition-all hover:scale-105"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
@@ -86,7 +86,7 @@ export function HorizontalProductRow({
           type="button"
           onClick={() => scroll("right")}
           aria-label="Scroll right"
-          className="hidden md:flex absolute -right-3.5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-[#FFFFFF]/95 border border-[#B5D2E6] text-[#1E2E3B] hover:text-[#326080] hover:bg-[#FFFFFF] shadow-md transition-all hover:scale-105"
+          className="hidden md:flex absolute -right-3.5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-[#FFFFFF]/95 border border-[#E5DDD0] text-[#172A40] hover:text-[#172A40] hover:bg-[#FFFFFF] shadow-md transition-all hover:scale-105"
         >
           <ChevronRight className="h-5 w-5" />
         </button>
