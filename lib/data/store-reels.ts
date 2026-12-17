@@ -22,6 +22,12 @@ export interface StoreReel {
   } | null;
 }
 
+export interface StoreReelQueryError {
+  code?: string;
+  message: string;
+  details?: string;
+}
+
 function isReelsTableMissingError(error: any): boolean {
   if (!error) return false;
   const code = String(error.code || "");
@@ -29,8 +35,8 @@ function isReelsTableMissingError(error: any): boolean {
   return (
     code === "PGRST205" ||
     code === "42P01" ||
-    msg.includes("store_reels") ||
-    msg.includes("does not exist")
+    (msg.includes("relation") && msg.includes("does not exist")) ||
+    (msg.includes("could not find the table") && msg.includes("store_reels"))
   );
 }
 
@@ -80,11 +86,12 @@ export async function getActiveStoreReels(): Promise<StoreReel[]> {
       .order("created_at", { ascending: false });
 
     if (error) {
-      if (isReelsTableMissingError(error)) {
-        console.warn("[getActiveStoreReels] store_reels table not migrated yet.");
-      } else {
-        console.warn("[getActiveStoreReels] Supabase query warning:", error.message);
-      }
+      console.error("[getActiveStoreReels] Supabase query error:", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
       return [];
     }
 
@@ -104,9 +111,10 @@ export async function getActiveStoreReels(): Promise<StoreReel[]> {
 export async function getAllStoreReelsAdmin(): Promise<{
   reels: StoreReel[];
   tableMissing: boolean;
+  queryError: StoreReelQueryError | null;
 }> {
   if (!isSupabaseConfigured()) {
-    return { reels: [], tableMissing: false };
+    return { reels: [], tableMissing: false, queryError: null };
   }
 
   try {
@@ -123,9 +131,21 @@ export async function getAllStoreReelsAdmin(): Promise<{
     ]);
 
     if (reelsRes.error) {
+      console.error("[getAllStoreReelsAdmin] Supabase query error:", {
+        code: reelsRes.error.code,
+        message: reelsRes.error.message,
+        details: reelsRes.error.details,
+        hint: reelsRes.error.hint,
+      });
+      const tableMissing = isReelsTableMissingError(reelsRes.error);
       return {
         reels: [],
-        tableMissing: isReelsTableMissingError(reelsRes.error),
+        tableMissing,
+        queryError: {
+          code: reelsRes.error.code ? String(reelsRes.error.code) : undefined,
+          message: String(reelsRes.error.message || "Unknown Supabase error"),
+          details: reelsRes.error.details ? String(reelsRes.error.details) : undefined,
+        },
       };
     }
 
@@ -134,8 +154,15 @@ export async function getAllStoreReelsAdmin(): Promise<{
       ? reelsRes.data.map((row: any) => mapReelRow(row, productMap))
       : [];
 
-    return { reels, tableMissing: false };
-  } catch {
-    return { reels: [], tableMissing: false };
+    return { reels, tableMissing: false, queryError: null };
+  } catch (err: any) {
+    console.error("[getAllStoreReelsAdmin] Unexpected error:", err);
+    return {
+      reels: [],
+      tableMissing: false,
+      queryError: {
+        message: err?.message || "Unexpected error querying store_reels.",
+      },
+    };
   }
 }

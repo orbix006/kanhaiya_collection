@@ -18,7 +18,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { StoreReel } from "@/lib/data/store-reels";
+import type { StoreReel, StoreReelQueryError } from "@/lib/data/store-reels";
 import type { Product } from "@/lib/store";
 import {
   deleteStoreReelAction,
@@ -30,6 +30,7 @@ interface ReelsManagerProps {
   initialReels: StoreReel[];
   products: Product[];
   tableMissing?: boolean;
+  queryError?: StoreReelQueryError | null;
 }
 
 const ALLOWED_VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
@@ -41,6 +42,7 @@ export function ReelsManager({
   initialReels,
   products,
   tableMissing = false,
+  queryError = null,
 }: ReelsManagerProps) {
   const [reels, setReels] = useState<StoreReel[]>(initialReels);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -303,7 +305,7 @@ export function ReelsManager({
 
   return (
     <div className="space-y-8">
-      {tableMissing && (
+      {tableMissing ? (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs sm:text-sm text-amber-900 flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
           <div>
@@ -317,7 +319,21 @@ export function ReelsManager({
             </p>
           </div>
         </div>
-      )}
+      ) : queryError ? (
+        <div className="rounded-2xl border border-red-300 bg-red-50 p-4 text-xs sm:text-sm text-red-900 flex items-start gap-3">
+          <AlertTriangle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-bold">
+              Supabase query error on `store_reels`
+              {queryError.code ? ` (${queryError.code})` : ""}
+            </p>
+            <p>{queryError.message}</p>
+            {queryError.details && (
+              <p className="text-xs opacity-85">{queryError.details}</p>
+            )}
+          </div>
+        </div>
+      ) : null}
 
       {feedback && (
         <div

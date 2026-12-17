@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminReelsPage() {
-  const [{ reels, tableMissing }, products] = await Promise.all([
+  const [{ reels, tableMissing, queryError }, products] = await Promise.all([
     getAllStoreReelsAdmin(),
     getAllProducts(),
   ]);
@@ -40,6 +40,7 @@ export default async function AdminReelsPage() {
         initialReels={reels}
         products={products}
         tableMissing={tableMissing}
+        queryError={queryError}
       />
     </div>
   );
