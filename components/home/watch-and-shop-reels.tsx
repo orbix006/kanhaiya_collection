@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Play,
@@ -25,17 +27,24 @@ function getVideoMimeType(url?: string | null): string {
 function ReelSlide({
   reel,
   isActive,
+  isInViewport,
   isMuted,
+  shouldLoop,
   onToggleMute,
   onActivate,
+  onVideoEnded,
 }: {
   reel: StoreReel;
   isActive: boolean;
+  isInViewport: boolean;
   isMuted: boolean;
+  shouldLoop: boolean;
   onToggleMute: () => void;
   onActivate: () => void;
+  onVideoEnded?: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const prevUrlRef = useRef<string>(reel.video_url);
   const userPausedRef = useRef(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [codecError, setCodecError] = useState<string | null>(null);
@@ -65,22 +74,26 @@ function ReelSlide({
     vid.muted = isMuted;
   }, [isMuted]);
 
-  // Imperatively trigger muted autoplay on mount, slide change, or video URL change
+  // Imperatively trigger muted autoplay when active & in viewport, or pause when inactive/offscreen
   useEffect(() => {
     const vid = videoRef.current;
     if (!vid) return;
 
-    setCodecError(null);
-    userPausedRef.current = false;
+    if (prevUrlRef.current !== reel.video_url) {
+      prevUrlRef.current = reel.video_url;
+      setCodecError(null);
+      userPausedRef.current = false;
+      vid.load();
+    }
 
-    if (isActive) {
+    if (isActive && isInViewport && !userPausedRef.current) {
       attemptMutedPlay(vid);
     } else {
       vid.pause();
       setIsPlaying(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isActive, reel.video_url]);
+  }, [isActive, isInViewport, reel.video_url]);
 
   const handleCardClick = () => {
     if (!isActive) {
@@ -110,8 +123,6 @@ function ReelSlide({
   return (
     <div
       onClick={handleCardClick}
-      role={isActive ? "button" : undefined}
-      tabIndex={isActive ? 0 : undefined}
       aria-label={
         isActive
           ? isPlaying
@@ -119,35 +130,33 @@ function ReelSlide({
             : `Play ${reel.title || "reel"}`
           : reel.title || "Select reel"
       }
-      onKeyDown={(e) => {
-        if (isActive && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          handleCardClick();
-        }
-      }}
       className={cardClasses}
     >
       <video
         ref={videoRef}
-        key={reel.video_url}
         poster={reel.thumbnail_url || undefined}
-        autoPlay={isActive}
+        autoPlay={isActive && isInViewport}
         muted
-        loop
+        loop={shouldLoop}
         playsInline
         preload={isActive ? "auto" : "metadata"}
         onLoadedData={(e) => {
-          if (isActive && !userPausedRef.current) {
+          if (isActive && isInViewport && !userPausedRef.current && e.currentTarget.paused) {
             attemptMutedPlay(e.currentTarget);
           }
         }}
         onCanPlay={(e) => {
-          if (isActive && !userPausedRef.current && e.currentTarget.paused) {
+          if (isActive && isInViewport && !userPausedRef.current && e.currentTarget.paused) {
             attemptMutedPlay(e.currentTarget);
           }
         }}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
+        onEnded={() => {
+          if (!shouldLoop && isActive && onVideoEnded) {
+            onVideoEnded();
+          }
+        }}
         onError={(e) => {
           const mediaErr = e.currentTarget.error;
           const code = mediaErr?.code;
@@ -202,6 +211,20 @@ function ReelSlide({
         </div>
       )}
 
+      {/* Linked Product Anchor Tag at Bottom-Left (Active Card Only, Never Overlaps Mute Button) */}
+      {isActive && (reel.linked_product?.slug || reel.product_slug) && (
+        <Link
+          href={`/shop/product/${reel.linked_product?.slug || reel.product_slug}`}
+          onClick={(e) => e.stopPropagation()}
+          className="absolute bottom-3 left-3 z-20 inline-flex max-w-[calc(100%-4.75rem)] items-center gap-1.5 rounded-sm border border-[#C5A46D]/50 bg-[#172A40]/80 backdrop-blur-xs px-3 py-2 text-xs sm:text-sm font-sans font-medium text-[#F8F5EF] hover:border-[#C5A46D] hover:bg-[#172A40] transition-colors"
+        >
+          <span className="truncate">
+            Shop {reel.linked_product?.name || reel.title || "Product"}
+          </span>
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#C5A46D]" aria-hidden="true" />
+        </Link>
+      )}
+
       {/* Unobtrusive Mute / Unmute Toggle in Bottom-Right (Active Card Only) */}
       {isActive && (
         <button
@@ -229,9 +252,26 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
     ? reels.filter((r) => r.is_active !== false && Boolean(r.video_url))
     : [];
 
+  const sectionRef = useRef<HTMLElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
+  const [isInViewport, setIsInViewport] = useState(true);
   const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsInViewport(entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const total = activeReels.length;
   const safeIndex = total > 0 ? ((activeIndex % total) + total) % total : 0;
@@ -265,7 +305,9 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
 
   return (
     <section
+      ref={sectionRef}
       aria-label="Watch & Shop Reels"
+      style={{ overflowAnchor: "none" }}
       className="w-full overflow-hidden bg-[#F8F5EF] border-b border-[#E5DDD0]/60 py-14 sm:py-20"
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -337,11 +379,12 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
           </div>
         ) : (
           <>
-            {/* Centered 9:16 Carousel Stage with Peeking Side Reels */}
+            {/* Centered 9:16 Carousel Stage with Peeking Side Reels (Fixed Min-Height to Prevent Layout Shift) */}
             <div
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
-              className="relative flex items-center justify-center overflow-hidden py-3"
+              style={{ overflowAnchor: "none" }}
+              className="relative flex items-center justify-center overflow-hidden py-3 min-h-[490px] min-[400px]:min-h-[545px] sm:min-h-[595px] md:min-h-[630px] lg:min-h-[665px]"
             >
               <div className="flex items-center justify-center gap-3 sm:gap-6 md:gap-8">
                 {total > 1 && (
@@ -349,7 +392,9 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
                     <ReelSlide
                       reel={activeReels[prevIndex]}
                       isActive={false}
+                      isInViewport={isInViewport}
                       isMuted={isMuted}
+                      shouldLoop={false}
                       onToggleMute={() => setIsMuted((m) => !m)}
                       onActivate={goPrev}
                     />
@@ -361,9 +406,12 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
                   <ReelSlide
                     reel={activeReels[safeIndex]}
                     isActive={true}
+                    isInViewport={isInViewport}
                     isMuted={isMuted}
+                    shouldLoop={total <= 1}
                     onToggleMute={() => setIsMuted((m) => !m)}
                     onActivate={() => {}}
+                    onVideoEnded={total > 1 ? goNext : undefined}
                   />
 
                   {total > 1 && (
@@ -394,7 +442,9 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
                     <ReelSlide
                       reel={activeReels[nextIndex]}
                       isActive={false}
+                      isInViewport={isInViewport}
                       isMuted={isMuted}
+                      shouldLoop={false}
                       onToggleMute={() => setIsMuted((m) => !m)}
                       onActivate={goNext}
                     />

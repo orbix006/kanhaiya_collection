@@ -23,7 +23,6 @@ import { logoutAction } from "@/app/(auth)/actions";
 import { getCartAction } from "@/app/(public)/cart/actions";
 import { useLocation } from "./location-context";
 import { SearchBar } from "./search-bar";
-import { LanguageSwitcher } from "./language-switcher";
 import { AnnouncementRibbon } from "./announcement-ribbon";
 import type { Category } from "@/lib/data/homepage";
 import type { Announcement } from "@/lib/data/cms";
@@ -728,12 +727,6 @@ export function Header({
                 <Search className="h-[18px] w-[18px] stroke-[1.75]" aria-hidden="true" />
               </button>
 
-              {/* Language Globe Icon + Popover */}
-              <LanguageSwitcher variant="mobile-compact" className="md:hidden" />
-              <div className="hidden md:flex items-center">
-                <LanguageSwitcher />
-              </div>
-
               {/* Location Pin Icon (opens LocationModal) */}
               <button
                 type="button"
@@ -1375,8 +1368,6 @@ export function Header({
               >
                 {t("header.allOfferings")}
               </Link>
-
-              <LanguageSwitcher variant="drawer" />
 
               <div className="pt-3 border-t border-[#E5DDD0] flex flex-col gap-3">
                 <button

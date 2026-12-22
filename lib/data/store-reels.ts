@@ -40,10 +40,17 @@ function isReelsTableMissingError(error: any): boolean {
   );
 }
 
-function mapReelRow(row: any, productMap: Map<string, Product>): StoreReel {
-  const linkedProd = row.linked_product_id
-    ? productMap.get(String(row.linked_product_id)) || null
-    : null;
+function mapReelRow(
+  row: any,
+  productMap: Map<string, Product>,
+  productBySlug?: Map<string, Product>
+): StoreReel {
+  const linkedProd =
+    (row.linked_product_id ? productMap.get(String(row.linked_product_id)) : null) ||
+    (row.product_slug && productBySlug
+      ? productBySlug.get(String(row.product_slug))
+      : null) ||
+    null;
 
   return {
     id: String(row.id),
@@ -77,6 +84,7 @@ export async function getActiveStoreReels(): Promise<StoreReel[]> {
       getAllProducts(),
     ]);
     const productMap = new Map(products.map((p) => [p.id, p]));
+    const productBySlug = new Map(products.map((p) => [p.slug, p]));
 
     const { data, error } = await (supabase as any)
       .from("store_reels")
@@ -100,7 +108,7 @@ export async function getActiveStoreReels(): Promise<StoreReel[]> {
     }
 
     return data
-      .map((row: any) => mapReelRow(row, productMap))
+      .map((row: any) => mapReelRow(row, productMap, productBySlug))
       .filter((r) => Boolean(r.video_url || r.instagram_url));
   } catch (err) {
     console.warn("[getActiveStoreReels] Unexpected error:", err);
@@ -150,8 +158,9 @@ export async function getAllStoreReelsAdmin(): Promise<{
     }
 
     const productMap = new Map(products.map((p) => [p.id, p]));
+    const productBySlug = new Map(products.map((p) => [p.slug, p]));
     const reels = Array.isArray(reelsRes.data)
-      ? reelsRes.data.map((row: any) => mapReelRow(row, productMap))
+      ? reelsRes.data.map((row: any) => mapReelRow(row, productMap, productBySlug))
       : [];
 
     return { reels, tableMissing: false, queryError: null };
