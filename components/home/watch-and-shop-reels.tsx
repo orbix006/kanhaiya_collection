@@ -14,6 +14,14 @@ interface WatchAndShopReelsProps {
   reels: StoreReel[];
 }
 
+function getVideoMimeType(url?: string | null): string {
+  if (!url) return "video/mp4";
+  const clean = url.split("?")[0].toLowerCase();
+  if (clean.endsWith(".webm")) return "video/webm";
+  if (clean.endsWith(".mov")) return "video/quicktime";
+  return "video/mp4";
+}
+
 function ReelSlide({
   reel,
   isActive,
@@ -121,7 +129,7 @@ function ReelSlide({
     >
       <video
         ref={videoRef}
-        src={reel.video_url}
+        key={reel.video_url}
         poster={reel.thumbnail_url || undefined}
         autoPlay={isActive}
         muted
@@ -141,17 +149,37 @@ function ReelSlide({
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onError={(e) => {
-          const code = e.currentTarget.error?.code;
-          console.warn("Reel video error:", code, reel.video_url);
+          const mediaErr = e.currentTarget.error;
+          const code = mediaErr?.code;
+          const msg = mediaErr?.message || "";
+          console.warn("Reel video error:", {
+            url: reel.video_url,
+            code,
+            message: msg,
+          });
           setIsPlaying(false);
-          setCodecError(
-            "Unable to play this video format. Please upload an H.264 .mp4 or .webm file."
-          );
+          if (code === 2) {
+            setCodecError(
+              "Unable to load video due to a network or storage access error."
+            );
+          } else if (code === 3) {
+            setCodecError(
+              "Video stream could not be decoded. Please re-encode as standard H.264 .mp4 or .webm."
+            );
+          } else if (code === 1) {
+            setCodecError("Video playback was aborted.");
+          } else {
+            setCodecError(
+              "Unable to play this video source. Verify the URL is accessible and uses H.264 .mp4 or .webm."
+            );
+          }
         }}
         className={`h-full w-full object-cover ${
           isActive ? "pointer-events-auto" : "pointer-events-none"
         }`}
-      />
+      >
+        <source src={reel.video_url} type={getVideoMimeType(reel.video_url)} />
+      </video>
 
       {/* Unsupported Codec / Playback Error Message */}
       {isActive && codecError && (

@@ -17,6 +17,7 @@ export function buildContentSecurityPolicy(): string {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     `img-src 'self' data: blob: ${SUPABASE_HOST} https://*.supabase.co https://images.unsplash.com https://lh3.googleusercontent.com https://*.googleusercontent.com https://checkout.razorpay.com https://*.razorpay.com`,
+    `media-src 'self' data: blob: ${SUPABASE_HOST} https://*.supabase.co`,
     "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com",
     `connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://lumberjack-cx.razorpay.com https://*.razorpay.com ${SUPABASE_HOST} https://*.supabase.co wss://*.supabase.co`,
     "object-src 'none'",

@@ -413,7 +413,7 @@ export function ReelsManager({
                 {videoUploadProgress || "Click or drag & drop 9:16 vertical video"}
               </span>
               <span className="text-[11px] text-muted-foreground mt-0.5">
-                MP4 or WebM up to 50 MB
+                H.264 MP4 (AAC audio) or WebM up to 50 MB
               </span>
             </label>
 

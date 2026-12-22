@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X, Ruler, Info } from "lucide-react";
 import sizeGuideData from "@/data/size-guide.json";
+import { GOPAL_JI_CONVERSION_ROWS } from "@/lib/catalog/poshak-sizes";
 
 export interface GopalJiSizeRow {
   size: string;
@@ -317,6 +318,47 @@ export function GopalJiSizeGuideModal({
                   </tbody>
                 </table>
               </div>
+            </div>
+          </div>
+
+          {/* Gopal Ji Number-to-Inch Quick Conversion + Short vs Long Cut Notes */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="rounded-2xl border border-[#C5A46D]/45 bg-[#F8F5EF] p-4 space-y-2.5">
+              <h3 className="font-serif text-base font-semibold text-[#172A40]">
+                Gopal Ji Number to Inch Chart
+              </h3>
+              <div className="grid grid-cols-3 gap-1.5 text-xs">
+                {GOPAL_JI_CONVERSION_ROWS.map((row) => (
+                  <div
+                    key={row.numberLabel}
+                    className="rounded-lg border border-[#E5DDD0] bg-white px-2.5 py-1.5 flex items-center justify-between"
+                  >
+                    <span className="font-semibold text-[#172A40]">
+                      {row.numberLabel}
+                    </span>
+                    <span className="text-[#722F37] font-mono font-medium">
+                      {row.inchLabel}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#C5A46D]/45 bg-[#F8F5EF] p-4 space-y-2">
+              <h3 className="font-serif text-base font-semibold text-[#172A40]">
+                Radha Krishna &amp; Ganesh Laxmi Cut
+              </h3>
+              <p className="text-xs text-[#292929] leading-relaxed">
+                Available in <strong className="text-[#172A40]">2&quot; to 15&quot;</strong> across two tailored silhouettes:
+              </p>
+              <ul className="space-y-1.5 text-xs text-[#292929]">
+                <li>
+                  <strong className="text-[#172A40]">Short Cut:</strong> Compact drape ideal for seated or broader-base idols.
+                </li>
+                <li>
+                  <strong className="text-[#172A40]">Long Cut:</strong> Full-length vertical drape tailored for taller standing idols.
+                </li>
+              </ul>
             </div>
           </div>
 

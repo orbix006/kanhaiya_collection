@@ -15,6 +15,7 @@ import {
   readAppliedBundlesCookie,
   writeAppliedBundlesCookie,
   mergeGuestCartToAuthenticatedUser,
+  writeCartCustomNoteCookie,
   GUEST_ID_COOKIE,
   type AddToCartInput,
   type UpdateQuantityInput,
@@ -87,10 +88,14 @@ export async function addToCartAction(input: AddToCartInput): Promise<{
   error?: string;
   requiresAuth?: boolean;
 }> {
-  const { productId, variantId = null, quantity } = input;
+  const { productId, variantId = null, quantity, customSizeNote = null } = input;
 
   if (!productId || typeof quantity !== "number" || quantity <= 0) {
     return { error: "Invalid product or quantity specified." };
+  }
+
+  if (customSizeNote && customSizeNote.trim()) {
+    await writeCartCustomNoteCookie(productId, variantId, customSizeNote);
   }
 
   const supabase = await createClient();

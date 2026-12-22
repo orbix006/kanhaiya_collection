@@ -33,9 +33,13 @@ import {
   type ProductVariantInput,
 } from "@/app/(admin)/admin/products/actions";
 import {
+  DEITY_SIZE_PRESETS,
   THAKUR_JI_POSHAK_SIZES,
+  isPhotoframeCategoryOrProduct,
   isPoshakCategoryOrProduct,
   normalizePoshakSizeLabel,
+  parseStyleCutVariant,
+  type DeitySizePresetConfig,
 } from "@/lib/catalog/poshak-sizes";
 
 interface PoshakSizeDraft {
@@ -44,6 +48,7 @@ interface PoshakSizeDraft {
   enabled: boolean;
   price: string;
   stock: string;
+  cut?: "Short" | "Long";
 }
 
 interface ProductModalProps {
@@ -95,8 +100,9 @@ export function ProductModal({
   // Optional status field
   const [isActive, setIsActive] = useState<boolean>(true);
 
-  // Thakur Ji Poshak Size Options (0 No. to 6 No.) with per-size pricing & stock
+  // Deity & Photoframe Size Variants with per-size pricing & stock
   const [enablePoshakSizes, setEnablePoshakSizes] = useState<boolean>(false);
+  const [customVariantInput, setCustomVariantInput] = useState<string>("");
   const [poshakSizes, setPoshakSizes] = useState<PoshakSizeDraft[]>(() =>
     THAKUR_JI_POSHAK_SIZES.map((size) => ({
       size,
@@ -105,6 +111,44 @@ export function ProductModal({
       stock: "10",
     }))
   );
+
+  const applySizePreset = (preset: DeitySizePresetConfig) => {
+    const base = Number(price) > 0 ? Number(price) : 499;
+    setEnablePoshakSizes(true);
+    setPoshakSizes((prev) => {
+      const existingByKey = new Map(
+        prev.map((item) => [item.size.toLowerCase(), item])
+      );
+      const next: PoshakSizeDraft[] = [...prev];
+
+      preset.sizes.forEach((sz, idx) => {
+        const key = sz.toLowerCase();
+        const existing = existingByKey.get(key);
+        if (existing) {
+          const i = next.findIndex((x) => x.size.toLowerCase() === key);
+          if (i >= 0) {
+            next[i] = {
+              ...existing,
+              enabled: true,
+              cut: preset.cut || existing.cut,
+              price: existing.price || String(Math.round(base + idx * 50)),
+              stock: existing.stock || stock || "10",
+            };
+          }
+        } else {
+          next.push({
+            size: sz,
+            enabled: true,
+            cut: preset.cut,
+            price: String(Math.round(base + idx * 50)),
+            stock: stock || "10",
+          });
+        }
+      });
+
+      return next;
+    });
+  };
 
   // Eligible parent categories (Level 0: parent_id === null)
   const parentCategories = useMemo(() => {
@@ -203,46 +247,55 @@ export function ProductModal({
       }));
       setUploadedImages(initialImgs);
 
-      // Populate Thakur Ji Poshak size variants if present
+      // Populate existing size variants if present (supports Gopal Ji, Lengha Patka, R.K/G.L Short & Long, Photoframes, and legacy 0-6 No.)
       const existingVariants = Array.isArray(product.variants) ? product.variants : [];
-      const existingVariantBySize = new Map<string, any>();
-      for (const v of existingVariants) {
-        const normalized = normalizePoshakSizeLabel(v.variant_name);
-        if (normalized) {
-          existingVariantBySize.set(normalized.toLowerCase(), v);
-        }
-      }
-      const hasAnyPoshakVariants = THAKUR_JI_POSHAK_SIZES.some((sz) =>
-        existingVariantBySize.has(sz.toLowerCase())
-      );
       const catObjForEdit = categories.find(
         (c) => c.id === (assignedSubSub || assignedSub || assignedRoot)
       );
-      const isPoshakEdit = isPoshakCategoryOrProduct({
-        categoryName: catObjForEdit?.name,
-        categorySlug: catObjForEdit?.slug,
-        productName: product.name,
-        variants: existingVariants,
-      });
-      setEnablePoshakSizes(hasAnyPoshakVariants || isPoshakEdit);
-      setPoshakSizes(
-        THAKUR_JI_POSHAK_SIZES.map((sz) => {
-          const match = existingVariantBySize.get(sz.toLowerCase());
-          return {
-            id: match?.id,
+      const isPoshakOrFrameEdit =
+        isPoshakCategoryOrProduct({
+          categoryName: catObjForEdit?.name,
+          categorySlug: catObjForEdit?.slug,
+          productName: product.name,
+          variants: existingVariants,
+        }) ||
+        isPhotoframeCategoryOrProduct({
+          categoryName: catObjForEdit?.name,
+          categorySlug: catObjForEdit?.slug,
+          productName: product.name,
+        });
+
+      setEnablePoshakSizes(existingVariants.length > 0 || isPoshakOrFrameEdit);
+      setCustomVariantInput("");
+
+      if (existingVariants.length > 0) {
+        setPoshakSizes(
+          existingVariants.map((v: any) => {
+            const parsed = parseStyleCutVariant(v.variant_name, v.attributes);
+            return {
+              id: v.id,
+              size: v.variant_name || normalizePoshakSizeLabel(v.variant_name),
+              enabled: v.is_active !== false,
+              cut: parsed.cut || undefined,
+              price:
+                v.price !== null && v.price !== undefined ? String(v.price) : "",
+              stock:
+                v.stock_quantity !== null && v.stock_quantity !== undefined
+                  ? String(v.stock_quantity)
+                  : "10",
+            };
+          })
+        );
+      } else {
+        setPoshakSizes(
+          THAKUR_JI_POSHAK_SIZES.map((sz) => ({
             size: sz,
-            enabled: Boolean(match && match.is_active !== false),
-            price:
-              match?.price !== null && match?.price !== undefined
-                ? String(match.price)
-                : "",
-            stock:
-              match?.stock_quantity !== null && match?.stock_quantity !== undefined
-                ? String(match.stock_quantity)
-                : "10",
-          };
-        })
-      );
+            enabled: false,
+            price: "",
+            stock: "10",
+          }))
+        );
+      }
     } else {
       // Add Product Mode: Generate fresh unique SKU and Batch Number automatically
       setName("");
@@ -380,16 +433,25 @@ export function ProductModal({
           );
           return;
         }
+        const parsedCut = row.cut || parseStyleCutVariant(row.size).cut;
+        const skuSuffix = row.size
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
         variantsToSave.push({
           id: row.id,
           variant_name: row.size,
-          sku: sku ? `${sku.trim()}-${row.size.replace(/\D/g, "")}` : null,
+          sku: sku ? `${sku.trim()}-${skuSuffix}` : null,
           price: sizePrice,
           compare_at_price: null,
           stock_quantity: sizeStock,
           image_url: null,
           is_active: true,
-          attributes: { size: row.size, thakur_ji_size: row.size },
+          attributes: {
+            size: row.size,
+            thakur_ji_size: row.size,
+            ...(parsedCut ? { cut: parsedCut } : {}),
+          },
         });
       }
     }
@@ -787,18 +849,18 @@ export function ProductModal({
               </div>
             </div>
 
-            {/* Thakur Ji Poshak Size Options (0 No. to 6 No.) */}
+            {/* Deity Poshak & Photoframe (Chitrapatt) Size Variants */}
             <div className="p-4 rounded-2xl border border-amber-300/60 bg-amber-50/40 dark:bg-amber-950/10 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-primary" />
                     <span className="text-xs font-bold text-foreground uppercase tracking-wider">
-                      Thakur Ji Poshak Sizes (0 No. – 6 No.)
+                      Deity Poshak &amp; Photoframe Sizes
                     </span>
                   </div>
                   <p className="text-[11px] text-muted-foreground mt-0.5">
-                    Toggle available Laddu Gopal sizes and set individual ₹ prices per size.
+                    Apply a one-click deity/frame preset or toggle individual sizes with per-size ₹ pricing &amp; stock.
                   </p>
                 </div>
 
@@ -818,60 +880,99 @@ export function ProductModal({
 
               {enablePoshakSizes && (
                 <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  {/* One-Click Deity & Photoframe Presets */}
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                      One-Click Size Presets
+                    </span>
                     <div className="flex flex-wrap gap-1.5">
-                      {poshakSizes.map((row, idx) => (
+                      {DEITY_SIZE_PRESETS.map((preset) => (
                         <button
-                          key={row.size}
+                          key={preset.id}
                           type="button"
-                          onClick={() =>
-                            setPoshakSizes((prev) =>
-                              prev.map((item, i) =>
-                                i === idx
-                                  ? {
-                                      ...item,
-                                      enabled: !item.enabled,
-                                      price:
-                                        !item.enabled && !item.price && price
-                                          ? String(
-                                              Math.max(
-                                                1,
-                                                Math.round(Number(price) + idx * 50)
-                                              )
-                                            )
-                                          : item.price,
-                                    }
-                                  : item
-                              )
-                            )
-                          }
-                          className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-                            row.enabled
-                              ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                              : "bg-background text-muted-foreground border-border hover:border-primary/50"
-                          }`}
+                          onClick={() => applySizePreset(preset)}
+                          title={preset.description}
+                          className="px-2.5 py-1.5 rounded-lg border border-primary/30 bg-background text-[11px] font-semibold text-primary hover:bg-primary/10 transition-colors cursor-pointer"
                         >
-                          {row.size}
+                          + {preset.shortLabel}
                         </button>
                       ))}
                     </div>
+                  </div>
 
+                  {/* Active / Configured Size Pills */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {poshakSizes.map((row, idx) => (
+                      <button
+                        key={`${row.size}-${idx}`}
+                        type="button"
+                        onClick={() =>
+                          setPoshakSizes((prev) =>
+                            prev.map((item, i) =>
+                              i === idx
+                                ? {
+                                    ...item,
+                                    enabled: !item.enabled,
+                                    price:
+                                      !item.enabled && !item.price && price
+                                        ? String(
+                                            Math.max(
+                                              1,
+                                              Math.round(Number(price) + idx * 50)
+                                            )
+                                          )
+                                        : item.price,
+                                  }
+                                : item
+                            )
+                          )
+                        }
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                          row.enabled
+                            ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                            : "bg-background text-muted-foreground border-border hover:border-primary/50"
+                        }`}
+                      >
+                        {row.size}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Add Custom Size Variant Input */}
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={customVariantInput}
+                      onChange={(e) => setCustomVariantInput(e.target.value)}
+                      placeholder='Add custom size (e.g. 16", 12×18", 2" · Short)...'
+                      className="flex-1 h-9 px-3 rounded-lg border border-border bg-background text-xs"
+                    />
                     <button
                       type="button"
                       onClick={() => {
-                        const base = Number(price) > 0 ? Number(price) : 499;
-                        setPoshakSizes((prev) =>
-                          prev.map((item, idx) => ({
-                            ...item,
-                            enabled: true,
-                            price: item.price || String(Math.round(base + idx * 50)),
-                            stock: item.stock || stock || "10",
-                          }))
+                        const trimmed = customVariantInput.trim();
+                        if (!trimmed) return;
+                        const exists = poshakSizes.some(
+                          (item) => item.size.toLowerCase() === trimmed.toLowerCase()
                         );
+                        if (!exists) {
+                          const parsed = parseStyleCutVariant(trimmed);
+                          setPoshakSizes((prev) => [
+                            ...prev,
+                            {
+                              size: trimmed,
+                              enabled: true,
+                              cut: parsed.cut || undefined,
+                              price: price || "499",
+                              stock: stock || "10",
+                            },
+                          ]);
+                        }
+                        setCustomVariantInput("");
                       }}
-                      className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                      className="h-9 px-3 rounded-lg border border-border bg-background text-xs font-semibold hover:bg-muted cursor-pointer"
                     >
-                      Add Standard Thakur Ji Poshak Sizes 0–6
+                      + Add Size
                     </button>
                   </div>
 
@@ -884,7 +985,7 @@ export function ProductModal({
                             key={row.size}
                             className="flex items-center gap-2 p-2.5 rounded-xl border border-border bg-background"
                           >
-                            <span className="w-12 shrink-0 text-xs font-bold text-foreground">
+                            <span className="min-w-[4.5rem] max-w-[6.5rem] truncate shrink-0 text-xs font-bold text-foreground" title={row.size}>
                               {row.size}
                             </span>
                             <div className="relative flex-1">
@@ -926,8 +1027,24 @@ export function ProductModal({
                                 )
                               }
                               aria-label={`Stock for ${row.size}`}
-                              className="w-20 h-9 px-2.5 rounded-lg border border-border bg-background text-xs font-mono text-foreground focus:border-primary focus:outline-hidden"
+                              className="w-16 h-9 px-2 rounded-lg border border-border bg-background text-xs font-mono text-foreground focus:border-primary focus:outline-hidden"
                             />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPoshakSizes((prev) =>
+                                  prev.map((item) =>
+                                    item.size === row.size
+                                      ? { ...item, enabled: false }
+                                      : item
+                                  )
+                                )
+                              }
+                              aria-label={`Disable ${row.size}`}
+                              className="text-xs text-muted-foreground hover:text-destructive px-1 cursor-pointer"
+                            >
+                              ×
+                            </button>
                           </div>
                         ))}
                     </div>

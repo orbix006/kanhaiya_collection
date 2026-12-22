@@ -179,6 +179,46 @@ export async function writeAppliedBundlesCookie(
   }
 }
 
+const CUSTOM_SIZE_NOTES_COOKIE = "kc_cart_custom_notes";
+
+export async function readCartCustomNotesCookie(): Promise<Record<string, string>> {
+  try {
+    const cookieStore = await cookies();
+    const raw = cookieStore.get(CUSTOM_SIZE_NOTES_COOKIE)?.value;
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, string>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function writeCartCustomNoteCookie(
+  productId: string,
+  variantId: string | null,
+  note?: string | null
+): Promise<void> {
+  const trimmed = (note || "").trim().slice(0, 160);
+  if (!trimmed) return;
+  try {
+    const cookieStore = await cookies();
+    const current = await readCartCustomNotesCookie();
+    const key = `${productId}__${variantId || "base"}`;
+    current[key] = trimmed;
+    cookieStore.set(CUSTOM_SIZE_NOTES_COOKIE, JSON.stringify(current), {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 60 * 24 * 30,
+    });
+  } catch {
+    // Non-fatal outside cookie mutation context
+  }
+}
+
 export function createGuestCartSessionId(): string {
   return `guest_${crypto.randomUUID()}`;
 }
@@ -207,6 +247,7 @@ export interface AddToCartInput {
   productId: string;
   variantId?: string | null;
   quantity: number;
+  customSizeNote?: string | null;
 }
 
 export interface UpdateQuantityInput {
@@ -221,6 +262,7 @@ export interface CartItemWithDetails {
   variant_id: string | null;
   quantity: number;
   added_at: string;
+  custom_size_note?: string | null;
   product: CartProductSnapshot;
   variant: CartVariantSnapshot | null;
   unit_price: number;

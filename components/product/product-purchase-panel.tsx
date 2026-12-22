@@ -35,6 +35,10 @@ import { useLocation } from "@/components/layout/location-context";
 import { useCart } from "@/components/cart/cart-context";
 import { useI18n } from "@/lib/i18n/client";
 import { buildDescriptiveH1 } from "@/lib/seo/product-seo";
+import {
+  isPhotoframeCategoryOrProduct,
+  parseStyleCutVariant,
+} from "@/lib/catalog/poshak-sizes";
 import { GopalJiSizeGuideModal } from "./gopal-ji-size-guide-modal";
 import { PincodeChecker } from "./pincode-checker";
 
@@ -112,7 +116,26 @@ export function ProductPurchasePanel({
   const { location } = useLocation();
   const { cartDetails, cartCount, refreshCart } = useCart();
   const hasVariants = product.variants.length > 0;
+  const isPhotoframe = isPhotoframeCategoryOrProduct({
+    categoryName: product.category?.name,
+    categorySlug: product.category?.slug,
+    productName: product.name,
+  });
   const showSizeGuide = isApplicableSizeGuideProduct(product);
+  const showCustomSizeOption = showSizeGuide || isPhotoframe;
+
+  // Detect if this product has Short / Long style variants (e.g. Radha Krishna, Ganesh Laxmi)
+  const variantCutEntries = product.variants.map((v) => ({
+    variant: v,
+    ...parseStyleCutVariant(v.variant_name, v.attributes),
+  }));
+  const hasShortVariants = variantCutEntries.some((e) => e.cut === "Short");
+  const hasLongVariants = variantCutEntries.some((e) => e.cut === "Long");
+  const hasStyleCutToggle = hasShortVariants && hasLongVariants;
+
+  const [selectedCut, setSelectedCut] = useState<"Short" | "Long">("Short");
+  const [isCustomSizeSelected, setIsCustomSizeSelected] = useState(false);
+  const [customSizeMeasurement, setCustomSizeMeasurement] = useState("");
 
   // Match initial ?size= URL query if redirected from legacy size-specific URL, or single available variant
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
@@ -208,6 +231,7 @@ export function ProductPurchasePanel({
     const available = Boolean(variant.in_stock ?? variant.stock_quantity > 0);
     if (!available) return;
 
+    setIsCustomSizeSelected(false);
     setSelectedVariant(variant);
     setErrorMessage(null);
     setSuccessFeedback(null);
@@ -217,6 +241,37 @@ export function ProductPurchasePanel({
 
     if (onVariantChange) {
       onVariantChange(variant);
+    }
+  };
+
+  const handleCutToggle = (cut: "Short" | "Long") => {
+    setSelectedCut(cut);
+    setIsCustomSizeSelected(false);
+    setErrorMessage(null);
+    // If a size is currently selected, try to match the equivalent size in the new cut
+    if (selectedVariant) {
+      const currentSize = parseStyleCutVariant(
+        selectedVariant.variant_name,
+        selectedVariant.attributes
+      ).sizeLabel;
+      const matching = variantCutEntries.find(
+        (e) =>
+          e.cut === cut &&
+          e.sizeLabel.toLowerCase() === currentSize.toLowerCase() &&
+          Boolean(e.variant.in_stock ?? e.variant.stock_quantity > 0)
+      );
+      if (matching) {
+        handleVariantSelect(matching.variant);
+        return;
+      }
+    }
+    const firstAvailableForCut = variantCutEntries.find(
+      (e) =>
+        e.cut === cut &&
+        Boolean(e.variant.in_stock ?? e.variant.stock_quantity > 0)
+    );
+    if (firstAvailableForCut) {
+      handleVariantSelect(firstAvailableForCut.variant);
     }
   };
 
@@ -250,6 +305,16 @@ export function ProductPurchasePanel({
   };
 
   const validateBeforePurchase = (): boolean => {
+    if (isCustomSizeSelected) {
+      if (!customSizeMeasurement.trim()) {
+        setErrorMessage(
+          "Please enter your deity height or custom frame dimensions in inches."
+        );
+        sizeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return false;
+      }
+      return true;
+    }
     if (hasVariants && !selectedVariant) {
       setErrorMessage(t("pdp.selectSizeError"));
       sizeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -277,8 +342,11 @@ export function ProductPurchasePanel({
     try {
       const res = await addToCartAction({
         productId: product.id,
-        variantId: selectedVariant?.id || null,
+        variantId: isCustomSizeSelected ? null : selectedVariant?.id || null,
         quantity,
+        customSizeNote: isCustomSizeSelected
+          ? `Custom Size: ${customSizeMeasurement.trim()}`
+          : null,
       });
 
       if (res.error) {
@@ -314,8 +382,11 @@ export function ProductPurchasePanel({
     try {
       const res = await addToCartAction({
         productId: product.id,
-        variantId: selectedVariant?.id || null,
+        variantId: isCustomSizeSelected ? null : selectedVariant?.id || null,
         quantity,
+        customSizeNote: isCustomSizeSelected
+          ? `Custom Size: ${customSizeMeasurement.trim()}`
+          : null,
       });
 
       if (res.error) {
@@ -538,15 +609,44 @@ export function ProductPurchasePanel({
           </div>
         )}
 
-        {/* C. Visible Size Section Callout + Size Guide Button + Pills */}
-        {(hasVariants || showSizeGuide) && (
-          <div ref={sizeSectionRef} className="flex flex-col gap-2.5">
+        {/* C. Visible Size Section Callout + Style/Cut Toggle + Size Guide + Custom Size */}
+        {(hasVariants || showCustomSizeOption) && (
+          <div ref={sizeSectionRef} className="flex flex-col gap-3">
+            {/* Short vs. Long Style / Cut Toggle for Radha Krishna & Ganesh Laxmi */}
+            {hasStyleCutToggle && (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#C5A46D]/45 bg-[#F8F5EF] px-3.5 py-2.5">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#172A40] font-sans">
+                  Style / Cut
+                </span>
+                <div className="inline-flex rounded-lg border border-[#C5A46D]/50 bg-white p-0.5">
+                  {(["Short", "Long"] as const).map((cut) => (
+                    <button
+                      key={cut}
+                      type="button"
+                      onClick={() => handleCutToggle(cut)}
+                      className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                        selectedCut === cut
+                          ? "bg-[#172A40] text-[#F8F5EF]"
+                          : "text-[#172A40] hover:bg-[#F8F5EF]"
+                      }`}
+                    >
+                      {cut}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#172A40] font-sans">
-                Select Laddu Gopal size
+                {isPhotoframe ? "Select Frame Size" : "Select Size"}
               </span>
               <div className="flex items-center gap-3">
-                {selectedVariant ? (
+                {isCustomSizeSelected ? (
+                  <span className="text-xs font-semibold text-[#722F37] font-sans">
+                    Selected: Custom Size
+                  </span>
+                ) : selectedVariant ? (
                   <span className="text-xs font-semibold text-[#172A40] font-sans">
                     {t("pdp.selectedPrefix", { size: selectedVariant.variant_name })}
                   </span>
@@ -573,49 +673,132 @@ export function ProductPurchasePanel({
             </div>
 
             {hasVariants ? (
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Select Laddu Gopal size">
-                {product.variants.map((v) => {
-                  const isSelected = selectedVariant?.id === v.id;
-                  const isAvailable = Boolean(v.in_stock ?? v.stock_quantity > 0);
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Select size">
+                {variantCutEntries
+                  .filter((entry) => !hasStyleCutToggle || entry.cut === selectedCut || entry.cut === null)
+                  .map(({ variant: v, sizeLabel }) => {
+                    const isSelected = !isCustomSizeSelected && selectedVariant?.id === v.id;
+                    const isAvailable = Boolean(v.in_stock ?? v.stock_quantity > 0);
+                    const displayLabel = hasStyleCutToggle ? sizeLabel : v.variant_name;
 
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      disabled={!isAvailable}
-                      aria-pressed={isSelected}
-                      aria-disabled={!isAvailable}
-                      aria-label={isAvailable ? `Select ${v.variant_name}` : `${v.variant_name} out of stock`}
-                      onClick={() => handleVariantSelect(v)}
-                      className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-medium border transition-all duration-200 font-sans focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#722F37] inline-flex items-center gap-1.5 ${
-                        isSelected
-                          ? "bg-[#172A40] text-[#F8F5EF] border-[#172A40] ring-2 ring-[#722F37]/45 shadow-xs cursor-pointer"
-                          : isAvailable
-                          ? "bg-white text-[#172A40] border-[#E5DDD0] hover:border-[#722F37] hover:bg-[#F8F5EF] cursor-pointer"
-                          : "bg-[#E5DDD0]/85 text-[#292929] border-[#E5DDD0] line-through opacity-60 cursor-not-allowed"
-                      }`}
-                    >
-                      <span>{v.variant_name}</span>
-                      {v.price !== null && v.price !== undefined && (
-                        <span
-                          className={`text-[11px] font-semibold tabular-nums ${
-                            isSelected ? "text-[#F8E2AA]" : "text-[#292929]"
-                          }`}
-                        >
-                          · ₹{Number(v.price).toLocaleString("en-IN")}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        disabled={!isAvailable}
+                        aria-pressed={isSelected}
+                        aria-disabled={!isAvailable}
+                        aria-label={isAvailable ? `Select ${v.variant_name}` : `${v.variant_name} out of stock`}
+                        onClick={() => handleVariantSelect(v)}
+                        className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-medium border transition-all duration-200 font-sans focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#722F37] inline-flex items-center gap-1.5 ${
+                          isSelected
+                            ? "bg-[#172A40] text-[#F8F5EF] border-[#172A40] ring-2 ring-[#722F37]/45 shadow-xs cursor-pointer"
+                            : isAvailable
+                            ? "bg-white text-[#172A40] border-[#E5DDD0] hover:border-[#722F37] hover:bg-[#F8F5EF] cursor-pointer"
+                            : "bg-[#E5DDD0]/85 text-[#292929] border-[#E5DDD0] line-through opacity-60 cursor-not-allowed"
+                        }`}
+                      >
+                        <span>{displayLabel}</span>
+                        {v.price !== null && v.price !== undefined && (
+                          <span
+                            className={`text-[11px] font-semibold tabular-nums ${
+                              isSelected ? "text-[#F8E2AA]" : "text-[#292929]"
+                            }`}
+                          >
+                            · ₹{Number(v.price).toLocaleString("en-IN")}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+
+                {showCustomSizeOption && (
+                  <button
+                    type="button"
+                    aria-pressed={isCustomSizeSelected}
+                    onClick={() => {
+                      setIsCustomSizeSelected(true);
+                      setSelectedVariant(null);
+                      setErrorMessage(null);
+                    }}
+                    className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-medium border transition-all duration-200 font-sans cursor-pointer ${
+                      isCustomSizeSelected
+                        ? "bg-[#172A40] text-[#F8F5EF] border-[#172A40] ring-2 ring-[#C5A46D]/60 shadow-xs"
+                        : "bg-[#F8F5EF] text-[#172A40] border-[#C5A46D]/55 hover:border-[#722F37]"
+                    }`}
+                  >
+                    Custom Size
+                  </button>
+                )}
               </div>
-            ) : product.size_label ? (
+            ) : (
               <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium border bg-[#F8F5EF] border-[#722F37]/60 text-[#172A40]">
-                  {product.size_label}
-                </span>
+                {product.size_label && (
+                  <span className="inline-flex items-center min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium border bg-[#F8F5EF] border-[#722F37]/60 text-[#172A40]">
+                    {product.size_label}
+                  </span>
+                )}
+                {showCustomSizeOption && (
+                  <button
+                    type="button"
+                    aria-pressed={isCustomSizeSelected}
+                    onClick={() => {
+                      setIsCustomSizeSelected((prev) => !prev);
+                      setErrorMessage(null);
+                    }}
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                      isCustomSizeSelected
+                        ? "bg-[#172A40] text-[#F8F5EF] border-[#172A40]"
+                        : "bg-[#F8F5EF] text-[#172A40] border-[#C5A46D]/55 hover:border-[#722F37]"
+                    }`}
+                  >
+                    Custom Size
+                  </button>
+                )}
               </div>
-            ) : null}
+            )}
+
+            {/* Custom Size Measurement Input & WhatsApp CTA */}
+            {isCustomSizeSelected && (
+              <div className="rounded-xl border border-[#C5A46D]/60 bg-[#F8F5EF] p-3.5 space-y-2.5">
+                <label className="text-xs font-semibold text-[#172A40] block">
+                  Custom Measurements (Saved with your order)
+                </label>
+                <input
+                  type="text"
+                  value={customSizeMeasurement}
+                  onChange={(e) => {
+                    setCustomSizeMeasurement(e.target.value);
+                    setErrorMessage(null);
+                  }}
+                  placeholder="Enter deity height / frame dimensions in inches"
+                  className="w-full h-10 px-3 rounded-lg border border-[#C5A46D]/50 bg-white text-xs text-[#172A40] focus:border-[#172A40] focus:outline-hidden"
+                />
+                <a
+                  href={`${CONTACT_CONFIG.whatsappUrl}?text=${encodeURIComponent(
+                    `Namaste Kanhaiya Collection, I would like to request a custom size for "${product.name}".${
+                      customSizeMeasurement.trim()
+                        ? ` Measurements: ${customSizeMeasurement.trim()}`
+                        : ""
+                    }`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#722F37] hover:text-[#172A40] underline underline-offset-4 transition-colors"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Ask for Custom Size on WhatsApp</span>
+                </a>
+              </div>
+            )}
+
+            {/* Subtle Customization Badge / Note */}
+            {showCustomSizeOption && (
+              <p className="text-[11px] font-sans text-[#292929]/80 flex items-center gap-1.5">
+                <Sparkles className="h-3 w-3 text-[#C5A46D] shrink-0" aria-hidden="true" />
+                <span>Sizes can be customized as per your deity&apos;s exact measurements.</span>
+              </p>
+            )}
           </div>
         )}
 

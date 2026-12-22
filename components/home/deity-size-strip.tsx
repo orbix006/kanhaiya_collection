@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Ruler } from "lucide-react";
-import { THAKUR_JI_POSHAK_SIZES } from "@/lib/catalog/poshak-sizes";
+import { GOPAL_JI_PRESET_SIZES } from "@/lib/catalog/poshak-sizes";
 
 export function DeitySizeStrip() {
   return (
@@ -17,21 +17,21 @@ export function DeitySizeStrip() {
           </div>
 
           <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#172A40] leading-tight">
-            Shop by Standard Poshak Size (0–6 No.)
+            What size is your Thakur Ji?
           </h2>
 
           <p className="text-xs sm:text-sm text-[#292929] font-sans">
-            Select your Laddu Gopal size to browse tailored attire, or open our interactive Size Finder.
+            Select your Gopal Ji size (0 No. – 10 No.) to browse tailored attire, or open our interactive Size Finder.
           </p>
         </div>
 
         {/* Enlarged Thumb-Friendly Size Buttons */}
         <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 max-w-4xl mx-auto">
-          {THAKUR_JI_POSHAK_SIZES.map((size) => (
+          {GOPAL_JI_PRESET_SIZES.map((size) => (
             <Link
               key={size}
               href={`/shop?category=poshak&size=${encodeURIComponent(size)}`}
-              className="min-w-[84px] sm:min-w-[96px] py-4 px-5 inline-flex items-center justify-center rounded-2xl border border-[#E5DDD0] bg-white text-[#172A40] text-base sm:text-lg font-medium font-sans shadow-2xs hover:bg-[#172A40] hover:text-[#F8F5EF] hover:border-[#172A40] hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#172A40] transition-all duration-200"
+              className="min-w-[100px] sm:min-w-[116px] py-3.5 px-4 inline-flex items-center justify-center rounded-sm border border-[#C5A46D]/45 bg-white text-[#172A40] text-sm sm:text-base font-medium font-sans shadow-2xs hover:bg-[#172A40] hover:text-[#F8F5EF] hover:border-[#172A40] hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#172A40] transition-all duration-200"
             >
               {size}
             </Link>
