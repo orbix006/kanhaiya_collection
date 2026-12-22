@@ -36,7 +36,7 @@ export default async function SevaCalendarPage() {
             <span>Nitya Seva &amp; Utsav</span>
           </div>
           <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium text-[#2C1810]">
-            {lang === "hi" ? "लड्डू गोपाल सेवा कैलेंडर" : "Laddu Gopal Seva Calendar"}
+            Laddu Gopal Seva Calendar
           </h1>
           <p className="text-sm sm:text-base text-[#261A14]">
             Daily poshak-changing rhythm, day-wise shringar colours, and upcoming festival offerings.

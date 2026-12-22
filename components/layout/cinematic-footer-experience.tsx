@@ -522,19 +522,15 @@ export function CinematicFooterExperience() {
       >
         <div className="inline-flex items-center gap-2 rounded-full border border-[#D49B38]/45 bg-[#3D0816]/55 backdrop-blur-sm px-4 py-1 text-[10px] sm:text-[11px] font-sans font-semibold uppercase tracking-[0.22em] text-[#D49B38] shadow-sm">
           <span className="h-1.5 w-1.5 rounded-full bg-[#D49B38]" aria-hidden="true" />
-          <span>{isHindi ? "पावन ब्रज धाम वातावरण" : "Divine Braj Dham"}</span>
+          <span>Divine Braj Dham</span>
         </div>
 
         <h2 className="mt-4 font-serif text-2xl sm:text-4xl lg:text-[2.6rem] font-medium tracking-tight text-[#FAF4E8] leading-[1.22] drop-shadow-[0_4px_18px_rgba(24,4,9,0.55)]">
-          {isHindi
-            ? "वृंदावन की पावन आभा, कान्हा के हर श्रृंगार में"
-            : "Where Sacred Braj Blesses Every Shringar"}
+          Where Sacred Braj Blesses Every Shringar
         </h2>
 
         <p className="mt-3 mx-auto max-w-xl font-sans text-xs sm:text-[15px] text-[#E6D8C0]/92 leading-relaxed drop-shadow-[0_2px_10px_rgba(24,4,9,0.55)]">
-          {isHindi
-            ? "यमुना के शांत घाटों और मंदिरों की भक्ति से प्रेरित — हस्तनिर्मित पोशाक, मुकुट और श्रीकृष्ण सेवा सामग्री।"
-            : "Inspired by the tranquil ghats of the Yamuna and timeless Vrindavan craftsmanship — bringing purity and devotion to your daily seva."}
+          Inspired by the tranquil ghats of the Yamuna and timeless Vrindavan craftsmanship — bringing purity and devotion to your daily seva.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -542,7 +538,7 @@ export function CinematicFooterExperience() {
             href="/shop"
             className="group inline-flex items-center gap-2 rounded-xl border border-[#D49B38]/70 bg-[#FAF4E8] px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-[#3E2216] shadow-[0_12px_32px_rgba(32,5,12,0.34)] transition-all duration-200 hover:bg-[#D49B38] hover:text-[#2C1810] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D49B38]"
           >
-            <span>{isHindi ? "श्रृंगार संग्रह देखें" : "Explore Sacred Offerings"}</span>
+            <span>Explore Sacred Offerings</span>
             <ArrowRight className="h-4 w-4 text-[#2C1810] transition-transform duration-200 group-hover:translate-x-1" />
           </Link>
 
@@ -550,7 +546,7 @@ export function CinematicFooterExperience() {
             href="/about#story"
             className="inline-flex items-center gap-2 rounded-xl border border-[#D49B38]/45 bg-[#3D0816]/55 backdrop-blur-xs px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-medium text-[#FAF4E8] transition-colors hover:bg-[#3E2216]/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D49B38]"
           >
-            <span>{isHindi ? "हमारी कथा" : "Our Story"}</span>
+            <span>Our Story</span>
           </Link>
         </div>
       </div>
