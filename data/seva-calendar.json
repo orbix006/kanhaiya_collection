@@ -4,12 +4,12 @@
     {
       "timeSlot": "Mangala / Shringar (Morning)",
       "guidance": "Bathe Gopal Ji gently with lukewarm panchamrit/water, dress in clean daily cotton/silk poshak, and offer butter-mishri.",
-      "guidanceHi": "प्रातः स्नान के पश्चात स्वच्छ सूती या रेशमी पोशाक पहनाकर माखन-मिश्री भोग अर्पित करें।"
+      "guidanceHi": "Bathe Gopal Ji gently with lukewarm panchamrit/water, dress in clean daily cotton/silk poshak, and offer butter-mishri."
     },
     {
       "timeSlot": "Sandhya Aarti (Evening)",
       "guidance": "Switch from light daytime vastra to lighter resting attire after evening aarti; light a pure ghee diya.",
-      "guidanceHi": "संध्या आरती के बाद आरामदायक पोशाक बदलें और शुद्ध घी का दीपक प्रज्वलित करें।"
+      "guidanceHi": "Switch from light daytime vastra to lighter resting attire after evening aarti; light a pure ghee diya."
     }
   ],
   "shringarColorOfDay": [
@@ -26,7 +26,7 @@
       "id": "sample-janmashtami",
       "SAMPLE": true,
       "name": "Shri Krishna Janmashtami (SAMPLE)",
-      "nameHi": "श्री कृष्ण जन्माष्टमी (उदाहरण)",
+      "nameHi": "Shri Krishna Janmashtami (SAMPLE)",
       "dateLabel": "TODO_CONFIRM_DATE (Bhadrapada Ashtami)",
       "collectionSlug": "janmashtami",
       "recommendedColor": "Peacock Blue & Gold",
@@ -37,7 +37,7 @@
       "id": "sample-radhashtami",
       "SAMPLE": true,
       "name": "Shri Radhashtami (SAMPLE)",
-      "nameHi": "श्री राधाष्टमी (उदाहरण)",
+      "nameHi": "Shri Radhashtami (SAMPLE)",
       "dateLabel": "TODO_CONFIRM_DATE (Bhadrapada Shukla Ashtami)",
       "collectionSlug": "radhashtami",
       "recommendedColor": "Soft Pink & Pearl",
@@ -48,7 +48,7 @@
       "id": "sample-holi",
       "SAMPLE": true,
       "name": "Rangbhari Ekadashi & Holi (SAMPLE)",
-      "nameHi": "रंगभरी एकादशी एवं होली (उदाहरण)",
+      "nameHi": "Rangbhari Ekadashi & Holi (SAMPLE)",
       "dateLabel": "TODO_CONFIRM_DATE (Phalguna Purnima)",
       "collectionSlug": "holi",
       "recommendedColor": "White Cotton & Bright Floral",

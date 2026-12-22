@@ -748,11 +748,11 @@ export function AnnouncementsManager({
 
               <div className="space-y-1.5">
                 <label className="font-bold text-foreground">
-                  Announcement Text (Hindi / हिन्दी)
+                  Announcement Text (Secondary / Optional)
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="हिन्दी घोषणा लिखें (वैकल्पिक)"
+                  placeholder="Write optional secondary announcement"
                   value={formTextHi}
                   onChange={(e) => setFormTextHi(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background focus:outline-hidden focus:ring-2 focus:ring-primary/20 text-xs resize-none"

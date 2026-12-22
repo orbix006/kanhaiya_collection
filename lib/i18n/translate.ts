@@ -1,15 +1,10 @@
 import enDict from "./en.json";
-import hiDict from "./hi.json";
-import { EN_ADDITIONS, HI_ADDITIONS } from "./hi-new-strings";
+import { EN_ADDITIONS } from "./hi-new-strings";
 import type { Locale, TranslateVars } from "./types";
 
 type DictTree = Record<string, string | Record<string, string>>;
 
-const DICTIONARIES: Record<Locale, DictTree> = {
-  en: { ...(enDict as DictTree), ...EN_ADDITIONS },
-  hi: { ...(hiDict as DictTree), ...HI_ADDITIONS },
-};
-
+const EN_DICTIONARY: DictTree = { ...(enDict as DictTree), ...EN_ADDITIONS };
 const warnedKeys = new Set<string>();
 
 function resolveNested(dict: DictTree, key: string): string | undefined {
@@ -36,19 +31,8 @@ function formatVars(template: string, vars?: TranslateVars): string {
   });
 }
 
-export function translate(lang: Locale, key: string, vars?: TranslateVars): string {
-  const enValue = resolveNested(DICTIONARIES.en, key);
-
-  if (lang === "hi") {
-    const hiValue = resolveNested(DICTIONARIES.hi, key);
-    if (hiValue !== undefined && hiValue.trim().length > 0) {
-      return formatVars(hiValue, vars);
-    }
-    if (process.env.NODE_ENV === "development" && !warnedKeys.has(`hi:${key}`)) {
-      warnedKeys.add(`hi:${key}`);
-      console.warn(`[i18n] Missing Hindi translation for key "${key}". Falling back to English.`);
-    }
-  }
+export function translate(_lang: Locale, key: string, vars?: TranslateVars): string {
+  const enValue = resolveNested(EN_DICTIONARY, key);
 
   if (enValue !== undefined) {
     return formatVars(enValue, vars);

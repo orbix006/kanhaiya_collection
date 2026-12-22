@@ -19,13 +19,13 @@ export interface CollectionDefinition {
 }
 
 export const CANONICAL_CATEGORIES: CanonicalCategoryItem[] = [
-  { name: "Poshak", nameHi: "पोशाक", slug: "poshak", href: "/shop?category=poshak" },
-  { name: "Mukut & Pagdi", nameHi: "मुकुट एवं पगड़ी", slug: "mukut-pagdi", href: "/shop?category=mukut-pagdi" },
-  { name: "Jewellery & Mala", nameHi: "आभूषण एवं माला", slug: "jewellery-mala", href: "/shop?category=jewellery-mala" },
-  { name: "Bansuri & Props", nameHi: "बांसुरी एवं प्रॉप्स", slug: "bansuri-props", href: "/shop?category=bansuri-props" },
-  { name: "Singhasan & Decor", nameHi: "सिंहासन एवं सज्जा", slug: "singhasan-decor", href: "/shop?category=singhasan-decor" },
-  { name: "Accessories", nameHi: "श्रृंगार सामग्री", slug: "accessories", href: "/shop?category=accessories" },
-  { name: "Combos", nameHi: "कॉम्बोज़", slug: "combos", href: "/combos" },
+  { name: "Poshak", nameHi: "Poshak", slug: "poshak", href: "/shop?category=poshak" },
+  { name: "Mukut & Pagdi", nameHi: "Mukut & Pagdi", slug: "mukut-pagdi", href: "/shop?category=mukut-pagdi" },
+  { name: "Jewellery & Mala", nameHi: "Jewellery & Mala", slug: "jewellery-mala", href: "/shop?category=jewellery-mala" },
+  { name: "Bansuri & Props", nameHi: "Bansuri & Props", slug: "bansuri-props", href: "/shop?category=bansuri-props" },
+  { name: "Singhasan & Decor", nameHi: "Singhasan & Decor", slug: "singhasan-decor", href: "/shop?category=singhasan-decor" },
+  { name: "Accessories", nameHi: "Accessories", slug: "accessories", href: "/shop?category=accessories" },
+  { name: "Combos", nameHi: "Combos", slug: "combos", href: "/combos" },
 ];
 
 export const LADDU_GOPAL_SIZES: string[] = [

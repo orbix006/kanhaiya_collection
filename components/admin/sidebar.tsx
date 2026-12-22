@@ -16,6 +16,7 @@ import {
   PanelLeft,
   Sparkles,
   Film,
+  CalendarDays,
 } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
 import { BrandLogoImage } from "@/components/ui/brand-logo-image";
@@ -83,6 +84,12 @@ export function AdminSidebar({
       href: "/admin/reels",
       icon: Film,
       active: pathname.startsWith("/admin/reels"),
+    },
+    {
+      label: "Seva Calendar",
+      href: "/admin/seva-calendar",
+      icon: CalendarDays,
+      active: pathname.startsWith("/admin/seva-calendar"),
     },
     {
       label: "Site Policies",

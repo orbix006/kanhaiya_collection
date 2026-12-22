@@ -43,8 +43,8 @@ export function OutsideWbBanner() {
       <div className="relative mx-auto max-w-7xl px-10 sm:px-12 py-2.5">
         <div className="flex flex-col items-center justify-center text-center mx-auto sm:flex-row sm:flex-wrap lg:flex-nowrap sm:items-center sm:justify-center gap-2 sm:gap-3">
           <p className="text-xs sm:text-[13px] leading-relaxed sm:leading-snug text-[#FAF4E8] break-words">
-            <span className="font-devanagari text-[#F6C463] mr-2 text-xs sm:text-sm">
-              राधे राधे
+            <span className="font-serif italic text-[#F6C463] mr-2 text-xs sm:text-sm">
+              Radhe Radhe
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-[#D49B38]/20 border border-[#D49B38]/45 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F6C463] mr-1.5 align-middle">
               <MapPin className="h-3 w-3 shrink-0" />
