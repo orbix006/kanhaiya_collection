@@ -469,8 +469,8 @@ export function Header({
 
               <Link
                 href="/"
-                className="group flex items-center gap-2 sm:gap-2.5 min-w-0 transition-opacity hover:opacity-95 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
-                aria-label={t("brand.name")}
+                className="group flex items-center gap-2 sm:gap-2.5 min-w-0 cursor-pointer transition-opacity hover:opacity-95 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
+                aria-label="Kanhaiya Collection Home"
               >
                 <div className="flex h-8 w-8 md:h-10 md:w-10 items-center justify-center rounded-full bg-white border border-[#E6D8C0] shadow-2xs transition-transform duration-200 group-hover:scale-105 p-1 shrink-0 overflow-hidden">
                   <BrandLogoImage size={40} priority />
@@ -1136,14 +1136,19 @@ export function Header({
         }`}
       >
         <div className="mb-4 flex items-start justify-between border-b border-[#D49B38]/35 pb-3">
-          <div className="flex flex-col">
-            <span className="font-serif text-lg font-bold text-[#2C1810] leading-tight">
+          <Link
+            href="/"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Kanhaiya Collection Home"
+            className="group flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
+          >
+            <span className="font-serif text-lg font-bold text-[#2C1810] group-hover:text-[#9E2A47] transition-colors leading-tight">
               {t("brand.name")}
             </span>
             <span className="font-devanagari text-xs tracking-normal text-[#9E2A47] font-medium mt-0.5">
               आओ ठाकुरजी करें श्रृंगार
             </span>
-          </div>
+          </Link>
           <button
             type="button"
             aria-label={t("header.closeMenu")}

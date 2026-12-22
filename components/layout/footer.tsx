@@ -57,7 +57,7 @@ export async function Footer() {
           {/* LEFT COLUMN: Brand Logo, Description, Line Icons */}
           <div className="flex flex-col items-start max-w-md space-y-5">
             {/* Brand Logo & Name */}
-            <Link href="/" className="group flex items-center gap-3" aria-label={t("brand.name")}>
+            <Link href="/" className="group flex items-center gap-3 cursor-pointer" aria-label="Kanhaiya Collection Home">
               <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FAF4E8] border border-[#E6D8C0]/60 text-[#2C1810] shadow-xs transition-transform group-hover:scale-105 p-1 shrink-0 overflow-hidden">
                 <BrandLogoImage size={44} />
               </div>
