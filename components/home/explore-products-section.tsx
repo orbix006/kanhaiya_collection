@@ -309,7 +309,8 @@ export function ExploreProductsSection({
         <div
           role="tablist"
           aria-label="Filter Top Picks"
-          className="flex items-center gap-6 overflow-x-auto overscroll-x-contain touch-pan-x no-scrollbar whitespace-nowrap border-b border-[#E6D8C0]/40 mb-7"
+          style={{ touchAction: "pan-x pan-y" }}
+          className="flex items-center gap-6 overflow-x-auto overscroll-x-contain no-scrollbar whitespace-nowrap border-b border-[#E6D8C0]/40 mb-7"
         >
           {tabs.map((tab) => {
             const isActive = tab.key === activeTab?.key;
@@ -341,7 +342,8 @@ export function ExploreProductsSection({
             <>
               <div
                 ref={railRef}
-                className="flex gap-4 sm:gap-5 overflow-x-auto overscroll-x-contain touch-pan-x snap-x snap-mandatory scroll-smooth no-scrollbar pb-2"
+                style={{ touchAction: "pan-x pan-y" }}
+                className="flex gap-4 sm:gap-5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-smooth no-scrollbar pb-2"
               >
                 {filteredProducts.map((product) => {
                   const badgeText: "BESTSELLER" | "NEW" | null =

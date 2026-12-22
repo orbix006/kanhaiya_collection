@@ -383,7 +383,7 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
             <div
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
-              style={{ overflowAnchor: "none" }}
+              style={{ overflowAnchor: "none", touchAction: "pan-y" }}
               className="relative flex items-center justify-center overflow-hidden touch-pan-y overscroll-x-contain py-3 min-h-[490px] min-[400px]:min-h-[545px] sm:min-h-[595px] md:min-h-[630px] lg:min-h-[665px]"
             >
               <div className="flex items-center justify-center gap-3 sm:gap-6 md:gap-8">
