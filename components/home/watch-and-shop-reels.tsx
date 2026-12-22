@@ -316,7 +316,7 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
           <p className="text-[11px] uppercase tracking-[0.22em] text-[#9E2A47] font-semibold font-sans mb-2">
             Shringar in Motion
           </p>
-          <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#2C1810]">
+          <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-medium tracking-tight text-[#2C1810] leading-[1.18]">
             Watch &amp; Shop
           </h2>
           <p className="mt-2 text-xs sm:text-sm text-[#261A14] font-sans">
@@ -384,7 +384,7 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
               style={{ overflowAnchor: "none" }}
-              className="relative flex items-center justify-center overflow-hidden py-3 min-h-[490px] min-[400px]:min-h-[545px] sm:min-h-[595px] md:min-h-[630px] lg:min-h-[665px]"
+              className="relative flex items-center justify-center overflow-hidden touch-pan-y overscroll-x-contain py-3 min-h-[490px] min-[400px]:min-h-[545px] sm:min-h-[595px] md:min-h-[630px] lg:min-h-[665px]"
             >
               <div className="flex items-center justify-center gap-3 sm:gap-6 md:gap-8">
                 {total > 1 && (

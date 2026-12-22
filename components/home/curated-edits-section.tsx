@@ -29,14 +29,14 @@ export function CuratedEditsSection() {
             className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#2C1810]/85 via-[#2C1810]/70 to-[#2C1810]/40"
           />
 
-          {/* Foreground Copy & Large WhatsApp CTA */}
-          <div className="relative z-10 w-full p-6 sm:p-10 lg:p-14">
+          {/* Foreground Copy & WhatsApp CTA */}
+          <div className="relative z-10 w-full px-5 pt-6 pb-6 sm:p-10 sm:pb-10 lg:p-14">
             <div className="max-w-2xl space-y-4 sm:space-y-5">
               <p className="inline-flex items-center rounded-full bg-[#FAF4E8]/15 border border-[#E6D8C0]/40 px-3 py-1 text-[11px] font-sans font-semibold uppercase tracking-[0.2em] text-[#E6D8C0] backdrop-blur-xs">
                 BESPOKE &amp; CUSTOM ORDERS
               </p>
 
-              <h2 className="font-serif text-2xl min-[400px]:text-3xl sm:text-4xl lg:text-[2.75rem] font-medium tracking-tight text-[#FAF4E8] leading-[1.15]">
+              <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-medium tracking-tight text-[#FAF4E8] leading-[1.18]">
                 Need a Custom Poshak, Frame, or Shringar Set?
               </h2>
 
@@ -49,10 +49,11 @@ export function CuratedEditsSection() {
                   href={CUSTOM_WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white px-8 py-4 text-base sm:text-lg font-semibold rounded-full shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FAF4E8]"
+                  className="inline-flex w-fit items-center justify-center gap-2 whitespace-nowrap bg-[#25D366] hover:bg-[#1ebe5d] text-white px-4 py-2.5 sm:px-6 sm:py-3.5 text-xs sm:text-sm font-semibold rounded-full shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FAF4E8]"
                 >
-                  <MessageCircle className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" aria-hidden="true" />
-                  <span>Chat on WhatsApp for Customisation</span>
+                  <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" aria-hidden="true" />
+                  <span className="sm:hidden">Chat on WhatsApp</span>
+                  <span className="hidden sm:inline">Chat on WhatsApp for Customisation</span>
                 </a>
               </div>
             </div>

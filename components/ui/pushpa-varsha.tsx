@@ -79,7 +79,7 @@ export function PushpaVarsha() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 w-screen h-screen overflow-hidden pointer-events-none select-none z-0"
+      className="fixed inset-0 w-full h-full overflow-hidden pointer-events-none select-none z-0"
     >
       {/* Subtle Faint Mandala / Lotus Corner Watermarks */}
       <CornerMandalaSvg className="absolute -top-20 -left-20 w-72 h-72 sm:w-96 sm:h-96 opacity-[0.05]" />

@@ -293,7 +293,7 @@ export function ExploreProductsSection({
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* 1. Horizontal Header Row: Left Title + Right VIEW ALL */}
         <div className="flex items-baseline justify-between gap-4 mb-5">
-          <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#2C1810]">
+          <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-medium tracking-tight text-[#2C1810] leading-[1.18]">
             Top Picks <span className="italic font-normal">for Your Thakur Ji</span>
           </h2>
 
@@ -309,7 +309,7 @@ export function ExploreProductsSection({
         <div
           role="tablist"
           aria-label="Filter Top Picks"
-          className="flex items-center gap-6 overflow-x-auto no-scrollbar whitespace-nowrap border-b border-[#E6D8C0]/40 mb-7"
+          className="flex items-center gap-6 overflow-x-auto overscroll-x-contain touch-pan-x no-scrollbar whitespace-nowrap border-b border-[#E6D8C0]/40 mb-7"
         >
           {tabs.map((tab) => {
             const isActive = tab.key === activeTab?.key;
@@ -341,7 +341,7 @@ export function ExploreProductsSection({
             <>
               <div
                 ref={railRef}
-                className="flex gap-4 sm:gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-2"
+                className="flex gap-4 sm:gap-5 overflow-x-auto overscroll-x-contain touch-pan-x snap-x snap-mandatory scroll-smooth no-scrollbar pb-2"
               >
                 {filteredProducts.map((product) => {
                   const badgeText: "BESTSELLER" | "NEW" | null =

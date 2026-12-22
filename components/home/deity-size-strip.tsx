@@ -16,7 +16,7 @@ export function DeitySizeStrip() {
             <span>THAKUR JI POSHAK SIZE GUIDE</span>
           </div>
 
-          <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#2C1810] leading-tight">
+          <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-medium tracking-tight text-[#2C1810] leading-[1.18]">
             Laddu Gopal Size Finder
           </h2>
 

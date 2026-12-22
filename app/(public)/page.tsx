@@ -71,7 +71,7 @@ export default async function HomePage() {
 
   return (
     <div
-      className="relative z-10 flex flex-col min-h-screen bg-transparent text-[#2C1810] font-sans w-full max-w-full overflow-x-hidden"
+      className="relative z-10 flex flex-col min-h-dvh bg-transparent text-[#2C1810] font-sans w-full max-w-full overflow-x-clip"
     >
       {/* 1. Editorial Hero Banner / Carousel */}
       <HeroBanner banners={banners} />

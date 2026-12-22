@@ -42,7 +42,7 @@ function LegacyHeroBanner({
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      <div className="relative w-full h-[260px] min-[380px]:h-[300px] sm:h-[420px] md:h-[540px] lg:h-[70vh] lg:min-h-[500px] lg:max-h-[720px] overflow-hidden">
+      <div className="relative w-full aspect-[4/5] min-h-[380px] sm:aspect-auto sm:h-[420px] md:h-[540px] lg:h-[70vh] lg:min-h-[500px] lg:max-h-[720px] overflow-hidden">
         {activeBanners.map((banner, index) => {
           const isActive = index === currentIndex;
           const mobileSrc = banner.mobile_image_url || banner.image_url;
@@ -103,7 +103,7 @@ function LegacyHeroBanner({
                   <div className="max-w-xl text-left text-white space-y-1.5 min-[380px]:space-y-2.5 sm:space-y-3.5">
                     {banner.title && (
                       <h2
-                        className={`font-serif text-xl min-[380px]:text-2xl sm:text-4xl lg:text-6xl font-medium tracking-tight text-[#FFFFFF] leading-[1.1] drop-shadow-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`font-serif text-3xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-[#FFFFFF] leading-[1.12] drop-shadow-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           isActive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
                         }`}
                       >
