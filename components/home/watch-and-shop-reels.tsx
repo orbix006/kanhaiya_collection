@@ -28,35 +28,51 @@ function ReelSlide({
   onActivate: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [isPaused, setIsPaused] = useState(false);
+  const userPausedRef = useRef(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [codecError, setCodecError] = useState<string | null>(null);
 
+  const attemptMutedPlay = (vid: HTMLVideoElement | null) => {
+    if (!vid) return;
+    vid.defaultMuted = true;
+    vid.muted = isMuted;
+    vid.setAttribute("muted", "");
+    vid.setAttribute("playsinline", "");
+    const p = vid.play();
+    if (p !== undefined) {
+      p.then(() => setIsPlaying(true)).catch((err: any) => {
+        console.warn("Reel autoplay failed:", err?.name, err?.message);
+        setIsPlaying(false);
+      });
+    } else {
+      setIsPlaying(!vid.paused);
+    }
+  };
+
+  // Keep muted state synced imperatively without restarting playback
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.defaultMuted = true;
+    vid.muted = isMuted;
+  }, [isMuted]);
+
+  // Imperatively trigger muted autoplay on mount, slide change, or video URL change
   useEffect(() => {
     const vid = videoRef.current;
     if (!vid) return;
 
-    vid.muted = isMuted;
+    setCodecError(null);
+    userPausedRef.current = false;
 
-    const prefersReducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (isActive && !isPaused && !prefersReducedMotion) {
-      const p = vid.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {
-          setIsPaused(true);
-        });
-      }
+    if (isActive) {
+      attemptMutedPlay(vid);
     } else {
       vid.pause();
+      setIsPlaying(false);
     }
-  }, [isActive, isMuted, isPaused]);
-
-  useEffect(() => {
-    if (!isActive) {
-      setIsPaused(false);
-    }
-  }, [isActive]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive, reel.video_url]);
 
   const handleCardClick = () => {
     if (!isActive) {
@@ -65,14 +81,15 @@ function ReelSlide({
     }
 
     const vid = videoRef.current;
-    if (!vid) return;
+    if (!vid || codecError) return;
 
     if (vid.paused) {
-      setIsPaused(false);
-      void vid.play().catch(() => {});
+      userPausedRef.current = false;
+      attemptMutedPlay(vid);
     } else {
-      setIsPaused(true);
+      userPausedRef.current = true;
       vid.pause();
+      setIsPlaying(false);
     }
   };
 
@@ -89,9 +106,9 @@ function ReelSlide({
       tabIndex={isActive ? 0 : undefined}
       aria-label={
         isActive
-          ? isPaused
-            ? `Play ${reel.title || "reel"}`
-            : `Pause ${reel.title || "reel"}`
+          ? isPlaying
+            ? `Pause ${reel.title || "reel"}`
+            : `Play ${reel.title || "reel"}`
           : reel.title || "Select reel"
       }
       onKeyDown={(e) => {
@@ -107,17 +124,46 @@ function ReelSlide({
         src={reel.video_url}
         poster={reel.thumbnail_url || undefined}
         autoPlay={isActive}
-        muted={isMuted}
+        muted
         loop
         playsInline
-        preload="metadata"
+        preload={isActive ? "auto" : "metadata"}
+        onLoadedData={(e) => {
+          if (isActive && !userPausedRef.current) {
+            attemptMutedPlay(e.currentTarget);
+          }
+        }}
+        onCanPlay={(e) => {
+          if (isActive && !userPausedRef.current && e.currentTarget.paused) {
+            attemptMutedPlay(e.currentTarget);
+          }
+        }}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        onError={(e) => {
+          const code = e.currentTarget.error?.code;
+          console.warn("Reel video error:", code, reel.video_url);
+          setIsPlaying(false);
+          setCodecError(
+            "Unable to play this video format. Please upload an H.264 .mp4 or .webm file."
+          );
+        }}
         className={`h-full w-full object-cover ${
           isActive ? "pointer-events-auto" : "pointer-events-none"
         }`}
       />
 
-      {/* Play indicator only when active video is paused */}
-      {isActive && isPaused && (
+      {/* Unsupported Codec / Playback Error Message */}
+      {isActive && codecError && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#172A40]/85 p-6 text-center">
+          <p className="text-xs font-sans text-[#F8F5EF]/90 leading-relaxed">
+            {codecError}
+          </p>
+        </div>
+      )}
+
+      {/* Play indicator only when active video is paused or autoplay was blocked */}
+      {isActive && !isPlaying && !codecError && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#172A40]/15"
@@ -137,7 +183,7 @@ function ReelSlide({
             onToggleMute();
           }}
           aria-label={isMuted ? "Unmute reel" : "Mute reel"}
-          className="absolute bottom-3 right-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-[#172A40]/70 backdrop-blur-xs text-[#F8F5EF] hover:bg-[#172A40]/90 transition-colors cursor-pointer"
+          className="absolute bottom-3 right-3 z-20 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-[#172A40]/75 backdrop-blur-xs text-[#F8F5EF] hover:bg-[#172A40]/90 transition-colors cursor-pointer"
         >
           {isMuted ? (
             <VolumeX className="h-4 w-4" />
