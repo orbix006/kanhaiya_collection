@@ -17,8 +17,9 @@ interface AmbientBackgroundProps {
 interface FloatingPetalSpec {
   id: string;
   kind: "rose" | "marigold";
+  color: string;
   left: string;
-  sizeClass: string;
+  sizePx: number;
   duration: string;
   delay: string;
   driftClass: "kc-ambient-drift-a" | "kc-ambient-drift-b";
@@ -27,65 +28,36 @@ interface FloatingPetalSpec {
   gentleAllowed?: boolean;
 }
 
-const FLOATING_PETALS: FloatingPetalSpec[] = [
-  {
-    id: "rose-1",
-    kind: "rose",
-    left: "6%",
-    sizeClass: "w-3.5 h-3.5 sm:w-4 sm:h-4",
-    duration: "21s",
-    delay: "-4s",
-    driftClass: "kc-ambient-drift-a",
-    responsiveClass: "block",
-    opacityClass: "opacity-35 sm:opacity-45",
-    gentleAllowed: true,
-  },
-  {
-    id: "marigold-1",
-    kind: "marigold",
-    left: "92%",
-    sizeClass: "w-3.5 h-3.5 sm:w-4 sm:h-4",
-    duration: "24s",
-    delay: "-11s",
-    driftClass: "kc-ambient-drift-b",
-    responsiveClass: "block",
-    opacityClass: "opacity-30 sm:opacity-40",
-    gentleAllowed: true,
-  },
-  {
-    id: "rose-2",
-    kind: "rose",
-    left: "21%",
-    sizeClass: "w-3.5 h-3.5",
-    duration: "26s",
-    delay: "-16s",
-    driftClass: "kc-ambient-drift-b",
-    responsiveClass: "hidden md:block",
-    opacityClass: "opacity-35 blur-[0.4px]",
-  },
-  {
-    id: "marigold-2",
-    kind: "marigold",
-    left: "78%",
-    sizeClass: "w-3.5 h-3.5",
-    duration: "23s",
-    delay: "-7s",
-    driftClass: "kc-ambient-drift-a",
-    responsiveClass: "hidden md:block",
-    opacityClass: "opacity-35",
-  },
-  {
-    id: "rose-3",
-    kind: "rose",
-    left: "44%",
-    sizeClass: "w-3 h-3",
-    duration: "29s",
-    delay: "-19s",
-    driftClass: "kc-ambient-drift-a",
-    responsiveClass: "hidden lg:block",
-    opacityClass: "opacity-25 blur-[0.6px]",
-  },
-];
+const PETAL_COLORS = [
+  "#D49B38", // Marigold
+  "#F6C463", // Amber
+  "#9E2A47", // Kumkum Rose
+  "#C85A6F", // Soft Rose
+  "#EAD7B7", // Cream Jasmine
+] as const;
+
+// 38 deterministic petals (20 visible on mobile + 18 extra on desktop sm+)
+// Evenly distributed from 2% to 98% with negative delays for instant full-screen coverage
+const FLOATING_PETALS: FloatingPetalSpec[] = Array.from({ length: 38 }, (_, i) => {
+  const leftPercent = Math.round(2 + (i * 96) / 37);
+  const sizePx = 12 + ((i * 5) % 13); // 12px – 24px
+  const durationSec = 12 + ((i * 3) % 13); // 12s – 24s
+  const delaySec = -(2 + ((i * 7) % 21)); // -2s to -22s
+  const isMobileVisible = i % 2 === 0 || i < 2; // 20 on mobile, 38 on desktop
+  return {
+    id: `petal-${i + 1}`,
+    kind: i % 2 === 0 ? "marigold" : "rose",
+    color: PETAL_COLORS[i % PETAL_COLORS.length],
+    left: `${leftPercent}%`,
+    sizePx,
+    duration: `${durationSec}s`,
+    delay: `${delaySec}s`,
+    driftClass: i % 2 === 0 ? "kc-ambient-drift-a" : "kc-ambient-drift-b",
+    responsiveClass: isMobileVisible ? "block" : "hidden sm:block",
+    opacityClass: i % 3 === 0 ? "opacity-55 sm:opacity-65" : "opacity-45 sm:opacity-55",
+    gentleAllowed: i < 16,
+  };
+});
 
 const GOLDEN_DUST_MOTES = [
   {
@@ -146,18 +118,30 @@ const GOLDEN_DUST_MOTES = [
   },
 ];
 
-function AmbientRoseSvg({ className }: { className?: string }) {
+function AmbientRoseSvg({
+  sizePx,
+  color,
+}: {
+  sizePx: number;
+  color: string;
+}) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      width={sizePx}
+      height={sizePx}
+      fill="none"
+      aria-hidden="true"
+    >
       <path
         d="M12 3C7.9 5.5 5 9.8 5.6 14.5C6.2 18.4 9.1 21 12 21C15.4 21 18.4 18 18.4 13.9C18.4 9.2 15.6 5.2 12 3Z"
-        fill="#2C1810"
-        fillOpacity="0.68"
+        fill={color}
+        fillOpacity="0.82"
       />
       <path
         d="M12 5C10.7 8.8 10.9 13.5 12 19"
-        stroke="#D49B38"
-        strokeOpacity="0.35"
+        stroke="#FAF4E8"
+        strokeOpacity="0.45"
         strokeWidth="0.7"
         strokeLinecap="round"
       />
@@ -165,18 +149,30 @@ function AmbientRoseSvg({ className }: { className?: string }) {
   );
 }
 
-function AmbientMarigoldSvg({ className }: { className?: string }) {
+function AmbientMarigoldSvg({
+  sizePx,
+  color,
+}: {
+  sizePx: number;
+  color: string;
+}) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      width={sizePx}
+      height={sizePx}
+      fill="none"
+      aria-hidden="true"
+    >
       <path
         d="M12 3.5C9.5 6 7 9.6 7.5 14C8 17.8 9.8 20.2 12 20.5C14.2 20.2 16 17.8 16.5 14C17 9.6 14.5 6 12 3.5Z"
-        fill="#9E2A47"
-        fillOpacity="0.72"
+        fill={color}
+        fillOpacity="0.82"
       />
       <path
         d="M12 4.5C10.5 7.5 10.5 12 12 18.5C13.5 12 13.5 7.5 12 4.5Z"
-        fill="#D49B38"
-        fillOpacity="0.55"
+        fill="#FAF4E8"
+        strokeOpacity="0.35"
       />
     </svg>
   );
@@ -376,32 +372,9 @@ export function AmbientBackground({
         }`}
       />
 
-      {/* Layer 3: Pure-CSS Floating Devotional Petals, Golden Dust & Silhouettes (Zero JS Loops) */}
+      {/* Layer 3: Golden Dust & Silhouettes (Petals handled by root PushpaVarsha layer) */}
       {!calmMode && !prefersReducedMotion && !dataRestricted && (
         <div className="absolute inset-0 overflow-hidden">
-          {/* Rose & Marigold Petals */}
-          {activePetals.map((petal) => {
-            const renderMarigold =
-              preferMarigold ? true : petal.kind === "marigold";
-            return (
-              <span
-                key={petal.id}
-                style={{
-                  left: petal.left,
-                  top: "-8vh",
-                  animationDuration: petal.duration,
-                  animationDelay: petal.delay,
-                }}
-                className={`${petal.driftClass} ${petal.responsiveClass} ${petal.opacityClass} absolute`}
-              >
-                {renderMarigold ? (
-                  <AmbientMarigoldSvg className={petal.sizeClass} />
-                ) : (
-                  <AmbientRoseSvg className={petal.sizeClass} />
-                )}
-              </span>
-            );
-          })}
 
           {/* Fine Golden Dust & Glowing Particles */}
           {activeMotes.map((mote) => (

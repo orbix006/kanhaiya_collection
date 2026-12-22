@@ -32,7 +32,7 @@ export async function DevoteeToolsStrip() {
     <section
       aria-label={t("home.toolsHeading")}
       className={`py-8 sm:py-12 ${
-        isAmbientBgEnabled() ? "ambient-band-saffron" : "bg-[#FAF4E8]"
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-transparent"
       } border-b border-[#E6D8C0]`}
     >
       <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">

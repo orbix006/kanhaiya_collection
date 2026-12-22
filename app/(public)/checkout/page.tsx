@@ -59,7 +59,7 @@ export default async function CheckoutPage() {
     return (
       <main
         className={`min-h-screen ${
-          isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFFFF]"
+          isAmbientBgEnabled() ? "bg-transparent" : "bg-transparent"
         } py-6 sm:py-10`}
       >
         <CheckoutView
@@ -89,7 +89,7 @@ export default async function CheckoutPage() {
   return (
     <main
       className={`min-h-screen ${
-        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFFFF]"
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-transparent"
       } py-6 sm:py-10`}
     >
       <CheckoutView

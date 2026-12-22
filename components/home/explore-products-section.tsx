@@ -288,7 +288,7 @@ export function ExploreProductsSection({
   return (
     <section
       aria-label="Top Picks for Your Thakur Ji"
-      className="w-full bg-[#FAF4E8] border-b border-[#E6D8C0]/60 py-14 sm:py-20"
+      className="w-full bg-transparent border-b border-[#E6D8C0]/60 py-14 sm:py-20"
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* 1. Horizontal Header Row: Left Title + Right VIEW ALL */}

@@ -147,7 +147,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   return (
     <main
       className={`min-h-screen ${
-        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFFFF]"
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-transparent"
       } py-10 sm:py-16 font-sans`}
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

@@ -17,7 +17,7 @@ export default async function CartPage() {
   return (
     <main
       className={`min-h-screen ${
-        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFFFF]"
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-transparent"
       } py-6 sm:py-10`}
     >
       <CartView initialCart={cart} />

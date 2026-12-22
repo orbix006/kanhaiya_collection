@@ -606,7 +606,7 @@ export function ShopTheComboSection({ combos }: ShopTheComboSectionProps) {
               </div>
 
               {combos.length > 1 && (
-                <div className="flex items-center justify-center gap-2 px-4 py-3 bg-[#FAF4E8] border-t border-amber-200/70">
+                <div className="flex items-center justify-center gap-2 px-4 py-3 bg-transparent border-t border-amber-200/70">
                   {combos.map((c, idx) => (
                     <button
                       key={c.id}

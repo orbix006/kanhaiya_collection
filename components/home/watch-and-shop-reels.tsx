@@ -308,7 +308,7 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
       ref={sectionRef}
       aria-label="Watch & Shop Reels"
       style={{ overflowAnchor: "none" }}
-      className="w-full overflow-hidden bg-[#FAF4E8] border-b border-[#E6D8C0]/60 py-14 sm:py-20"
+      className="w-full overflow-hidden bg-transparent border-b border-[#E6D8C0]/60 py-14 sm:py-20"
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Centered Header */}

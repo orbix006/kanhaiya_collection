@@ -95,7 +95,7 @@ export default async function CollectionPage({
   return (
     <main
       className={`min-h-screen py-8 sm:py-12 ${
-        isAmbientBgEnabled() ? "bg-transparent" : "bg-[#FFFFFF]"
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-transparent"
       }`}
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">

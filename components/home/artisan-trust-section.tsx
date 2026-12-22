@@ -44,7 +44,7 @@ export function ArtisanTrustSection() {
   return (
     <section
       aria-label="Kanhaiya Collection Heritage Atelier Standards"
-      className="w-full bg-[#FAF4E8] border-y border-[#D49B38]/35 py-12 sm:py-16"
+      className="w-full bg-transparent border-y border-[#D49B38]/35 py-12 sm:py-16"
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-0 lg:divide-x lg:divide-[#D49B38]/30">

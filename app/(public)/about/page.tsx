@@ -79,15 +79,14 @@ export default async function AboutPage() {
   return (
     <div
       className={`${
-        ambientEnabled ? "bg-transparent" : "bg-[#FFFFFF]"
+        ambientEnabled ? "bg-transparent" : "bg-transparent"
       } text-[#2C1810] font-sans`}
     >
       {/* Hero Header */}
       <section
         className={`relative border-b border-[#E6D8C0]/70 ${
           ambientEnabled
-            ? "ambient-band-saffron"
-            : "bg-gradient-to-b from-[#FAF4E8] via-[#FFFFFF] to-[#FFFFFF]"
+            ? "bg-transparent" : "bg-transparent"
         } overflow-hidden`}
       >
         <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">

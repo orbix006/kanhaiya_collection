@@ -93,15 +93,14 @@ export function FestiveOfferSection({
         aria-label="Festive Offers"
         className={`relative py-10 sm:py-20 ${
           isAmbientBgEnabled()
-            ? "ambient-band-ivory"
-            : "bg-gradient-to-b from-[#FFFFFF] via-[#FAF4E8] to-[#FFFFFF]"
+            ? "bg-transparent" : "bg-transparent"
         } border-b border-[#E6D8C0]/60 transition-colors`}
       >
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="rounded-3xl border border-[#E6D8C0] bg-[#FFFFFF]/95 p-4 sm:p-8 lg:p-10 shadow-[0_8px_30px_rgba(41,32,29,0.05)]">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 sm:mb-10 gap-4 pb-5 border-b border-[#E6D8C0]">
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF4E8] border border-[#E6D8C0] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#9E2A47] mb-2.5 font-sans">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-transparent border border-[#E6D8C0] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#9E2A47] mb-2.5 font-sans">
                   <Flame className="h-3.5 w-3.5 text-[#9E2A47]" />
                   <span>Festive Campaign</span>
                 </div>
@@ -178,8 +177,7 @@ export function FestiveOfferSection({
       aria-label="Festive Campaign"
       className={`relative py-10 sm:py-16 lg:py-20 ${
         isAmbientBgEnabled()
-          ? "ambient-band-ivory"
-          : "bg-[#FFFFFF]"
+          ? "bg-transparent" : "bg-transparent"
       } border-b border-[#E6D8C0]/80 transition-colors select-none`}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
@@ -191,7 +189,7 @@ export function FestiveOfferSection({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#E6D8C0]">
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2.5">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF4E8] border border-[#E6D8C0] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#9E2A47] font-sans">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-transparent border border-[#E6D8C0] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#9E2A47] font-sans">
                 <Flame className="h-3.5 w-3.5 text-[#9E2A47]" />
                 <span>Festive Campaign</span>
                 {currentCampaign.discount_tag && (

@@ -124,6 +124,24 @@ html,
 body {
   max-width: 100%;
   overflow-x: clip;
+  background-color: #FAF4E8;
+}
+
+@keyframes pushpa-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: var(--petal-opacity, 0.7);
+  }
+  92% {
+    opacity: var(--petal-opacity, 0.7);
+  }
+  100% {
+    transform: translate3d(var(--petal-drift, 40px), 110vh, 0) rotate(var(--petal-spin, 320deg));
+    opacity: 0;
+  }
 }
 
 body {
@@ -495,13 +513,7 @@ html {
    Layered Ambient Background (Ivory White × Temple Gold × Subtle Tilak Glow)
    ============================================================================ */
 .ambient-layer-base {
-  background: linear-gradient(
-    180deg,
-    #FFFFFF 0%,
-    #FFFCF5 35%,
-    #F8F3E9 70%,
-    #FFFCF5 100%
-  );
+  background: transparent;
 }
 
 .ambient-layer-jaali {

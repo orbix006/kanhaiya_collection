@@ -10,7 +10,7 @@ export function CuratedEditsSection() {
   return (
     <section
       aria-label="Bespoke and Custom Orders via WhatsApp"
-      className="w-full bg-[#FAF4E8] border-b border-[#E6D8C0]/60 py-10 sm:py-14 lg:py-16"
+      className="w-full bg-transparent border-b border-[#E6D8C0]/60 py-10 sm:py-14 lg:py-16"
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="relative min-h-[340px] sm:min-h-[380px] lg:min-h-[420px] w-full rounded-2xl overflow-hidden border border-[#9E2A47]/25 shadow-lg flex items-center">

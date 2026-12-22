@@ -76,15 +76,14 @@ export default async function ContactPage() {
   return (
     <main
       className={`flex flex-col min-h-screen ${
-        ambientEnabled ? "bg-transparent" : "bg-[#FAF4E8]"
+        ambientEnabled ? "bg-transparent" : "bg-transparent"
       }`}
     >
       {/* Top Breadcrumb & Hero */}
       <section
         className={`border-b border-[#E6D8C0]/70 ${
           ambientEnabled
-            ? "ambient-band-saffron"
-            : "bg-gradient-to-b from-[#FAF4E8] to-[#FAF4E8]"
+            ? "bg-transparent" : "bg-transparent"
         } py-10 sm:py-16`}
       >
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4">

@@ -7,7 +7,7 @@ export function DeitySizeStrip() {
     <section
       id="size-finder"
       aria-label="Laddu Gopal Size Finder"
-      className="w-full bg-[#FAF4E8] border-b border-[#E6D8C0]/60 py-12 sm:py-16"
+      className="w-full bg-transparent border-b border-[#E6D8C0]/60 py-12 sm:py-16"
     >
       <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto space-y-2.5 mb-8 sm:mb-10">

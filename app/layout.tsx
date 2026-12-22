@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { VisitorTracker } from "@/components/analytics/visitor-tracker";
 import { CinematicLoader } from "@/components/layout/cinematic-loader";
+import { PushpaVarsha } from "@/components/ui/pushpa-varsha";
 import { getServerI18n, getServerLocale } from "@/lib/i18n/server";
 import "./globals.css";
 import { OutsideWbBanner } from "@/components/layout/outside-wb-banner";
@@ -86,10 +87,13 @@ export default async function RootLayout({
         className="min-h-full flex flex-col font-sans bg-background text-foreground font-normal"
         suppressHydrationWarning
       >
+        <PushpaVarsha />
         <CinematicLoader />
         <VisitorTracker />
         <OutsideWbBanner />
-        {children}
+        <div className="relative z-10 flex-1 flex flex-col bg-transparent">
+          {children}
+        </div>
       </body>
     </html>
   );

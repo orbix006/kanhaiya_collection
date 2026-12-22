@@ -34,7 +34,7 @@ export function CategoriesSection({ categories = [] }: CategoriesSectionProps) {
     <section
       aria-label="Sacred Categories"
       className={`py-10 sm:py-16 ${
-        isAmbientBgEnabled() ? "ambient-band-ivory" : "bg-[#FFFFFF]"
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-transparent"
       } border-b border-[#E6D8C0]/80 transition-colors`}
     >
       <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">

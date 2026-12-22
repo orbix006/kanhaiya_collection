@@ -270,7 +270,7 @@ export function MostLovedSection({ products }: MostLovedSectionProps) {
     <section
       aria-labelledby="our-most-loved-heading"
       className={`${
-        isAmbientBgEnabled() ? "ambient-band-gold" : "loved-section-wash"
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-transparent"
       } relative py-12 sm:py-16 lg:py-20 overflow-x-clip`}
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

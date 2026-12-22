@@ -186,9 +186,7 @@ export default async function PublicLayout({
             initialAmountForFreeShipping={initialAmountForFreeShipping}
           >
             <div
-              className={`relative flex min-h-screen flex-col ${
-                ambientEnabled ? "bg-transparent" : "bg-background"
-              } text-foreground w-full max-w-full overflow-x-clip`}
+              className="relative flex min-h-screen flex-col bg-transparent text-foreground w-full max-w-full overflow-x-clip"
             >
               {ambientEnabled ? (
                 <AmbientBackground

@@ -41,7 +41,7 @@ export default async function TrackOrderPage({ searchParams }: TrackPageProps) {
   return (
     <div
       className={`min-h-screen ${
-        isAmbientBgEnabled() ? "bg-transparent" : "bg-background"
+        isAmbientBgEnabled() ? "bg-transparent" : "bg-transparent"
       } py-8`}
     >
       <TrackOrderView
