@@ -437,7 +437,7 @@ export function AboutManager({ initialSections }: AboutManagerProps) {
                 Storefront Simulation Mode
               </span>
               <h2 className="text-xl sm:text-2xl font-bold font-serif text-foreground">
-                About Kanhaiya Collection — Sacred Devotion & Living Heritage
+                About Kanhaiya Collection — आओ ठाकुरजी करें श्रृंगार
               </h2>
             </div>
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">

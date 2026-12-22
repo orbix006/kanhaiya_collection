@@ -53,11 +53,11 @@ export default function AmbientParticlesCanvas({
     const computedPrimary =
       getComputedStyle(document.documentElement)
         .getPropertyValue("--primary")
-        .trim() || "#722F37";
+        .trim() || "#9E2A47";
     const computedAccent =
       getComputedStyle(document.documentElement)
         .getPropertyValue("--accent")
-        .trim() || "#E5DDD0";
+        .trim() || "#E6D8C0";
 
     const createParticles = (w: number, h: number): Particle[] => {
       const count = w < 768 ? 14 : 28;

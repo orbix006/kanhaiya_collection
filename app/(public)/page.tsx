@@ -73,7 +73,7 @@ export default async function HomePage() {
     <div
       className={`flex flex-col min-h-screen ${
         ambientEnabled ? "bg-transparent" : "bg-[#FFFFFF]"
-      } text-[#172A40] font-sans w-full max-w-full overflow-x-hidden`}
+      } text-[#2C1810] font-sans w-full max-w-full overflow-x-hidden`}
     >
       {/* 1. Editorial Hero Banner / Carousel */}
       <HeroBanner banners={banners} />

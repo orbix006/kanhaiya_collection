@@ -137,24 +137,68 @@ export function ProductPurchasePanel({
   const [isCustomSizeSelected, setIsCustomSizeSelected] = useState(false);
   const [customSizeMeasurement, setCustomSizeMeasurement] = useState("");
 
-  // Match initial ?size= URL query if redirected from legacy size-specific URL, or single available variant
+  // Match initial ?size= URL query, or default to the first in-stock variant
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
     if (initialSize && product.variants.length > 0) {
-      const target = initialSize.toLowerCase().replace(/^size\s*/i, "").replace(/^no\.?\s*/i, "").trim();
+      const target = initialSize
+        .toLowerCase()
+        .replace(/^size\s*/i, "")
+        .replace(/\s*\([^)]*\)/g, "")
+        .replace(/^no\.?\s*/i, "")
+        .trim();
       const matched = product.variants.find((v) => {
-        const vNorm = v.variant_name.toLowerCase().replace(/^size\s*/i, "").replace(/^no\.?\s*/i, "").trim();
+        const raw = v.variant_name.toLowerCase();
+        const vNorm = raw
+          .replace(/^size\s*/i, "")
+          .replace(/\s*\([^)]*\)/g, "")
+          .replace(/^no\.?\s*/i, "")
+          .trim();
         const available = Boolean(v.in_stock ?? v.stock_quantity > 0);
-        return available && (vNorm === target || v.variant_name.toLowerCase() === initialSize.toLowerCase());
+        return (
+          available &&
+          (vNorm === target || raw === initialSize.toLowerCase() || raw.startsWith(target))
+        );
       });
       if (matched) return matched;
     }
-    if (product.variants.length === 1) {
-      const onlyVariant = product.variants[0];
-      const available = Boolean(onlyVariant.in_stock ?? onlyVariant.stock_quantity > 0);
-      return available ? onlyVariant : null;
+    if (product.variants.length > 0) {
+      const firstInStock = product.variants.find((v) =>
+        Boolean(v.in_stock ?? v.stock_quantity > 0)
+      );
+      return firstInStock || null;
     }
     return null;
   });
+
+  // Check localStorage saved size if no explicit ?size= query was provided
+  useEffect(() => {
+    if (initialSize || product.variants.length === 0) return;
+    try {
+      const saved = localStorage.getItem("kc_selected_poshak_size");
+      if (!saved) return;
+      const target = saved
+        .toLowerCase()
+        .replace(/^size\s*/i, "")
+        .replace(/\s*\([^)]*\)/g, "")
+        .replace(/^no\.?\s*/i, "")
+        .trim();
+      const matched = product.variants.find((v) => {
+        const raw = v.variant_name.toLowerCase();
+        const vNorm = raw
+          .replace(/^size\s*/i, "")
+          .replace(/\s*\([^)]*\)/g, "")
+          .replace(/^no\.?\s*/i, "")
+          .trim();
+        const available = Boolean(v.in_stock ?? v.stock_quantity > 0);
+        return available && (vNorm === target || raw === saved.toLowerCase());
+      });
+      if (matched) {
+        setSelectedVariant(matched);
+      }
+    } catch {
+      // Non-fatal
+    }
+  }, [initialSize, product.variants]);
 
   const [quantity, setQuantity] = useState<number>(1);
   const [isBuyingNow, setIsBuyingNow] = useState(false);
@@ -492,7 +536,7 @@ export function ProductPurchasePanel({
       <div className="flex flex-col gap-5">
         {/* A. Descriptive Product H1 (type + occasion/deity + fabric/work) */}
         <div>
-          <h1 className="font-serif text-2xl min-[380px]:text-[28px] sm:text-4xl font-medium text-[#172A40] tracking-tight leading-[1.18]">
+          <h1 className="font-serif text-2xl min-[380px]:text-[28px] sm:text-4xl font-medium text-[#2C1810] tracking-tight leading-[1.18]">
             {buildDescriptiveH1(product)}
           </h1>
 
@@ -504,13 +548,13 @@ export function ProductPurchasePanel({
                   key={starIdx}
                   className={`h-3.5 w-3.5 ${
                     reviewCount > 0 && starIdx <= filledStars
-                      ? "fill-[#722F37] text-[#722F37]"
+                      ? "fill-[#9E2A47] text-[#9E2A47]"
                       : "fill-[#EFE6D5] text-[#D7C7AE]"
                   }`}
                 />
               ))}
             </div>
-            <span className="text-xs font-sans text-[#292929]">
+            <span className="text-xs font-sans text-[#261A14]">
               {reviewCount === 0
                 ? t("pdp.reviewsCountZero")
                 : reviewCount === 1
@@ -524,19 +568,19 @@ export function ProductPurchasePanel({
         </div>
 
         {/* Active Price & Binary Stock Status */}
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 pb-4 border-b border-[#E5DDD0]">
-          <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#172A40] font-sans">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 pb-4 border-b border-[#E6D8C0]">
+          <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#2C1810] font-sans">
             {formattedPrice}
           </span>
 
           {formattedComparePrice && (
-            <span className="text-base sm:text-lg text-[#292929] line-through font-sans">
+            <span className="text-base sm:text-lg text-[#261A14] line-through font-sans">
               {formattedComparePrice}
             </span>
           )}
 
           {discountPercent && discountPercent > 0 && (
-            <span className="rounded-full bg-[#FAF2E4] border border-[#E5DDD0] text-[#9A5E25] text-[11px] font-medium px-2.5 py-0.5 font-sans">
+            <span className="rounded-full bg-[#FAF2E4] border border-[#E6D8C0] text-[#9A5E25] text-[11px] font-medium px-2.5 py-0.5 font-sans">
               {t("product.savePercent", { percent: discountPercent })}
             </span>
           )}
@@ -555,27 +599,27 @@ export function ProductPurchasePanel({
             )}
           </div>
 
-          <p className="w-full text-[11px] text-[#292929] font-sans">
+          <p className="w-full text-[11px] text-[#261A14] font-sans">
             {t("pdp.inclusiveTaxes")}
           </p>
         </div>
 
         {/* 1. Complimentary Delivery Message (hidden when disabled or missing threshold in store_settings) */}
         {typeof freeThreshold === "number" && freeThreshold > 0 && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] px-3.5 py-2.5 text-xs text-[#292929] font-sans">
-            <Truck className="h-4 w-4 text-[#292929] shrink-0 mt-0.5 stroke-[1.75]" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#E6D8C0] bg-[#FFFFFF] px-3.5 py-2.5 text-xs text-[#261A14] font-sans">
+            <Truck className="h-4 w-4 text-[#261A14] shrink-0 mt-0.5 stroke-[1.75]" />
             <div className="leading-relaxed">
-              <span className="font-medium text-[#172A40]">
+              <span className="font-medium text-[#2C1810]">
                 {t("pdp.complimentaryAbove", {
                   amount: freeThreshold.toLocaleString("en-IN"),
                 })}
               </span>
               {cartNetSubtotal >= freeThreshold ? (
-                <span className="text-[#292929]"> {t("pdp.unlockedInBag")}</span>
+                <span className="text-[#261A14]"> {t("pdp.unlockedInBag")}</span>
               ) : amountRemaining === 0 ? (
-                <span className="text-[#292929]"> {t("pdp.qualifiesSelection")}</span>
+                <span className="text-[#261A14]"> {t("pdp.qualifiesSelection")}</span>
               ) : (
-                <span className="text-[#292929]">
+                <span className="text-[#261A14]">
                   {" "}
                   {t("pdp.addMoreQualify", {
                     amount: amountRemaining.toLocaleString("en-IN"),
@@ -588,11 +632,11 @@ export function ProductPurchasePanel({
 
         {/* 2. Size Check Recommendation (shown on products with size variants or applicable Poshak offerings) */}
         {showSizeGuide && (
-          <div className="rounded-xl border border-[#E5DDD0] bg-[#F8F5EF] px-3.5 py-2.5 space-y-1 font-sans">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#722F37]">
+          <div className="rounded-xl border border-[#E6D8C0] bg-[#FAF4E8] px-3.5 py-2.5 space-y-1 font-sans">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9E2A47]">
               {t("pdp.sizeCheckHeading")}
             </p>
-            <p className="text-xs text-[#292929] leading-relaxed">
+            <p className="text-xs text-[#261A14] leading-relaxed">
               {t("pdp.sizeCheckCopy")}
             </p>
             <button
@@ -602,7 +646,7 @@ export function ProductPurchasePanel({
                 e.stopPropagation();
                 setIsSizeGuideOpen(true);
               }}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#172A40] hover:text-[#101E2E] underline underline-offset-4 transition-colors cursor-pointer pt-0.5"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#2C1810] hover:text-[#3E2216] underline underline-offset-4 transition-colors cursor-pointer pt-0.5"
             >
               <span>{t("pdp.findGopalSizeCta")}</span>
             </button>
@@ -614,11 +658,11 @@ export function ProductPurchasePanel({
           <div ref={sizeSectionRef} className="flex flex-col gap-3">
             {/* Short vs. Long Style / Cut Toggle for Radha Krishna & Ganesh Laxmi */}
             {hasStyleCutToggle && (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#C5A46D]/45 bg-[#F8F5EF] px-3.5 py-2.5">
-                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#172A40] font-sans">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#D49B38]/45 bg-[#FAF4E8] px-3.5 py-2.5">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2C1810] font-sans">
                   Style / Cut
                 </span>
-                <div className="inline-flex rounded-lg border border-[#C5A46D]/50 bg-white p-0.5">
+                <div className="inline-flex rounded-lg border border-[#D49B38]/50 bg-white p-0.5">
                   {(["Short", "Long"] as const).map((cut) => (
                     <button
                       key={cut}
@@ -626,8 +670,8 @@ export function ProductPurchasePanel({
                       onClick={() => handleCutToggle(cut)}
                       className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                         selectedCut === cut
-                          ? "bg-[#172A40] text-[#F8F5EF]"
-                          : "text-[#172A40] hover:bg-[#F8F5EF]"
+                          ? "bg-[#2C1810] text-[#FAF4E8]"
+                          : "text-[#2C1810] hover:bg-[#FAF4E8]"
                       }`}
                     >
                       {cut}
@@ -638,20 +682,20 @@ export function ProductPurchasePanel({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#172A40] font-sans">
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2C1810] font-sans">
                 {isPhotoframe ? "Select Frame Size" : "Select Size"}
               </span>
               <div className="flex items-center gap-3">
                 {isCustomSizeSelected ? (
-                  <span className="text-xs font-semibold text-[#722F37] font-sans">
+                  <span className="text-xs font-semibold text-[#9E2A47] font-sans">
                     Selected: Custom Size
                   </span>
                 ) : selectedVariant ? (
-                  <span className="text-xs font-semibold text-[#172A40] font-sans">
+                  <span className="text-xs font-semibold text-[#2C1810] font-sans">
                     {t("pdp.selectedPrefix", { size: selectedVariant.variant_name })}
                   </span>
                 ) : hasVariants ? (
-                  <span className="text-[11px] text-[#292929] font-sans">
+                  <span className="text-[11px] text-[#261A14] font-sans">
                     {t("pdp.chooseSize")}
                   </span>
                 ) : null}
@@ -663,9 +707,9 @@ export function ProductPurchasePanel({
                       e.stopPropagation();
                       setIsSizeGuideOpen(true);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#722F37]/55 bg-[#F8F5EF] px-2.5 py-1 text-[11px] font-semibold text-[#172A40] hover:bg-[#E5DDD0] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#722F37]"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#9E2A47]/55 bg-[#FAF4E8] px-2.5 py-1 text-[11px] font-semibold text-[#2C1810] hover:bg-[#E6D8C0] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
                   >
-                    <Ruler className="h-3 w-3 text-[#722F37]" aria-hidden="true" />
+                    <Ruler className="h-3 w-3 text-[#9E2A47]" aria-hidden="true" />
                     <span>Size Guide</span>
                   </button>
                 )}
@@ -690,19 +734,19 @@ export function ProductPurchasePanel({
                         aria-disabled={!isAvailable}
                         aria-label={isAvailable ? `Select ${v.variant_name}` : `${v.variant_name} out of stock`}
                         onClick={() => handleVariantSelect(v)}
-                        className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-medium border transition-all duration-200 font-sans focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#722F37] inline-flex items-center gap-1.5 ${
+                        className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-medium border transition-all duration-200 font-sans focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47] inline-flex items-center gap-1.5 ${
                           isSelected
-                            ? "bg-[#172A40] text-[#F8F5EF] border-[#172A40] ring-2 ring-[#722F37]/45 shadow-xs cursor-pointer"
+                            ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] ring-2 ring-[#9E2A47]/45 shadow-xs cursor-pointer"
                             : isAvailable
-                            ? "bg-white text-[#172A40] border-[#E5DDD0] hover:border-[#722F37] hover:bg-[#F8F5EF] cursor-pointer"
-                            : "bg-[#E5DDD0]/85 text-[#292929] border-[#E5DDD0] line-through opacity-60 cursor-not-allowed"
+                            ? "bg-white text-[#2C1810] border-[#E6D8C0] hover:border-[#9E2A47] hover:bg-[#FAF4E8] cursor-pointer"
+                            : "bg-[#E6D8C0]/85 text-[#261A14] border-[#E6D8C0] line-through opacity-60 cursor-not-allowed"
                         }`}
                       >
                         <span>{displayLabel}</span>
                         {v.price !== null && v.price !== undefined && (
                           <span
                             className={`text-[11px] font-semibold tabular-nums ${
-                              isSelected ? "text-[#F8E2AA]" : "text-[#292929]"
+                              isSelected ? "text-[#F8E2AA]" : "text-[#261A14]"
                             }`}
                           >
                             · ₹{Number(v.price).toLocaleString("en-IN")}
@@ -723,8 +767,8 @@ export function ProductPurchasePanel({
                     }}
                     className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-medium border transition-all duration-200 font-sans cursor-pointer ${
                       isCustomSizeSelected
-                        ? "bg-[#172A40] text-[#F8F5EF] border-[#172A40] ring-2 ring-[#C5A46D]/60 shadow-xs"
-                        : "bg-[#F8F5EF] text-[#172A40] border-[#C5A46D]/55 hover:border-[#722F37]"
+                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] ring-2 ring-[#D49B38]/60 shadow-xs"
+                        : "bg-[#FAF4E8] text-[#2C1810] border-[#D49B38]/55 hover:border-[#9E2A47]"
                     }`}
                   >
                     Custom Size
@@ -734,7 +778,7 @@ export function ProductPurchasePanel({
             ) : (
               <div className="flex flex-wrap gap-2">
                 {product.size_label && (
-                  <span className="inline-flex items-center min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium border bg-[#F8F5EF] border-[#722F37]/60 text-[#172A40]">
+                  <span className="inline-flex items-center min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium border bg-[#FAF4E8] border-[#9E2A47]/60 text-[#2C1810]">
                     {product.size_label}
                   </span>
                 )}
@@ -748,8 +792,8 @@ export function ProductPurchasePanel({
                     }}
                     className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
                       isCustomSizeSelected
-                        ? "bg-[#172A40] text-[#F8F5EF] border-[#172A40]"
-                        : "bg-[#F8F5EF] text-[#172A40] border-[#C5A46D]/55 hover:border-[#722F37]"
+                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810]"
+                        : "bg-[#FAF4E8] text-[#2C1810] border-[#D49B38]/55 hover:border-[#9E2A47]"
                     }`}
                   >
                     Custom Size
@@ -760,8 +804,8 @@ export function ProductPurchasePanel({
 
             {/* Custom Size Measurement Input & WhatsApp CTA */}
             {isCustomSizeSelected && (
-              <div className="rounded-xl border border-[#C5A46D]/60 bg-[#F8F5EF] p-3.5 space-y-2.5">
-                <label className="text-xs font-semibold text-[#172A40] block">
+              <div className="rounded-xl border border-[#D49B38]/60 bg-[#FAF4E8] p-3.5 space-y-2.5">
+                <label className="text-xs font-semibold text-[#2C1810] block">
                   Custom Measurements (Saved with your order)
                 </label>
                 <input
@@ -772,7 +816,7 @@ export function ProductPurchasePanel({
                     setErrorMessage(null);
                   }}
                   placeholder="Enter deity height / frame dimensions in inches"
-                  className="w-full h-10 px-3 rounded-lg border border-[#C5A46D]/50 bg-white text-xs text-[#172A40] focus:border-[#172A40] focus:outline-hidden"
+                  className="w-full h-10 px-3 rounded-lg border border-[#D49B38]/50 bg-white text-xs text-[#2C1810] focus:border-[#2C1810] focus:outline-hidden"
                 />
                 <a
                   href={`${CONTACT_CONFIG.whatsappUrl}?text=${encodeURIComponent(
@@ -784,7 +828,7 @@ export function ProductPurchasePanel({
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#722F37] hover:text-[#172A40] underline underline-offset-4 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9E2A47] hover:text-[#2C1810] underline underline-offset-4 transition-colors"
                 >
                   <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Ask for Custom Size on WhatsApp</span>
@@ -794,8 +838,8 @@ export function ProductPurchasePanel({
 
             {/* Subtle Customization Badge / Note */}
             {showCustomSizeOption && (
-              <p className="text-[11px] font-sans text-[#292929]/80 flex items-center gap-1.5">
-                <Sparkles className="h-3 w-3 text-[#C5A46D] shrink-0" aria-hidden="true" />
+              <p className="text-[11px] font-sans text-[#261A14]/80 flex items-center gap-1.5">
+                <Sparkles className="h-3 w-3 text-[#D49B38] shrink-0" aria-hidden="true" />
                 <span>Sizes can be customized as per your deity&apos;s exact measurements.</span>
               </p>
             )}
@@ -804,16 +848,16 @@ export function ProductPurchasePanel({
 
         {/* D. Quantity Selector */}
         <div className="flex flex-col gap-2">
-          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#172A40] font-sans">
+          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2C1810] font-sans">
             {t("pdp.quantity")}
           </span>
           <div className="flex items-center gap-3">
-            <div className="inline-flex items-center h-11 rounded-xl border border-[#E5DDD0] bg-white p-1 shadow-2xs">
+            <div className="inline-flex items-center h-11 rounded-xl border border-[#E6D8C0] bg-white p-1 shadow-2xs">
               <button
                 type="button"
                 onClick={handleDecrement}
                 disabled={quantity <= 1 || isOutOfStock || isSubmitting}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#172A40] hover:bg-[#F8F5EF] disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#2C1810] hover:bg-[#FAF4E8] disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
                 aria-label="Decrease quantity"
               >
                 <Minus className="h-3.5 w-3.5" />
@@ -826,7 +870,7 @@ export function ProductPurchasePanel({
                 value={quantity}
                 onChange={(e) => handleQuantityChange(e.target.value)}
                 disabled={isOutOfStock || isSubmitting}
-                className="w-11 text-center text-sm font-semibold bg-transparent text-[#172A40] focus:outline-hidden font-sans [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                className="w-11 text-center text-sm font-semibold bg-transparent text-[#2C1810] focus:outline-hidden font-sans [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 aria-label="Quantity"
               />
 
@@ -834,7 +878,7 @@ export function ProductPurchasePanel({
                 type="button"
                 onClick={handleIncrement}
                 disabled={quantity >= maxAllowedQuantity || isOutOfStock || isSubmitting}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#172A40] hover:bg-[#F8F5EF] disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#2C1810] hover:bg-[#FAF4E8] disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
                 aria-label="Increase quantity"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -849,7 +893,7 @@ export function ProductPurchasePanel({
             type="button"
             onClick={handleBuyNow}
             disabled={isSubmitting || isOutOfStock}
-            className="w-full h-12 rounded-xl bg-[#172A40] text-[#F8F5EF] font-medium text-sm tracking-wide shadow-sm hover:bg-[#101E2E] hover:shadow-md hover:shadow-[#172A40]/15 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer font-sans"
+            className="w-full h-12 rounded-xl bg-[#2C1810] text-[#FAF4E8] font-medium text-sm tracking-wide shadow-sm hover:bg-[#3E2216] hover:shadow-md hover:shadow-[#2C1810]/15 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer font-sans"
           >
             {isBuyingNow ? (
               <>
@@ -870,16 +914,16 @@ export function ProductPurchasePanel({
             type="button"
             onClick={handleAddToCart}
             disabled={isSubmitting || isOutOfStock}
-            className="w-full h-11 rounded-xl border border-[#722F37] bg-[#FFFFFF] text-[#172A40] font-medium text-sm hover:bg-[#F8F5EF] hover:border-[#722F37] active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer font-sans"
+            className="w-full h-11 rounded-xl border border-[#9E2A47] bg-[#FFFFFF] text-[#2C1810] font-medium text-sm hover:bg-[#FAF4E8] hover:border-[#9E2A47] active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer font-sans"
           >
             {isAddingToCart ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin text-[#172A40]" />
+                <Loader2 className="h-4 w-4 animate-spin text-[#2C1810]" />
                 <span>{t("pdp.addingToBag")}</span>
               </>
             ) : (
               <>
-                <ShoppingBag className="h-4 w-4 text-[#722F37]" />
+                <ShoppingBag className="h-4 w-4 text-[#9E2A47]" />
                 <span>{t("pdp.addToBag")}</span>
               </>
             )}
@@ -904,7 +948,7 @@ export function ProductPurchasePanel({
               </div>
               <Link
                 href="/cart"
-                className="font-semibold underline text-[#172A40] hover:text-[#172A40] transition-colors shrink-0"
+                className="font-semibold underline text-[#2C1810] hover:text-[#2C1810] transition-colors shrink-0"
               >
                 {t("pdp.viewBagArrow")}
               </Link>
@@ -918,18 +962,18 @@ export function ProductPurchasePanel({
         {/* Icon-Driven Trust Strip Under Add to Cart */}
         <div
           aria-label="Store trust assurances"
-          className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 py-2.5 px-3 rounded-xl border border-[#E5DDD0] bg-[#F8F5EF]/70 text-[11px] font-medium text-[#172A40] font-sans"
+          className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 py-2.5 px-3 rounded-xl border border-[#E6D8C0] bg-[#FAF4E8]/70 text-[11px] font-medium text-[#2C1810] font-sans"
         >
           <div className="flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-[#722F37] shrink-0 stroke-[1.8]" aria-hidden="true" />
+            <ShieldCheck className="h-4 w-4 text-[#9E2A47] shrink-0 stroke-[1.8]" aria-hidden="true" />
             <span>Secure payment</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <RefreshCw className="h-4 w-4 text-[#722F37] shrink-0 stroke-[1.8]" aria-hidden="true" />
+            <RefreshCw className="h-4 w-4 text-[#9E2A47] shrink-0 stroke-[1.8]" aria-hidden="true" />
             <span>Easy exchange for wrong size</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-[#722F37] shrink-0 stroke-[1.8]" aria-hidden="true" />
+            <Sparkles className="h-4 w-4 text-[#9E2A47] shrink-0 stroke-[1.8]" aria-hidden="true" />
             <span>Handmade with care</span>
           </div>
           <a
@@ -946,16 +990,16 @@ export function ProductPurchasePanel({
         </div>
 
         {(isCodAvailable || isMadeInIndiaVerified) && (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-1 text-xs text-[#292929] font-sans">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-1 text-xs text-[#261A14] font-sans">
             {isCodAvailable && (
               <div className="inline-flex items-center gap-1.5">
-                <Banknote className="h-4 w-4 text-[#292929] stroke-[1.75]" />
+                <Banknote className="h-4 w-4 text-[#261A14] stroke-[1.75]" />
                 <span>{t("pdp.codAvailable")}</span>
               </div>
             )}
             {isMadeInIndiaVerified && (
               <div className="inline-flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-[#292929] stroke-[1.75]" />
+                <MapPin className="h-4 w-4 text-[#261A14] stroke-[1.75]" />
                 <span>{t("pdp.madeInIndia")}</span>
               </div>
             )}
@@ -963,7 +1007,7 @@ export function ProductPurchasePanel({
         )}
 
         {/* Three Clean Expandable Accordions: Product details, Fabric and care, Shipping and returns */}
-        <div className="divide-y divide-[#E5DDD0] border-y border-[#E5DDD0] font-sans">
+        <div className="divide-y divide-[#E6D8C0] border-y border-[#E6D8C0] font-sans">
           {/* Accordion 1: Product details */}
           <div>
             <button
@@ -971,11 +1015,11 @@ export function ProductPurchasePanel({
               onClick={() => toggleAccordion("details")}
               aria-expanded={openAccordion === "details"}
               aria-controls="pdp-acc-details"
-              className="w-full py-4 flex items-center justify-between text-left text-sm font-medium text-[#172A40] hover:text-[#172A40] transition-colors cursor-pointer"
+              className="w-full py-4 flex items-center justify-between text-left text-sm font-medium text-[#2C1810] hover:text-[#2C1810] transition-colors cursor-pointer"
             >
               <span>Product details</span>
               <ChevronDown
-                className={`h-4 w-4 text-[#292929] transition-transform duration-300 ${
+                className={`h-4 w-4 text-[#261A14] transition-transform duration-300 ${
                   openAccordion === "details" ? "rotate-180" : ""
                 }`}
               />
@@ -988,22 +1032,22 @@ export function ProductPurchasePanel({
                   : "grid-rows-[0fr] opacity-0"
               }`}
             >
-              <div className="overflow-hidden space-y-3 text-xs sm:text-sm text-[#292929] leading-relaxed">
+              <div className="overflow-hidden space-y-3 text-xs sm:text-sm text-[#261A14] leading-relaxed">
                 {product.description ? (
                   <p className="whitespace-pre-line">{product.description}</p>
                 ) : null}
 
                 {specRows.length > 0 ? (
-                  <dl className="divide-y divide-[#E5DDD0]/70 rounded-xl border border-[#E5DDD0] bg-[#F8F5EF]/60 px-3.5 text-xs">
+                  <dl className="divide-y divide-[#E6D8C0]/70 rounded-xl border border-[#E6D8C0] bg-[#FAF4E8]/60 px-3.5 text-xs">
                     {specRows.map((row) => (
                       <div key={row.label} className="py-2 flex items-center justify-between gap-4">
-                        <dt className="text-[#292929]">{row.label}</dt>
-                        <dd className="font-medium text-[#172A40] text-right">{row.value}</dd>
+                        <dt className="text-[#261A14]">{row.label}</dt>
+                        <dd className="font-medium text-[#2C1810] text-right">{row.value}</dd>
                       </div>
                     ))}
                   </dl>
                 ) : !product.description ? (
-                  <p className="text-xs text-[#292929]">
+                  <p className="text-xs text-[#261A14]">
                     No additional product specifications have been added.
                   </p>
                 ) : null}
@@ -1018,11 +1062,11 @@ export function ProductPurchasePanel({
               onClick={() => toggleAccordion("fabric")}
               aria-expanded={openAccordion === "fabric"}
               aria-controls="pdp-acc-fabric"
-              className="w-full py-4 flex items-center justify-between text-left text-sm font-medium text-[#172A40] hover:text-[#172A40] transition-colors cursor-pointer"
+              className="w-full py-4 flex items-center justify-between text-left text-sm font-medium text-[#2C1810] hover:text-[#2C1810] transition-colors cursor-pointer"
             >
               <span>Fabric and care</span>
               <ChevronDown
-                className={`h-4 w-4 text-[#292929] transition-transform duration-300 ${
+                className={`h-4 w-4 text-[#261A14] transition-transform duration-300 ${
                   openAccordion === "fabric" ? "rotate-180" : ""
                 }`}
               />
@@ -1035,16 +1079,16 @@ export function ProductPurchasePanel({
                   : "grid-rows-[0fr] opacity-0"
               }`}
             >
-              <div className="overflow-hidden space-y-2.5 text-xs sm:text-sm text-[#292929] leading-relaxed">
+              <div className="overflow-hidden space-y-2.5 text-xs sm:text-sm text-[#261A14] leading-relaxed">
                 {product.material && (
                   <p>
-                    <strong className="font-medium text-[#172A40]">Fabric / Material:</strong>{" "}
+                    <strong className="font-medium text-[#2C1810]">Fabric / Material:</strong>{" "}
                     {product.material}
                   </p>
                 )}
                 {product.colour && (
                   <p>
-                    <strong className="font-medium text-[#172A40]">Colourway:</strong>{" "}
+                    <strong className="font-medium text-[#2C1810]">Colourway:</strong>{" "}
                     {product.colour}
                   </p>
                 )}
@@ -1062,11 +1106,11 @@ export function ProductPurchasePanel({
               onClick={() => toggleAccordion("delivery")}
               aria-expanded={openAccordion === "delivery"}
               aria-controls="pdp-acc-delivery"
-              className="w-full py-4 flex items-center justify-between text-left text-sm font-medium text-[#172A40] hover:text-[#172A40] transition-colors cursor-pointer"
+              className="w-full py-4 flex items-center justify-between text-left text-sm font-medium text-[#2C1810] hover:text-[#2C1810] transition-colors cursor-pointer"
             >
               <span>Shipping and returns</span>
               <ChevronDown
-                className={`h-4 w-4 text-[#292929] transition-transform duration-300 ${
+                className={`h-4 w-4 text-[#261A14] transition-transform duration-300 ${
                   openAccordion === "delivery" ? "rotate-180" : ""
                 }`}
               />
@@ -1079,7 +1123,7 @@ export function ProductPurchasePanel({
                   : "grid-rows-[0fr] opacity-0"
               }`}
             >
-              <div className="overflow-hidden space-y-3 text-xs text-[#292929] leading-relaxed">
+              <div className="overflow-hidden space-y-3 text-xs text-[#261A14] leading-relaxed">
                 <p>
                   {storeConfig.freeShippingThreshold
                     ? `Standard shipping fee of ₹${storeConfig.shippingFlatFee} applies on orders below ₹${storeConfig.freeShippingThreshold}; shipping is complimentary on orders of ₹${storeConfig.freeShippingThreshold} or more.`
@@ -1091,19 +1135,19 @@ export function ProductPurchasePanel({
                 <div className="flex flex-wrap items-center gap-4 pt-1">
                   <Link
                     href="/return"
-                    className="font-medium text-[#722F37] underline underline-offset-4 hover:text-[#172A40] transition-colors"
+                    className="font-medium text-[#9E2A47] underline underline-offset-4 hover:text-[#2C1810] transition-colors"
                   >
                     Return &amp; Exchange Policy
                   </Link>
                   <Link
                     href="/shipping"
-                    className="font-medium text-[#722F37] underline underline-offset-4 hover:text-[#172A40] transition-colors"
+                    className="font-medium text-[#9E2A47] underline underline-offset-4 hover:text-[#2C1810] transition-colors"
                   >
                     Shipping Policy
                   </Link>
                   <a
                     href={`mailto:${CONTACT_CONFIG.email}`}
-                    className="inline-flex items-center gap-1 font-medium text-[#722F37] underline underline-offset-4 hover:text-[#172A40] transition-colors"
+                    className="inline-flex items-center gap-1 font-medium text-[#9E2A47] underline underline-offset-4 hover:text-[#2C1810] transition-colors"
                   >
                     <Mail className="h-3 w-3" />
                     <span>Email Support</span>
@@ -1124,16 +1168,16 @@ export function ProductPurchasePanel({
 
       {/* Responsive Mobile Sticky Purchase Bar (only when primary CTA leaves viewport) */}
       {showStickyMobileBar && (
-        <div className="fixed bottom-0 inset-x-0 z-30 border-t border-[#E5DDD0] bg-[#FFFFFF]/95 backdrop-blur-md shadow-[0_-8px_24px_rgba(59,36,22,0.08)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="fixed bottom-0 inset-x-0 z-30 border-t border-[#E6D8C0] bg-[#FFFFFF]/95 backdrop-blur-md shadow-[0_-8px_24px_rgba(59,36,22,0.08)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
           <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
             <div className="min-w-0">
-              <p className="text-xs text-[#292929] truncate font-serif">{product.name}</p>
+              <p className="text-xs text-[#261A14] truncate font-serif">{product.name}</p>
               <div className="flex items-baseline gap-1.5 font-sans">
-                <span className="text-base font-semibold text-[#172A40]">
+                <span className="text-base font-semibold text-[#2C1810]">
                   {formattedPrice}
                 </span>
                 {selectedVariant && (
-                  <span className="text-[11px] text-[#722F37] truncate">
+                  <span className="text-[11px] text-[#9E2A47] truncate">
                     · {selectedVariant.variant_name}
                   </span>
                 )}
@@ -1144,7 +1188,7 @@ export function ProductPurchasePanel({
               type="button"
               onClick={handleBuyNow}
               disabled={isSubmitting || isOutOfStock}
-              className="shrink-0 h-10 px-5 rounded-xl bg-[#172A40] text-[#F8F5EF] text-xs font-medium tracking-wide hover:bg-[#172A40] disabled:opacity-50 disabled:pointer-events-none transition-all flex items-center gap-1.5 cursor-pointer font-sans"
+              className="shrink-0 h-10 px-5 rounded-xl bg-[#2C1810] text-[#FAF4E8] text-xs font-medium tracking-wide hover:bg-[#2C1810] disabled:opacity-50 disabled:pointer-events-none transition-all flex items-center gap-1.5 cursor-pointer font-sans"
             >
               {isBuyingNow ? (
                 <>

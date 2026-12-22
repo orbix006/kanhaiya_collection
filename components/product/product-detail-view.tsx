@@ -102,17 +102,17 @@ export function ProductDetailView({
       <div className="flex items-center justify-between gap-4 mb-6 sm:mb-8">
         <nav
           aria-label="Breadcrumb"
-          className="flex items-center gap-2 text-xs font-medium text-[#292929] overflow-x-auto whitespace-nowrap scrollbar-none font-sans"
+          className="flex items-center gap-2 text-xs font-medium text-[#261A14] overflow-x-auto whitespace-nowrap scrollbar-none font-sans"
         >
           <Link
             href="/"
-            className="hover:text-[#172A40] flex items-center gap-1 transition-colors"
+            className="hover:text-[#2C1810] flex items-center gap-1 transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>{t("pdp.home")}</span>
           </Link>
           <span>/</span>
-          <Link href="/shop" className="hover:text-[#172A40] transition-colors">
+          <Link href="/shop" className="hover:text-[#2C1810] transition-colors">
             {t("pdp.shop")}
           </Link>
           {product.category && (
@@ -120,14 +120,14 @@ export function ProductDetailView({
               <span>/</span>
               <Link
                 href={`/shop?category=${encodeURIComponent(product.category.slug)}`}
-                className="hover:text-[#172A40] transition-colors"
+                className="hover:text-[#2C1810] transition-colors"
               >
                 {product.category.name}
               </Link>
             </>
           )}
           <span>/</span>
-          <span className="text-[#172A40] font-medium truncate max-w-[200px]">
+          <span className="text-[#2C1810] font-medium truncate max-w-[200px]">
             {product.name}
           </span>
         </nav>
@@ -135,7 +135,7 @@ export function ProductDetailView({
         <button
           type="button"
           onClick={handleShare}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E5DDD0] bg-white hover:bg-[#F8F5EF] text-xs font-medium text-[#172A40] transition-colors shrink-0 cursor-pointer font-sans"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E6D8C0] bg-white hover:bg-[#FAF4E8] text-xs font-medium text-[#2C1810] transition-colors shrink-0 cursor-pointer font-sans"
           title="Share this product"
         >
           {copiedLink ? (
@@ -145,7 +145,7 @@ export function ProductDetailView({
             </>
           ) : (
             <>
-              <Share2 className="h-3.5 w-3.5 text-[#292929]" />
+              <Share2 className="h-3.5 w-3.5 text-[#261A14]" />
               <span className="hidden sm:inline">{t("pdp.share")}</span>
             </>
           )}
@@ -182,61 +182,61 @@ export function ProductDetailView({
       {/* Editorial Product Information Blocks */}
       <section
         aria-label="Product Specifications, Delivery and Care"
-        className="mt-12 border-t border-[#E5DDD0] pt-10 grid grid-cols-1 md:grid-cols-3 gap-6"
+        className="mt-12 border-t border-[#E6D8C0] pt-10 grid grid-cols-1 md:grid-cols-3 gap-6"
       >
-        <div className="rounded-sm border border-[#E5DDD0] bg-white p-5 space-y-2">
-          <h2 className="font-serif text-xl font-medium text-[#172A40]">
+        <div className="rounded-sm border border-[#E6D8C0] bg-white p-5 space-y-2">
+          <h2 className="font-serif text-xl font-medium text-[#2C1810]">
             Specifications &amp; Craft
           </h2>
-          <p className="text-xs sm:text-sm text-[#292929] leading-relaxed font-sans">
+          <p className="text-xs sm:text-sm text-[#261A14] leading-relaxed font-sans">
             {product.description || "Handcrafted devotional piece curated at Kanhaiya Collection."}
           </p>
-          <ul className="pt-2 space-y-1 text-xs text-[#292929]/85 font-sans">
+          <ul className="pt-2 space-y-1 text-xs text-[#261A14]/85 font-sans">
             {product.category?.name && (
               <li>
-                <span className="font-semibold text-[#172A40]">Category:</span>{" "}
+                <span className="font-semibold text-[#2C1810]">Category:</span>{" "}
                 {product.category.name}
               </li>
             )}
             {product.size_label && (
               <li>
-                <span className="font-semibold text-[#172A40]">Sizing:</span>{" "}
+                <span className="font-semibold text-[#2C1810]">Sizing:</span>{" "}
                 {product.size_label}
               </li>
             )}
             <li>
-              <span className="font-semibold text-[#172A40]">Origin:</span>{" "}
+              <span className="font-semibold text-[#2C1810]">Origin:</span>{" "}
               Handcrafted Indian Artistry (Belur Math, Howrah)
             </li>
           </ul>
         </div>
 
-        <div className="rounded-sm border border-[#E5DDD0] bg-white p-5 space-y-2">
-          <h2 className="font-serif text-xl font-medium text-[#172A40]">
+        <div className="rounded-sm border border-[#E6D8C0] bg-white p-5 space-y-2">
+          <h2 className="font-serif text-xl font-medium text-[#2C1810]">
             Delivery &amp; COD Availability
           </h2>
-          <p className="text-xs sm:text-sm text-[#292929] leading-relaxed font-sans">
+          <p className="text-xs sm:text-sm text-[#261A14] leading-relaxed font-sans">
             Standard dispatch within 24–48 business hours. Delivery takes 2–5 business days across West Bengal and 4–7 business days pan-India.
           </p>
-          <p className="text-xs text-[#722F37] font-medium font-sans pt-1">
+          <p className="text-xs text-[#9E2A47] font-medium font-sans pt-1">
             Cash on Delivery (COD) is available on eligible pin codes. For orders outside West Bengal, message us directly on WhatsApp (+91 8240262142).
           </p>
         </div>
 
-        <div className="rounded-sm border border-[#E5DDD0] bg-white p-5 space-y-2">
-          <h2 className="font-serif text-xl font-medium text-[#172A40]">
+        <div className="rounded-sm border border-[#E6D8C0] bg-white p-5 space-y-2">
+          <h2 className="font-serif text-xl font-medium text-[#2C1810]">
             Returns &amp; Care
           </h2>
-          <p className="text-xs sm:text-sm text-[#292929] leading-relaxed font-sans">
+          <p className="text-xs sm:text-sm text-[#261A14] leading-relaxed font-sans">
             7-day return &amp; exchange on unused items in original packaging. Custom Chitrapatt frames are eligible for replacement in case of transit damage.
           </p>
-          <p className="text-xs text-[#292929]/85 font-sans pt-1">
+          <p className="text-xs text-[#261A14]/85 font-sans pt-1">
             Care: Gently wipe delicate zari, stones, and brass surfaces with a dry soft cotton cloth. Store away from moisture.
           </p>
         </div>
       </section>
 
-      <div className="mt-12 border-t border-[#E5DDD0] pt-10">
+      <div className="mt-12 border-t border-[#E6D8C0] pt-10">
         <ProductReviewsSection
           productId={product.id}
           productSlug={product.slug}
@@ -252,12 +252,12 @@ export function ProductDetailView({
       </div>
 
       {relatedProducts.length > 0 && (
-        <section className="mt-16 border-t border-[#E5DDD0] pt-12" aria-label="Related products">
+        <section className="mt-16 border-t border-[#E6D8C0] pt-12" aria-label="Related products">
           <div className="mb-6">
-            <h2 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#172A40]">
+            <h2 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#2C1810]">
               {t("pdp.youMayAlsoLike")}
             </h2>
-            <p className="mt-1 text-xs sm:text-sm text-[#292929] font-sans">
+            <p className="mt-1 text-xs sm:text-sm text-[#261A14] font-sans">
               {t("pdp.moreFromCollection")}
             </p>
           </div>

@@ -209,7 +209,7 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
                   onChange={(e) =>
                     setSettings({ ...settings, tagline: e.target.value })
                   }
-                  placeholder="Sacred Devotion & Spiritual Living"
+                  placeholder="आओ ठाकुरजी करें श्रृंगार"
                 />
               </FormField>
             </div>
@@ -433,7 +433,7 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
                   </div>
 
                   <p className="text-sm text-[#806B57] leading-relaxed">
-                    {settings.tagline || "Sacred Devotion & Spiritual Living — Handcrafted in Varanasi"}
+                    {settings.tagline || "आओ ठाकुरजी करें श्रृंगार"}
                   </p>
 
                   {/* Social Channel Icons */}

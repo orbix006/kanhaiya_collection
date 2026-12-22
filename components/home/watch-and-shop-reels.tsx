@@ -114,10 +114,10 @@ function ReelSlide({
     }
   };
 
-  const cardClasses = `relative aspect-[9/16] w-[260px] min-[400px]:w-[290px] sm:w-[320px] md:w-[340px] lg:w-[360px] shrink-0 overflow-hidden rounded-lg transition-all duration-500 ease-out select-none bg-[#172A40] ${
+  const cardClasses = `relative aspect-[9/16] w-[260px] min-[400px]:w-[290px] sm:w-[320px] md:w-[340px] lg:w-[360px] shrink-0 overflow-hidden rounded-lg transition-all duration-500 ease-out select-none bg-[#2C1810] ${
     isActive
-      ? "z-20 scale-100 opacity-100 border border-[#C5A46D] shadow-lg cursor-pointer pointer-events-auto"
-      : "z-10 scale-90 opacity-65 border border-[#292929]/20 shadow-sm cursor-pointer hover:opacity-85"
+      ? "z-20 scale-100 opacity-100 border border-[#D49B38] shadow-lg cursor-pointer pointer-events-auto"
+      : "z-10 scale-90 opacity-65 border border-[#261A14]/20 shadow-sm cursor-pointer hover:opacity-85"
   }`;
 
   return (
@@ -192,8 +192,8 @@ function ReelSlide({
 
       {/* Unsupported Codec / Playback Error Message */}
       {isActive && codecError && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#172A40]/85 p-6 text-center">
-          <p className="text-xs font-sans text-[#F8F5EF]/90 leading-relaxed">
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#2C1810]/85 p-6 text-center">
+          <p className="text-xs font-sans text-[#FAF4E8]/90 leading-relaxed">
             {codecError}
           </p>
         </div>
@@ -203,9 +203,9 @@ function ReelSlide({
       {isActive && !isPlaying && !codecError && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#172A40]/15"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#2C1810]/15"
         >
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F8F5EF]/90 text-[#172A40] shadow-md">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF4E8]/90 text-[#2C1810] shadow-md">
             <Play className="h-5 w-5 fill-current ml-0.5" />
           </span>
         </div>
@@ -216,12 +216,12 @@ function ReelSlide({
         <Link
           href={`/shop/product/${reel.linked_product?.slug || reel.product_slug}`}
           onClick={(e) => e.stopPropagation()}
-          className="absolute bottom-3 left-3 z-20 inline-flex max-w-[calc(100%-4.75rem)] items-center gap-1.5 rounded-sm border border-[#C5A46D]/50 bg-[#172A40]/80 backdrop-blur-xs px-3 py-2 text-xs sm:text-sm font-sans font-medium text-[#F8F5EF] hover:border-[#C5A46D] hover:bg-[#172A40] transition-colors"
+          className="absolute bottom-3 left-3 z-20 inline-flex max-w-[calc(100%-4.75rem)] items-center gap-1.5 rounded-sm border border-[#D49B38]/50 bg-[#2C1810]/80 backdrop-blur-xs px-3 py-2 text-xs sm:text-sm font-sans font-medium text-[#FAF4E8] hover:border-[#D49B38] hover:bg-[#2C1810] transition-colors"
         >
           <span className="truncate">
             Shop {reel.linked_product?.name || reel.title || "Product"}
           </span>
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#C5A46D]" aria-hidden="true" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D49B38]" aria-hidden="true" />
         </Link>
       )}
 
@@ -234,7 +234,7 @@ function ReelSlide({
             onToggleMute();
           }}
           aria-label={isMuted ? "Unmute reel" : "Mute reel"}
-          className="absolute bottom-3 right-3 z-20 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-[#172A40]/75 backdrop-blur-xs text-[#F8F5EF] hover:bg-[#172A40]/90 transition-colors cursor-pointer"
+          className="absolute bottom-3 right-3 z-20 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-[#2C1810]/75 backdrop-blur-xs text-[#FAF4E8] hover:bg-[#2C1810]/90 transition-colors cursor-pointer"
         >
           {isMuted ? (
             <VolumeX className="h-4 w-4" />
@@ -308,25 +308,25 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
       ref={sectionRef}
       aria-label="Watch & Shop Reels"
       style={{ overflowAnchor: "none" }}
-      className="w-full overflow-hidden bg-[#F8F5EF] border-b border-[#E5DDD0]/60 py-14 sm:py-20"
+      className="w-full overflow-hidden bg-[#FAF4E8] border-b border-[#E6D8C0]/60 py-14 sm:py-20"
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Centered Header */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
-          <p className="text-[11px] uppercase tracking-[0.22em] text-[#722F37] font-semibold font-sans mb-2">
+          <p className="text-[11px] uppercase tracking-[0.22em] text-[#9E2A47] font-semibold font-sans mb-2">
             Shringar in Motion
           </p>
-          <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#172A40]">
+          <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#2C1810]">
             Watch &amp; Shop
           </h2>
-          <p className="mt-2 text-xs sm:text-sm text-[#292929] font-sans">
+          <p className="mt-2 text-xs sm:text-sm text-[#261A14] font-sans">
             See our handcrafted Poshak, Mukut, and Chitrapatt collections come alive — tap to play or pause.
           </p>
           <a
             href="https://www.instagram.com/kanhaiyacollection_/"
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#722F37] hover:text-[#172A40] underline underline-offset-4 decoration-[#C5A46D]/60 hover:decoration-[#172A40] transition-colors"
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#9E2A47] hover:text-[#2C1810] underline underline-offset-4 decoration-[#D49B38]/60 hover:decoration-[#2C1810] transition-colors"
           >
             <svg
               viewBox="0 0 24 24"
@@ -347,18 +347,18 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
         </div>
 
         {total === 0 ? (
-          <div className="mx-auto max-w-md rounded-sm border border-[#C5A46D]/40 bg-[#F8F5EF] px-6 py-12 text-center">
-            <p className="font-serif text-xl font-medium text-[#172A40]">
+          <div className="mx-auto max-w-md rounded-sm border border-[#D49B38]/40 bg-[#FAF4E8] px-6 py-12 text-center">
+            <p className="font-serif text-xl font-medium text-[#2C1810]">
               New reels coming soon
             </p>
-            <p className="mt-2 text-xs sm:text-sm font-sans text-[#292929]/75">
+            <p className="mt-2 text-xs sm:text-sm font-sans text-[#261A14]/75">
               Follow our latest Thakur Ji shringar &amp; poshak showcases on Instagram in the meantime.
             </p>
             <a
               href="https://www.instagram.com/kanhaiyacollection_/"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-5 inline-flex items-center gap-2 rounded-sm border border-[#C5A46D]/60 bg-[#172A40] px-5 py-2.5 text-xs font-sans font-semibold tracking-wide text-[#F8F5EF] hover:bg-[#101E2E] transition-colors"
+              className="mt-5 inline-flex items-center gap-2 rounded-sm border border-[#D49B38]/60 bg-[#2C1810] px-5 py-2.5 text-xs font-sans font-semibold tracking-wide text-[#FAF4E8] hover:bg-[#3E2216] transition-colors"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -420,7 +420,7 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
                         type="button"
                         onClick={goPrev}
                         aria-label="Previous reel"
-                        className="absolute -left-4 sm:-left-5 top-1/2 -translate-y-1/2 z-30 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#172A40] text-[#F8F5EF] shadow-lg border border-[#C5A46D]/40 hover:bg-[#101E2E] transition-colors cursor-pointer"
+                        className="absolute -left-4 sm:-left-5 top-1/2 -translate-y-1/2 z-30 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#2C1810] text-[#FAF4E8] shadow-lg border border-[#D49B38]/40 hover:bg-[#3E2216] transition-colors cursor-pointer"
                       >
                         <ChevronLeft className="h-5 w-5" />
                       </button>
@@ -429,7 +429,7 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
                         type="button"
                         onClick={goNext}
                         aria-label="Next reel"
-                        className="absolute -right-4 sm:-right-5 top-1/2 -translate-y-1/2 z-30 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#172A40] text-[#F8F5EF] shadow-lg border border-[#C5A46D]/40 hover:bg-[#101E2E] transition-colors cursor-pointer"
+                        className="absolute -right-4 sm:-right-5 top-1/2 -translate-y-1/2 z-30 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#2C1810] text-[#FAF4E8] shadow-lg border border-[#D49B38]/40 hover:bg-[#3E2216] transition-colors cursor-pointer"
                       >
                         <ChevronRight className="h-5 w-5" />
                       </button>
@@ -464,8 +464,8 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
                     aria-label={`View reel ${idx + 1}`}
                     className={`h-2 rounded-full transition-all cursor-pointer ${
                       idx === safeIndex
-                        ? "w-6 bg-[#172A40]"
-                        : "w-2 bg-[#E5DDD0] hover:bg-[#722F37]"
+                        ? "w-6 bg-[#2C1810]"
+                        : "w-2 bg-[#E6D8C0] hover:bg-[#9E2A47]"
                     }`}
                   />
                 ))}

@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(siteUrl),
     title: {
-      default: `${brandName} | Sacred Devotion & Spiritual Living`,
+      default: `${brandName} | आओ ठाकुरजी करें श्रृंगार`,
       template: `%s | ${brandName}`,
     },
     description:
@@ -49,7 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
       locale: lang === "hi" ? "hi_IN" : "en_IN",
       url: siteUrl,
       siteName: brandName,
-      title: `${brandName} | Sacred Devotion & Spiritual Living`,
+      title: `${brandName} | आओ ठाकुरजी करें श्रृंगार`,
       description:
         "Curated Sanatana Dharma-inspired e-commerce for pure idols, authentic puja essentials, temple brassware, and handcrafted spiritual living.",
     },
@@ -78,7 +78,7 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&display=swap"
         />
         <link rel="preload" as="image" href="/logo.png" fetchPriority="high" />
       </head>

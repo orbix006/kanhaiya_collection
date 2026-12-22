@@ -195,13 +195,13 @@ function CategoryOvalButton({
       onClick={() => onSelect(item)}
       aria-haspopup="dialog"
       aria-label={`Open ${item.name} collection`}
-      className={`group flex flex-col items-center w-full max-w-[152px] sm:max-w-none lg:flex-1 lg:min-w-0 lg:max-w-[172px] py-1 cursor-pointer transition-transform duration-300 ease-out hover:-translate-y-1.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#722F37] rounded-3xl ${
+      className={`group flex flex-col items-center w-full max-w-[152px] sm:max-w-none lg:flex-1 lg:min-w-0 lg:max-w-[172px] py-1 cursor-pointer transition-transform duration-300 ease-out hover:-translate-y-1.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9E2A47] rounded-3xl ${
         isOrphanMobile
           ? "col-span-2 justify-self-center sm:col-span-1 sm:justify-self-auto lg:col-span-1 lg:justify-self-auto"
           : ""
       }`}
     >
-      <div className="relative w-28 h-36 min-[400px]:w-32 min-[400px]:h-44 lg:w-32 lg:h-44 xl:w-36 xl:h-52 rounded-full border-[5px] border-[#722F37]/50 group-hover:border-[#172A40] group-hover:ring-4 group-hover:ring-[#E5DDD0]/60 overflow-hidden shadow-md group-hover:shadow-[0_18px_36px_-10px_rgba(50,96,128,0.28)] transition-all duration-300 ease-out bg-[#F8F5EF]">
+      <div className="relative w-28 h-36 min-[400px]:w-32 min-[400px]:h-44 lg:w-32 lg:h-44 xl:w-36 xl:h-52 rounded-full border-[5px] border-[#9E2A47]/50 group-hover:border-[#2C1810] group-hover:ring-4 group-hover:ring-[#E6D8C0]/60 overflow-hidden shadow-md group-hover:shadow-[0_18px_36px_-10px_rgba(50,96,128,0.28)] transition-all duration-300 ease-out bg-[#FAF4E8]">
         <Image
           src={imgSrc}
           alt={item.name}
@@ -225,7 +225,7 @@ function CategoryOvalButton({
         />
       </div>
 
-      <h3 className="mt-3 font-serif text-sm min-[400px]:text-base lg:text-base xl:text-[17px] font-medium text-[#172A40] group-hover:text-[#172A40] transition-colors duration-200 text-center leading-snug max-w-full px-1 truncate">
+      <h3 className="mt-3 font-serif text-sm min-[400px]:text-base lg:text-base xl:text-[17px] font-medium text-[#2C1810] group-hover:text-[#2C1810] transition-colors duration-200 text-center leading-snug max-w-full px-1 truncate">
         {item.name}
       </h3>
     </button>
@@ -289,12 +289,12 @@ function CategoryPopupModal({
         aria-modal="true"
         aria-labelledby="category-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border border-[#722F37]/30 bg-[#F8F5EF] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-200 ease-out"
+        className="relative w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border border-[#9E2A47]/30 bg-[#FAF4E8] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-200 ease-out"
       >
         {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 px-5 sm:px-7 py-5 border-b border-[#E5DDD0] bg-[#F8F5EF]/80 shrink-0">
+        <div className="flex items-start justify-between gap-4 px-5 sm:px-7 py-5 border-b border-[#E6D8C0] bg-[#FAF4E8]/80 shrink-0">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="relative h-16 w-12 sm:h-20 sm:w-14 rounded-full border-2 border-[#722F37] overflow-hidden bg-white shadow-sm shrink-0">
+            <div className="relative h-16 w-12 sm:h-20 sm:w-14 rounded-full border-2 border-[#9E2A47] overflow-hidden bg-white shadow-sm shrink-0">
               <Image
                 src={displayImg}
                 alt={category.name}
@@ -315,16 +315,16 @@ function CategoryPopupModal({
             </div>
 
             <div className="min-w-0">
-              <p className="text-[10px] font-sans font-semibold uppercase tracking-[0.2em] text-[#722F37]">
+              <p className="text-[10px] font-sans font-semibold uppercase tracking-[0.2em] text-[#9E2A47]">
                 Sacred Collection
               </p>
               <h3
                 id="category-modal-title"
-                className="font-serif text-2xl sm:text-3xl font-medium text-[#172A40] leading-tight truncate"
+                className="font-serif text-2xl sm:text-3xl font-medium text-[#2C1810] leading-tight truncate"
               >
                 {category.name}
               </h3>
-              <p className="text-xs sm:text-sm text-[#292929] font-sans mt-1 line-clamp-2">
+              <p className="text-xs sm:text-sm text-[#261A14] font-sans mt-1 line-clamp-2">
                 {category.description}
               </p>
             </div>
@@ -334,18 +334,18 @@ function CategoryPopupModal({
             type="button"
             onClick={onClose}
             aria-label={`Close ${category.name} popup`}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5DDD0] bg-[#F8F5EF] text-[#172A40] hover:border-[#172A40] hover:text-[#172A40] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#722F37]"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E6D8C0] bg-[#FAF4E8] text-[#2C1810] hover:border-[#2C1810] hover:text-[#2C1810] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Modal Body: Subcategories Grid or Empty-Subcategory Preview */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-7 [scrollbar-width:thin] [scrollbar-color:#722F37_transparent]">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-7 [scrollbar-width:thin] [scrollbar-color:#9E2A47_transparent]">
           {hasSubs ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-sans font-semibold uppercase tracking-[0.18em] text-[#722F37]">
+                <span className="text-[11px] font-sans font-semibold uppercase tracking-[0.18em] text-[#9E2A47]">
                   Browse {category.name} Subcategories ({category.subcategories.length})
                 </span>
               </div>
@@ -356,11 +356,11 @@ function CategoryPopupModal({
                     key={sub.id}
                     href={sub.href}
                     onClick={onClose}
-                    className="group/sub flex items-center justify-between gap-2.5 rounded-xl border border-[#E5DDD0] bg-[#F8F5EF]/70 hover:bg-[#E5DDD0] hover:border-[#172A40]/50 px-3 py-2.5 transition-all duration-150 hover:-translate-y-0.5 shadow-2xs"
+                    className="group/sub flex items-center justify-between gap-2.5 rounded-xl border border-[#E6D8C0] bg-[#FAF4E8]/70 hover:bg-[#E6D8C0] hover:border-[#2C1810]/50 px-3 py-2.5 transition-all duration-150 hover:-translate-y-0.5 shadow-2xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       {sub.imageUrl ? (
-                        <div className="relative h-9 w-9 rounded-full overflow-hidden border border-[#722F37]/50 bg-white shrink-0">
+                        <div className="relative h-9 w-9 rounded-full overflow-hidden border border-[#9E2A47]/50 bg-white shrink-0">
                           <Image
                             src={sub.imageUrl}
                             alt={sub.name}
@@ -375,26 +375,26 @@ function CategoryPopupModal({
                           />
                         </div>
                       ) : (
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F8F5EF] border border-[#722F37]/40 text-[#722F37] shrink-0">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF4E8] border border-[#9E2A47]/40 text-[#9E2A47] shrink-0">
                           <Sparkles className="h-3.5 w-3.5" />
                         </span>
                       )}
-                      <span className="text-xs sm:text-[13px] font-sans font-medium text-[#172A40] group-hover/sub:text-[#172A40] transition-colors truncate">
+                      <span className="text-xs sm:text-[13px] font-sans font-medium text-[#2C1810] group-hover/sub:text-[#2C1810] transition-colors truncate">
                         {sub.name}
                       </span>
                     </div>
-                    <ArrowRight className="h-3.5 w-3.5 text-[#722F37] opacity-60 group-hover/sub:opacity-100 group-hover/sub:text-[#172A40] group-hover/sub:translate-x-0.5 transition-all shrink-0" />
+                    <ArrowRight className="h-3.5 w-3.5 text-[#9E2A47] opacity-60 group-hover/sub:opacity-100 group-hover/sub:text-[#2C1810] group-hover/sub:translate-x-0.5 transition-all shrink-0" />
                   </Link>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-[#E5DDD0] bg-[#F8F5EF]/70 p-6 text-center space-y-2">
-              <Sparkles className="h-6 w-6 text-[#722F37] mx-auto" />
-              <p className="font-serif text-lg font-medium text-[#172A40]">
+            <div className="rounded-2xl border border-[#E6D8C0] bg-[#FAF4E8]/70 p-6 text-center space-y-2">
+              <Sparkles className="h-6 w-6 text-[#9E2A47] mx-auto" />
+              <p className="font-serif text-lg font-medium text-[#2C1810]">
                 Curated {category.name} Collection
               </p>
-              <p className="text-xs sm:text-sm text-[#292929] font-sans max-w-md mx-auto">
+              <p className="text-xs sm:text-sm text-[#261A14] font-sans max-w-md mx-auto">
                 Discover every handcrafted piece in our {category.name} showcase on the collection page.
               </p>
             </div>
@@ -402,11 +402,11 @@ function CategoryPopupModal({
         </div>
 
         {/* Modal Footer CTA */}
-        <div className="px-5 sm:px-7 py-4 border-t border-[#E5DDD0] bg-[#F8F5EF] shrink-0">
+        <div className="px-5 sm:px-7 py-4 border-t border-[#E6D8C0] bg-[#FAF4E8] shrink-0">
           <Link
             href={category.href}
             onClick={onClose}
-            className="flex items-center justify-center gap-2 w-full rounded-xl bg-[#172A40] hover:bg-[#101E2E] text-white text-xs sm:text-sm font-sans font-semibold uppercase tracking-wider py-3.5 px-5 transition-colors shadow-sm"
+            className="flex items-center justify-center gap-2 w-full rounded-xl bg-[#2C1810] hover:bg-[#3E2216] text-white text-xs sm:text-sm font-sans font-semibold uppercase tracking-wider py-3.5 px-5 transition-colors shadow-sm"
           >
             <span>
               {hasSubs
@@ -441,7 +441,7 @@ export function ExploreCollectionsSection({
   return (
     <section
       aria-label="Explore Our Sacred Collections"
-      className="relative w-full overflow-hidden bg-[#E5DDD0]/25 border-y border-[#E5DDD0]/60 py-12 sm:py-16 lg:py-20"
+      className="relative w-full overflow-hidden bg-[#E6D8C0]/25 border-y border-[#E6D8C0]/60 py-12 sm:py-16 lg:py-20"
     >
       {/* Decorative Mandala Watermarks */}
       <div
@@ -455,13 +455,13 @@ export function ExploreCollectionsSection({
       <div className="relative z-10 container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Centered Editorial Heading */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
-          <p className="text-[11px] uppercase tracking-[0.22em] text-[#722F37] font-semibold font-sans mb-2">
+          <p className="text-[11px] uppercase tracking-[0.22em] text-[#9E2A47] font-semibold font-sans mb-2">
             Explore Our Collections
           </p>
-          <h2 className="font-serif text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-tight text-[#172A40] leading-tight">
+          <h2 className="font-serif text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-tight text-[#2C1810] leading-tight">
             Explore Our Sacred Collections
           </h2>
-          <p className="mt-2.5 text-xs sm:text-sm text-[#292929] font-sans">
+          <p className="mt-2.5 text-xs sm:text-sm text-[#261A14] font-sans">
             Click any collection to explore handcrafted subcategories for Thakur Ji &amp; your home temple.
           </p>
         </div>

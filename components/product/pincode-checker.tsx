@@ -46,9 +46,9 @@ export function PincodeChecker() {
   };
 
   return (
-    <div className="rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] p-3.5 space-y-2.5 font-sans">
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#172A40]">
-        <MapPin className="h-3.5 w-3.5 text-[#722F37]" aria-hidden="true" />
+    <div className="rounded-xl border border-[#E6D8C0] bg-[#FFFFFF] p-3.5 space-y-2.5 font-sans">
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#2C1810]">
+        <MapPin className="h-3.5 w-3.5 text-[#9E2A47]" aria-hidden="true" />
         <label htmlFor="pdp-pincode-input">Check Delivery Estimate</label>
       </div>
 
@@ -63,12 +63,12 @@ export function PincodeChecker() {
           aria-label="Enter 6-digit delivery pincode"
           value={pincode}
           onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          className="flex-1 h-10 px-3 rounded-xl border border-[#E5DDD0] bg-white text-xs sm:text-sm text-[#172A40] placeholder:text-[#9E8B78] focus:outline-hidden focus:border-[#722F37]"
+          className="flex-1 h-10 px-3 rounded-xl border border-[#E6D8C0] bg-white text-xs sm:text-sm text-[#2C1810] placeholder:text-[#9E8B78] focus:outline-hidden focus:border-[#9E2A47]"
         />
         <button
           type="submit"
           disabled={loading}
-          className="h-10 px-4 rounded-xl bg-[#172A40] hover:bg-[#172A40] text-[#FFFFFF] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
+          className="h-10 px-4 rounded-xl bg-[#2C1810] hover:bg-[#2C1810] text-[#FFFFFF] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
         >
           {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Check"}
         </button>
@@ -90,7 +90,7 @@ export function PincodeChecker() {
           <div>
             <p className="font-medium">{result.error || result.message}</p>
             {result.serviceable && typeof result.codAvailable === "boolean" && (
-              <p className="text-[11px] text-[#292929]">
+              <p className="text-[11px] text-[#261A14]">
                 {result.codAvailable
                   ? "Cash on Delivery available at this pincode."
                   : "Prepaid online delivery recommended for this zone."}

@@ -36,14 +36,45 @@ interface ProductCardItem {
 interface ProductCardProps<T extends ProductCardItem> {
   product: T;
   categoryName?: string;
+  selectedSizeFilter?: string | null;
   className?: string;
   priority?: boolean;
   onView?: (product: T) => void;
 }
 
+function matchVariantBySizeQuery(
+  variants: ProductCardVariant[],
+  sizeQuery?: string | null
+): ProductCardVariant | null {
+  if (!sizeQuery || variants.length === 0) return null;
+  const target = sizeQuery
+    .toLowerCase()
+    .replace(/^size\s*/i, "")
+    .replace(/\s*\([^)]*\)/g, "")
+    .replace(/^no\.?\s*/i, "")
+    .trim();
+
+  return (
+    variants.find((v) => {
+      const raw = v.variant_name.toLowerCase();
+      const norm = raw
+        .replace(/^size\s*/i, "")
+        .replace(/\s*\([^)]*\)/g, "")
+        .replace(/^no\.?\s*/i, "")
+        .trim();
+      return (
+        raw === sizeQuery.toLowerCase().trim() ||
+        norm === target ||
+        raw.startsWith(target)
+      );
+    }) || null
+  );
+}
+
 export function ProductCard<T extends ProductCardItem>({
   product,
   categoryName,
+  selectedSizeFilter = null,
   className = "",
   priority = false,
   onView,
@@ -56,8 +87,13 @@ export function ProductCard<T extends ProductCardItem>({
     return sortVariantsByPoshakSize(raw.filter((v) => v && v.is_active !== false));
   }, [product.variants]);
 
+  const [hasUserSelectedSize, setHasUserSelectedSize] = React.useState<boolean>(
+    Boolean(selectedSizeFilter)
+  );
   const [selectedVariantId, setSelectedVariantId] = React.useState<string | null>(() => {
     if (activeVariants.length === 0) return null;
+    const filteredMatch = matchVariantBySizeQuery(activeVariants, selectedSizeFilter);
+    if (filteredMatch) return filteredMatch.id;
     const firstInStock = activeVariants.find(
       (v) => v.in_stock ?? (v.stock_quantity ?? 0) > 0
     );
@@ -69,21 +105,44 @@ export function ProductCard<T extends ProductCardItem>({
       setSelectedVariantId(null);
       return;
     }
+    if (selectedSizeFilter) {
+      const filteredMatch = matchVariantBySizeQuery(activeVariants, selectedSizeFilter);
+      if (filteredMatch) {
+        setSelectedVariantId(filteredMatch.id);
+        setHasUserSelectedSize(true);
+        return;
+      }
+    }
     if (!activeVariants.some((v) => v.id === selectedVariantId)) {
       const firstInStock = activeVariants.find(
         (v) => v.in_stock ?? (v.stock_quantity ?? 0) > 0
       );
       setSelectedVariantId((firstInStock || activeVariants[0])?.id || null);
     }
-  }, [activeVariants, selectedVariantId]);
+  }, [activeVariants, selectedVariantId, selectedSizeFilter]);
 
   const selectedVariant = React.useMemo(
     () => activeVariants.find((v) => v.id === selectedVariantId) || null,
     [activeVariants, selectedVariantId]
   );
 
-  const effectiveBasePrice =
-    selectedVariant && selectedVariant.price !== null && selectedVariant.price !== undefined
+  const variantPrices = React.useMemo(
+    () =>
+      activeVariants
+        .map((v) => (v.price !== null && v.price !== undefined ? Number(v.price) : null))
+        .filter((p): p is number => p !== null && p > 0),
+    [activeVariants]
+  );
+  const minVariantPrice = variantPrices.length > 0 ? Math.min(...variantPrices) : null;
+  const maxVariantPrice = variantPrices.length > 0 ? Math.max(...variantPrices) : null;
+  const hasMultipleDistinctPrices =
+    minVariantPrice !== null && maxVariantPrice !== null && minVariantPrice < maxVariantPrice;
+  const showFromPrefix =
+    !hasUserSelectedSize && !selectedSizeFilter && hasMultipleDistinctPrices;
+
+  const effectiveBasePrice = showFromPrefix && minVariantPrice !== null
+    ? minVariantPrice
+    : selectedVariant && selectedVariant.price !== null && selectedVariant.price !== undefined
       ? Number(selectedVariant.price)
       : Number(product.base_price ?? (product as any).price ?? 0);
   const effectiveComparePrice =
@@ -230,17 +289,22 @@ export function ProductCard<T extends ProductCardItem>({
     }
   };
 
+  const productHref =
+    (hasUserSelectedSize || selectedSizeFilter) && selectedVariant
+      ? `/shop/product/${product.slug}?size=${encodeURIComponent(selectedVariant.variant_name)}`
+      : `/shop/product/${product.slug}`;
+
   return (
     <article
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className={`group relative flex h-full flex-col rounded-sm bg-white border border-[#E5DDD0] transition-all duration-300 ease-out motion-reduce:transition-none hover:border-[#C5A46D] hover:shadow-md ${className}`}
+      className={`group relative flex h-full flex-col rounded-sm bg-white border border-[#E6D8C0] transition-all duration-300 ease-out motion-reduce:transition-none hover:border-[#D49B38] hover:shadow-md ${className}`}
     >
       {/* Dominant Edge-to-Edge Product Photography Area */}
       <Link
-        href={`/shop/product/${product.slug}`}
+        href={productHref}
         onClick={handleClick}
-        className="relative aspect-[3/4] w-full overflow-hidden rounded-t-sm bg-[#F8F5EF] flex items-center justify-center"
+        className="relative aspect-[3/4] w-full overflow-hidden rounded-t-sm bg-[#FAF4E8] flex items-center justify-center"
         tabIndex={-1}
       >
         {imageUrls.length > 0 ? (
@@ -276,13 +340,13 @@ export function ProductCard<T extends ProductCardItem>({
             {hasSlideshow && isHovering && (
               <div
                 aria-hidden="true"
-                className="hidden md:flex items-center justify-center gap-1 absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 px-2 py-1 rounded-full bg-white/85 backdrop-blur-xs border border-[#E5DDD0]/80 pointer-events-none"
+                className="hidden md:flex items-center justify-center gap-1 absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 px-2 py-1 rounded-full bg-white/85 backdrop-blur-xs border border-[#E6D8C0]/80 pointer-events-none"
               >
                 {imageUrls.map((_, idx) => (
                   <span
                     key={idx}
                     className={`block h-1 rounded-full transition-all duration-300 ${
-                      idx === safeActiveIndex ? "w-3.5 bg-[#172A40]" : "w-1 bg-[#722F37]/50"
+                      idx === safeActiveIndex ? "w-3.5 bg-[#2C1810]" : "w-1 bg-[#9E2A47]/50"
                     }`}
                   />
                 ))}
@@ -290,8 +354,8 @@ export function ProductCard<T extends ProductCardItem>({
             )}
           </>
         ) : (
-          <div className="flex flex-col items-center justify-center p-4 text-center text-[#292929]">
-            <span className="font-serif text-sm font-medium text-[#172A40]/75">
+          <div className="flex flex-col items-center justify-center p-4 text-center text-[#261A14]">
+            <span className="font-serif text-sm font-medium text-[#2C1810]/75">
               {product.name}
             </span>
             <span className="text-[10px] uppercase tracking-[0.18em] text-[#A47932] font-medium mt-1">
@@ -315,23 +379,23 @@ export function ProductCard<T extends ProductCardItem>({
               : `Love ${product.name}`
           }
           title={productLoved ? "Remove from Loved" : "Save to Our Featured Items"}
-          className={`absolute top-2.5 left-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border shadow-2xs backdrop-blur-xs transition-all duration-150 active:scale-90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#722F37] ${
+          className={`absolute top-2.5 left-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border shadow-2xs backdrop-blur-xs transition-all duration-150 active:scale-90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47] ${
             productLoved
-              ? "bg-[#F8F5EF]/95 border-[#172A40]/35 text-[#172A40]"
-              : "bg-white/90 border-[#E5DDD0] text-[#292929] hover:border-[#722F37] hover:text-[#172A40]"
+              ? "bg-[#FAF4E8]/95 border-[#2C1810]/35 text-[#2C1810]"
+              : "bg-white/90 border-[#E6D8C0] text-[#261A14] hover:border-[#9E2A47] hover:text-[#2C1810]"
           }`}
         >
           <Heart
             aria-hidden="true"
             className={`h-4 w-4 transition-transform duration-150 ${
-              productLoved ? "fill-[#172A40] text-[#172A40] scale-105" : "stroke-[1.9]"
+              productLoved ? "fill-[#2C1810] text-[#2C1810] scale-105" : "stroke-[1.9]"
             }`}
           />
         </button>
 
         {/* Quiet Out-of-Stock Marker (only when unavailable) */}
         {isOutOfStock && (
-          <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 rounded-full bg-[#172A40]/80 backdrop-blur-xs px-3 py-0.5 text-[10px] font-sans font-medium uppercase tracking-[0.14em] text-[#FFFFFF] pointer-events-none">
+          <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 rounded-full bg-[#2C1810]/80 backdrop-blur-xs px-3 py-0.5 text-[10px] font-sans font-medium uppercase tracking-[0.14em] text-[#FFFFFF] pointer-events-none">
             {t("product.soldOut")}
           </span>
         )}
@@ -346,7 +410,7 @@ export function ProductCard<T extends ProductCardItem>({
               setActiveIndex((prev) => (prev + 1) % imageUrls.length);
             }}
             aria-label={`Toggle alternate image for ${product.name}`}
-            className="md:hidden absolute top-2.5 right-2.5 z-10 h-6 px-2 rounded-full bg-white/95 backdrop-blur-xs border border-[#E5DDD0] text-[9px] font-semibold tracking-wider text-[#172A40] shadow-2xs cursor-pointer"
+            className="md:hidden absolute top-2.5 right-2.5 z-10 h-6 px-2 rounded-full bg-white/95 backdrop-blur-xs border border-[#E6D8C0] text-[9px] font-semibold tracking-wider text-[#2C1810] shadow-2xs cursor-pointer"
           >
             {safeActiveIndex + 1}/{imageUrls.length}
           </button>
@@ -356,14 +420,14 @@ export function ProductCard<T extends ProductCardItem>({
       {/* Centered Editorial Information Block */}
       <div className="flex flex-1 flex-col items-center text-center px-3 pt-3.5 pb-4 sm:px-5 sm:pt-4 sm:pb-5">
         {categoryName ? (
-          <span className="text-[10px] font-sans font-medium uppercase tracking-[0.16em] text-[#292929] mb-1 line-clamp-1">
+          <span className="text-[10px] font-sans font-medium uppercase tracking-[0.16em] text-[#261A14] mb-1 line-clamp-1">
             {categoryName}
           </span>
         ) : null}
 
         {/* Refined Sans Product Name */}
-        <h3 className="font-sans text-[14px] sm:text-[15px] font-medium text-[#172A40] transition-colors duration-200 group-hover:text-[#722F37] line-clamp-2 leading-[1.35] min-h-[2.7em]">
-          <Link href={`/shop/product/${product.slug}`} onClick={handleClick}>
+        <h3 className="font-sans text-[14px] sm:text-[15px] font-medium text-[#2C1810] transition-colors duration-200 group-hover:text-[#9E2A47] line-clamp-2 leading-[1.35] min-h-[2.7em]">
+          <Link href={productHref} onClick={handleClick}>
             {product.name}
           </Link>
         </h3>
@@ -393,15 +457,16 @@ export function ProductCard<T extends ProductCardItem>({
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
+                      setHasUserSelectedSize(true);
                       setSelectedVariantId(v.id);
                     }}
                     aria-pressed={isSelected}
                     className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors cursor-pointer ${
                       isSelected
-                        ? "bg-[#172A40] text-[#F8F5EF] border-[#172A40]"
+                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810]"
                         : variantAvailable
-                        ? "bg-[#F8F5EF] text-[#172A40] border-[#E5DDD0] hover:border-[#722F37]"
-                        : "bg-[#E5DDD0] text-[#292929] border-[#E5DDD0] line-through opacity-55 cursor-not-allowed"
+                        ? "bg-[#FAF4E8] text-[#2C1810] border-[#E6D8C0] hover:border-[#9E2A47]"
+                        : "bg-[#E6D8C0] text-[#261A14] border-[#E6D8C0] line-through opacity-55 cursor-not-allowed"
                     }`}
                   >
                     {v.variant_name}
@@ -412,11 +477,11 @@ export function ProductCard<T extends ProductCardItem>({
           )}
 
           <div className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 font-sans">
-            <span className="text-sm sm:text-[15px] font-semibold tracking-wide text-[#292929] tabular-nums">
-              {formattedPrice}
+            <span className="text-sm sm:text-[15px] font-semibold tracking-wide text-[#261A14] tabular-nums">
+              {showFromPrefix ? `From ${formattedPrice}` : formattedPrice}
             </span>
             {formattedComparePrice ? (
-              <span className="text-[11px] sm:text-xs text-[#292929] line-through">
+              <span className="text-[11px] sm:text-xs text-[#261A14] line-through">
                 {formattedComparePrice}
               </span>
             ) : null}

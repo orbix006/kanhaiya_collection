@@ -43,13 +43,13 @@ export function WhatsAppStickyButton() {
     >
       {/* Floating Prompt Pill (dismissible) */}
       {showTooltip && (
-        <div className="hidden sm:flex items-center gap-2 bg-[#FFFFFF] text-[#172A40] text-xs font-semibold px-3 py-2 rounded-2xl shadow-lg border border-[#E5DDD0] animate-in fade-in slide-in-from-right-3 duration-300">
+        <div className="hidden sm:flex items-center gap-2 bg-[#FFFFFF] text-[#2C1810] text-xs font-semibold px-3 py-2 rounded-2xl shadow-lg border border-[#E6D8C0] animate-in fade-in slide-in-from-right-3 duration-300">
           <span>{t("common.needHelpChat")}</span>
           <button
             type="button"
             onClick={() => setShowTooltip(false)}
             aria-label="Dismiss chat prompt"
-            className="text-[#292929] hover:text-[#172A40] p-0.5 rounded-full hover:bg-[#E5DDD0] transition-colors cursor-pointer"
+            className="text-[#261A14] hover:text-[#2C1810] p-0.5 rounded-full hover:bg-[#E6D8C0] transition-colors cursor-pointer"
           >
             <X className="h-3 w-3" />
           </button>

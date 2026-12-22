@@ -152,14 +152,14 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-8">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#E5DDD0] border border-[#E5DDD0] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#722F37] mb-3">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#E6D8C0] border border-[#E6D8C0] px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#9E2A47] mb-3">
             <ShoppingBag className="h-3.5 w-3.5" />
             <span>{t("shop.badge")}</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#172A40]">
+          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#2C1810]">
             {selectedCategory?.name || t("shop.title")}
           </h1>
-          <p className="mt-3 text-xs sm:text-sm text-[#292929] font-normal leading-relaxed">
+          <p className="mt-3 text-xs sm:text-sm text-[#261A14] font-normal leading-relaxed">
             {selectedCategory?.description || t("shop.subtitle")}
           </p>
         </div>
@@ -237,6 +237,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                     >
                       <ProductCard
                         product={product}
+                        selectedSizeFilter={sizeFilter}
                         categoryName={
                           product.sub_subcategory_id
                             ? categoryMap.get(product.sub_subcategory_id)

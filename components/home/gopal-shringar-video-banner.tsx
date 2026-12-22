@@ -190,7 +190,7 @@ export function GopalShringarVideoBanner() {
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       aria-labelledby="braj-video-banner-heading"
-      className="relative w-full overflow-hidden border-y border-[#D4A243]/25 bg-[#061018] text-[#F8F5EF]"
+      className="relative w-full overflow-hidden border-y border-[#D4A243]/25 bg-[#061018] text-[#FAF4E8]"
     >
       {/* Top & bottom antique-gold hairline framing */}
       <div
@@ -279,7 +279,7 @@ export function GopalShringarVideoBanner() {
               type="button"
               onClick={() => setUserPaused((p) => !p)}
               aria-label={userPaused ? "Play Braj journey video" : "Pause Braj journey video"}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E5C27A]/35 bg-[#061018]/65 text-[#F8F5EF] backdrop-blur-sm transition-colors hover:border-[#E5C27A] hover:bg-[#0D2132] cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E5C27A]/35 bg-[#061018]/65 text-[#FAF4E8] backdrop-blur-sm transition-colors hover:border-[#E5C27A] hover:bg-[#0D2132] cursor-pointer"
             >
               {userPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
             </button>
@@ -307,7 +307,7 @@ export function GopalShringarVideoBanner() {
                 fontFamily:
                   '"Noto Serif Devanagari", "Cormorant Garamond", "Noto Sans Devanagari", Georgia, serif',
               }}
-              className={`text-[30px] min-[390px]:text-[34px] sm:text-5xl lg:text-[54px] font-semibold tracking-tight text-[#F8F5EF] leading-[1.28] drop-shadow-[0_4px_24px_rgba(4,10,18,0.75)] transition-[opacity,transform] duration-[800ms] delay-100 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+              className={`text-[30px] min-[390px]:text-[34px] sm:text-5xl lg:text-[54px] font-semibold tracking-tight text-[#FAF4E8] leading-[1.28] drop-shadow-[0_4px_24px_rgba(4,10,18,0.75)] transition-[opacity,transform] duration-[800ms] delay-100 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
                 showReveal ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
               }`}
             >
@@ -331,7 +331,7 @@ export function GopalShringarVideoBanner() {
             >
               <Link
                 href="/shop"
-                className="group inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-full border border-[#E5C27A]/60 bg-[#0A1826]/75 px-8 py-3 text-sm font-sans font-semibold tracking-wide text-[#F8F5EF] backdrop-blur-sm shadow-[0_14px_34px_rgba(4,10,18,0.55)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#F2D184] hover:bg-[#D4A243] hover:text-[#071422] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E5C27A]"
+                className="group inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-full border border-[#E5C27A]/60 bg-[#0A1826]/75 px-8 py-3 text-sm font-sans font-semibold tracking-wide text-[#FAF4E8] backdrop-blur-sm shadow-[0_14px_34px_rgba(4,10,18,0.55)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#F2D184] hover:bg-[#D4A243] hover:text-[#071422] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E5C27A]"
               >
                 <span>{t("home.brajVideoCta")}</span>
                 <ArrowRight

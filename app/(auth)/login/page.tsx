@@ -179,8 +179,8 @@ function LoginForm() {
               <span className="block font-serif text-xl sm:text-2xl font-semibold tracking-tight text-[#172A40] leading-none">
                 Kanhaiya Collection
               </span>
-              <span className="block text-[10px] uppercase tracking-[0.14em] text-[#292929] font-medium mt-1">
-                Sacred Devotion & Craft
+              <span className="block font-devanagari text-xs sm:text-sm tracking-normal text-[#9E2A47] font-medium mt-1">
+                आओ ठाकुरजी करें श्रृंगार
               </span>
             </div>
           </Link>

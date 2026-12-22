@@ -46,7 +46,7 @@ export async function Footer() {
 
   return (
     <footer
-      className="relative w-full overflow-hidden bg-[#172A40] border-t border-[#E5DDD0]/35 transition-colors text-[#F8F5EF] font-sans"
+      className="relative w-full overflow-hidden bg-[#2C1810] border-t border-[#E6D8C0]/35 transition-colors text-[#FAF4E8] font-sans"
     >
       <FooterBackgroundVideo />
       <div className="temple-hairline relative z-10 w-full opacity-40" aria-hidden="true" />
@@ -58,22 +58,22 @@ export async function Footer() {
           <div className="flex flex-col items-start max-w-md space-y-5">
             {/* Brand Logo & Name */}
             <Link href="/" className="group flex items-center gap-3" aria-label={t("brand.name")}>
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F8F5EF] border border-[#E5DDD0]/60 text-[#172A40] shadow-xs transition-transform group-hover:scale-105 p-1 shrink-0 overflow-hidden">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FAF4E8] border border-[#E6D8C0]/60 text-[#2C1810] shadow-xs transition-transform group-hover:scale-105 p-1 shrink-0 overflow-hidden">
                 <BrandLogoImage size={44} />
               </div>
 
-              <span className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#F8F5EF] leading-[1.3] transition-colors group-hover:text-[#E5DDD0]">
+              <span className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#FAF4E8] leading-[1.3] transition-colors group-hover:text-[#E6D8C0]">
                 {t("brand.name")}
               </span>
             </Link>
 
             {/* Short Brand Description */}
-            <p className="font-sans text-sm sm:text-[15px] font-normal text-[#E5DDD0] leading-relaxed">
+            <p className="font-sans text-sm sm:text-[15px] font-normal text-[#E6D8C0] leading-relaxed">
               {t("footer.brandDescription")}
             </p>
 
             {/* Clean Line-Style Icon Row */}
-            <div className="flex items-center gap-4 pt-1 text-[#E5DDD0]">
+            <div className="flex items-center gap-4 pt-1 text-[#E6D8C0]">
               {/* Instagram */}
               <a
                 href={CONTACT_CONFIG.instagramUrl}
@@ -81,7 +81,7 @@ export async function Footer() {
                 rel="noopener noreferrer"
                 aria-label="Instagram"
                 title="Instagram"
-                className="p-2 rounded-full hover:text-[#F8F5EF] hover:bg-[#722F37] transition-colors"
+                className="p-2 rounded-full hover:text-[#FAF4E8] hover:bg-[#9E2A47] transition-colors"
               >
                 <LineInstagramIcon className="h-4 w-4" />
               </a>
@@ -93,7 +93,7 @@ export async function Footer() {
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"
                 title="WhatsApp"
-                className="p-2 rounded-full hover:text-[#F8F5EF] hover:bg-[#722F37] transition-colors"
+                className="p-2 rounded-full hover:text-[#FAF4E8] hover:bg-[#9E2A47] transition-colors"
               >
                 <LineWhatsAppIcon className="h-4 w-4" />
               </a>
@@ -105,7 +105,7 @@ export async function Footer() {
                 rel="noopener noreferrer"
                 aria-label="Google Maps"
                 title="Google Maps"
-                className="p-2 rounded-full hover:text-[#F8F5EF] hover:bg-[#722F37] transition-colors"
+                className="p-2 rounded-full hover:text-[#FAF4E8] hover:bg-[#9E2A47] transition-colors"
               >
                 <MapPin className="h-4 w-4" />
               </a>
@@ -115,7 +115,7 @@ export async function Footer() {
                 href={CONTACT_CONFIG.phoneUrl}
                 aria-label="Phone"
                 title="Phone"
-                className="p-2 rounded-full hover:text-[#F8F5EF] hover:bg-[#722F37] transition-colors"
+                className="p-2 rounded-full hover:text-[#FAF4E8] hover:bg-[#9E2A47] transition-colors"
               >
                 <Phone className="h-4 w-4" />
               </a>
@@ -126,14 +126,14 @@ export async function Footer() {
           <div className="grid grid-cols-2 sm:grid-cols-2 gap-10 sm:gap-16 lg:gap-20">
             {/* STORE Group */}
             <div className="flex flex-col space-y-4">
-              <span className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#F8F5EF]">
+              <span className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#FAF4E8]">
                 {t("footer.storeHeading")}
               </span>
-              <ul className="flex flex-col space-y-3 text-sm font-normal text-[#E5DDD0]">
+              <ul className="flex flex-col space-y-3 text-sm font-normal text-[#E6D8C0]">
                 <li>
                   <Link
                     href="/about"
-                    className="hover:text-[#F8F5EF] transition-colors inline-block"
+                    className="hover:text-[#FAF4E8] transition-colors inline-block"
                   >
                     {t("footer.aboutUs")}
                   </Link>
@@ -141,7 +141,7 @@ export async function Footer() {
                 <li>
                   <Link
                     href="/about#story"
-                    className="hover:text-[#F8F5EF] transition-colors inline-block"
+                    className="hover:text-[#FAF4E8] transition-colors inline-block"
                   >
                     {t("footer.ourStory")}
                   </Link>
@@ -149,7 +149,7 @@ export async function Footer() {
                 <li>
                   <Link
                     href="/categories"
-                    className="hover:text-[#F8F5EF] transition-colors inline-block"
+                    className="hover:text-[#FAF4E8] transition-colors inline-block"
                   >
                     {t("footer.categories")}
                   </Link>
@@ -159,16 +159,16 @@ export async function Footer() {
 
             {/* CONTACT US Group */}
             <div className="flex flex-col space-y-4">
-              <span className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#F8F5EF]">
+              <span className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#FAF4E8]">
                 {t("footer.contactUsHeading")}
               </span>
-              <ul className="flex flex-col space-y-3 text-sm font-normal text-[#E5DDD0]">
+              <ul className="flex flex-col space-y-3 text-sm font-normal text-[#E6D8C0]">
                 <li>
                   <a
                     href={CONTACT_CONFIG.instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#F8F5EF] transition-colors inline-block"
+                    className="hover:text-[#FAF4E8] transition-colors inline-block"
                   >
                     {t("footer.instagram")}
                   </a>
@@ -178,7 +178,7 @@ export async function Footer() {
                     href={CONTACT_CONFIG.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#F8F5EF] transition-colors inline-block"
+                    className="hover:text-[#FAF4E8] transition-colors inline-block"
                   >
                     {t("footer.whatsapp")}
                   </a>
@@ -188,7 +188,7 @@ export async function Footer() {
                     href={CONTACT_CONFIG.googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#F8F5EF] transition-colors inline-block"
+                    className="hover:text-[#FAF4E8] transition-colors inline-block"
                   >
                     {t("footer.googleMaps")}
                   </a>
@@ -198,7 +198,7 @@ export async function Footer() {
                     href={CONTACT_CONFIG.googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#F8F5EF] transition-colors inline-block leading-relaxed max-w-[230px]"
+                    className="hover:text-[#FAF4E8] transition-colors inline-block leading-relaxed max-w-[230px]"
                   >
                     {CONTACT_CONFIG.address}
                   </a>
@@ -206,7 +206,7 @@ export async function Footer() {
                 <li>
                   <a
                     href={CONTACT_CONFIG.phoneUrl}
-                    className="hover:text-[#F8F5EF] transition-colors inline-block"
+                    className="hover:text-[#FAF4E8] transition-colors inline-block"
                   >
                     {CONTACT_CONFIG.phoneDisplay}
                   </a>
@@ -215,7 +215,7 @@ export async function Footer() {
                   <li>
                     <a
                       href={`mailto:${CONTACT_CONFIG.email}`}
-                      className="hover:text-[#F8F5EF] transition-colors inline-block break-all"
+                      className="hover:text-[#FAF4E8] transition-colors inline-block break-all"
                     >
                       {CONTACT_CONFIG.email}
                     </a>
@@ -224,7 +224,7 @@ export async function Footer() {
                 <li>
                   <Link
                     href="/contact"
-                    className="hover:text-[#F8F5EF] transition-colors inline-block"
+                    className="hover:text-[#FAF4E8] transition-colors inline-block"
                   >
                     Customer Support
                   </Link>
@@ -235,40 +235,40 @@ export async function Footer() {
         </div>
 
         {/* FOOTER BOTTOM: Orbix Credit, Privacy/Terms, Copyright */}
-        <div className="mt-16 sm:mt-20 pt-8 border-t border-[#E5DDD0]/30 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-normal text-[#E5DDD0]">
+        <div className="mt-16 sm:mt-20 pt-8 border-t border-[#E6D8C0]/30 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-normal text-[#E6D8C0]">
           {/* Left: Copyright */}
           <p className="order-3 sm:order-1 text-center sm:text-left">
             {t("footer.copyright")}
           </p>
 
           {/* Center: Exact Requested Orbix Credit */}
-          <p className="order-1 sm:order-2 text-xs font-normal text-[#E5DDD0] text-center">
+          <p className="order-1 sm:order-2 text-xs font-normal text-[#E6D8C0] text-center">
             {t("footer.madeWith")}
           </p>
 
           {/* Right: Policy & Support Links */}
           <div className="order-2 sm:order-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            <Link href="/terms" className="hover:text-[#F8F5EF] transition-colors">
+            <Link href="/terms" className="hover:text-[#FAF4E8] transition-colors">
               {t("footer.termsOfService")}
             </Link>
-            <span className="text-[#E5DDD0]/50">•</span>
-            <Link href="/privacy" className="hover:text-[#F8F5EF] transition-colors">
+            <span className="text-[#E6D8C0]/50">•</span>
+            <Link href="/privacy" className="hover:text-[#FAF4E8] transition-colors">
               {t("footer.privacyPolicy")}
             </Link>
-            <span className="text-[#E5DDD0]/50">•</span>
-            <Link href="/shipping" className="hover:text-[#F8F5EF] transition-colors">
+            <span className="text-[#E6D8C0]/50">•</span>
+            <Link href="/shipping" className="hover:text-[#FAF4E8] transition-colors">
               Shipping Policy
             </Link>
-            <span className="text-[#E5DDD0]/50">•</span>
-            <Link href="/cancellation" className="hover:text-[#F8F5EF] transition-colors">
+            <span className="text-[#E6D8C0]/50">•</span>
+            <Link href="/cancellation" className="hover:text-[#FAF4E8] transition-colors">
               {t("footer.cancellationPolicy")}
             </Link>
-            <span className="text-[#E5DDD0]/50">•</span>
-            <Link href="/return" className="hover:text-[#F8F5EF] transition-colors">
+            <span className="text-[#E6D8C0]/50">•</span>
+            <Link href="/return" className="hover:text-[#FAF4E8] transition-colors">
               {t("footer.returnPolicy")}
             </Link>
-            <span className="text-[#E5DDD0]/50">•</span>
-            <Link href="/contact" className="hover:text-[#F8F5EF] transition-colors">
+            <span className="text-[#E6D8C0]/50">•</span>
+            <Link href="/contact" className="hover:text-[#FAF4E8] transition-colors">
               Support
             </Link>
           </div>

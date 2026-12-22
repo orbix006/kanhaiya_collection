@@ -27,7 +27,7 @@ export function BrandLogoImage({
       <span
         role="img"
         aria-label="Kanhaiya Collection Logo"
-        className={`flex w-full h-full items-center justify-center rounded-full bg-[#FFF8EC] font-serif text-xs font-bold tracking-tight text-[#172A40] ${className}`}
+        className={`flex w-full h-full items-center justify-center rounded-full bg-[#FFF8EC] font-serif text-xs font-bold tracking-tight text-[#2C1810] ${className}`}
       >
         KC
       </span>

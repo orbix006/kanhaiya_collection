@@ -47,6 +47,7 @@ interface PoshakSizeDraft {
   size: string;
   enabled: boolean;
   price: string;
+  compareAtPrice?: string;
   stock: string;
   cut?: "Short" | "Long";
 }
@@ -279,6 +280,10 @@ export function ProductModal({
               cut: parsed.cut || undefined,
               price:
                 v.price !== null && v.price !== undefined ? String(v.price) : "",
+              compareAtPrice:
+                v.compare_at_price !== null && v.compare_at_price !== undefined
+                  ? String(v.compare_at_price)
+                  : "",
               stock:
                 v.stock_quantity !== null && v.stock_quantity !== undefined
                   ? String(v.stock_quantity)
@@ -438,12 +443,19 @@ export function ProductModal({
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "");
+        const compareAtNum =
+          row.compareAtPrice && row.compareAtPrice.trim() !== ""
+            ? Number(row.compareAtPrice)
+            : null;
         variantsToSave.push({
           id: row.id,
           variant_name: row.size,
           sku: sku ? `${sku.trim()}-${skuSuffix}` : null,
           price: sizePrice,
-          compare_at_price: null,
+          compare_at_price:
+            compareAtNum !== null && !isNaN(compareAtNum) && compareAtNum > 0
+              ? compareAtNum
+              : null,
           stock_quantity: sizeStock,
           image_url: null,
           is_active: true,
@@ -977,50 +989,100 @@ export function ProductModal({
                   </div>
 
                   {poshakSizes.some((r) => r.enabled) && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                      {poshakSizes
-                        .filter((r) => r.enabled)
-                        .map((row) => (
-                          <div
-                            key={row.size}
-                            className="flex items-center gap-2 p-2.5 rounded-xl border border-border bg-background"
-                          >
-                            <span className="min-w-[4.5rem] max-w-[6.5rem] truncate shrink-0 text-xs font-bold text-foreground" title={row.size}>
-                              {row.size}
-                            </span>
-                            <div className="relative flex-1">
-                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-muted-foreground">
-                                ₹
+                    <div className="space-y-2 pt-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                          Per-Size Price, Optional MRP &amp; Stock
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const fallbackPrice =
+                              price && Number(price) > 0 ? String(Number(price)) : "499";
+                            setPoshakSizes((prev) =>
+                              prev.map((item) =>
+                                item.enabled
+                                  ? {
+                                      ...item,
+                                      price: fallbackPrice,
+                                      stock: item.stock || stock || "10",
+                                    }
+                                  : item
+                              )
+                            );
+                          }}
+                          className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                        >
+                          Apply base price to all sizes
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {poshakSizes
+                          .filter((r) => r.enabled)
+                          .map((row) => (
+                            <div
+                              key={row.size}
+                              className="flex items-center gap-1.5 p-2.5 rounded-xl border border-border bg-background"
+                            >
+                              <span
+                                className="min-w-[4rem] max-w-[5.5rem] truncate shrink-0 text-xs font-bold text-foreground"
+                                title={row.size}
+                              >
+                                {row.size}
                               </span>
+                              <div className="relative flex-1 min-w-[68px]">
+                                <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-muted-foreground">
+                                  ₹
+                                </span>
+                                <input
+                                  type="number"
+                                  step="1"
+                                  min="1"
+                                  placeholder={price || "499"}
+                                  value={row.price}
+                                  onChange={(e) =>
+                                    setPoshakSizes((prev) =>
+                                      prev.map((item) =>
+                                        item.size === row.size
+                                          ? { ...item, price: e.target.value }
+                                          : item
+                                      )
+                                    )
+                                  }
+                                  aria-label={`Price for ${row.size}`}
+                                  className="w-full h-9 pl-5 pr-1.5 rounded-lg border border-border bg-background text-xs font-mono font-bold text-foreground focus:border-primary focus:outline-hidden"
+                                />
+                              </div>
                               <input
                                 type="number"
                                 step="1"
                                 min="1"
-                                placeholder={price || "499"}
-                                value={row.price}
+                                placeholder="MRP"
+                                value={row.compareAtPrice || ""}
                                 onChange={(e) =>
                                   setPoshakSizes((prev) =>
                                     prev.map((item) =>
                                       item.size === row.size
-                                        ? { ...item, price: e.target.value }
+                                        ? { ...item, compareAtPrice: e.target.value }
                                         : item
                                     )
                                   )
                                 }
-                                aria-label={`Price for ${row.size}`}
-                                className="w-full h-9 pl-6 pr-2 rounded-lg border border-border bg-background text-xs font-mono font-bold text-foreground focus:border-primary focus:outline-hidden"
+                                aria-label={`MRP for ${row.size}`}
+                                title="Optional MRP (compare at price)"
+                                className="w-16 h-9 px-2 rounded-lg border border-border bg-background text-xs font-mono text-muted-foreground focus:border-primary focus:outline-hidden"
                               />
-                            </div>
-                            <input
-                              type="number"
-                              step="1"
-                              min="0"
-                              placeholder="Stock"
-                              value={row.stock}
-                              onChange={(e) =>
-                                setPoshakSizes((prev) =>
-                                  prev.map((item) =>
-                                    item.size === row.size
+                              <input
+                                type="number"
+                                step="1"
+                                min="0"
+                                placeholder="Stock"
+                                value={row.stock}
+                                onChange={(e) =>
+                                  setPoshakSizes((prev) =>
+                                    prev.map((item) =>
+                                      item.size === row.size
                                       ? { ...item, stock: e.target.value }
                                       : item
                                   )
@@ -1047,6 +1109,7 @@ export function ProductModal({
                             </button>
                           </div>
                         ))}
+                      </div>
                     </div>
                   )}
                 </div>

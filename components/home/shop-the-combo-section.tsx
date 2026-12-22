@@ -38,7 +38,7 @@ function HotspotCanvas({
 }) {
   return (
     <div
-      className={`relative w-full overflow-hidden bg-[#E5DDD0] ${
+      className={`relative w-full overflow-hidden bg-[#E6D8C0] ${
         compactMobile ? "aspect-[4/5] max-h-[420px]" : "h-full"
       }`}
     >
@@ -68,7 +68,7 @@ function HotspotCanvas({
           onClose();
         }}
         aria-label="Collapse combo view"
-        className="absolute top-3.5 left-3.5 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/92 text-stone-800 border border-stone-200/80 shadow-sm hover:bg-white hover:text-[#172A40] transition-colors cursor-pointer"
+        className="absolute top-3.5 left-3.5 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/92 text-stone-800 border border-stone-200/80 shadow-sm hover:bg-white hover:text-[#2C1810] transition-colors cursor-pointer"
       >
         <X className="h-4 w-4" />
       </button>
@@ -113,9 +113,9 @@ function HotspotCanvas({
                 onSelectItem(item.id);
               }}
               aria-label={`Highlight ${item.custom_label || item.product_name}`}
-              className={`relative flex items-center justify-center w-4 h-4 rounded-full bg-white shadow-md cursor-pointer transition-all duration-200 hover:scale-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#722F37] ${
+              className={`relative flex items-center justify-center w-4 h-4 rounded-full bg-white shadow-md cursor-pointer transition-all duration-200 hover:scale-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47] ${
                 isHighlighted
-                  ? "scale-125 ring-4 ring-[#722F37]/80"
+                  ? "scale-125 ring-4 ring-[#9E2A47]/80"
                   : "ring-4 ring-white/45"
               }`}
             >
@@ -125,7 +125,7 @@ function HotspotCanvas({
               />
               <span
                 aria-hidden="true"
-                className="relative block w-2 h-2 rounded-full bg-[#172A40]/80"
+                className="relative block w-2 h-2 rounded-full bg-[#2C1810]/80"
               />
             </button>
 
@@ -143,7 +143,7 @@ function HotspotCanvas({
                 <p className="text-[11px] font-serif font-semibold text-stone-900 truncate">
                   {item.custom_label || item.product_name}
                 </p>
-                <p className="text-[11px] font-sans font-bold text-[#172A40]">
+                <p className="text-[11px] font-sans font-bold text-[#2C1810]">
                   {formatInr(item.product_price)}
                 </p>
               </Link>
@@ -273,7 +273,7 @@ function ComboItemsPanel({
               {/* Left: Item Title, Role/Size, Live ₹ Price, Quick-Add + */}
               <div className="min-w-0 flex-1 space-y-1">
                 {item.custom_label ? (
-                  <span className="inline-block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#722F37]">
+                  <span className="inline-block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9E2A47]">
                     {item.custom_label}
                   </span>
                 ) : null}
@@ -281,7 +281,7 @@ function ComboItemsPanel({
                 <Link
                   href={`/shop/product/${item.product_slug}`}
                   onClick={(e) => e.stopPropagation()}
-                  className="block font-serif text-sm sm:text-[15px] font-medium text-stone-900 hover:text-[#172A40] transition-colors line-clamp-2 leading-snug"
+                  className="block font-serif text-sm sm:text-[15px] font-medium text-stone-900 hover:text-[#2C1810] transition-colors line-clamp-2 leading-snug"
                 >
                   {item.product_name}
                 </Link>
@@ -314,7 +314,7 @@ function ComboItemsPanel({
                         ? "px-2 border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"
                         : qtyInCart > 0
                           ? "px-2 border-emerald-600/35 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                          : "w-6 border-amber-300 bg-[#F8F5EF] text-[#172A40] hover:bg-[#172A40] hover:text-white"
+                          : "w-6 border-amber-300 bg-[#FAF4E8] text-[#2C1810] hover:bg-[#2C1810] hover:text-white"
                     }`}
                   >
                     {itemBusy ? (
@@ -337,7 +337,7 @@ function ComboItemsPanel({
               <Link
                 href={`/shop/product/${item.product_slug}`}
                 onClick={(e) => e.stopPropagation()}
-                className="relative w-16 h-20 shrink-0 rounded overflow-hidden bg-[#E5DDD0] border border-stone-200/80"
+                className="relative w-16 h-20 shrink-0 rounded overflow-hidden bg-[#E6D8C0] border border-stone-200/80"
               >
                 {item.product_image_url ? (
                   <Image
@@ -379,7 +379,7 @@ function ComboItemsPanel({
             type="button"
             disabled={isAddingAll || availableItems.length === 0}
             onClick={handleAddAllToBag}
-            className="flex-1 bg-[#172A40] hover:bg-[#101E2E] disabled:opacity-50 text-[#F8F5EF] text-xs font-semibold uppercase tracking-wider py-3.5 px-4 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+            className="flex-1 bg-[#2C1810] hover:bg-[#3E2216] disabled:opacity-50 text-[#FAF4E8] text-xs font-semibold uppercase tracking-wider py-3.5 px-4 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
           >
             {isAddingAll ? (
               <>
@@ -394,11 +394,11 @@ function ComboItemsPanel({
           <button
             type="button"
             onClick={handleWishlistAll}
-            className="flex-1 border border-[#722F37] hover:bg-[#E5DDD0]/30 text-[#722F37] text-xs font-semibold uppercase tracking-wider py-3.5 px-4 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+            className="flex-1 border border-[#9E2A47] hover:bg-[#E6D8C0]/30 text-[#9E2A47] text-xs font-semibold uppercase tracking-wider py-3.5 px-4 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
           >
             <Heart
               className={`h-3.5 w-3.5 ${
-                allWishlisted ? "fill-[#172A40] text-[#172A40]" : ""
+                allWishlisted ? "fill-[#2C1810] text-[#2C1810]" : ""
               }`}
             />
             <span>{allWishlisted ? "WISH LISTED" : "WISH LIST ALL"}</span>
@@ -428,7 +428,7 @@ export function ShopTheComboSection({ combos }: ShopTheComboSectionProps) {
     <section
       id="shop-the-combo"
       aria-label="Shop the Combo"
-      className="w-full bg-[#E5DDD0]/25 border-b border-[#E5DDD0]/60 py-14 sm:py-20"
+      className="w-full bg-[#E6D8C0]/25 border-b border-[#E6D8C0]/60 py-14 sm:py-20"
     >
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Top-Left Section Header */}
@@ -447,7 +447,7 @@ export function ShopTheComboSection({ combos }: ShopTheComboSectionProps) {
             setHighlightedItemId(null);
             setActiveComboId(null);
           }}
-          className="hidden md:flex h-[540px] w-full overflow-hidden rounded-xl border border-[#722F37]/40 bg-white shadow-sm"
+          className="hidden md:flex h-[540px] w-full overflow-hidden rounded-xl border border-[#9E2A47]/40 bg-white shadow-sm"
         >
           {combos.map((combo, index) => {
             const isExpanded = activeComboId === combo.id;
@@ -499,7 +499,7 @@ export function ShopTheComboSection({ combos }: ShopTheComboSectionProps) {
                     onClick={() => handleToggleCombo(combo.id)}
                     aria-expanded={false}
                     aria-label={`Open ${combo.title} combo look`}
-                    className="group relative block h-full w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#722F37]"
+                    className="group relative block h-full w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#9E2A47]"
                   >
                     <Image
                       src={combo.image_url}
@@ -606,7 +606,7 @@ export function ShopTheComboSection({ combos }: ShopTheComboSectionProps) {
               </div>
 
               {combos.length > 1 && (
-                <div className="flex items-center justify-center gap-2 px-4 py-3 bg-[#F8F5EF] border-t border-amber-200/70">
+                <div className="flex items-center justify-center gap-2 px-4 py-3 bg-[#FAF4E8] border-t border-amber-200/70">
                   {combos.map((c, idx) => (
                     <button
                       key={c.id}
@@ -617,7 +617,7 @@ export function ShopTheComboSection({ combos }: ShopTheComboSectionProps) {
                       }}
                       className={`h-8 min-w-[32px] px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                         c.id === activeMobileCombo.id
-                          ? "bg-[#172A40] text-white"
+                          ? "bg-[#2C1810] text-white"
                           : "bg-white border border-amber-200 text-stone-700"
                       }`}
                     >

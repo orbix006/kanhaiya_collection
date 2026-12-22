@@ -143,7 +143,7 @@ export function FooterBackgroundVideo() {
       {/* Marina Palette Translucent Contrast Overlay */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-[#172A40]/80 via-[#172A40]/75 to-[#172A40]/90"
+        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-[#2C1810]/80 via-[#2C1810]/75 to-[#2C1810]/90"
       />
 
       {/* Subtle Pause / Play Toggle (positioned cleanly above floating WhatsApp button) */}
@@ -153,7 +153,7 @@ export function FooterBackgroundVideo() {
           onClick={() => setUserPaused((prev) => !prev)}
           aria-label={userPaused ? "Play footer background video" : "Pause footer background video"}
           title={userPaused ? "Play background video" : "Pause background video"}
-          className="absolute bottom-20 sm:bottom-24 right-4 sm:right-6 z-20 inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5DDD0]/45 bg-[#172A40]/65 px-3 text-[11px] font-medium text-[#F8F5EF] backdrop-blur-sm hover:bg-[#172A40] hover:border-[#F8F5EF]/70 transition-colors cursor-pointer print:hidden"
+          className="absolute bottom-20 sm:bottom-24 right-4 sm:right-6 z-20 inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E6D8C0]/45 bg-[#2C1810]/65 px-3 text-[11px] font-medium text-[#FAF4E8] backdrop-blur-sm hover:bg-[#2C1810] hover:border-[#FAF4E8]/70 transition-colors cursor-pointer print:hidden"
         >
           {userPaused ? (
             <>

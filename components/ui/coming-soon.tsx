@@ -31,8 +31,8 @@ export function ComingSoon({
     <div id={id} className="relative min-h-[calc(100vh-5rem)] flex items-center justify-center overflow-hidden bg-[#FFFFFF] px-4 py-16 sm:px-6 lg:px-8 font-sans font-normal">
       {/* Decorative Subtle Background Gradients */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[700px] rounded-full bg-gradient-to-b from-[#E5DDD0] via-[#F4ECE0]/50 to-transparent blur-3xl opacity-70" />
-        <div className="absolute top-1/3 -right-20 w-80 h-80 rounded-full bg-[#722F37]/5 blur-3xl" />
+        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[700px] rounded-full bg-gradient-to-b from-[#E6D8C0] via-[#F4ECE0]/50 to-transparent blur-3xl opacity-70" />
+        <div className="absolute top-1/3 -right-20 w-80 h-80 rounded-full bg-[#9E2A47]/5 blur-3xl" />
         <div className="absolute bottom-10 -left-20 w-80 h-80 rounded-full bg-[#8B4513]/5 blur-3xl" />
 
         {/* Subtle Traditional Geometric/Mandala Motif Pattern */}
@@ -41,7 +41,7 @@ export function ComingSoon({
 
       <div className="relative z-10 mx-auto max-w-2xl text-center flex flex-col items-center">
         {/* Official Brand Logo */}
-        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-white border border-[#E5DDD0] shadow-md p-1.5 overflow-hidden">
+        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-white border border-[#E6D8C0] shadow-md p-1.5 overflow-hidden">
           <img
             src="/logo.png"
             alt="Kanhaiya Collection Logo"
@@ -50,22 +50,22 @@ export function ComingSoon({
         </div>
 
         {/* Eyebrow */}
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#E5DDD0] border border-[#E5DDD0] px-3.5 py-1 text-xs font-medium uppercase tracking-wider text-[#722F37] shadow-2xs mb-4 font-sans">
+        <div className="inline-flex items-center gap-2 rounded-full bg-[#E6D8C0] border border-[#E6D8C0] px-3.5 py-1 text-xs font-medium uppercase tracking-wider text-[#9E2A47] shadow-2xs mb-4 font-sans">
           <Sparkles className="h-3 w-3" />
           <span>{categoryName ? `${categoryName} • Coming Soon` : "Kanhaiya Collection"}</span>
         </div>
 
         {/* Main Heading */}
-        <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-[#172A40] leading-tight">
+        <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-[#2C1810] leading-tight">
           {pageTitle || "Coming Soon"}
         </h1>
 
         {/* Devotional Copy */}
         <div className="mt-6 space-y-3">
-          <p className="font-serif text-lg sm:text-xl font-medium text-[#172A40]">
+          <p className="font-serif text-lg sm:text-xl font-medium text-[#2C1810]">
             Kanhaiya Collection is preparing something special for you.
           </p>
-          <p className="font-sans text-sm sm:text-base text-[#292929] max-w-lg mx-auto leading-relaxed font-normal">
+          <p className="font-sans text-sm sm:text-base text-[#261A14] max-w-lg mx-auto leading-relaxed font-normal">
             {customDescription ||
               "Bringing devotion, tradition and timeless Indian craftsmanship together."}
           </p>
@@ -73,18 +73,18 @@ export function ComingSoon({
 
         {/* Devotional Motif Divider */}
         <div className="my-8 flex items-center justify-center gap-3 w-full max-w-xs">
-          <div className="h-px flex-1 bg-gradient-to-r from-transparent to-[#722F37]/30" />
-          <span className="text-[#722F37] text-sm select-none">✦</span>
-          <div className="h-px flex-1 bg-gradient-to-l from-transparent to-[#722F37]/30" />
+          <div className="h-px flex-1 bg-gradient-to-r from-transparent to-[#9E2A47]/30" />
+          <span className="text-[#9E2A47] text-sm select-none">✦</span>
+          <div className="h-px flex-1 bg-gradient-to-l from-transparent to-[#9E2A47]/30" />
         </div>
 
         {/* Early Access Notification Form */}
-        <div className="w-full max-w-md bg-[#FFFFFF] border border-[#E5DDD0] rounded-2xl p-6 shadow-[0_4px_20px_rgba(59,36,22,0.06)] font-sans">
+        <div className="w-full max-w-md bg-[#FFFFFF] border border-[#E6D8C0] rounded-2xl p-6 shadow-[0_4px_20px_rgba(59,36,22,0.06)] font-sans">
           {submitted ? (
-            <div className="flex flex-col items-center py-2 text-center text-[#172A40] space-y-2">
-              <CheckCircle2 className="h-8 w-8 text-[#722F37]" />
+            <div className="flex flex-col items-center py-2 text-center text-[#2C1810] space-y-2">
+              <CheckCircle2 className="h-8 w-8 text-[#9E2A47]" />
               <p className="font-serif font-medium text-base">You are on the blessing list!</p>
-              <p className="text-xs text-[#292929] font-normal">
+              <p className="text-xs text-[#261A14] font-normal">
                 We will notify you the moment our doors open.
               </p>
             </div>
@@ -92,7 +92,7 @@ export function ComingSoon({
             <form onSubmit={handleSubmit} className="space-y-3">
               <label
                 htmlFor="notify-email"
-                className="block text-xs font-medium uppercase tracking-wider text-[#292929] text-left"
+                className="block text-xs font-medium uppercase tracking-wider text-[#261A14] text-left"
               >
                 Get notified on launch
               </label>
@@ -104,11 +104,11 @@ export function ComingSoon({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email"
-                  className="flex-1 h-11 px-4 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-sm text-[#172A40] placeholder-[#292929]/60 font-normal focus:outline-none focus:ring-2 focus:ring-[#722F37]/30"
+                  className="flex-1 h-11 px-4 rounded-xl border border-[#E6D8C0] bg-[#FFFFFF] text-sm text-[#2C1810] placeholder-[#261A14]/60 font-normal focus:outline-none focus:ring-2 focus:ring-[#9E2A47]/30"
                 />
                 <button
                   type="submit"
-                  className="h-11 px-6 rounded-xl bg-[#172A40] text-white font-medium text-sm hover:bg-[#101E2E] transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                  className="h-11 px-6 rounded-xl bg-[#2C1810] text-white font-medium text-sm hover:bg-[#3E2216] transition-all flex items-center justify-center gap-1.5 shadow-sm"
                 >
                   <Bell className="h-4 w-4" />
                   <span>Notify Me</span>
@@ -122,7 +122,7 @@ export function ComingSoon({
         <div className="mt-8 flex items-center gap-4 text-xs font-medium font-sans">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-[#172A40] hover:text-[#172A40] transition-colors"
+            className="inline-flex items-center gap-1.5 text-[#2C1810] hover:text-[#2C1810] transition-colors"
           >
             <span>Return to Home</span>
             <ArrowRight className="h-3.5 w-3.5" />

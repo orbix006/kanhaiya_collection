@@ -38,12 +38,15 @@ export function OutsideWbBanner() {
     <div
       role="region"
       aria-label="Outside West Bengal Ordering Notice"
-      className="relative z-50 w-full bg-[#172A40] border-b border-[#E5DDD0]/40 text-[#F8F5EF] font-sans print:hidden"
+      className="relative z-50 w-full bg-[#2C1810] border-b border-[#D49B38]/35 text-[#F6C463] font-sans print:hidden"
     >
-      <div className="relative mx-auto max-w-7xl px-10 sm:px-12 py-2.5 sm:py-2.5">
+      <div className="relative mx-auto max-w-7xl px-10 sm:px-12 py-2.5">
         <div className="flex flex-col items-center justify-center text-center mx-auto sm:flex-row sm:flex-wrap lg:flex-nowrap sm:items-center sm:justify-center gap-2 sm:gap-3">
-          <p className="text-xs sm:text-[13px] leading-relaxed sm:leading-snug text-[#F8F5EF] break-words">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#E5DDD0]/20 border border-[#E5DDD0]/45 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F8F5EF] mr-1.5 align-middle">
+          <p className="text-xs sm:text-[13px] leading-relaxed sm:leading-snug text-[#FAF4E8] break-words">
+            <span className="font-devanagari text-[#F6C463] mr-2 text-xs sm:text-sm">
+              राधे राधे
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#D49B38]/20 border border-[#D49B38]/45 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F6C463] mr-1.5 align-middle">
               <MapPin className="h-3 w-3 shrink-0" />
               <span>Outside West Bengal</span>
             </span>
@@ -57,7 +60,7 @@ export function OutsideWbBanner() {
             href={CONTACT_CONFIG.outsideWbWhatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 shrink-0 rounded-full bg-[#F8F5EF] hover:bg-[#E5DDD0] text-[#172A40] px-3.5 py-1.5 text-xs font-bold shadow-2xs transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 shrink-0 rounded-full bg-[#F6C463] hover:bg-[#D49B38] text-[#2C1810] px-3.5 py-1.5 text-xs font-bold shadow-2xs transition-colors whitespace-nowrap"
           >
             <MessageCircle className="h-3.5 w-3.5 shrink-0" />
             <span>Order on WhatsApp</span>
@@ -69,7 +72,7 @@ export function OutsideWbBanner() {
           onClick={handleDismiss}
           aria-label="Dismiss ordering notice"
           title="Dismiss"
-          className="absolute top-2.5 right-2.5 sm:top-1/2 sm:-translate-y-1/2 sm:right-4 p-1.5 rounded-lg text-[#E5DDD0] hover:text-[#F8F5EF] hover:bg-[#F8F5EF]/15 transition-colors cursor-pointer"
+          className="absolute top-2.5 right-2.5 sm:top-1/2 sm:-translate-y-1/2 sm:right-4 p-1.5 rounded-lg text-[#F6C463]/80 hover:text-[#FAF4E8] hover:bg-[#D49B38]/20 transition-colors cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>

@@ -683,10 +683,10 @@ export function CartView({ initialCart }: CartViewProps) {
               {cart.free_gift_name && (
                 <div className="rounded-xl bg-amber-50/90 border border-amber-200/80 px-3 py-2 text-[11px] text-[#5C3A1B] space-y-0.5">
                   <p className="font-semibold flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-[#722F37]" />
+                    <Sparkles className="h-3.5 w-3.5 text-[#9E2A47]" />
                     <span>{cart.free_gift_headline}</span>
                   </p>
-                  <p className="text-[11px] text-[#292929]">
+                  <p className="text-[11px] text-[#261A14]">
                     {cart.free_gift_name}
                     {cart.prepaid_extra_percent > 0 ? ` + Extra ${cart.prepaid_extra_percent}% off` : ""} at checkout.
                   </p>
@@ -759,11 +759,11 @@ export function CartView({ initialCart }: CartViewProps) {
                                 type="button"
                                 disabled={isApplyingCoupon}
                                 onClick={() => void applyCodeDirect(chip.code)}
-                                className="inline-flex items-center gap-1 rounded-full bg-[#F8F5EF] hover:bg-[#F5E7C6] border border-[#722F37]/40 px-2.5 py-1 text-[11px] font-semibold text-[#172A40] transition-colors cursor-pointer disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-full bg-[#FAF4E8] hover:bg-[#F5E7C6] border border-[#9E2A47]/40 px-2.5 py-1 text-[11px] font-semibold text-[#2C1810] transition-colors cursor-pointer disabled:opacity-50"
                               >
-                                <Tag className="h-3 w-3 text-[#722F37]" />
+                                <Tag className="h-3 w-3 text-[#9E2A47]" />
                                 <span>Apply {chip.code}</span>
-                                <span className="text-[10px] text-[#722F37]">({chip.percent}% off)</span>
+                                <span className="text-[10px] text-[#9E2A47]">({chip.percent}% off)</span>
                               </button>
                             ) : (
                               <button

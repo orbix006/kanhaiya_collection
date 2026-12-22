@@ -131,27 +131,27 @@ export function LocationModal() {
       aria-labelledby="location-dialog-title"
       className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-black/35 backdrop-blur-xs animate-in fade-in duration-200 font-sans"
     >
-      <div className="relative w-full max-w-md bg-[#FFFFFF] border border-[#E5DDD0] rounded-2xl shadow-2xl p-5 sm:p-7 max-h-[90vh] overflow-y-auto text-[#172A40]">
+      <div className="relative w-full max-w-md bg-[#FFFFFF] border border-[#E6D8C0] rounded-2xl shadow-2xl p-5 sm:p-7 max-h-[90vh] overflow-y-auto text-[#2C1810]">
         {/* Close Button */}
         <button
           type="button"
           onClick={closeModal}
           aria-label="Close location modal"
-          className="absolute top-4 right-4 p-2 rounded-full text-[#292929] hover:text-[#172A40] hover:bg-[#E5DDD0] transition-colors"
+          className="absolute top-4 right-4 p-2 rounded-full text-[#261A14] hover:text-[#2C1810] hover:bg-[#E6D8C0] transition-colors"
         >
           <X className="h-5 w-5" />
         </button>
 
         {/* Header Icon */}
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E5DDD0] to-[#E5DDD0] ring-1 ring-[#722F37]/30 text-[#722F37] mb-4">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E6D8C0] to-[#E6D8C0] ring-1 ring-[#9E2A47]/30 text-[#9E2A47] mb-4">
           <MapPin className="h-6 w-6" />
         </div>
 
         {/* Heading & Supporting text */}
-        <h2 id="location-dialog-title" className="font-serif text-2xl font-semibold tracking-tight text-[#172A40]">
+        <h2 id="location-dialog-title" className="font-serif text-2xl font-semibold tracking-tight text-[#2C1810]">
           {isFirstVisitPrompt ? "Where are you located?" : "Your Location"}
         </h2>
-        <p className="mt-1.5 text-xs sm:text-sm text-[#292929] leading-relaxed font-normal">
+        <p className="mt-1.5 text-xs sm:text-sm text-[#261A14] leading-relaxed font-normal">
           {isFirstVisitPrompt
             ? "Allow location access to help us provide a better shopping experience."
             : "Select your delivery location to explore regional availability and offerings."}
@@ -159,12 +159,12 @@ export function LocationModal() {
 
         {/* Active Location Display if set */}
         {location && (
-          <div className="mt-4 p-3 rounded-xl bg-[#E5DDD0] border border-[#E5DDD0] flex items-center justify-between text-xs text-[#172A40]">
+          <div className="mt-4 p-3 rounded-xl bg-[#E6D8C0] border border-[#E6D8C0] flex items-center justify-between text-xs text-[#2C1810]">
             <div className="flex items-center gap-2">
-              <span className="text-[#722F37] font-medium">Active:</span>
+              <span className="text-[#9E2A47] font-medium">Active:</span>
               <span className="font-medium truncate max-w-[220px]">{location}</span>
             </div>
-            <Check className="h-4 w-4 text-[#722F37]" />
+            <Check className="h-4 w-4 text-[#9E2A47]" />
           </div>
         )}
 
@@ -186,7 +186,7 @@ export function LocationModal() {
             type="button"
             onClick={handleUseCurrentLocation}
             disabled={isDetecting}
-            className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-[#172A40] text-white font-medium text-sm hover:bg-[#101E2E] active:bg-[#9E690F] transition-all disabled:opacity-60 shadow-xs"
+            className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2C1810] text-white font-medium text-sm hover:bg-[#3E2216] active:bg-[#9E690F] transition-all disabled:opacity-60 shadow-xs"
           >
             {isDetecting ? (
               <>
@@ -206,7 +206,7 @@ export function LocationModal() {
             <button
               type="button"
               onClick={() => setShowManualInput(true)}
-              className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-[#172A40] font-medium text-sm hover:bg-[#E5DDD0] hover:border-[#722F37]/50 transition-all"
+              className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl border border-[#E6D8C0] bg-[#FFFFFF] text-[#2C1810] font-medium text-sm hover:bg-[#E6D8C0] hover:border-[#9E2A47]/50 transition-all"
             >
               <span>Enter Location Manually</span>
             </button>
@@ -218,12 +218,12 @@ export function LocationModal() {
               <div className="text-left">
                 <label
                   htmlFor="manual-location-input"
-                  className="block text-[11px] font-medium uppercase tracking-wider text-[#292929] mb-1.5"
+                  className="block text-[11px] font-medium uppercase tracking-wider text-[#261A14] mb-1.5"
                 >
                   Enter your city, area or pincode
                 </label>
                 <div className="relative">
-                  <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#292929]/70" />
+                  <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#261A14]/70" />
                   <input
                     id="manual-location-input"
                     type="text"
@@ -231,7 +231,7 @@ export function LocationModal() {
                     value={manualInput}
                     onChange={(e) => setManualInput(e.target.value)}
                     placeholder="e.g. Noida, Delhi, or 201301"
-                    className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-sm text-[#172A40] placeholder-[#292929]/60 font-normal focus:outline-none focus:ring-2 focus:ring-[#722F37]/30"
+                    className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-[#E6D8C0] bg-[#FFFFFF] text-sm text-[#2C1810] placeholder-[#261A14]/60 font-normal focus:outline-none focus:ring-2 focus:ring-[#9E2A47]/30"
                   />
                 </div>
               </div>
@@ -246,7 +246,7 @@ export function LocationModal() {
                 <button
                   type="button"
                   onClick={() => setShowManualInput(false)}
-                  className="px-4 h-11 rounded-xl border border-[#E5DDD0] text-xs font-medium text-[#292929] hover:bg-[#E5DDD0]"
+                  className="px-4 h-11 rounded-xl border border-[#E6D8C0] text-xs font-medium text-[#261A14] hover:bg-[#E6D8C0]"
                 >
                   Cancel
                 </button>
