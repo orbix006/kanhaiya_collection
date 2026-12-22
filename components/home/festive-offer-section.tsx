@@ -6,7 +6,7 @@ import Image from "next/image";
 import { FestiveOffer, Product, Category } from "@/lib/store";
 import type { FestiveCampaign } from "@/lib/data/cms";
 import { HorizontalProductRow } from "@/components/ui/horizontal-product-row";
-import { ArrowRight, Flame, ChevronLeft, ChevronRight, Pause, Play, Sparkles } from "lucide-react";
+import { ArrowRight, Flame, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { isAmbientBgEnabled } from "@/lib/ambient-config";
 
 interface FestiveOfferSectionProps {
@@ -182,9 +182,9 @@ export function FestiveOfferSection({
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+      <div className="container mx-auto max-w-7xl px-2.5 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
         {/* Ivory White × Temple Gold × Tilak Maroon Editorial Campaign Showcase */}
-        <div className="rounded-3xl border border-[#E6D8C0] bg-[#FFFFFF]/95 p-4 sm:p-8 lg:p-10 shadow-[0_8px_30px_rgba(41,32,29,0.05)] space-y-6 sm:space-y-8 transition-all duration-300">
+        <div className="rounded-3xl border border-[#E6D8C0] bg-[#FFFFFF]/95 p-2.5 sm:p-8 lg:p-10 shadow-[0_8px_30px_rgba(41,32,29,0.05)] space-y-5 sm:space-y-8 transition-all duration-300">
           {/* Header Bar */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#E6D8C0]">
             <div>
@@ -227,7 +227,7 @@ export function FestiveOfferSection({
             <div className="flex items-center gap-3 shrink-0">
               {/* Slideshow Controls (rendered if multiple campaigns) */}
               {activeCampaigns.length > 1 && (
-                <div className="flex items-center gap-1 bg-[#FAF4E8] p-1 rounded-xl border border-[#E6D8C0]">
+                <div className="flex items-center gap-3 bg-[#FAF4E8] px-3 py-1.5 rounded-xl border border-[#E6D8C0]">
                   <button
                     type="button"
                     onClick={handlePrev}
@@ -235,15 +235,6 @@ export function FestiveOfferSection({
                     className="p-1.5 rounded-lg text-[#2C1810] hover:bg-white hover:text-[#2C1810] transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsPaused(!isPaused)}
-                    aria-label={isPaused ? "Resume slideshow" : "Pause slideshow"}
-                    className="p-1.5 rounded-lg text-[#2C1810] hover:bg-white hover:text-[#2C1810] transition-colors cursor-pointer"
-                    title={isPaused ? "Resume rotation" : "Pause rotation"}
-                  >
-                    {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
                   </button>
                   <button
                     type="button"
@@ -274,7 +265,7 @@ export function FestiveOfferSection({
 
             if (bannerImageUrl) {
               return (
-                <div className="group/banner relative w-full aspect-[16/9] sm:aspect-[21/9] lg:aspect-[24/9] min-h-[180px] max-h-[340px] rounded-2xl overflow-hidden border border-[#9E2A47]/35 shadow-sm bg-[#2C1810]">
+                <div className="group/banner relative w-full h-[300px] sm:h-[380px] lg:h-[440px] rounded-2xl overflow-hidden border border-[#9E2A47]/35 shadow-sm bg-[#2C1810]">
                   <Image
                     src={bannerImageUrl}
                     alt={currentCampaign.name}
@@ -285,17 +276,17 @@ export function FestiveOfferSection({
                       bannerImageUrl.startsWith("http") ||
                       bannerImageUrl.startsWith("data:")
                     }
-                    className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/banner:scale-[1.02]"
+                    className="w-full h-full object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/banner:scale-[1.02]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#2C1810]/85 via-[#2C1810]/30 to-transparent pointer-events-none" />
-                  <div className="absolute bottom-3 left-4 right-4 sm:bottom-5 sm:left-6 sm:right-6 text-white flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                  <div className="absolute bottom-3 left-3.5 right-3.5 sm:bottom-6 sm:left-6 sm:right-6 text-white flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                     <div>
                       {discountValue > 0 && (
-                        <span className="inline-block px-3 py-1 rounded-full bg-[#2C1810] border border-[#9E2A47]/50 text-[#FAF4E8] font-sans text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1.5 shadow-sm">
+                        <span className="inline-block px-3 py-1.5 rounded-full bg-[#2C1810]/90 border border-[#9E2A47]/50 text-[#FAF4E8] font-sans text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1.5 shadow-sm">
                           Special -{discountValue}% Off Selected Items
                         </span>
                       )}
-                      <h3 className="font-serif text-base sm:text-2xl font-medium tracking-tight text-[#FAF4E8]">
+                      <h3 className="font-serif text-lg sm:text-2xl lg:text-3xl leading-tight font-medium tracking-tight text-[#FAF4E8]">
                         {currentCampaign.name}
                       </h3>
                     </div>

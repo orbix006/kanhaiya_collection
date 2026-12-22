@@ -9,7 +9,6 @@ import {
   User as UserIcon,
   LogOut,
   ShoppingBag,
-  Menu,
   X,
   ChevronDown,
   Sparkles,
@@ -170,10 +169,11 @@ export function Header({
     };
   }, []);
 
-  // Broadcast mobile drawer state so floating WhatsApp widget stays hidden while drawer is open
+  // Broadcast mobile drawer state & lock body scroll while drawer is open
   React.useEffect(() => {
     if (typeof document !== "undefined") {
       document.body.dataset.mobileDrawerOpen = mobileMenuOpen ? "true" : "false";
+      document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
     }
     if (typeof window !== "undefined") {
       window.dispatchEvent(
@@ -183,6 +183,7 @@ export function Header({
     return () => {
       if (typeof document !== "undefined") {
         document.body.dataset.mobileDrawerOpen = "false";
+        document.body.style.overflow = "";
       }
       if (typeof window !== "undefined") {
         window.dispatchEvent(
@@ -445,7 +446,23 @@ export function Header({
                 aria-expanded={mobileMenuOpen}
                 className="flex md:hidden h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center -ml-1 rounded-xl text-[#2C1810] hover:bg-[#E6D8C0] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
               >
-                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                <span className="flex flex-col items-center justify-center gap-[5px] w-5 h-5" aria-hidden="true">
+                  <span
+                    className={`bg-[#2C1810] h-[2px] w-5 rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      mobileMenuOpen ? "translate-y-[7px] rotate-45" : ""
+                    }`}
+                  />
+                  <span
+                    className={`bg-[#2C1810] h-[2px] w-5 rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      mobileMenuOpen ? "opacity-0 scale-x-0" : ""
+                    }`}
+                  />
+                  <span
+                    className={`bg-[#2C1810] h-[2px] w-5 rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      mobileMenuOpen ? "-translate-y-[7px] -rotate-45" : ""
+                    }`}
+                  />
+                </span>
               </button>
 
               <Link
@@ -1083,44 +1100,61 @@ export function Header({
         </div>
       </header>
 
-      {/* MOBILE NAVIGATION DRAWER (Clean Slide-up Drawer without removed items) */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+      {/* MOBILE NAVIGATION DRAWER (Always mounted, GPU-animated slide-in drawer) */}
+      <div
+        onClick={() => setMobileMenuOpen(false)}
+        aria-hidden={!mobileMenuOpen}
+        className={`fixed inset-0 z-40 md:hidden bg-[#2C1810]/45 backdrop-blur-[2px] transition-opacity duration-300 ease-out ${
+          mobileMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+      />
+      <aside
+        aria-label="Mobile Navigation Drawer"
+        aria-hidden={!mobileMenuOpen}
+        className={`fixed top-0 left-0 z-50 md:hidden h-dvh w-[84vw] max-w-[340px] bg-[#FAF4E8] border-r border-[#D49B38]/35 shadow-2xl overflow-y-auto overscroll-contain px-5 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+          mobileMenuOpen ? "translate-x-0 pointer-events-auto" : "-translate-x-full pointer-events-none"
+        }`}
+      >
+        <div className="mb-4 flex items-start justify-between border-b border-[#D49B38]/35 pb-3">
+          <div className="flex flex-col">
+            <span className="font-serif text-lg font-bold text-[#2C1810] leading-tight">
+              {t("brand.name")}
+            </span>
+            <span className="font-devanagari text-xs tracking-normal text-[#9E2A47] font-medium mt-0.5">
+              आओ ठाकुरजी करें श्रृंगार
+            </span>
+          </div>
           <button
             type="button"
-            aria-label={t("header.toggleMenuAria")}
+            aria-label={t("header.closeMenu")}
             onClick={() => setMobileMenuOpen(false)}
-            className="fixed inset-0 bg-[#23150C]/45 backdrop-blur-[2px] animate-in fade-in duration-200"
-          />
-          <div className="relative z-10 w-full rounded-t-3xl border-t border-[#E6D8C0] bg-white px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-h-[82dvh] overflow-y-auto overscroll-contain shadow-[0_-12px_40px_rgba(35,21,12,0.22)] animate-in slide-in-from-bottom duration-250">
-            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[#D7C7AE]" />
-            <div className="mb-3 flex items-center justify-between border-b border-[#E6D8C0] pb-2.5">
-              <span className="font-serif text-base font-bold text-[#2C1810]">
-                {t("brand.name")}
-              </span>
-              <button
-                type="button"
-                aria-label={t("header.closeMenu")}
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E6D8C0] text-[#2C1810] hover:bg-[#FAF4E8] cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D49B38]/40 bg-white/70 text-[#2C1810] hover:bg-white transition-colors cursor-pointer shrink-0"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
 
-            <nav aria-label="Mobile Navigation" className="flex flex-col gap-2 font-sans">
-              <Link
-                href="/"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`text-base font-medium py-1.5 rounded-md transition-colors ${
-                  isForYouActive ? "text-[#9E2A47]" : "text-[#2C1810] hover:text-[#2C1810]"
-                }`}
-              >
-                {t("header.forYouMobile")}
-              </Link>
+        <nav aria-label="Mobile Navigation" className="flex flex-col gap-2 font-sans">
+          <Link
+            href="/"
+            onClick={() => setMobileMenuOpen(false)}
+            style={{ transitionDelay: mobileMenuOpen ? "40ms" : "0ms" }}
+            className={`text-base font-medium py-1.5 rounded-md transition-all duration-300 ${
+              mobileMenuOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-3"
+            } ${
+              isForYouActive ? "text-[#9E2A47]" : "text-[#2C1810] hover:text-[#9E2A47]"
+            }`}
+          >
+            {t("header.forYouMobile")}
+          </Link>
 
-              {/* Mobile Categories Accordion */}
-              <div className="py-2 border-t border-[#E6D8C0]">
+          {/* Mobile Categories Accordion */}
+          <div
+            style={{ transitionDelay: mobileMenuOpen ? "80ms" : "0ms" }}
+            className={`py-2 border-t border-[#D49B38]/35 transition-all duration-300 ${
+              mobileMenuOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-3"
+            }`}
+          >
                 <div className="flex items-center justify-between py-1">
                   <button
                     type="button"
@@ -1246,7 +1280,10 @@ export function Header({
               <Link
                 href={myOrdersHref}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`text-base font-medium py-1.5 rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47] ${
+                style={{ transitionDelay: mobileMenuOpen ? "120ms" : "0ms" }}
+                className={`text-base font-medium py-1.5 rounded-md transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47] ${
+                  mobileMenuOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-3"
+                } ${
                   isOrdersActive ? "text-[#9E2A47]" : "text-[#261A14] hover:text-[#2C1810]"
                 }`}
               >
@@ -1256,12 +1293,20 @@ export function Header({
               <Link
                 href="/shop"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-base font-medium text-[#261A14] hover:text-[#2C1810] py-1.5 transition-colors"
+                style={{ transitionDelay: mobileMenuOpen ? "160ms" : "0ms" }}
+                className={`text-base font-medium text-[#261A14] hover:text-[#2C1810] py-1.5 transition-all duration-300 ${
+                  mobileMenuOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-3"
+                }`}
               >
                 {t("header.allOfferings")}
               </Link>
 
-              <div className="pt-3 border-t border-[#E6D8C0] flex flex-col gap-3">
+              <div
+                style={{ transitionDelay: mobileMenuOpen ? "200ms" : "0ms" }}
+                className={`pt-3 border-t border-[#D49B38]/35 flex flex-col gap-3 transition-all duration-300 ${
+                  mobileMenuOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-3"
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => {
@@ -1332,9 +1377,7 @@ export function Header({
                 )}
               </div>
             </nav>
-          </div>
-        </div>
-      )}
+      </aside>
 
     </>
   );
