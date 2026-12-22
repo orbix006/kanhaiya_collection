@@ -21,8 +21,6 @@ import { DeitySizeStrip } from "@/components/home/deity-size-strip";
 import { ArtisanTrustSection } from "@/components/home/artisan-trust-section";
 import { getActiveShringarCombos } from "@/lib/data/shringar-combos";
 import { getActiveStoreReels } from "@/lib/data/store-reels";
-import { getPublishedSevaEvents } from "@/lib/data/seva-events";
-import { UpcomingUtsavsStrip } from "@/components/home/upcoming-utsavs-strip";
 import { FestiveOfferSection } from "@/components/home/festive-offer-section";
 import { Testimonials } from "@/components/home/testimonials-section";
 import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
@@ -58,7 +56,6 @@ export default async function HomePage() {
     festiveCampaigns,
     shringarCombos,
     storeReels,
-    sevaEvents,
   ] = await Promise.all([
     getActiveBanners(),
     getActiveCategories(),
@@ -68,7 +65,6 @@ export default async function HomePage() {
     getActiveFestiveCampaigns(),
     getActiveShringarCombos(),
     getActiveStoreReels(),
-    getPublishedSevaEvents(),
   ]);
 
   const testimonials = readTestimonialsJson();
@@ -136,11 +132,6 @@ export default async function HomePage() {
       {/* 7. Watch & Shop 9:16 Reels Carousel */}
       <RevealOnScroll delayMs={70}>
         <WatchAndShopReels reels={storeReels} />
-      </RevealOnScroll>
-
-      {/* 8. Upcoming Utsavs & Annual Seva Calendar Preview */}
-      <RevealOnScroll delayMs={85}>
-        <UpcomingUtsavsStrip events={sevaEvents} />
       </RevealOnScroll>
 
       <RevealOnScroll delayMs={100}>

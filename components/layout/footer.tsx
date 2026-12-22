@@ -162,6 +162,14 @@ export async function Footer() {
                     Seva Calendar
                   </Link>
                 </li>
+                <li>
+                  <Link
+                    href="/my-account/orders"
+                    className="hover:text-[#FAF4E8] transition-colors inline-block"
+                  >
+                    My Orders
+                  </Link>
+                </li>
               </ul>
             </div>
 

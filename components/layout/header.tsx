@@ -400,8 +400,10 @@ export function Header({
   }, [avatarUrl]);
 
   const isForYouActive = pathname === "/";
+  const isGiftsActive = pathname.startsWith("/gifts");
   const isCategoriesActive =
     pathname.startsWith("/categories") || pathname.startsWith("/shop");
+  const isSevaCalendarActive = pathname.startsWith("/seva-calendar");
   const isToolsActive =
     pathname.startsWith("/size-finder") ||
     pathname.startsWith("/poshak-builder") ||
@@ -495,7 +497,17 @@ export function Header({
                   {t("header.forYou")}
                 </Link>
 
-                {/* 2. Categories Dropdown */}
+                {/* 2. Gift Items (opens in new tab) */}
+                <Link
+                  href="/gifts"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={navLinkClass(isGiftsActive)}
+                >
+                  Gift Items
+                </Link>
+
+                {/* 3. Categories Dropdown */}
                 <div
                   ref={categoriesDropdownRef}
                   className="relative py-2"
@@ -651,7 +663,15 @@ export function Header({
                   </div>
                 </div>
 
-                {/* 3. My Orders */}
+                {/* 4. Seva Calendar */}
+                <Link
+                  href="/seva-calendar"
+                  className={navLinkClass(isSevaCalendarActive)}
+                >
+                  Seva Calendar
+                </Link>
+
+                {/* 5. My Orders */}
                 <Link href={myOrdersHref} className={navLinkClass(isOrdersActive)}>
                   {t("header.myOrders")}
                 </Link>
@@ -1155,6 +1175,21 @@ export function Header({
             {t("header.forYouMobile")}
           </Link>
 
+          <Link
+            href="/gifts"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setMobileMenuOpen(false)}
+            style={{ transitionDelay: mobileMenuOpen ? "60ms" : "0ms" }}
+            className={`text-base font-medium py-1.5 rounded-md transition-all duration-300 ${
+              mobileMenuOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-3"
+            } ${
+              isGiftsActive ? "text-[#9E2A47]" : "text-[#2C1810] hover:text-[#9E2A47]"
+            }`}
+          >
+            Gift Items
+          </Link>
+
           {/* Mobile Categories Accordion */}
           <div
             style={{ transitionDelay: mobileMenuOpen ? "80ms" : "0ms" }}
@@ -1285,6 +1320,19 @@ export function Header({
               </div>
 
               <Link
+                href="/seva-calendar"
+                onClick={() => setMobileMenuOpen(false)}
+                style={{ transitionDelay: mobileMenuOpen ? "100ms" : "0ms" }}
+                className={`text-base font-medium py-1.5 rounded-md transition-all duration-300 ${
+                  mobileMenuOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-3"
+                } ${
+                  isSevaCalendarActive ? "text-[#9E2A47]" : "text-[#2C1810] hover:text-[#9E2A47]"
+                }`}
+              >
+                Seva Calendar
+              </Link>
+
+              <Link
                 href={myOrdersHref}
                 onClick={() => setMobileMenuOpen(false)}
                 style={{ transitionDelay: mobileMenuOpen ? "120ms" : "0ms" }}
@@ -1306,17 +1354,6 @@ export function Header({
                 }`}
               >
                 {t("header.allOfferings")}
-              </Link>
-
-              <Link
-                href="/seva-calendar"
-                onClick={() => setMobileMenuOpen(false)}
-                style={{ transitionDelay: mobileMenuOpen ? "180ms" : "0ms" }}
-                className={`text-base font-semibold text-[#9E2A47] hover:text-[#2C1810] py-1.5 transition-all duration-300 ${
-                  mobileMenuOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-3"
-                }`}
-              >
-                Seva Calendar
               </Link>
 
               <div
