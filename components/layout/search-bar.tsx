@@ -195,7 +195,7 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
   return (
     <div
       ref={containerRef}
-      className={`relative font-sans ${isMobile ? "w-full" : "w-full"}`}
+      className={`relative z-[60] font-sans ${isMobile ? "w-full" : "w-full"}`}
     >
       {/* Search Input Container */}
       <form
@@ -260,7 +260,7 @@ export function SearchBar({ isMobile = false, autoFocus = false, onNavigate }: S
 
       {/* Live Search Results Dropdown */}
       {showDropdown && (
-        <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white border border-[#E6D8C0] rounded-2xl shadow-xl overflow-hidden p-3 animate-in fade-in-50 slide-in-from-top-1 duration-150 max-h-[75vh] overflow-y-auto font-sans">
+        <div className="absolute top-full left-0 right-0 mt-2 z-[70] bg-[#FFFDF8] border border-[#E6D8C0] rounded-2xl shadow-xl overflow-hidden p-3 animate-in fade-in-50 slide-in-from-top-1 duration-150 max-h-[75vh] overflow-y-auto font-sans">
           {isSearching ? (
             showDelayedSkeleton ? (
               <SearchDropdownSkeleton />

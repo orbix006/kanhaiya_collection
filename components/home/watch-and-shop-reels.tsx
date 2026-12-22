@@ -139,7 +139,7 @@ function ReelSlide({
         muted
         loop={shouldLoop}
         playsInline
-        preload={isActive ? "auto" : "metadata"}
+        preload={isActive ? "metadata" : "none"}
         onLoadedData={(e) => {
           if (isActive && isInViewport && !userPausedRef.current && e.currentTarget.paused) {
             attemptMutedPlay(e.currentTarget);

@@ -26,8 +26,7 @@ import { Testimonials } from "@/components/home/testimonials-section";
 import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 import { getServerI18n } from "@/lib/i18n/server";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0; // Dynamic server rendering for live admin updates
+export const revalidate = 60;
 
 export async function generateMetadata() {
   const { t } = await getServerI18n();

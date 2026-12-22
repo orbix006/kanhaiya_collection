@@ -5,11 +5,12 @@ import { usePathname } from "next/navigation";
 
 const INTRO_COMPLETE_EVENT = "kc-intro-complete";
 const SESSION_STORAGE_KEY = "kc_intro_shown";
-const DISPLAY_DURATION_MS = 5000;
-const FADE_DURATION_MS = 450;
+const SPLASH_SEEN_KEY = "kc_splash_seen";
+const DISPLAY_DURATION_MS = 450;
+const FADE_DURATION_MS = 250;
 const COMPLETE_MS = DISPLAY_DURATION_MS + FADE_DURATION_MS;
-const REDUCED_EXIT_MS = 250;
-const REDUCED_COMPLETE_MS = 500;
+const REDUCED_EXIT_MS = 150;
+const REDUCED_COMPLETE_MS = 300;
 
 declare global {
   interface Window {
@@ -41,7 +42,8 @@ export function CinematicLoader() {
     try {
       alreadyShownInSession =
         typeof window !== "undefined" &&
-        window.sessionStorage.getItem(SESSION_STORAGE_KEY) === "1";
+        (window.sessionStorage.getItem(SESSION_STORAGE_KEY) === "1" ||
+          window.sessionStorage.getItem(SPLASH_SEEN_KEY) === "1");
     } catch {
       alreadyShownInSession = false;
     }
@@ -63,17 +65,11 @@ export function CinematicLoader() {
     const effectiveExitDelay = prefersReducedMotion ? REDUCED_EXIT_MS : DISPLAY_DURATION_MS;
     const effectiveDoneDelay = prefersReducedMotion ? REDUCED_COMPLETE_MS : COMPLETE_MS;
 
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    const prevBodyOverflow = document.body.style.overflow;
-    if (!prefersReducedMotion) {
-      document.documentElement.style.overflow = "hidden";
-      document.body.style.overflow = "hidden";
-    }
-
     const markIntroShown = () => {
       hasPlayedForDocumentLoad = true;
       try {
         window.sessionStorage.setItem(SESSION_STORAGE_KEY, "1");
+        window.sessionStorage.setItem(SPLASH_SEEN_KEY, "1");
       } catch {
         // Ignore storage quota / privacy mode restrictions
       }
@@ -82,8 +78,6 @@ export function CinematicLoader() {
     const exitTimer = window.setTimeout(() => {
       markIntroShown();
       setIsExiting(true);
-      document.documentElement.style.overflow = prevHtmlOverflow;
-      document.body.style.overflow = prevBodyOverflow;
     }, effectiveExitDelay);
 
     const completeTimer = window.setTimeout(() => {
@@ -96,8 +90,6 @@ export function CinematicLoader() {
     return () => {
       window.clearTimeout(exitTimer);
       window.clearTimeout(completeTimer);
-      document.documentElement.style.overflow = prevHtmlOverflow;
-      document.body.style.overflow = prevBodyOverflow;
       window.__kcIntroActive = false;
     };
   }, [isAdminRoute]);

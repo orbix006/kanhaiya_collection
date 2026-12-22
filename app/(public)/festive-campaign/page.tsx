@@ -10,7 +10,7 @@ import {
 import { getActiveFestiveCampaigns } from "@/lib/data/cms";
 import { FestiveOfferSection } from "@/components/home/festive-offer-section";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Festive Campaign | Kanhaiya Collection",

@@ -5,7 +5,7 @@ import { getSevaCalendarData } from "@/lib/catalog/collections.server";
 import { getPublishedSevaEvents } from "@/lib/data/seva-events";
 import { SevaCalendarClient } from "@/components/seva-calendar/seva-calendar-client";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Calendar | Kanhaiya Collection",

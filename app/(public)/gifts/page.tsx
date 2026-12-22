@@ -7,7 +7,7 @@ import { getActiveShringarCombos } from "@/lib/data/shringar-combos";
 import { ProductCard } from "@/components/ui/product-card";
 import { CONTACT_CONFIG } from "@/lib/constants";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Gift Items & Sacred Shringar Sets | Kanhaiya Collection",

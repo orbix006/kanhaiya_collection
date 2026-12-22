@@ -868,7 +868,7 @@ export function Header({
         {searchOpen && (
           <div
             ref={searchPanelRef}
-            className="border-t border-[#E6D8C0] bg-white/98 backdrop-blur-md py-3 px-3 sm:px-6 shadow-[0_14px_34px_rgba(44,29,19,0.08)] animate-in fade-in slide-in-from-top-1 duration-150"
+            className="relative z-[60] overflow-visible border-t border-[#E6D8C0] bg-white/98 backdrop-blur-md py-3 px-3 sm:px-6 shadow-[0_14px_34px_rgba(44,29,19,0.08)] animate-in fade-in slide-in-from-top-1 duration-150"
           >
             <div className="container mx-auto max-w-2xl flex items-center gap-2.5">
               <div className="flex-1 min-w-0">
@@ -887,7 +887,7 @@ export function Header({
         )}
         {/* SECOND ROW: Fabindia-Style Category Bar + Full-Width 4-Column Mega-Menu (Desktop & Tablet) */}
         <div
-          className="hidden md:block relative border-t border-[#E6D8C0]/75 bg-[#FAF4E8]"
+          className="hidden md:block relative z-20 border-t border-[#E6D8C0]/75 bg-[#FAF4E8]"
           onMouseLeave={scheduleMegaClose}
         >
           <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

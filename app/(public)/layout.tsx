@@ -16,6 +16,7 @@ import { WhatsAppStickyButton } from "@/components/layout/whatsapp-sticky-button
 import { CartToast } from "@/components/cart/cart-toast";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { WelcomeConnectModal } from "@/components/layout/welcome-connect-modal";
+import { ScrollToTop } from "@/components/layout/scroll-to-top";
 import { CartProvider } from "@/components/cart/cart-context";
 import { LovedProductsProvider } from "@/components/loved/loved-context";
 import { getCartUserId, getUserCart } from "@/lib/data/cart";
@@ -188,6 +189,7 @@ export default async function PublicLayout({
             <div
               className="relative flex min-h-dvh flex-col bg-transparent text-foreground w-full max-w-full overflow-x-clip"
             >
+              <ScrollToTop />
               {ambientEnabled ? (
                 <AmbientBackground
                   initialCalmMode={initialCalmMode}

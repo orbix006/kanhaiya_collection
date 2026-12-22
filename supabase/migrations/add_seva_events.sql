@@ -23,6 +23,18 @@ create table if not exists public.seva_events (
   created_at             timestamptz not null default now()
 );
 
+-- Ensure columns exist if an older public.seva_events table was already present
+alter table public.seva_events add column if not exists end_date date;
+alter table public.seva_events add column if not exists event_type text not null default 'utsav';
+alter table public.seva_events add column if not exists short_note text;
+alter table public.seva_events add column if not exists discount_label text;
+alter table public.seva_events add column if not exists discount_code text;
+alter table public.seva_events add column if not exists offer_valid_until date;
+alter table public.seva_events add column if not exists linked_collection_slug text;
+alter table public.seva_events add column if not exists is_featured boolean not null default false;
+alter table public.seva_events add column if not exists is_published boolean not null default true;
+alter table public.seva_events add column if not exists created_at timestamptz not null default now();
+
 create index if not exists idx_seva_events_published_date
   on public.seva_events(is_published, event_date asc);
 

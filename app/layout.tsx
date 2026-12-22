@@ -72,7 +72,7 @@ export default async function RootLayout({
     <html
       lang="en"
       translate="no"
-      className="h-full antialiased"
+      className="antialiased"
       suppressHydrationWarning
     >
       <head>
@@ -86,7 +86,7 @@ export default async function RootLayout({
         <link rel="preload" as="image" href="/logo.png" fetchPriority="high" />
       </head>
       <body
-        className="min-h-full flex flex-col font-sans bg-background text-foreground font-normal"
+        className="min-h-dvh flex flex-col font-sans bg-background text-foreground font-normal"
         suppressHydrationWarning
       >
         <PushpaVarsha />

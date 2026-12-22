@@ -58,11 +58,25 @@ export async function getPublishedSevaEvents(): Promise<SevaEvent[]> {
   if (!isSupabaseConfigured) return [];
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    const primary = await supabase
       .from("seva_events")
-      .select("*")
+      .select(
+        "id, title, event_date, end_date, event_type, short_note, discount_label, discount_code, offer_valid_until, linked_collection_slug, is_featured, is_published, created_at"
+      )
       .eq("is_published", true)
       .order("event_date", { ascending: true });
+
+    let data: any[] | null = primary.data;
+    let error = primary.error;
+
+    if (error && String(error.code) === "42703") {
+      const fallback = await supabase
+        .from("seva_events")
+        .select("*")
+        .order("event_date", { ascending: true });
+      data = fallback.data;
+      error = fallback.error;
+    }
 
     if (error) {
       if (!isSevaTableMissingError(error)) {
@@ -101,7 +115,9 @@ export async function getAllSevaEventsAdmin(): Promise<{
 
     const { data, error } = await client
       .from("seva_events")
-      .select("*")
+      .select(
+        "id, title, event_date, end_date, event_type, short_note, discount_label, discount_code, offer_valid_until, linked_collection_slug, is_featured, is_published, created_at"
+      )
       .order("event_date", { ascending: true });
 
     if (error) {

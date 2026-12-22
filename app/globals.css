@@ -272,7 +272,7 @@ html[lang="hi"] h3 {
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 @keyframes luxury-page-fade-up {
