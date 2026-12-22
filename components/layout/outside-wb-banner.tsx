@@ -38,7 +38,7 @@ export function OutsideWbBanner() {
     <div
       role="region"
       aria-label="Outside West Bengal Ordering Notice"
-      className="relative z-50 w-full bg-[#2C1810] border-b border-[#D49B38]/35 text-[#F6C463] font-sans print:hidden"
+      className="relative z-30 w-full bg-[#2C1810] border-b border-[#D49B38]/35 text-[#F6C463] font-sans print:hidden"
     >
       <div className="relative mx-auto max-w-7xl px-10 sm:px-12 py-2.5">
         <div className="flex flex-col items-center justify-center text-center mx-auto sm:flex-row sm:flex-wrap lg:flex-nowrap sm:items-center sm:justify-center gap-2 sm:gap-3">

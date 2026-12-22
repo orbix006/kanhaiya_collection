@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { MapPin, Phone, MessageCircle, X, ArrowUpRight, Sparkles } from "lucide-react";
 import { CONTACT_CONFIG } from "@/lib/constants";
@@ -115,7 +116,7 @@ export function WelcomeConnectModal() {
     };
   }, [isOpen, handleClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
   const connectChannels = [
     {
@@ -164,17 +165,17 @@ export function WelcomeConnectModal() {
     },
   ];
 
-  return (
+  return createPortal(
     <div
-      className={`fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6 transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      className={`fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         isVisible ? "opacity-100" : "opacity-0"
       }`}
     >
-      {/* Refined Blurred Backdrop */}
+      {/* Click-outside Backdrop */}
       <div
         onClick={handleClose}
         aria-hidden="true"
-        className="absolute inset-0 bg-[#1C120C]/55 backdrop-blur-xs"
+        className="absolute inset-0"
       />
 
       {/* Popup Dialog */}
@@ -183,7 +184,7 @@ export function WelcomeConnectModal() {
         aria-modal="true"
         aria-labelledby="welcome-connect-heading"
         aria-describedby="welcome-connect-subtitle"
-        className={`relative z-10 w-full max-w-md rounded-3xl bg-[#FFFFFF] border border-[#E6D8C0] shadow-[0_24px_64px_rgba(28,18,12,0.32)] overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative z-10 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl bg-[#FFFFFF] border border-[#E6D8C0] shadow-[0_24px_64px_rgba(28,18,12,0.32)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isVisible ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-[0.96] translate-y-3"
         }`}
       >
@@ -281,6 +282,7 @@ export function WelcomeConnectModal() {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
