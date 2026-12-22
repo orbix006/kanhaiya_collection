@@ -222,8 +222,7 @@ function DiyaGlow({
 }
 
 export function CinematicFooterExperience() {
-  const { lang } = useI18n();
-  const isHindi = lang === "hi";
+  const isHindi = false;
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const bgParallaxRef = useRef<HTMLDivElement | null>(null);

@@ -31,11 +31,7 @@ function getPrimaryImage(product: Product): string | null {
   );
 }
 
-function resolveProductTitle(product: Product, lang: string): string {
-  const hiName = (product as Product & { name_hi?: string | null }).name_hi;
-  if (lang === "hi" && typeof hiName === "string" && hiName.trim()) {
-    return hiName.trim();
-  }
+function resolveProductTitle(product: Product, _lang: string): string {
   return product.name;
 }
 

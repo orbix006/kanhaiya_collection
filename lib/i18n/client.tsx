@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useMemo } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import { translate } from "./translate";
 import { DEFAULT_LOCALE, type Locale, type TranslateVars } from "./types";
 
@@ -24,6 +24,17 @@ export function I18nProvider({
   initialLang?: Locale;
   children: React.ReactNode;
 }) {
+  useEffect(() => {
+    try {
+      window.localStorage.removeItem("kc_lang");
+      window.localStorage.removeItem("lang");
+      document.cookie = "kc_lang=; path=/; max-age=0";
+      document.cookie = "lang=; path=/; max-age=0";
+    } catch {
+      // Ignore storage/cookie restrictions
+    }
+  }, []);
+
   const setLang = useCallback((_nextLang: Locale) => {}, []);
 
   const t = useCallback(

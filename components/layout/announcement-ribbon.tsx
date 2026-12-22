@@ -59,10 +59,7 @@ export function AnnouncementRibbon({ initialAnnouncements }: AnnouncementRibbonP
       ? activeAnnouncements[currentIndex]
       : activeAnnouncements[0];
 
-  const localizedText =
-    lang === "hi"
-      ? current.text_hi?.trim() || current.text_en?.trim() || current.text
-      : current.text_en?.trim() || current.text_hi?.trim() || current.text;
+  const localizedText = current.text_en?.trim() || current.text;
 
   const href = current.link?.trim() || null;
 

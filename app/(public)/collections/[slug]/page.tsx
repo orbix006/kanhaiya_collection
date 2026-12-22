@@ -118,7 +118,7 @@ export default async function CollectionPage({
               <span>{col.group === "festival" ? "Festival Collection" : "Seasonal Collection"}</span>
             </span>
             <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-white">
-              {lang === "hi" ? col.titleHi : col.title}
+              {col.title}
             </h1>
             <p className="text-xs sm:text-sm text-[#FAF4E8]/90 leading-relaxed">
               {col.description}
@@ -138,7 +138,7 @@ export default async function CollectionPage({
                   : "bg-white text-[#2C1810] border-[#E6D8C0] hover:border-[#9E2A47]"
               }`}
             >
-              {lang === "hi" ? c.titleHi : c.title}
+              {c.title}
             </Link>
           ))}
         </div>

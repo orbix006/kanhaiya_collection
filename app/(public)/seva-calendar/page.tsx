@@ -57,7 +57,7 @@ export default async function SevaCalendarPage() {
                     {slot.timeSlot}
                   </h3>
                   <p className="text-xs sm:text-sm text-[#2C1810] leading-relaxed">
-                    {lang === "hi" && slot.guidanceHi ? slot.guidanceHi : slot.guidance}
+                    {slot.guidance}
                   </p>
                 </div>
               ))}
@@ -109,7 +109,7 @@ export default async function SevaCalendarPage() {
                     </span>
                   )}
                   <h3 className="font-serif text-xl font-medium text-[#2C1810]">
-                    {lang === "hi" && fest.nameHi ? fest.nameHi : fest.name}
+                    {fest.name}
                   </h3>
                   <p className="text-xs font-semibold text-[#9E2A47]">
                     {fest.dateLabel} • {fest.recommendedColor}

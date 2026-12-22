@@ -13,13 +13,13 @@
     }
   ],
   "shringarColorOfDay": [
-    { "day": "Monday (सोमवार)", "color": "White / Pearl", "swatch": "#F7F4ED" },
-    { "day": "Tuesday (मंगलवार)", "color": "Vermilion / Red", "swatch": "#B91C1C" },
-    { "day": "Wednesday (बुधवार)", "color": "Emerald Green", "swatch": "#15803D" },
-    { "day": "Thursday (गुरुवार)", "color": "Saffron / Yellow", "swatch": "#D97706" },
-    { "day": "Friday (शुक्रवार)", "color": "Rose Pink", "swatch": "#DB2777" },
-    { "day": "Saturday (शनिवार)", "color": "Royal Blue", "swatch": "#1D4ED8" },
-    { "day": "Sunday (रविवार)", "color": "Golden Maroon", "swatch": "#9A3412" }
+    { "day": "Monday", "color": "White / Pearl", "swatch": "#F7F4ED" },
+    { "day": "Tuesday", "color": "Vermilion / Red", "swatch": "#B91C1C" },
+    { "day": "Wednesday", "color": "Emerald Green", "swatch": "#15803D" },
+    { "day": "Thursday", "color": "Saffron / Yellow", "swatch": "#D97706" },
+    { "day": "Friday", "color": "Rose Pink", "swatch": "#DB2777" },
+    { "day": "Saturday", "color": "Royal Blue", "swatch": "#1D4ED8" },
+    { "day": "Sunday", "color": "Golden Maroon", "swatch": "#9A3412" }
   ],
   "festivals": [
     {

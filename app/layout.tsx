@@ -47,7 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: brandName,
     openGraph: {
       type: "website",
-      locale: lang === "hi" ? "hi_IN" : "en_IN",
+      locale: "en_IN",
       url: siteUrl,
       siteName: brandName,
       title: `${brandName} | आओ ठाकुरजी करें श्रृंगार`,
@@ -70,11 +70,13 @@ export default async function RootLayout({
 
   return (
     <html
-      lang={lang}
+      lang="en"
+      translate="no"
       className="h-full antialiased"
       suppressHydrationWarning
     >
       <head>
+        <meta name="google" content="notranslate" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
