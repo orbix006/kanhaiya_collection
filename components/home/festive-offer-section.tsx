@@ -177,6 +177,7 @@ export function FestiveOfferSection({
     <section
       id="festive-campaign"
       aria-label="Festive Campaign"
+      style={{ overflowAnchor: "none" }}
       className={`relative py-10 sm:py-16 lg:py-20 ${
         isAmbientBgEnabled()
           ? "bg-transparent" : "bg-transparent"
@@ -267,31 +268,45 @@ export function FestiveOfferSection({
 
             if (bannerImageUrl) {
               return (
-                <div className="group/banner relative w-full h-[300px] sm:h-[380px] lg:h-[440px] rounded-2xl overflow-hidden border border-[#9E2A47]/35 shadow-sm bg-[#2C1810]">
-                  <Image
-                    src={bannerImageUrl}
-                    alt={currentCampaign.name}
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 1200px"
-                    loading="lazy"
-                    unoptimized={
-                      bannerImageUrl.startsWith("http") ||
-                      bannerImageUrl.startsWith("data:")
-                    }
-                    className="w-full h-full object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/banner:scale-[1.02]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#2C1810]/85 via-[#2C1810]/30 to-transparent pointer-events-none" />
-                  <div className="absolute bottom-3 left-3.5 right-3.5 sm:bottom-6 sm:left-6 sm:right-6 text-white flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-                    <div>
-                      {discountValue > 0 && (
-                        <span className="inline-block px-3 py-1.5 rounded-full bg-[#2C1810]/90 border border-[#9E2A47]/50 text-[#FAF4E8] font-sans text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1.5 shadow-sm">
-                          Special -{discountValue}% Off Selected Items
-                        </span>
-                      )}
-                      <h3 className="font-serif text-lg sm:text-2xl lg:text-3xl leading-tight font-medium tracking-tight text-[#FAF4E8]">
-                        {currentCampaign.name}
-                      </h3>
+                <div className="space-y-2.5 sm:space-y-0">
+                  <div className="group/banner relative w-full aspect-[16/9] sm:aspect-[21/9] lg:h-[420px] rounded-2xl overflow-hidden border border-[#9E2A47]/35 shadow-sm bg-[#FAF4E8]">
+                    <Image
+                      src={bannerImageUrl}
+                      alt={currentCampaign.name}
+                      fill
+                      sizes="(max-width: 1024px) 100vw, 1200px"
+                      loading="lazy"
+                      unoptimized={
+                        bannerImageUrl.startsWith("http") ||
+                        bannerImageUrl.startsWith("data:")
+                      }
+                      className="w-full h-full object-contain sm:object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover/banner:scale-[1.02]"
+                    />
+                    <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-[#2C1810]/85 via-[#2C1810]/30 to-transparent pointer-events-none" />
+                    <div className="hidden sm:flex absolute bottom-6 left-6 right-6 text-white flex-row items-end justify-between gap-2">
+                      <div>
+                        {discountValue > 0 && (
+                          <span className="inline-block px-3 py-1.5 rounded-full bg-[#2C1810]/90 border border-[#9E2A47]/50 text-[#FAF4E8] font-sans text-xs font-bold uppercase tracking-wider mb-1.5 shadow-sm">
+                            Special -{discountValue}% Off Selected Items
+                          </span>
+                        )}
+                        <h3 className="font-serif text-2xl lg:text-3xl leading-tight font-medium tracking-tight text-[#FAF4E8]">
+                          {currentCampaign.name}
+                        </h3>
+                      </div>
                     </div>
+                  </div>
+
+                  {/* Mobile Below-Image Badge & Title (zero artwork collision) */}
+                  <div className="sm:hidden px-1 space-y-1">
+                    {discountValue > 0 && (
+                      <span className="inline-block px-2.5 py-1 rounded-full bg-[#2C1810] border border-[#9E2A47]/50 text-[#FAF4E8] font-sans text-[9px] font-bold uppercase tracking-wider">
+                        Special -{discountValue}% Off Selected Items
+                      </span>
+                    )}
+                    <h3 className="font-serif text-base leading-snug font-semibold text-[#2C1810]">
+                      {currentCampaign.name}
+                    </h3>
                   </div>
                 </div>
               );
