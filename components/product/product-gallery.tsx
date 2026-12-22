@@ -141,11 +141,11 @@ export function ProductGallery({
         </div>
       )}
 
-      {/* Main Showcase Image (swipeable on mobile + tap/hover zoom) */}
+      {/* Main Showcase Image (capped at 80vh so full deity/poshak fits in viewport) */}
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative flex-1 aspect-[3/4] rounded-2xl sm:rounded-3xl overflow-hidden border border-[#E6D8C0] bg-[#FAF4E8] shadow-[0_12px_36px_rgba(59,36,22,0.06)] group select-none"
+        className="relative flex-1 w-full h-[65dvh] sm:h-[72vh] lg:h-[78vh] max-h-[80dvh] md:max-h-[80vh] flex items-center justify-center rounded-xl overflow-hidden border border-[#E6D8C0] bg-[#FFFDF8] shadow-[0_12px_36px_rgba(59,36,22,0.06)] group select-none"
       >
         {activeImageUrl ? (
           <>
@@ -170,10 +170,10 @@ export function ProductGallery({
                 alt={productName}
                 fill
                 priority
-                className={`object-cover object-center transition-transform duration-500 ease-out motion-reduce:transition-none motion-reduce:transform-none ${
+                className={`w-full h-full max-h-[80dvh] md:max-h-[80vh] object-contain object-center transition-transform duration-500 ease-out motion-reduce:transition-none motion-reduce:transform-none ${
                   isTapZoomed
                     ? "scale-[1.35]"
-                    : "md:group-hover:scale-[1.08]"
+                    : "md:group-hover:scale-[1.04]"
                 }`}
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 40vw"
               />

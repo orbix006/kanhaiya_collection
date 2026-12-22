@@ -944,13 +944,6 @@ export function Header({
               >
                 Festive Combos
               </Link>
-              <Link
-                href="/seva-calendar"
-                onMouseEnter={() => setActiveMegaCategoryId(null)}
-                className="shrink-0 whitespace-nowrap font-semibold text-[#9E2A47] hover:text-[#2C1810] transition-colors"
-              >
-                Seva Calendar
-              </Link>
             </nav>
           </div>
 

@@ -36,6 +36,9 @@ import { useCart } from "@/components/cart/cart-context";
 import { useI18n } from "@/lib/i18n/client";
 import { buildDescriptiveH1 } from "@/lib/seo/product-seo";
 import {
+  CHITRAPATT_PRESET_SIZES,
+  GOPAL_JI_PRESET_SIZES,
+  LENGHA_PATKA_PRESET_SIZES,
   isPhotoframeCategoryOrProduct,
   parseStyleCutVariant,
 } from "@/lib/catalog/poshak-sizes";
@@ -124,7 +127,43 @@ export function ProductPurchasePanel({
   const showSizeGuide = isApplicableSizeGuideProduct(product);
   const showCustomSizeOption = showSizeGuide || isPhotoframe;
 
-  // Detect if this product has Short / Long style variants (e.g. Radha Krishna, Ganesh Laxmi)
+  const fallbackSizeLabels: readonly string[] = (() => {
+    if (hasVariants || !showCustomSizeOption) return [];
+    if (isPhotoframe) return CHITRAPATT_PRESET_SIZES;
+    const haystack = [
+      product.name,
+      product.slug,
+      product.category?.name,
+      product.category?.slug,
+      product.deity,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    if (/radha\s*krishna|r\.?k\.?|ganesh\s*laxmi|g\.?l\.?/i.test(haystack)) {
+      return ["Short", "Long"];
+    }
+    if (/lengha|lehenga|patka|durga|hanuman|sai\s*baba/i.test(haystack)) {
+      return LENGHA_PATKA_PRESET_SIZES;
+    }
+    return GOPAL_JI_PRESET_SIZES;
+  })();
+
+  const [selectedCut, setSelectedCut] = useState<"Short" | "Long">("Short");
+  const [isCustomSizeSelected, setIsCustomSizeSelected] = useState(false);
+  const [customSizeMeasurement, setCustomSizeMeasurement] = useState("");
+  const [selectedFallbackSize, setSelectedFallbackSize] = useState<string | null>(() => {
+    if (hasVariants || fallbackSizeLabels.length === 0) return null;
+    if (initialSize) {
+      const target = initialSize.toLowerCase().trim();
+      const match = fallbackSizeLabels.find(
+        (s) => s.toLowerCase() === target || s.toLowerCase().startsWith(target)
+      );
+      if (match) return match;
+    }
+    return fallbackSizeLabels[0];
+  });
+
+  // Keep variantCutEntries defined after state for rendering
   const variantCutEntries = product.variants.map((v) => ({
     variant: v,
     ...parseStyleCutVariant(v.variant_name, v.attributes),
@@ -132,10 +171,6 @@ export function ProductPurchasePanel({
   const hasShortVariants = variantCutEntries.some((e) => e.cut === "Short");
   const hasLongVariants = variantCutEntries.some((e) => e.cut === "Long");
   const hasStyleCutToggle = hasShortVariants && hasLongVariants;
-
-  const [selectedCut, setSelectedCut] = useState<"Short" | "Long">("Short");
-  const [isCustomSizeSelected, setIsCustomSizeSelected] = useState(false);
-  const [customSizeMeasurement, setCustomSizeMeasurement] = useState("");
 
   // Match initial ?size= URL query, or default to the first in-stock variant
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
@@ -390,6 +425,8 @@ export function ProductPurchasePanel({
         quantity,
         customSizeNote: isCustomSizeSelected
           ? `Custom Size: ${customSizeMeasurement.trim()}`
+          : !hasVariants && selectedFallbackSize
+          ? `Size: ${selectedFallbackSize}`
           : null,
       });
 
@@ -430,6 +467,8 @@ export function ProductPurchasePanel({
         quantity,
         customSizeNote: isCustomSizeSelected
           ? `Custom Size: ${customSizeMeasurement.trim()}`
+          : !hasVariants && selectedFallbackSize
+          ? `Size: ${selectedFallbackSize}`
           : null,
       });
 
@@ -685,7 +724,7 @@ export function ProductPurchasePanel({
               <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2C1810] font-sans">
                 {isPhotoframe ? "Select Frame Size" : "Select Size"}
               </span>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 {isCustomSizeSelected ? (
                   <span className="text-xs font-semibold text-[#9E2A47] font-sans">
                     Selected: Custom Size
@@ -694,11 +733,27 @@ export function ProductPurchasePanel({
                   <span className="text-xs font-semibold text-[#2C1810] font-sans">
                     {t("pdp.selectedPrefix", { size: selectedVariant.variant_name })}
                   </span>
+                ) : selectedFallbackSize ? (
+                  <span className="text-xs font-semibold text-[#2C1810] font-sans">
+                    {t("pdp.selectedPrefix", { size: selectedFallbackSize })}
+                  </span>
                 ) : hasVariants ? (
                   <span className="text-[11px] text-[#261A14] font-sans">
                     {t("pdp.chooseSize")}
                   </span>
                 ) : null}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsSizeGuideOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#D49B38]/50 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#2C1810] hover:bg-[#FAF4E8] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
+                >
+                  <Ruler className="h-3 w-3 text-[#9E2A47]" aria-hidden="true" />
+                  <span>View Size Chart</span>
+                </button>
                 {showSizeGuide && (
                   <button
                     type="button"
@@ -709,7 +764,6 @@ export function ProductPurchasePanel({
                     }}
                     className="inline-flex items-center gap-1 rounded-full border border-[#9E2A47]/55 bg-[#FAF4E8] px-2.5 py-1 text-[11px] font-semibold text-[#2C1810] hover:bg-[#E6D8C0] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
                   >
-                    <Ruler className="h-3 w-3 text-[#9E2A47]" aria-hidden="true" />
                     <span>Size Guide</span>
                   </button>
                 )}
@@ -734,11 +788,11 @@ export function ProductPurchasePanel({
                         aria-disabled={!isAvailable}
                         aria-label={isAvailable ? `Select ${v.variant_name}` : `${v.variant_name} out of stock`}
                         onClick={() => handleVariantSelect(v)}
-                        className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-medium border transition-all duration-200 font-sans focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47] inline-flex items-center gap-1.5 ${
+                        className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47] inline-flex items-center gap-1.5 ${
                           isSelected
-                            ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] ring-2 ring-[#9E2A47]/45 shadow-xs cursor-pointer"
+                            ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm cursor-pointer"
                             : isAvailable
-                            ? "bg-white text-[#2C1810] border-[#E6D8C0] hover:border-[#9E2A47] hover:bg-[#FAF4E8] cursor-pointer"
+                            ? "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810] cursor-pointer"
                             : "bg-[#E6D8C0]/85 text-[#261A14] border-[#E6D8C0] line-through opacity-60 cursor-not-allowed"
                         }`}
                       >
@@ -765,10 +819,10 @@ export function ProductPurchasePanel({
                       setSelectedVariant(null);
                       setErrorMessage(null);
                     }}
-                    className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-medium border transition-all duration-200 font-sans cursor-pointer ${
+                    className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer ${
                       isCustomSizeSelected
-                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] ring-2 ring-[#D49B38]/60 shadow-xs"
-                        : "bg-[#FAF4E8] text-[#2C1810] border-[#D49B38]/55 hover:border-[#9E2A47]"
+                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
+                        : "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
                     }`}
                   >
                     Custom Size
@@ -776,12 +830,36 @@ export function ProductPurchasePanel({
                 )}
               </div>
             ) : (
-              <div className="flex flex-wrap gap-2">
-                {product.size_label && (
-                  <span className="inline-flex items-center min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium border bg-[#FAF4E8] border-[#9E2A47]/60 text-[#2C1810]">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Select size">
+                {fallbackSizeLabels.length > 0 ? (
+                  fallbackSizeLabels.map((sizeLabel) => {
+                    const isSelected =
+                      !isCustomSizeSelected && selectedFallbackSize === sizeLabel;
+                    return (
+                      <button
+                        key={sizeLabel}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          setIsCustomSizeSelected(false);
+                          setSelectedFallbackSize(sizeLabel);
+                          setErrorMessage(null);
+                        }}
+                        className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer ${
+                          isSelected
+                            ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
+                            : "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
+                        }`}
+                      >
+                        {sizeLabel}
+                      </button>
+                    );
+                  })
+                ) : product.size_label ? (
+                  <span className="inline-flex items-center rounded-full px-4 py-2 text-xs sm:text-sm font-medium border bg-[#2C1810] border-[#2C1810] text-[#FAF4E8]">
                     {product.size_label}
                   </span>
-                )}
+                ) : null}
                 {showCustomSizeOption && (
                   <button
                     type="button"
@@ -790,10 +868,10 @@ export function ProductPurchasePanel({
                       setIsCustomSizeSelected((prev) => !prev);
                       setErrorMessage(null);
                     }}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                    className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer ${
                       isCustomSizeSelected
-                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810]"
-                        : "bg-[#FAF4E8] text-[#2C1810] border-[#D49B38]/55 hover:border-[#9E2A47]"
+                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
+                        : "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
                     }`}
                   >
                     Custom Size
@@ -978,7 +1056,11 @@ export function ProductPurchasePanel({
           </div>
           <a
             href={`${CONTACT_CONFIG.whatsappUrl}?text=${encodeURIComponent(
-              `Namaste, I have a question about ${product.name}.`
+              `Namaste, I have a question about ${product.name}${
+                selectedVariant?.variant_name || selectedFallbackSize
+                  ? ` (Size: ${selectedVariant?.variant_name || selectedFallbackSize})`
+                  : ""
+              }.`
             )}`}
             target="_blank"
             rel="noopener noreferrer"
@@ -1208,12 +1290,14 @@ export function ProductPurchasePanel({
         </div>
       )}
 
-      {/* Reusable Interactive Gopal Ji Size Guide Modal */}
-      {showSizeGuide && (
+      {/* Reusable Interactive Size Chart & Guide Modal */}
+      {(showSizeGuide || hasVariants || isPhotoframe) && (
         <GopalJiSizeGuideModal
           isOpen={isSizeGuideOpen}
           onClose={handleCloseSizeGuide}
           availableVariantNames={product.variants.map((v) => v.variant_name)}
+          selectedSizeName={selectedVariant?.variant_name || selectedFallbackSize || null}
+          initialSection={isPhotoframe ? "chitrapatt" : undefined}
         />
       )}
     </>

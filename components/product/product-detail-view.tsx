@@ -155,7 +155,7 @@ export function ProductDetailView({
       {/* Main Product Presentation (Gallery on Left, Boutique Purchase Panel on Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         {/* Gallery Column */}
-        <div className="lg:col-span-7 lg:sticky lg:top-28">
+        <div className="lg:col-span-7 lg:sticky lg:top-24 lg:self-start">
           <ProductGallery
             images={product.images}
             productName={product.name}

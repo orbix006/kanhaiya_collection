@@ -27,6 +27,7 @@ interface GopalJiSizeGuideModalProps {
   isOpen: boolean;
   onClose: () => void;
   availableVariantNames?: string[];
+  selectedSizeName?: string | null;
   initialSection?: SizeGuideSectionId;
 }
 
@@ -38,6 +39,7 @@ export function GopalJiSizeGuideModal({
   isOpen,
   onClose,
   availableVariantNames = [],
+  selectedSizeName = null,
   initialSection,
 }: GopalJiSizeGuideModalProps) {
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -286,6 +288,15 @@ export function GopalJiSizeGuideModal({
                   </thead>
                   <tbody className="divide-y divide-[#E6D8C0]/70">
                     {GOPAL_JI_SIZE_CHART.map((row, idx) => {
+                      const normSelected = selectedSizeName
+                        ? normalizeSizeToken(selectedSizeName)
+                        : "";
+                      const isRowSelected = Boolean(
+                        normSelected &&
+                          (normSelected === normalizeSizeToken(row.size) ||
+                            normSelected === normalizeSizeToken(row.label) ||
+                            normSelected.includes(normalizeSizeToken(row.size)))
+                      );
                       const matchesVariant =
                         normalizedAvailable.has(normalizeSizeToken(row.size)) ||
                         normalizedAvailable.has(normalizeSizeToken(row.label)) ||
@@ -294,7 +305,9 @@ export function GopalJiSizeGuideModal({
                         <tr
                           key={row.size}
                           className={
-                            matchesVariant
+                            isRowSelected
+                              ? "bg-[#9E2A47]/10 ring-1 ring-inset ring-[#9E2A47]/40"
+                              : matchesVariant
                               ? "bg-[#FAF4E8]"
                               : idx % 2 === 1
                               ? "bg-[#FAF4E8]"
@@ -303,11 +316,15 @@ export function GopalJiSizeGuideModal({
                         >
                           <td className="py-2.5 px-4 font-medium text-[#2C1810] whitespace-nowrap">
                             <span>{row.label}</span>
-                            {matchesVariant && (
+                            {isRowSelected ? (
+                              <span className="ml-2 inline-block rounded-full bg-[#9E2A47] px-2 py-0.5 text-[10px] font-semibold text-white">
+                                Selected
+                              </span>
+                            ) : matchesVariant ? (
                               <span className="ml-2 inline-block rounded-full border border-[#9E2A47]/40 bg-white px-2 py-0.5 text-[10px] font-medium text-[#9E2A47]">
                                 Available
                               </span>
-                            )}
+                            ) : null}
                           </td>
                           <td className="py-2.5 px-4 text-right tabular-nums text-[#261A14] whitespace-nowrap">
                             {row.heightInches} ({row.heightCm})
@@ -421,12 +438,27 @@ export function GopalJiSizeGuideModal({
             </ul>
           </div>
 
-          {/* Important Sizing Note */}
+          {/* Important Sizing & Custom Sizing Note */}
           <div className="rounded-2xl border border-[#9E2A47]/35 bg-[#FAF4E8] px-4 py-3.5 flex items-start gap-2.5">
             <Info className="h-4 w-4 text-[#9E2A47] shrink-0 mt-0.5" />
-            <p className="text-xs sm:text-sm font-medium text-[#2C1810] leading-relaxed">
-              If your Gopal Ji&apos;s size falls between two sizes, always choose the bigger size.
-            </p>
+            <div className="space-y-1 text-xs sm:text-sm text-[#2C1810] leading-relaxed">
+              <p className="font-medium">
+                If your Gopal Ji&apos;s size falls between two sizes, always choose the bigger size.
+              </p>
+              <p className="text-xs text-[#261A14]">
+                Need <strong className="text-[#2C1810]">Custom Sizing</strong>? Share your deity&apos;s exact measurements via the{" "}
+                <strong className="text-[#2C1810]">Custom Size</strong> option or on WhatsApp (
+                <a
+                  href="https://wa.me/918240262142"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#9E2A47] underline underline-offset-2"
+                >
+                  +91 8240262142
+                </a>
+                ).
+              </p>
+            </div>
           </div>
         </div>
       </div>
