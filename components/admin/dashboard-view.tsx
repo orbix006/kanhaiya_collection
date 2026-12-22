@@ -176,7 +176,7 @@ export function DashboardView({
       {/* 3. MONTHLY VISITOR GRAPH (Phase 1 Requirement B) */}
       <section aria-labelledby="visitor-chart-heading">
         <h2 id="visitor-chart-heading" className="sr-only">Monthly Visitor Graph</h2>
-        <MonthlyVisitorChart initialYear={2026} initialMonth={10} />
+        <MonthlyVisitorChart initialYear={2027} initialMonth={10} />
       </section>
 
       {/* 4. NEW ORDERS QUEUE (Phase 1 Requirement C) */}

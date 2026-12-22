@@ -244,7 +244,7 @@ export const FALLBACK_BANNERS: Banner[] = [
   {
     id: "banner-1",
     image_url: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1600&q=80",
-    title: "Summer Festive Collection 2026",
+    title: "Summer Festive Collection 2027",
     link_url: "/shop?category=menswear",
     display_order: 1,
     is_active: true,

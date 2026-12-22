@@ -786,7 +786,7 @@ export function ProductModal({
                   readOnly
                   disabled
                   value={batchNo}
-                  placeholder="B20261121-0001"
+                  placeholder="B20271121-0001"
                   className="w-full h-11 px-4 rounded-xl border border-border/80 bg-muted/40 font-mono text-xs font-bold text-foreground/80 cursor-not-allowed"
                 />
                 <span className="text-[10px] text-muted-foreground block">

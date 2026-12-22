@@ -45,7 +45,7 @@ export function UpcomingUtsavsStrip({ events }: UpcomingUtsavsStripProps) {
           <div>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#9E2A47]">
               <CalendarDays className="h-3.5 w-3.5" />
-              <span>Annual Seva Calendar</span>
+              <span>Annual Calendar</span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#2C1810] mt-1">
               Upcoming Utsavs &amp; Offers
@@ -75,7 +75,7 @@ export function UpcomingUtsavsStrip({ events }: UpcomingUtsavsStripProps) {
               href="/seva-calendar"
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#2C1810] text-[#FAF4E8] text-xs font-semibold hover:bg-[#3E2216] shrink-0"
             >
-              <span>Open Seva Calendar</span>
+              <span>Open Calendar</span>
               <ArrowRight className="h-3.5 w-3.5 text-[#D49B38]" />
             </Link>
           </div>

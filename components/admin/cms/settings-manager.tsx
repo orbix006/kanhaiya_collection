@@ -492,7 +492,7 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
               {/* Bottom Copyright & Policy Links */}
               <div className="pt-8 border-t border-[rgba(200,137,26,0.15)] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#806B57]">
                 <span>
-                  &copy; {new Date().getFullYear()} {settings.brand_name}. Consecrated Hindu Heritage.
+                  &copy; 2027 {settings.brand_name}. Consecrated Hindu Heritage.
                 </span>
                 <div className="flex items-center gap-4 flex-wrap">
                   <span className="hover:text-[#C8891A]">Privacy Policy</span>

@@ -12,7 +12,7 @@ export const EN_ADDITIONS: Record<string, string> = {
   "header.sacredTools": "Devotee Tools",
   "header.sizeFinder": "Size Finder",
   "header.poshakBuilder": "Poshak Builder",
-  "header.sevaCalendar": "Seva Calendar",
+  "header.sevaCalendar": "Calendar",
   "shop.filterBySize": "Laddu Gopal Size (0–14)",
   "shop.allSizes": "All Sizes",
   "shop.title": "All Sacred Offerings",

@@ -86,7 +86,7 @@ export function AdminSidebar({
       active: pathname.startsWith("/admin/reels"),
     },
     {
-      label: "Seva Calendar",
+      label: "Calendar",
       href: "/admin/seva-calendar",
       icon: CalendarDays,
       active: pathname.startsWith("/admin/seva-calendar"),

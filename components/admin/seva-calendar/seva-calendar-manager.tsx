@@ -46,7 +46,7 @@ const MONTHS = [
 ];
 
 const SAMPLE_CSV = `title,event_date,end_date,event_type,short_note,discount_label,discount_code,offer_valid_until,linked_collection_slug,is_featured
-Pausha Putrada Ekadashi,2026-12-20,,ekadashi,Yellow silk or saffron poshak with tulsi mala,10% OFF,EKADASHI10,2026-12-20,/shop?category=poshak,false
+Pausha Putrada Ekadashi,2027-12-20,,ekadashi,Yellow silk or saffron poshak with tulsi mala,10% OFF,EKADASHI10,2027-12-20,/shop?category=poshak,false
 Makar Sankranti Utsav,2027-01-14,,utsav,Warm velvet poshak & til-gur bhog thali,15% OFF,SANKRANTI15,2027-01-15,/shop?category=poshak,true
 Basant Panchami Shringar,2027-02-11,,major_festival,Bright marigold yellow zari poshak & bansuri,Free Mukut,BASANTMUKUT,2027-02-12,/shop?category=sringar,true
 Shri Krishna Janmashtami,2027-08-25,2027-08-26,major_festival,Royal peacock mukut & midnight abhishek shringar,20% Off Pre-Order,KANHA20,2027-08-26,/collections/janmashtami,true`;
@@ -286,7 +286,7 @@ export function SevaCalendarManager({
           type: "success",
           text: editingId
             ? `Updated "${saved.title}".`
-            : `Added "${saved.title}" to Seva Calendar.`,
+            : `Added "${saved.title}" to Calendar.`,
         });
         setForm(EMPTY_FORM);
         setEditingId(null);
@@ -405,7 +405,7 @@ export function SevaCalendarManager({
         setShowCsvPanel(false);
         setStatusMsg({
           type: "success",
-          text: `Imported ${res.insertedCount} events into Seva Calendar.`,
+          text: `Imported ${res.insertedCount} events into Calendar.`,
         });
       }
     } finally {

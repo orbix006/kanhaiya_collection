@@ -60,7 +60,7 @@ export function OffersManager({
       minOrder: 1999,
       maxDiscount: 2500,
       isActive: true,
-      expiresAt: "2026-11-30",
+      expiresAt: "2027-11-30",
     },
     {
       id: "cpn-2",
@@ -69,7 +69,7 @@ export function OffersManager({
       discountValue: 500,
       minOrder: 2499,
       isActive: true,
-      expiresAt: "2026-12-31",
+      expiresAt: "2027-12-31",
     },
     {
       id: "cpn-3",
@@ -79,7 +79,7 @@ export function OffersManager({
       minOrder: 999,
       maxDiscount: 1000,
       isActive: false,
-      expiresAt: "2026-10-31",
+      expiresAt: "2027-10-31",
     },
   ]);
 
@@ -158,7 +158,7 @@ export function OffersManager({
       discountValue: newCouponValue,
       minOrder: newCouponMin,
       isActive: true,
-      expiresAt: "2026-12-31",
+      expiresAt: "2027-12-31",
     };
 
     setCoupons((prev) => [newCpn, ...prev]);

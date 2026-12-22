@@ -26,7 +26,7 @@ interface MonthlyVisitorChartProps {
 }
 
 export function MonthlyVisitorChart({
-  initialYear = 2026,
+  initialYear = 2027,
   initialMonth = 10,
 }: MonthlyVisitorChartProps) {
   // Safe client state initialized without SSR/hydration mismatch
@@ -46,7 +46,7 @@ export function MonthlyVisitorChart({
 
   // Available months for the selector dropdown
   const availableMonths = useMemo(() => {
-    return getAvailableMonths(2026, 10, 12);
+    return getAvailableMonths(2027, 10, 12);
   }, []);
 
   // Navigation handlers

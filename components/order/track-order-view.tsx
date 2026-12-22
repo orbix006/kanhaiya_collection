@@ -75,7 +75,7 @@ export function TrackOrderView({
     const cleanContact = contact.trim();
 
     if (!cleanNum) {
-      setError("Please enter your Order Number (e.g. ORD-20261023-XXXXX).");
+      setError("Please enter your Order Number (e.g. ORD-20271023-XXXXX).");
       return;
     }
     if (!cleanContact) {
@@ -135,7 +135,7 @@ export function TrackOrderView({
                 type="text"
                 value={orderNumber}
                 onChange={(e) => setOrderNumber(e.target.value)}
-                placeholder="e.g. ORD-20261023-99470"
+                placeholder="e.g. ORD-20271023-99470"
                 className="w-full h-11 px-4 rounded-xl border border-border bg-background text-foreground text-sm font-mono placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary uppercase"
               />
             </div>

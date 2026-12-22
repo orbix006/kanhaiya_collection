@@ -7,7 +7,7 @@ import { SevaCalendarManager } from "@/components/admin/seva-calendar/seva-calen
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Seva Calendar Manager | Kanhaiya Admin",
+  title: "Calendar Manager | Kanhaiya Admin",
   description:
     "Upload and manage full-year Ekadashi, Janmashtami, Radhashtami, Durga Puja, and festival events with offers.",
 };
@@ -21,10 +21,10 @@ export default async function AdminSevaCalendarPage() {
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold tracking-wide uppercase mb-2">
             <CalendarDays className="h-3.5 w-3.5" />
-            <span>Annual Utsav &amp; Seva Calendar</span>
+            <span>Annual Utsav &amp; Calendar</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-            Seva Calendar Manager
+            Calendar Manager
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl">
             Manage Ekadashis, Janmashtami, Durga Puja, Diwali, and seasonal utsavs with shringar tips, discount badges, coupon codes, and bulk CSV upload.

@@ -663,12 +663,12 @@ export function Header({
                   </div>
                 </div>
 
-                {/* 4. Seva Calendar */}
+                {/* 4. Calendar */}
                 <Link
                   href="/seva-calendar"
                   className={navLinkClass(isSevaCalendarActive)}
                 >
-                  Seva Calendar
+                  Calendar
                 </Link>
 
                 {/* 5. My Orders */}
@@ -938,11 +938,11 @@ export function Header({
                 New Arrivals
               </Link>
               <Link
-                href="/#shop-the-combo"
+                href="/festive-campaign"
                 onMouseEnter={() => setActiveMegaCategoryId(null)}
-                className="shrink-0 whitespace-nowrap font-semibold text-[#2C1810] hover:underline transition-colors"
+                className="shrink-0 whitespace-nowrap font-semibold text-[#2C1810] hover:text-[#9E2A47] hover:underline transition-colors"
               >
-                Festive Combos
+                Festive Campaign
               </Link>
             </nav>
           </div>
@@ -1322,7 +1322,7 @@ export function Header({
                   isSevaCalendarActive ? "text-[#9E2A47]" : "text-[#2C1810] hover:text-[#9E2A47]"
                 }`}
               >
-                Seva Calendar
+                Calendar
               </Link>
 
               <Link

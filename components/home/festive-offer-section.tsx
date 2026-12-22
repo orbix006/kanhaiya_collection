@@ -90,6 +90,7 @@ export function FestiveOfferSection({
 
     return (
       <section
+        id="festive-campaign"
         aria-label="Festive Offers"
         className={`relative py-10 sm:py-20 ${
           isAmbientBgEnabled()
@@ -174,6 +175,7 @@ export function FestiveOfferSection({
 
   return (
     <section
+      id="festive-campaign"
       aria-label="Festive Campaign"
       className={`relative py-10 sm:py-16 lg:py-20 ${
         isAmbientBgEnabled()

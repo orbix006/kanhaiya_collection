@@ -159,7 +159,7 @@ export async function Footer() {
                     href="/seva-calendar"
                     className="hover:text-[#FAF4E8] transition-colors inline-block"
                   >
-                    Seva Calendar
+                    Calendar
                   </Link>
                 </li>
                 <li>

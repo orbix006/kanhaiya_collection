@@ -28,6 +28,38 @@ const GIFT_KEYWORDS = [
   "jhula",
   "mandir",
   "box",
+  "potli",
+  "morchadi",
+  "hamper",
+  "shagun",
+  "envelope",
+];
+
+const FALLBACK_GIFT_CATEGORIES = [
+  {
+    name: "Potlis",
+    slug: "potlis",
+    description: "Embroidered shagun & prasad potli bags for festive gifting",
+    image_url: "/images/default-category.svg",
+  },
+  {
+    name: "Morchadi",
+    slug: "morchadi",
+    description: "Handcrafted peacock-feather morchadi fans for Thakur Ji & temple gifts",
+    image_url: "/images/default-category.svg",
+  },
+  {
+    name: "Pooja Hampers",
+    slug: "pooja-hampers",
+    description: "Curated brass diya, incense, and festive return-gift boxes",
+    image_url: "/images/default-category.svg",
+  },
+  {
+    name: "Shagun Envelopes",
+    slug: "shagun-envelopes",
+    description: "Zari & silk-finish shagun envelopes for weddings, Griha Pravesh & utsavs",
+    image_url: "/images/default-category.svg",
+  },
 ];
 
 export default async function GiftsPage() {
@@ -39,7 +71,22 @@ export default async function GiftsPage() {
 
   const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
 
+  const giftParent = categories.find((c) => c.slug === "gift-items");
+  const dbGiftSubcategories = giftParent
+    ? categories.filter((c) => c.parent_id === giftParent.id)
+    : categories.filter((c) =>
+        ["potlis", "morchadi", "pooja-hampers", "shagun-envelopes"].includes(c.slug)
+      );
+
+  const giftCategories =
+    dbGiftSubcategories.length > 0 ? dbGiftSubcategories : FALLBACK_GIFT_CATEGORIES;
+
+  const giftCategoryIds = new Set(
+    [giftParent?.id, ...dbGiftSubcategories.map((c) => c.id)].filter(Boolean)
+  );
+
   const giftProducts = products.filter((p) => {
+    if (p.category_id && giftCategoryIds.has(p.category_id)) return true;
     const catName = (p.category_id ? categoryMap.get(p.category_id) : "") || "";
     const haystack = `${p.name} ${p.slug} ${p.description || ""} ${catName}`.toLowerCase();
     return GIFT_KEYWORDS.some((kw) => haystack.includes(kw));
@@ -81,6 +128,52 @@ export default async function GiftsPage() {
             </a>
           </div>
         </header>
+
+        {/* Gift Categories Grid (Potlis, Morchadi, Pooja Hampers, Shagun Envelopes) */}
+        <section aria-label="Gift Item Categories" className="space-y-5">
+          <div className="flex items-end justify-between gap-4 border-b border-[#C5A46D]/35 pb-3">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#722F37]">
+                <Gift className="h-3.5 w-3.5" />
+                <span>Curated Gifting Categories</span>
+              </span>
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#172A40] mt-1">
+                Shop Gift Items by Category
+              </h2>
+            </div>
+            <Link
+              href="/shop?category=gift-items"
+              className="text-xs sm:text-sm font-semibold text-[#722F37] hover:text-[#172A40] underline underline-offset-4 decoration-[#C5A46D] shrink-0"
+            >
+              View All Gifts
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {giftCategories.map((cat) => (
+              <Link
+                key={cat.slug}
+                href={`/shop?category=${encodeURIComponent(cat.slug)}`}
+                className="group rounded-2xl border border-[#C5A46D]/40 bg-[#F8F5EF] p-5 flex flex-col justify-between gap-3 shadow-xs hover:shadow-md hover:border-[#722F37]/50 transition-all"
+              >
+                <div className="space-y-2">
+                  <h3 className="font-serif text-xl font-semibold text-[#172A40] group-hover:text-[#722F37] transition-colors">
+                    {cat.name}
+                  </h3>
+                  {cat.description && (
+                    <p className="text-xs text-[#292929]/80 leading-relaxed">
+                      {cat.description}
+                    </p>
+                  )}
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#722F37] pt-1">
+                  <span>Explore {cat.name}</span>
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {/* Curated Shringar Combos Strip */}
         {combos.length > 0 && (
