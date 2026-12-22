@@ -42,7 +42,7 @@ function LegacyHeroBanner({
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      <div className="relative w-full aspect-[4/5] min-h-[380px] sm:aspect-auto sm:h-[420px] md:h-[540px] lg:h-[70vh] lg:min-h-[500px] lg:max-h-[720px] overflow-hidden">
+      <div className="relative w-full min-h-[220px] sm:min-h-[260px] md:min-h-0 md:h-[540px] lg:h-[70vh] lg:min-h-[500px] lg:max-h-[720px] overflow-hidden p-0">
         {activeBanners.map((banner, index) => {
           const isActive = index === currentIndex;
           const mobileSrc = banner.mobile_image_url || banner.image_url;
@@ -50,21 +50,31 @@ function LegacyHeroBanner({
           return (
             <div
               key={banner.id}
-              className={`absolute inset-0 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                isActive ? "opacity-100 scale-100 z-10" : "opacity-0 scale-[1.02] z-0 pointer-events-none"
+              className={`transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isActive
+                  ? "relative w-full min-h-[220px] sm:min-h-[260px] md:min-h-0 md:absolute md:inset-0 opacity-100 scale-100 z-10"
+                  : "absolute inset-0 opacity-0 scale-[1.02] z-0 pointer-events-none"
               }`}
             >
               <Link
                 href={banner.link_url || banner.cta_link || "/shop"}
-                className="absolute inset-0 block cursor-pointer z-10"
+                className="relative block w-full min-h-[220px] sm:min-h-[260px] md:min-h-0 md:absolute md:inset-0 cursor-pointer z-10"
                 tabIndex={isActive ? 0 : -1}
                 aria-label={getSafeAlt(banner)}
               >
+                {/* Mobile: edge-to-edge with taller presence and gentle center crop */}
+                <img
+                  src={mobileSrc || "/images/janmashtami-campaign.jpg"}
+                  alt={getSafeAlt(banner)}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  decoding="async"
+                  className="block w-full min-h-[220px] sm:min-h-[260px] h-full object-cover object-center md:hidden"
+                />
+
+                {/* Desktop (md+): parallax cover stage */}
                 <div
                   style={{ transform: `translate3d(0, ${parallaxY}px, 0) scale(1.04)` }}
-                  className={`relative w-full h-full transition-transform duration-200 ease-out will-change-transform ${
-                    banner.mobile_image_url ? "hidden sm:block" : "block"
-                  }`}
+                  className="hidden md:block relative w-full h-full transition-transform duration-200 ease-out will-change-transform"
                 >
                   <SkeletonImage
                     src={banner.image_url || "/images/janmashtami-campaign.jpg"}
@@ -76,19 +86,6 @@ function LegacyHeroBanner({
                   />
                 </div>
 
-                {banner.mobile_image_url && (
-                  <div className="relative w-full h-full sm:hidden">
-                    <SkeletonImage
-                      src={mobileSrc}
-                      alt=""
-                      fill
-                      priority={index === 0}
-                      sizes="100vw"
-                      className="object-cover object-center"
-                    />
-                  </div>
-                )}
-
                 <div className="absolute inset-0 bg-gradient-to-t from-[#2C1810]/85 via-[#2C1810]/30 to-transparent sm:bg-gradient-to-r sm:from-[#2C1810]/80 sm:via-[#2C1810]/30 sm:to-transparent" />
                 <div
                   aria-hidden="true"
@@ -99,11 +96,11 @@ function LegacyHeroBanner({
                   className="pointer-events-none absolute inset-0 z-[15]"
                 />
 
-                <div className="absolute inset-0 z-20 container mx-auto max-w-7xl px-4 min-[380px]:px-6 sm:px-10 lg:px-14 flex items-end sm:items-center pb-8 min-[380px]:pb-10 sm:pb-0">
-                  <div className="max-w-xl text-left text-white space-y-1.5 min-[380px]:space-y-2.5 sm:space-y-3.5">
+                <div className="absolute inset-0 z-20 container mx-auto max-w-7xl px-4 min-[380px]:px-6 sm:px-10 lg:px-14 flex items-end sm:items-center pb-4 min-[380px]:pb-5 sm:pb-0">
+                  <div className="max-w-xl text-left text-white space-y-1 min-[380px]:space-y-2 sm:space-y-3.5">
                     {banner.title && (
                       <h2
-                        className={`font-serif text-3xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-[#FFFFFF] leading-[1.12] drop-shadow-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`font-serif text-lg min-[380px]:text-xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-[#FFFFFF] leading-[1.12] drop-shadow-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           isActive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
                         }`}
                       >
@@ -231,7 +228,7 @@ function ResponsiveHeroPicture({
     : null;
 
   return (
-    <picture className="block w-full h-full">
+    <picture className="block w-full h-full min-h-[220px] sm:min-h-[260px] md:min-h-0">
       {mobileImageProps?.props.srcSet ? (
         <source
           media="(max-width: 767px)"
@@ -412,34 +409,27 @@ export function HeroBanner({ banners }: HeroBannerProps) {
             "--hero-desktop-ar": desktopAspectValue,
           } as React.CSSProperties
         }
-        className="relative w-full aspect-[var(--hero-mobile-ar)] max-h-[75svh] md:aspect-[var(--hero-desktop-ar)] md:max-h-none lg:h-[70vh] lg:min-h-[500px] lg:max-h-[720px] overflow-hidden"
+        className="relative w-full min-h-[220px] sm:min-h-[260px] md:min-h-0 md:aspect-[var(--hero-desktop-ar)] md:max-h-none lg:h-[70vh] lg:min-h-[500px] lg:max-h-[720px] overflow-hidden p-0"
       >
         {activeBanners.map((banner, index) => {
           const isActive = index === currentIndex;
           const focalX = banner.focal_x ?? 50;
           const focalY = banner.focal_y ?? 50;
           const hasMobileImg = Boolean(banner.mobile_image_url?.trim());
-          const hasCustomFocal = focalX !== 50 || focalY !== 50;
-
-          // Complete desktop image on mobile when no mobile photo and no custom focal point; otherwise cover positioned on focal point
-          const mobileImgFitClass =
-            !hasMobileImg && !hasCustomFocal
-              ? "object-contain md:object-cover"
-              : "object-cover";
 
           return (
             <div
               key={banner.id}
               aria-hidden={!isActive}
-              className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              className={`transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                 isActive
-                  ? "opacity-100 scale-100 z-10"
-                  : "opacity-0 scale-[1.02] z-0 pointer-events-none"
+                  ? "relative w-full min-h-[220px] sm:min-h-[260px] md:min-h-0 md:absolute md:inset-0 opacity-100 scale-100 z-10"
+                  : "absolute inset-0 opacity-0 scale-[1.02] z-0 pointer-events-none"
               }`}
             >
               <Link
                 href={banner.link_url || banner.cta_link || "/shop"}
-                className="group absolute inset-0 block cursor-pointer z-10 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#D49B38]"
+                className="group relative block w-full min-h-[220px] sm:min-h-[260px] md:min-h-0 md:absolute md:inset-0 cursor-pointer z-10 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#D49B38]"
                 tabIndex={isActive ? 0 : -1}
                 aria-label={getSafeAlt(banner)}
               >
@@ -451,7 +441,7 @@ export function HeroBanner({ banners }: HeroBannerProps) {
                         ? `translate3d(0, ${parallaxY}px, 0) scale(1.03)`
                         : undefined,
                   }}
-                  className="relative w-full h-full transition-transform duration-200 ease-out will-change-transform motion-reduce:transform-none"
+                  className="relative w-full h-full min-h-[220px] sm:min-h-[260px] md:min-h-0 transition-transform duration-200 ease-out will-change-transform motion-reduce:transform-none"
                 >
                   <ResponsiveHeroPicture
                     banner={banner}
@@ -461,7 +451,7 @@ export function HeroBanner({ banners }: HeroBannerProps) {
                         ? undefined
                         : `${focalX}% ${focalY}%`,
                     }}
-                    className={`block w-full h-full ${mobileImgFitClass}`}
+                    className="block w-full h-full min-h-[220px] sm:min-h-[260px] md:min-h-0 object-cover object-center"
                   />
                 </div>
 
