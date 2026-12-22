@@ -17,10 +17,17 @@ export interface GopalJiSizeRow {
 
 export const GOPAL_JI_SIZE_CHART: readonly GopalJiSizeRow[] = sizeGuideData.rows;
 
+export type SizeGuideSectionId =
+  | "gopal_ji"
+  | "lengha_patka"
+  | "rk_gl"
+  | "chitrapatt";
+
 interface GopalJiSizeGuideModalProps {
   isOpen: boolean;
   onClose: () => void;
   availableVariantNames?: string[];
+  initialSection?: SizeGuideSectionId;
 }
 
 function normalizeSizeToken(label: string): string {
@@ -31,6 +38,7 @@ export function GopalJiSizeGuideModal({
   isOpen,
   onClose,
   availableVariantNames = [],
+  initialSection,
 }: GopalJiSizeGuideModalProps) {
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -51,6 +59,10 @@ export function GopalJiSizeGuideModal({
 
     const focusTimer = window.setTimeout(() => {
       closeBtnRef.current?.focus();
+      if (initialSection) {
+        const el = document.getElementById(`size-guide-${initialSection}`);
+        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }, 40);
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -323,7 +335,10 @@ export function GopalJiSizeGuideModal({
 
           {/* Gopal Ji Number-to-Inch Quick Conversion + Short vs Long Cut Notes */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-[#D49B38]/45 bg-[#FAF4E8] p-4 space-y-2.5">
+            <div
+              id="size-guide-gopal_ji"
+              className="rounded-2xl border border-[#D49B38]/45 bg-[#FAF4E8] p-4 space-y-2.5"
+            >
               <h3 className="font-serif text-base font-semibold text-[#2C1810]">
                 Gopal Ji Number to Inch Chart
               </h3>
@@ -344,7 +359,10 @@ export function GopalJiSizeGuideModal({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#D49B38]/45 bg-[#FAF4E8] p-4 space-y-2">
+            <div
+              id="size-guide-rk_gl"
+              className="rounded-2xl border border-[#D49B38]/45 bg-[#FAF4E8] p-4 space-y-2"
+            >
               <h3 className="font-serif text-base font-semibold text-[#2C1810]">
                 Radha Krishna &amp; Ganesh Laxmi Cut
               </h3>
@@ -359,6 +377,32 @@ export function GopalJiSizeGuideModal({
                   <strong className="text-[#2C1810]">Long Cut:</strong> Full-length vertical drape tailored for taller standing idols.
                 </li>
               </ul>
+            </div>
+          </div>
+
+          {/* Lengha Patka & Chitrapatt Reference */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div
+              id="size-guide-lengha_patka"
+              className="rounded-2xl border border-[#E6D8C0] bg-white p-4 space-y-1.5"
+            >
+              <h3 className="font-serif text-base font-semibold text-[#2C1810]">
+                Lengha Patka (Durga Ji, Hanuman Ji, Sai Baba)
+              </h3>
+              <p className="text-xs text-[#261A14] leading-relaxed">
+                Measured in inches from <strong className="text-[#2C1810]">2&quot; to 15&quot;</strong> based on idol waist-to-base drape length.
+              </p>
+            </div>
+            <div
+              id="size-guide-chitrapatt"
+              className="rounded-2xl border border-[#E6D8C0] bg-white p-4 space-y-1.5"
+            >
+              <h3 className="font-serif text-base font-semibold text-[#2C1810]">
+                Photoframes / Chitrapatt
+              </h3>
+              <p className="text-xs text-[#261A14] leading-relaxed">
+                Standard frame dimensions from <strong className="text-[#2C1810]">4×5&quot; to 27×29&quot;</strong> (width × height in inches).
+              </p>
             </div>
           </div>
 

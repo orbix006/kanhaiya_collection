@@ -206,7 +206,7 @@ export function ProductDetailView({
             )}
             <li>
               <span className="font-semibold text-[#2C1810]">Origin:</span>{" "}
-              Handcrafted Indian Artistry (Belur Math, Howrah)
+              Handcrafted Indian Artistry (Liluah, Howrah)
             </li>
           </ul>
         </div>

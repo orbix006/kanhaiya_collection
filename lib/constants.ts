@@ -47,10 +47,7 @@ export const CONTACT_CONFIG = {
   outsideWbWhatsappUrl: getWhatsAppOrderUrl(OUTSIDE_WB_WHATSAPP_MESSAGE),
   phoneUrl: `tel:${cleanBusinessPhone}`,
   phoneDisplay: rawBusinessPhone,
-  address:
-    process.env.NEXT_PUBLIC_STORE_ADDRESS?.trim() ||
-    process.env.NEXT_PUBLIC_BUSINESS_ADDRESS?.trim() ||
-    "RD ENCLAVE, 269, GT Rd, Belur Math, Belur, Liluah, Howrah, West Bengal 711204",
+  address: "Liluah, Howrah",
   businessHours:
     process.env.NEXT_PUBLIC_BUSINESS_HOURS?.trim() ||
     "Monday – Saturday: 10:00 AM – 8:00 PM IST",

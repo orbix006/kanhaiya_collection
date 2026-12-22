@@ -493,10 +493,7 @@ export const FALLBACK_FOOTER_SETTINGS: FooterSettings = {
     process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() ||
     process.env.NEXT_PUBLIC_BUSINESS_EMAIL?.trim() ||
     "",
-  address:
-    process.env.NEXT_PUBLIC_STORE_ADDRESS?.trim() ||
-    process.env.NEXT_PUBLIC_BUSINESS_ADDRESS?.trim() ||
-    "RD ENCLAVE, 269, GT Rd, Belur Math, Belur, Liluah, Howrah, West Bengal 711204",
+  address: "Liluah, Howrah",
   business_hours: "Monday – Saturday: 10:00 AM – 8:00 PM IST",
   social: {
     instagram: "https://www.instagram.com/kanhaiyacollection_/",

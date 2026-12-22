@@ -924,6 +924,13 @@ export function Header({
               >
                 Festive Combos
               </Link>
+              <Link
+                href="/seva-calendar"
+                onMouseEnter={() => setActiveMegaCategoryId(null)}
+                className="shrink-0 whitespace-nowrap font-semibold text-[#9E2A47] hover:text-[#2C1810] transition-colors"
+              >
+                Seva Calendar
+              </Link>
             </nav>
           </div>
 
@@ -1299,6 +1306,17 @@ export function Header({
                 }`}
               >
                 {t("header.allOfferings")}
+              </Link>
+
+              <Link
+                href="/seva-calendar"
+                onClick={() => setMobileMenuOpen(false)}
+                style={{ transitionDelay: mobileMenuOpen ? "180ms" : "0ms" }}
+                className={`text-base font-semibold text-[#9E2A47] hover:text-[#2C1810] py-1.5 transition-all duration-300 ${
+                  mobileMenuOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-3"
+                }`}
+              >
+                Seva Calendar
               </Link>
 
               <div

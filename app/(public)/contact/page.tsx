@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Customer Support & Contact Us",
   description:
-    "Reach Kanhaiya Collection in Belur Math, Howrah for Thakur Ji Poshak sizing, custom Chitrapatt frames, festive Shringar sets, and WhatsApp order assistance.",
+    "Reach Kanhaiya Collection in Liluah, Howrah for Thakur Ji Poshak sizing, custom Chitrapatt frames, festive Shringar sets, and WhatsApp order assistance.",
   alternates: {
     canonical: "/contact",
   },
@@ -125,7 +125,7 @@ export default async function ContactPage() {
                     Visit or Reach Our Boutique
                   </h2>
                   <p className="text-xs text-[#261A14]">
-                    Direct support from our Belur Math, Howrah studio for retail, custom shringar, and pan-India WhatsApp orders.
+                    Direct support from our Liluah, Howrah studio for retail, custom shringar, and pan-India WhatsApp orders.
                   </p>
                 </div>
 

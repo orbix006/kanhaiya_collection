@@ -603,7 +603,7 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
               Handcrafted Sacred Brass Murtis, Pooja Thalis & Spiritual Artifacts
             </p>
             <p className="text-xs text-gray-600">
-              RD ENCLAVE, 269, GT Rd, Belur Math, Belur, Liluah, Howrah, West Bengal 711204 · Tel: +91 8240262142
+              Liluah, Howrah · Tel: +91 8240262142
             </p>
             <p className="text-[11px] text-gray-500 font-mono mt-0.5">
               Official Storefront Invoice · Kanhaiya Collection

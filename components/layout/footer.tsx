@@ -154,6 +154,14 @@ export async function Footer() {
                     {t("footer.categories")}
                   </Link>
                 </li>
+                <li>
+                  <Link
+                    href="/seva-calendar"
+                    className="hover:text-[#FAF4E8] transition-colors inline-block"
+                  >
+                    Seva Calendar
+                  </Link>
+                </li>
               </ul>
             </div>
 
