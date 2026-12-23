@@ -785,9 +785,9 @@ html:has(.kc-intro-root:not(.kc-intro-exiting)) {
 }
 
 .kc-intro-root {
-  background-color: #4a0b1c;
+  background-color: #FAF4E8;
   opacity: 1;
-  transition: opacity 450ms var(--ease-luxury);
+  transition: opacity 700ms var(--ease-luxury);
   will-change: opacity;
 }
 
@@ -836,7 +836,7 @@ html:has(.kc-intro-root:not(.kc-intro-exiting)) {
     rgba(201, 154, 50, 0.06) 62%,
     transparent 76%
   );
-  animation: kc-intro-aura-float 5000ms var(--ease-luxury) 120ms both;
+  animation: kc-intro-aura-float 3300ms var(--ease-luxury) 120ms both;
 }
 
 .kc-intro-logo-wrap {

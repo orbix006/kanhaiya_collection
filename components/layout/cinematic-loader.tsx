@@ -6,11 +6,11 @@ import { usePathname } from "next/navigation";
 const INTRO_COMPLETE_EVENT = "kc-intro-complete";
 const SESSION_STORAGE_KEY = "kc_intro_shown";
 const SPLASH_SEEN_KEY = "kc_splash_seen";
-const DISPLAY_DURATION_MS = 450;
-const FADE_DURATION_MS = 250;
-const COMPLETE_MS = DISPLAY_DURATION_MS + FADE_DURATION_MS;
-const REDUCED_EXIT_MS = 150;
-const REDUCED_COMPLETE_MS = 300;
+const SPLASH_DURATION_MS = 3500;
+const FADE_DURATION_MS = 700;
+const COMPLETE_MS = SPLASH_DURATION_MS + FADE_DURATION_MS;
+const REDUCED_EXIT_MS = 250;
+const REDUCED_COMPLETE_MS = 500;
 
 declare global {
   interface Window {
@@ -62,7 +62,7 @@ export function CinematicLoader() {
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const effectiveExitDelay = prefersReducedMotion ? REDUCED_EXIT_MS : DISPLAY_DURATION_MS;
+    const effectiveExitDelay = prefersReducedMotion ? REDUCED_EXIT_MS : SPLASH_DURATION_MS;
     const effectiveDoneDelay = prefersReducedMotion ? REDUCED_COMPLETE_MS : COMPLETE_MS;
 
     const markIntroShown = () => {
@@ -104,7 +104,7 @@ export function CinematicLoader() {
       aria-live="polite"
       aria-label="Loading Kanhaiya Collection"
       aria-hidden={isExiting ? true : undefined}
-      className={`kc-intro-root fixed inset-0 z-[120] flex items-center justify-center overflow-hidden select-none px-4 transition-opacity duration-[450ms] ease-out ${
+      className={`kc-intro-root fixed inset-0 z-[100] flex items-center justify-center bg-[#FAF4E8] overflow-hidden select-none px-4 transition-opacity duration-700 ease-out ${
         isExiting
           ? "kc-intro-exiting opacity-0 pointer-events-none"
           : "opacity-100 pointer-events-auto"
