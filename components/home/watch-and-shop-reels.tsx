@@ -16,17 +16,27 @@ interface WatchAndShopReelsProps {
   reels: StoreReel[];
 }
 
-function getVideoMimeType(url?: string | null): string {
-  if (!url) return "video/mp4";
-  const clean = url.split("?")[0].toLowerCase();
-  if (clean.endsWith(".webm")) return "video/webm";
-  if (clean.endsWith(".mov")) return "video/quicktime";
-  return "video/mp4";
+function buildVideoSrc(url?: string | null, hasPoster?: boolean): string | undefined {
+  const clean = (url || "").trim();
+  if (!clean) return undefined;
+  if (!hasPoster && !clean.includes("#")) {
+    return `${clean}#t=0.1`;
+  }
+  return clean;
+}
+
+function getCircularOffset(index: number, activeIndex: number, total: number): number {
+  if (total <= 1) return 0;
+  let offset = index - activeIndex;
+  const half = total / 2;
+  if (offset > half) offset -= total;
+  if (offset < -half) offset += total;
+  return offset;
 }
 
 function ReelSlide({
   reel,
-  isActive,
+  offset,
   isInViewport,
   isMuted,
   shouldLoop,
@@ -35,7 +45,7 @@ function ReelSlide({
   onVideoEnded,
 }: {
   reel: StoreReel;
-  isActive: boolean;
+  offset: number;
   isInViewport: boolean;
   isMuted: boolean;
   shouldLoop: boolean;
@@ -43,14 +53,19 @@ function ReelSlide({
   onActivate: () => void;
   onVideoEnded?: () => void;
 }) {
+  const isActive = offset === 0;
+  const isAdjacent = Math.abs(offset) === 1;
+  const isVisible = Math.abs(offset) <= 1;
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const prevUrlRef = useRef<string>(reel.video_url);
+  const videoSrc = buildVideoSrc(reel.video_url, Boolean(reel.thumbnail_url));
+  const prevUrlRef = useRef<string | undefined>(undefined);
   const userPausedRef = useRef(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isReady, setIsReady] = useState(false);
   const [codecError, setCodecError] = useState<string | null>(null);
 
   const attemptMutedPlay = (vid: HTMLVideoElement | null) => {
-    if (!vid) return;
+    if (!vid || !vid.getAttribute("src")) return;
     vid.defaultMuted = true;
     vid.muted = isMuted;
     vid.setAttribute("muted", "");
@@ -74,26 +89,29 @@ function ReelSlide({
     vid.muted = isMuted;
   }, [isMuted]);
 
-  // Imperatively trigger muted autoplay when active & in viewport, or pause when inactive/offscreen
+  // Imperatively load on mount / URL change and trigger muted autoplay when active & in viewport
   useEffect(() => {
     const vid = videoRef.current;
     if (!vid) return;
 
-    if (prevUrlRef.current !== reel.video_url) {
-      prevUrlRef.current = reel.video_url;
+    if (prevUrlRef.current !== videoSrc) {
+      prevUrlRef.current = videoSrc;
       setCodecError(null);
+      setIsReady(false);
       userPausedRef.current = false;
-      vid.load();
+      if (videoSrc) {
+        vid.load();
+      }
     }
 
-    if (isActive && isInViewport && !userPausedRef.current) {
+    if (isActive && isInViewport && !userPausedRef.current && videoSrc) {
       attemptMutedPlay(vid);
     } else {
       vid.pause();
       setIsPlaying(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isActive, isInViewport, reel.video_url]);
+  }, [isActive, isInViewport, videoSrc]);
 
   const handleCardClick = () => {
     if (!isActive) {
@@ -114,15 +132,39 @@ function ReelSlide({
     }
   };
 
-  const cardClasses = `relative aspect-[9/16] w-[260px] min-[400px]:w-[290px] sm:w-[320px] md:w-[340px] lg:w-[360px] shrink-0 overflow-hidden rounded-lg transition-all duration-500 ease-out select-none bg-[#2C1810] ${
+  const translatePercent =
+    offset === 0
+      ? 0
+      : offset === -1
+        ? -106
+        : offset === 1
+          ? 106
+          : offset < 0
+            ? -200
+            : 200;
+  const scaleValue = offset === 0 ? 1 : isAdjacent ? 0.86 : 0.75;
+  const opacityValue = offset === 0 ? 1 : isAdjacent ? 0.65 : 0;
+
+  const cardClasses = `absolute aspect-[9/16] w-[260px] min-[400px]:w-[290px] sm:w-[320px] md:w-[340px] lg:w-[360px] overflow-hidden rounded-lg select-none bg-[#2C1810] ${
     isActive
-      ? "z-20 scale-100 opacity-100 border border-[#D49B38] shadow-lg cursor-pointer pointer-events-auto"
-      : "z-10 scale-90 opacity-65 border border-[#261A14]/20 shadow-sm cursor-pointer hover:opacity-85"
+      ? "border border-[#D49B38] shadow-xl cursor-pointer pointer-events-auto"
+      : isAdjacent
+        ? "border border-[#261A14]/20 shadow-sm cursor-pointer pointer-events-auto hover:opacity-80"
+        : "border border-transparent pointer-events-none"
   }`;
 
   return (
     <div
       onClick={handleCardClick}
+      aria-hidden={!isVisible}
+      style={{
+        transform: `translate3d(${translatePercent}%, 0, 0) scale(${scaleValue})`,
+        opacity: opacityValue,
+        zIndex: isActive ? 20 : isAdjacent ? 10 : 0,
+        transition:
+          "transform 550ms cubic-bezier(0.22, 1, 0.36, 1), opacity 550ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 550ms ease",
+        willChange: "transform, opacity",
+      }}
       aria-label={
         isActive
           ? isPlaying
@@ -134,18 +176,23 @@ function ReelSlide({
     >
       <video
         ref={videoRef}
+        src={videoSrc}
         poster={reel.thumbnail_url || undefined}
         autoPlay={isActive && isInViewport}
         muted
         loop={shouldLoop}
         playsInline
-        preload={isActive ? "metadata" : "none"}
+        preload="metadata"
         onLoadedData={(e) => {
+          setIsReady(true);
+          setCodecError(null);
           if (isActive && isInViewport && !userPausedRef.current && e.currentTarget.paused) {
             attemptMutedPlay(e.currentTarget);
           }
         }}
         onCanPlay={(e) => {
+          setIsReady(true);
+          setCodecError(null);
           if (isActive && isInViewport && !userPausedRef.current && e.currentTarget.paused) {
             attemptMutedPlay(e.currentTarget);
           }
@@ -159,8 +206,10 @@ function ReelSlide({
         }}
         onError={(e) => {
           const mediaErr = e.currentTarget.error;
-          const code = mediaErr?.code;
-          const msg = mediaErr?.message || "";
+          const activeSrc = e.currentTarget.currentSrc || e.currentTarget.getAttribute("src");
+          if (!activeSrc || !mediaErr) return;
+          const code = mediaErr.code;
+          const msg = mediaErr.message || "";
           console.warn("Reel video error:", {
             url: reel.video_url,
             code,
@@ -183,12 +232,10 @@ function ReelSlide({
             );
           }
         }}
-        className={`h-full w-full object-cover ${
-          isActive ? "pointer-events-auto" : "pointer-events-none"
-        }`}
-      >
-        <source src={reel.video_url} type={getVideoMimeType(reel.video_url)} />
-      </video>
+        className={`h-full w-full object-cover transition-opacity duration-300 ease-out ${
+          isReady ? "opacity-100" : "opacity-0"
+        } ${isActive ? "pointer-events-auto" : "pointer-events-none"}`}
+      />
 
       {/* Unsupported Codec / Playback Error Message */}
       {isActive && codecError && (
@@ -275,8 +322,6 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
 
   const total = activeReels.length;
   const safeIndex = total > 0 ? ((activeIndex % total) + total) % total : 0;
-  const prevIndex = total > 0 ? (safeIndex - 1 + total) % total : 0;
-  const nextIndex = total > 0 ? (safeIndex + 1) % total : 0;
 
   const goPrev = () => {
     if (total <= 1) return;
@@ -379,78 +424,52 @@ export function WatchAndShopReels({ reels }: WatchAndShopReelsProps) {
           </div>
         ) : (
           <>
-            {/* Centered 9:16 Carousel Stage with Peeking Side Reels (Fixed Min-Height to Prevent Layout Shift) */}
+            {/* Centered 9:16 Carousel Stage with Sideways Sliding & Scaling Cards */}
             <div
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
               style={{ overflowAnchor: "none", touchAction: "pan-y" }}
-              className="relative flex items-center justify-center overflow-hidden touch-pan-y overscroll-x-contain py-3 min-h-[490px] min-[400px]:min-h-[545px] sm:min-h-[595px] md:min-h-[630px] lg:min-h-[665px]"
+              className="relative w-full flex items-center justify-center overflow-hidden touch-pan-y overscroll-x-contain py-3 min-h-[490px] min-[400px]:min-h-[545px] sm:min-h-[595px] md:min-h-[630px] lg:min-h-[665px]"
             >
-              <div className="flex items-center justify-center gap-3 sm:gap-6 md:gap-8">
-                {total > 1 && (
-                  <div className="hidden min-[360px]:block">
-                    <ReelSlide
-                      reel={activeReels[prevIndex]}
-                      isActive={false}
-                      isInViewport={isInViewport}
-                      isMuted={isMuted}
-                      shouldLoop={false}
-                      onToggleMute={() => setIsMuted((m) => !m)}
-                      onActivate={goPrev}
-                    />
-                  </div>
-                )}
-
-                {/* Active Center Card with Outer-Edge Navigation Arrows */}
-                <div className="relative shrink-0">
+              {activeReels.map((reel, index) => {
+                const offset = getCircularOffset(index, safeIndex, total);
+                return (
                   <ReelSlide
-                    reel={activeReels[safeIndex]}
-                    isActive={true}
+                    key={reel.id}
+                    reel={reel}
+                    offset={offset}
                     isInViewport={isInViewport}
                     isMuted={isMuted}
                     shouldLoop={total <= 1}
                     onToggleMute={() => setIsMuted((m) => !m)}
-                    onActivate={() => {}}
+                    onActivate={() => setActiveIndex(index)}
                     onVideoEnded={total > 1 ? goNext : undefined}
                   />
+                );
+              })}
 
-                  {total > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={goPrev}
-                        aria-label="Previous reel"
-                        className="absolute -left-4 sm:-left-5 top-1/2 -translate-y-1/2 z-30 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#2C1810] text-[#FAF4E8] shadow-lg border border-[#D49B38]/40 hover:bg-[#3E2216] transition-colors cursor-pointer"
-                      >
-                        <ChevronLeft className="h-5 w-5" />
-                      </button>
+              {/* Center-Aligned Navigation Arrows Overlay */}
+              {total > 1 && (
+                <div className="pointer-events-none relative z-30 aspect-[9/16] w-[260px] min-[400px]:w-[290px] sm:w-[320px] md:w-[340px] lg:w-[360px]">
+                  <button
+                    type="button"
+                    onClick={goPrev}
+                    aria-label="Previous reel"
+                    className="pointer-events-auto absolute -left-4 sm:-left-5 top-1/2 -translate-y-1/2 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#2C1810] text-[#FAF4E8] shadow-lg border border-[#D49B38]/40 hover:bg-[#3E2216] transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
 
-                      <button
-                        type="button"
-                        onClick={goNext}
-                        aria-label="Next reel"
-                        className="absolute -right-4 sm:-right-5 top-1/2 -translate-y-1/2 z-30 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#2C1810] text-[#FAF4E8] shadow-lg border border-[#D49B38]/40 hover:bg-[#3E2216] transition-colors cursor-pointer"
-                      >
-                        <ChevronRight className="h-5 w-5" />
-                      </button>
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    aria-label="Next reel"
+                    className="pointer-events-auto absolute -right-4 sm:-right-5 top-1/2 -translate-y-1/2 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#2C1810] text-[#FAF4E8] shadow-lg border border-[#D49B38]/40 hover:bg-[#3E2216] transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
                 </div>
-
-                {total > 1 && (
-                  <div className="hidden min-[360px]:block">
-                    <ReelSlide
-                      reel={activeReels[nextIndex]}
-                      isActive={false}
-                      isInViewport={isInViewport}
-                      isMuted={isMuted}
-                      shouldLoop={false}
-                      onToggleMute={() => setIsMuted((m) => !m)}
-                      onActivate={goNext}
-                    />
-                  </div>
-                )}
-              </div>
+              )}
             </div>
 
             {/* Subtle Pagination Dots */}

@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Pause, Play } from "lucide-react";
 
 export function FooterBackgroundVideo() {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -14,7 +13,6 @@ export function FooterBackgroundVideo() {
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
 
   useEffect(() => {
     const mqDesktop = window.matchMedia("(min-width: 768px)");
@@ -71,7 +69,7 @@ export function FooterBackgroundVideo() {
     if (!vid || !shouldLoadVideo || videoFailed) return;
 
     const syncPlayback = () => {
-      if (reducedMotion || userPaused || document.hidden || !isInViewport) {
+      if (reducedMotion || document.hidden || !isInViewport) {
         if (!vid.paused) vid.pause();
       } else {
         const p = vid.play();
@@ -88,7 +86,7 @@ export function FooterBackgroundVideo() {
     return () => {
       document.removeEventListener("visibilitychange", syncPlayback);
     };
-  }, [shouldLoadVideo, isInViewport, reducedMotion, userPaused, videoFailed, isDesktopViewport]);
+  }, [shouldLoadVideo, isInViewport, reducedMotion, videoFailed, isDesktopViewport]);
 
   const posterSrc = isDesktopViewport
     ? "/videos/braj-journey-poster.jpg"
@@ -130,8 +128,8 @@ export function FooterBackgroundVideo() {
             onCanPlay={() => setVideoReady(true)}
             onPlaying={() => setVideoReady(true)}
             onError={() => setVideoFailed(true)}
-            className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ${
-              videoReady && !userPaused ? "opacity-100" : "opacity-0"
+            className={`pointer-events-none absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ${
+              videoReady ? "opacity-100" : "opacity-0"
             }`}
           >
             <source src={webmSrc} type="video/webm" />
@@ -140,34 +138,11 @@ export function FooterBackgroundVideo() {
         )}
       </div>
 
-      {/* Marina Palette Translucent Contrast Overlay */}
+      {/* Contrast Overlay */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-[#2C1810]/80 via-[#2C1810]/75 to-[#2C1810]/90"
       />
-
-      {/* Subtle Pause / Play Toggle (positioned cleanly above floating WhatsApp button) */}
-      {!reducedMotion && !videoFailed && (
-        <button
-          type="button"
-          onClick={() => setUserPaused((prev) => !prev)}
-          aria-label={userPaused ? "Play footer background video" : "Pause footer background video"}
-          title={userPaused ? "Play background video" : "Pause background video"}
-          className="absolute bottom-20 sm:bottom-24 right-4 sm:right-6 z-20 inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E6D8C0]/45 bg-[#2C1810]/65 px-3 text-[11px] font-medium text-[#FAF4E8] backdrop-blur-sm hover:bg-[#2C1810] hover:border-[#FAF4E8]/70 transition-colors cursor-pointer print:hidden"
-        >
-          {userPaused ? (
-            <>
-              <Play className="h-3.5 w-3.5 fill-current" />
-              <span className="hidden sm:inline">Play</span>
-            </>
-          ) : (
-            <>
-              <Pause className="h-3.5 w-3.5 fill-current" />
-              <span className="hidden sm:inline">Pause</span>
-            </>
-          )}
-        </button>
-      )}
     </>
   );
 }
