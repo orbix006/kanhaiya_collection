@@ -4,8 +4,6 @@ import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
 const INTRO_COMPLETE_EVENT = "kc-intro-complete";
-const SESSION_STORAGE_KEY = "kc_intro_shown";
-const SPLASH_SEEN_KEY = "kc_splash_seen";
 const SPLASH_DURATION_MS = 3500;
 const FADE_DURATION_MS = 700;
 const COMPLETE_MS = SPLASH_DURATION_MS + FADE_DURATION_MS;
@@ -20,8 +18,8 @@ declare global {
 
 /**
  * Module-level flag scoped to the current browser document instance.
- * True after the intro finishes/skips in the current SPA document, paired with
- * sessionStorage (`kc_intro_shown`) so initial site entry plays once per browser session.
+ * Resets on every full page reload / browser refresh, while staying true
+ * across client-side <Link> navigations inside the mounted root layout.
  */
 let hasPlayedForDocumentLoad = false;
 
@@ -38,18 +36,7 @@ export function CinematicLoader() {
       return;
     }
 
-    let alreadyShownInSession = false;
-    try {
-      alreadyShownInSession =
-        typeof window !== "undefined" &&
-        (window.sessionStorage.getItem(SESSION_STORAGE_KEY) === "1" ||
-          window.sessionStorage.getItem(SPLASH_SEEN_KEY) === "1");
-    } catch {
-      alreadyShownInSession = false;
-    }
-
-    if (hasPlayedForDocumentLoad || alreadyShownInSession) {
-      hasPlayedForDocumentLoad = true;
+    if (hasPlayedForDocumentLoad) {
       window.__kcIntroActive = false;
       setDismissed(true);
       return;
@@ -65,23 +52,13 @@ export function CinematicLoader() {
     const effectiveExitDelay = prefersReducedMotion ? REDUCED_EXIT_MS : SPLASH_DURATION_MS;
     const effectiveDoneDelay = prefersReducedMotion ? REDUCED_COMPLETE_MS : COMPLETE_MS;
 
-    const markIntroShown = () => {
-      hasPlayedForDocumentLoad = true;
-      try {
-        window.sessionStorage.setItem(SESSION_STORAGE_KEY, "1");
-        window.sessionStorage.setItem(SPLASH_SEEN_KEY, "1");
-      } catch {
-        // Ignore storage quota / privacy mode restrictions
-      }
-    };
-
     const exitTimer = window.setTimeout(() => {
-      markIntroShown();
+      hasPlayedForDocumentLoad = true;
       setIsExiting(true);
     }, effectiveExitDelay);
 
     const completeTimer = window.setTimeout(() => {
-      markIntroShown();
+      hasPlayedForDocumentLoad = true;
       window.__kcIntroActive = false;
       window.dispatchEvent(new CustomEvent(INTRO_COMPLETE_EVENT));
       setDismissed(true);
