@@ -467,37 +467,54 @@ export function ProductManager({
       key: "base_price",
       header: "Price",
       sortable: true,
-      className: "w-28",
+      className: "min-w-[168px]",
       render: (item) => {
-        const effectivePrice = item.base_price ?? (item as any).price;
-        const comparePrice =
-          item.compare_at_price ?? (item as any).compare_price ?? (item as any).mrp;
-        const hasValidPrice =
-          effectivePrice !== undefined &&
-          effectivePrice !== null &&
-          !isNaN(Number(effectivePrice));
-        const numPrice = hasValidPrice ? Number(effectivePrice) : 0;
-        const numCompare =
-          comparePrice !== undefined &&
-            comparePrice !== null &&
-            !isNaN(Number(comparePrice))
-            ? Number(comparePrice)
-            : null;
-        const hasDiscount = numCompare !== null && numCompare > numPrice;
+        const variants = Array.isArray(item.variants) ? item.variants : [];
+        if (variants.length === 0) {
+          return <span className="text-xs text-muted-foreground">—</span>;
+        }
+
+        const configured = variants.filter(
+          (v) => Number(v.price ?? 0) > 0 || Number(v.stock_quantity ?? 0) > 0
+        );
+        const oosCount = variants.length - configured.length;
+
+        if (configured.length === 0) {
+          return (
+            <div className="space-y-1 text-xs tabular-nums">
+              <span className="text-muted-foreground">—</span>
+              {oosCount > 0 && (
+                <div className="text-[10px] font-medium text-muted-foreground whitespace-nowrap">
+                  +{oosCount} OOS
+                </div>
+              )}
+            </div>
+          );
+        }
 
         return (
-          <div className="space-y-0.5">
-            <div className="font-bold text-xs text-foreground">
-              {hasValidPrice ? `₹${numPrice.toLocaleString("en-IN")}` : "—"}
-            </div>
-            {hasDiscount && numCompare !== null && (
-              <div className="flex items-center gap-1 text-[10px]">
-                <span className="line-through text-muted-foreground">
-                  ₹{numCompare.toLocaleString("en-IN")}
-                </span>
-                <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                  {Math.round(((numCompare - numPrice) / numCompare) * 100)}% off
-                </span>
+          <div className="space-y-1 text-xs tabular-nums">
+            {configured.map((v) => {
+              const vPrice = Number(v.price ?? 0);
+              return (
+                <div
+                  key={v.id || v.variant_name}
+                  className="flex items-center justify-between gap-2 whitespace-nowrap"
+                >
+                  <span className="text-muted-foreground">{v.variant_name}:</span>
+                  {vPrice > 0 ? (
+                    <span className="font-bold text-foreground">
+                      ₹{vPrice.toLocaleString("en-IN")}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </div>
+              );
+            })}
+            {oosCount > 0 && (
+              <div className="text-[10px] font-medium text-muted-foreground whitespace-nowrap">
+                +{oosCount} OOS
               </div>
             )}
           </div>
@@ -508,30 +525,61 @@ export function ProductManager({
       key: "stock_quantity",
       header: "Stock",
       sortable: true,
-      className: "w-28",
+      className: "min-w-[132px]",
       render: (item) => {
-        const stockQty = Number(item.stock_quantity ?? (item as any).stock ?? 0);
-        const isOutOfStock = stockQty <= 0;
-        const isLowStock = stockQty > 0 && stockQty <= 10;
+        const variants = Array.isArray(item.variants) ? item.variants : [];
+        if (variants.length === 0) {
+          return (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-destructive/10 text-destructive border border-destructive/20 whitespace-nowrap">
+              Out of Stock
+            </span>
+          );
+        }
+
+        const configured = variants.filter(
+          (v) => Number(v.price ?? 0) > 0 || Number(v.stock_quantity ?? 0) > 0
+        );
+        const oosCount = variants.length - configured.length;
+
+        if (configured.length === 0) {
+          return (
+            <div className="space-y-1">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-destructive/10 text-destructive border border-destructive/20 whitespace-nowrap">
+                Out of Stock
+              </span>
+              {oosCount > 0 && (
+                <div className="text-[10px] font-medium text-muted-foreground whitespace-nowrap">
+                  +{oosCount} OOS
+                </div>
+              )}
+            </div>
+          );
+        }
 
         return (
-          <div className="space-y-1">
-            <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${isOutOfStock
-                ? "bg-destructive/10 text-destructive border border-destructive/20"
-                : isLowStock
-                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
-                  : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                }`}
-            >
-              {isOutOfStock ? (
-                "Out of Stock"
-              ) : isLowStock ? (
-                `Low (${stockQty})`
-              ) : (
-                `${stockQty} in stock`
-              )}
-            </span>
+          <div className="space-y-1 text-xs tabular-nums">
+            {configured.map((v) => {
+              const qty = Number(v.stock_quantity ?? 0);
+              const inStock = qty > 0 && Number(v.price ?? 0) > 0;
+              return (
+                <div key={v.id || v.variant_name} className="flex items-center whitespace-nowrap">
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      inStock
+                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
+                        : "bg-muted text-muted-foreground border border-border/60"
+                    }`}
+                  >
+                    {inStock ? `${qty} in stock` : "OOS"}
+                  </span>
+                </div>
+              );
+            })}
+            {oosCount > 0 && (
+              <div className="text-[10px] font-medium text-muted-foreground whitespace-nowrap">
+                +{oosCount} OOS
+              </div>
+            )}
           </div>
         );
       },

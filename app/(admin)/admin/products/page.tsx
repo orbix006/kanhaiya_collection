@@ -36,12 +36,14 @@ function mapDbProductToAdminDetail(p: any): ProductDetail {
       is_primary: Boolean(img.is_primary),
     }));
 
-  const effectivePrice = Number(p.price ?? p.base_price ?? 0);
-  const effectiveStock = Number(p.stock ?? p.stock_quantity ?? 0);
-
   const rawVariants = Array.isArray(p.variants) ? p.variants : [];
+  const sortedRawVariants = [...rawVariants].sort((a: any, b: any) => {
+    const aOrder = Number(a?.sort_order ?? Number.MAX_SAFE_INTEGER);
+    const bOrder = Number(b?.sort_order ?? Number.MAX_SAFE_INTEGER);
+    return aOrder - bOrder;
+  });
   const mappedVariants: ProductVariant[] = sortVariantsByPoshakSize(
-    rawVariants.map((v: any) => ({
+    sortedRawVariants.map((v: any) => ({
       id: v.id,
       product_id: v.product_id || p.id,
       variant_name: v.variant_name || v.size_label || "Standard",
@@ -61,6 +63,18 @@ function mapDbProductToAdminDetail(p: any): ProductDetail {
       image_url: v.image_url || null,
       is_active: v.is_active !== false,
     }))
+  );
+
+  const inStockVariants = mappedVariants.filter(
+    (v) => v.is_active !== false && Number(v.price ?? 0) > 0 && Number(v.stock_quantity ?? 0) > 0
+  );
+  const effectivePrice =
+    inStockVariants.length > 0
+      ? Math.min(...inStockVariants.map((v) => Number(v.price)))
+      : 0;
+  const effectiveStock = inStockVariants.reduce(
+    (sum, v) => sum + Math.max(0, Number(v.stock_quantity ?? 0)),
+    0
   );
 
   return {
@@ -137,7 +151,7 @@ export default async function AdminProductsPage() {
                   sku, batch_no, hsn_code, price, stock, low_stock_threshold, is_active, created_at,
                   category:categories!products_category_id_fkey(id, name, slug, parent_id),
                   images:product_images(id, product_id, url, storage_path, sort_order, is_primary),
-                  variants:product_variants(id, product_id, variant_name, sku, attributes, price, compare_at_price, stock_quantity, image_url, is_active)
+                  variants:product_variants(id, product_id, variant_name, sku, attributes, price, compare_at_price, stock_quantity, sort_order, image_url, is_active)
                 `)
                 .order("created_at", { ascending: false })
             : (supabase as any)
@@ -146,7 +160,7 @@ export default async function AdminProductsPage() {
                   id, name, slug, description, category_id, subcategory_id, sku, price, stock, is_active, created_at,
                   category:categories!products_category_id_fkey(id, name, slug, parent_id),
                   images:product_images(id, product_id, url, storage_path, sort_order, is_primary),
-                  variants:product_variants(id, product_id, variant_name, sku, attributes, price, compare_at_price, stock_quantity, image_url, is_active)
+                  variants:product_variants(id, product_id, variant_name, sku, attributes, price, compare_at_price, stock_quantity, sort_order, image_url, is_active)
                 `)
                 .order("created_at", { ascending: false }),
         ]);
