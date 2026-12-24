@@ -27,14 +27,17 @@ interface SevaBasketModalProps {
   onUndoRemoval?: (data: SevaBasketModalData) => Promise<void> | void;
 }
 
-const AUTO_DISMISS_MS = 7500;
+const ADDED_DISMISS_MS = 7500;
+const REMOVED_DISMISS_MS = 4500;
 
-function PeacockFeatherMotif() {
+function PeacockFeatherMotif({ compact = false }: { compact?: boolean }) {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 120 120"
-      className="pointer-events-none absolute -top-2 -left-2 w-24 h-24 opacity-85 select-none"
+      className={`pointer-events-none absolute -top-2 -left-2 opacity-85 select-none ${
+        compact ? "w-16 h-16" : "w-24 h-24"
+      }`}
       fill="none"
     >
       <defs>
@@ -143,16 +146,18 @@ export function SevaBasketModal({
   const cardRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [isUndoing, setIsUndoing] = useState(false);
-  const remainingMsRef = useRef(AUTO_DISMISS_MS);
+  const mode: SevaBasketModalMode = data?.mode === "removed" ? "removed" : "added";
+  const dismissDurationMs = mode === "removed" ? REMOVED_DISMISS_MS : ADDED_DISMISS_MS;
+  const remainingMsRef = useRef(dismissDurationMs);
   const startedAtRef = useRef<number>(Date.now());
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!data) return;
-    remainingMsRef.current = AUTO_DISMISS_MS;
+    remainingMsRef.current = dismissDurationMs;
     setIsPaused(false);
     setIsUndoing(false);
-  }, [data]);
+  }, [data, dismissDurationMs]);
 
   useEffect(() => {
     if (!data) return;
@@ -194,7 +199,6 @@ export function SevaBasketModal({
 
   if (!data) return null;
 
-  const mode: SevaBasketModalMode = data.mode === "removed" ? "removed" : "added";
   const showFreeDelivery =
     mode === "added" && freeDeliveryEnabled && freeShippingThreshold > 0;
   const remainingAmount = Math.max(0, Math.round(amountForFreeShipping));
@@ -210,14 +214,94 @@ export function SevaBasketModal({
     }
   };
 
+  if (mode === "removed") {
+    return (
+      <div
+        role="dialog"
+        aria-label="Removed from Seva Basket"
+        className="fixed bottom-5 left-4 right-4 mx-auto sm:mx-0 sm:right-auto sm:bottom-5 sm:left-5 z-[110] w-[calc(100vw-2rem)] sm:w-[310px] max-w-[310px] pointer-events-none"
+      >
+        <div
+          ref={cardRef}
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          className="pointer-events-auto relative w-full rounded-2xl overflow-hidden bg-gradient-to-b from-[#FAF4E8] to-[#F4E8D4] border-[1.5px] border-[#D49B38] shadow-[0_18px_45px_rgba(44,24,16,0.22)] text-[#2C1810] animate-in fade-in slide-in-from-left-4 duration-200"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-[3px] rounded-[13px] border border-[#D49B38]/40 z-10"
+          />
+
+          <PeacockFeatherMotif compact />
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close notification"
+            className="absolute top-2.5 right-2.5 z-20 w-6 h-6 rounded-full border border-[#2C1810]/25 bg-[#FAF4E8]/85 text-[#2C1810] hover:bg-[#2C1810]/10 flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <X className="h-3 w-3" />
+          </button>
+
+          <div className="relative z-10 p-3.5 space-y-2.5">
+            <LotusDivider />
+
+            <h2 className="font-serif text-sm font-semibold text-[#2C1810] text-center truncate px-4">
+              Removed from Seva Basket
+            </h2>
+
+            <div className="flex items-center gap-3">
+              {data.productImage ? (
+                <img
+                  src={data.productImage}
+                  alt={data.productName}
+                  className="w-12 h-12 rounded-lg object-cover border border-[#D49B38]/60 bg-[#F4E8D4] shrink-0"
+                />
+              ) : (
+                <div className="w-12 h-12 rounded-lg border border-[#D49B38]/60 bg-[#F4E8D4] flex items-center justify-center shrink-0 text-[#2C1810]/50">
+                  <ShoppingBag className="h-5 w-5" />
+                </div>
+              )}
+
+              <div className="min-w-0 flex-1">
+                <p className="font-serif text-sm font-medium text-[#2C1810] truncate">
+                  {data.productName}
+                </p>
+                {displaySize ? (
+                  <p className="font-sans text-xs text-[#2C1810]/65 truncate mt-0.5">
+                    Size: {displaySize}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            {onUndoRemoval && data.productId ? (
+              <button
+                type="button"
+                onClick={handleUndoClick}
+                disabled={isUndoing}
+                className="w-full py-2 text-xs font-semibold rounded-lg bg-[#2C1810] hover:bg-[#3E2216] text-[#FAF4E8] border border-[#D49B38]/50 transition-colors cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
+              >
+                {isUndoing ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Restoring...</span>
+                  </>
+                ) : (
+                  <span>Undo Removal</span>
+                )}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       role="dialog"
-      aria-label={
-        mode === "removed"
-          ? "Removed from Kanha Ji's Seva Basket"
-          : "Added to Kanha Ji's Seva Basket"
-      }
+      aria-label="Added to Kanha Ji's Seva Basket"
       className="fixed bottom-4 left-4 right-4 mx-auto sm:mx-0 sm:right-auto sm:bottom-6 sm:left-6 z-[110] w-[calc(100vw-2rem)] sm:w-[360px] max-w-[360px] pointer-events-none"
     >
       <div
@@ -251,9 +335,7 @@ export function SevaBasketModal({
 
           {/* Centered Heritage Serif Header */}
           <h2 className="font-serif text-xl font-medium text-[#2C1810] text-center leading-snug px-2">
-            {mode === "removed"
-              ? "Removed from Kanha Ji’s Seva Basket"
-              : "Added to Kanha Ji’s Seva Basket"}
+            Added to Kanha Ji’s Seva Basket
           </h2>
 
           {/* Product Summary Row */}
@@ -277,11 +359,6 @@ export function SevaBasketModal({
               {displaySize ? (
                 <p className="font-sans text-xs text-[#2C1810]/70 mt-1 truncate">
                   Size: {displaySize}
-                </p>
-              ) : null}
-              {mode === "removed" ? (
-                <p className="font-sans text-xs text-[#9E2A47] mt-1">
-                  Item removed from your basket
                 </p>
               ) : null}
             </div>
@@ -310,83 +387,33 @@ export function SevaBasketModal({
           ) : null}
 
           {/* Action Stack */}
-          {mode === "added" ? (
-            <div className="space-y-2.5 pt-1">
+          <div className="space-y-2.5 pt-1">
+            <button
+              type="button"
+              onClick={onViewCart}
+              className="w-full rounded-xl border border-[#C6933A] bg-[#FCF7EE]/80 text-[#2C1810] py-3 text-sm font-serif font-medium hover:bg-[#F3E5CC] transition-colors cursor-pointer"
+            >
+              View cart ({totalItems})
+            </button>
+
+            <Link
+              href="/checkout"
+              onClick={onClose}
+              className="block w-full rounded-xl bg-[#0B1B34] border border-[#C6933A]/70 text-[#FAF4E8] py-3 text-sm font-serif font-semibold text-center hover:bg-[#13294B] transition-colors"
+            >
+              Checkout →
+            </Link>
+
+            <div className="pt-1 text-center">
               <button
                 type="button"
-                onClick={onViewCart}
-                className="w-full rounded-xl border border-[#C6933A] bg-[#FCF7EE]/80 text-[#2C1810] py-3 text-sm font-serif font-medium hover:bg-[#F3E5CC] transition-colors cursor-pointer"
-              >
-                View cart ({totalItems})
-              </button>
-
-              <Link
-                href="/checkout"
                 onClick={onClose}
-                className="block w-full rounded-xl bg-[#0B1B34] border border-[#C6933A]/70 text-[#FAF4E8] py-3 text-sm font-serif font-semibold text-center hover:bg-[#13294B] transition-colors"
+                className="font-sans text-sm text-[#2C1810]/80 underline underline-offset-4 hover:text-[#2C1810] transition-colors cursor-pointer"
               >
-                Checkout →
-              </Link>
-
-              <div className="pt-1 text-center">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="font-sans text-sm text-[#2C1810]/80 underline underline-offset-4 hover:text-[#2C1810] transition-colors cursor-pointer"
-                >
-                  Continue shopping
-                </button>
-              </div>
+                Continue shopping
+              </button>
             </div>
-          ) : (
-            <div className="space-y-2.5 pt-1">
-              {onUndoRemoval && data.productId ? (
-                <button
-                  type="button"
-                  onClick={handleUndoClick}
-                  disabled={isUndoing}
-                  className="w-full rounded-xl bg-[#0B1B34] border border-[#C6933A]/70 text-[#FAF4E8] py-3 text-sm font-serif font-semibold hover:bg-[#13294B] transition-colors cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
-                >
-                  {isUndoing ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Restoring...</span>
-                    </>
-                  ) : (
-                    <span>Undo Removal</span>
-                  )}
-                </button>
-              ) : null}
-
-              {totalItems > 0 ? (
-                <button
-                  type="button"
-                  onClick={onViewCart}
-                  className="w-full rounded-xl border border-[#C6933A] bg-[#FCF7EE]/80 text-[#2C1810] py-3 text-sm font-serif font-medium hover:bg-[#F3E5CC] transition-colors cursor-pointer"
-                >
-                  View cart ({totalItems})
-                </button>
-              ) : (
-                <Link
-                  href="/shop"
-                  onClick={onClose}
-                  className="block w-full rounded-xl border border-[#C6933A] bg-[#FCF7EE]/80 text-[#2C1810] py-3 text-sm font-serif font-medium text-center hover:bg-[#F3E5CC] transition-colors"
-                >
-                  Browse Offerings
-                </Link>
-              )}
-
-              <div className="pt-1 text-center">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="font-sans text-sm text-[#2C1810]/80 underline underline-offset-4 hover:text-[#2C1810] transition-colors cursor-pointer"
-                >
-                  Continue shopping
-                </button>
-              </div>
-            </div>
-          )}
+          </div>
 
           {/* Bottom Lotus Ornament Divider */}
           <LotusDivider />
