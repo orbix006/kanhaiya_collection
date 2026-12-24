@@ -150,19 +150,42 @@ export async function updateOrderStatusAction(
     return { error: adminAuth.error || "Forbidden: Administrator privileges required to manage orders." };
   }
 
-  const db = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
-  const lookupColumn = UUID_REGEX.test(orderId.trim()) ? "id" : "order_number";
+  let db: any = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+  const trimmedOrderId = orderId.trim();
+  const lookupColumn = UUID_REGEX.test(trimmedOrderId) ? "id" : "order_number";
 
   // 2. Fetch current order status and stage history cleanly without interpolated filters
-  const { data: currentOrder, error: fetchErr } = await db
+  let { data: currentOrder, error: fetchErr } = await db
     .from("orders")
     .select(
       "id, order_number, status, payment_method, payment_status, stock_decremented, stock_restored, order_status_history(note, created_at)"
     )
-    .eq(lookupColumn, orderId.trim())
+    .eq(lookupColumn, trimmedOrderId)
     .maybeSingle();
 
-  if (fetchErr || !currentOrder) {
+  if (
+    fetchErr &&
+    isSupabaseServiceConfigured() &&
+    String(fetchErr.message || "").toLowerCase().includes("invalid api key")
+  ) {
+    db = supabase;
+    const retry = await db
+      .from("orders")
+      .select(
+        "id, order_number, status, payment_method, payment_status, stock_decremented, stock_restored, order_status_history(note, created_at)"
+      )
+      .eq(lookupColumn, trimmedOrderId)
+      .maybeSingle();
+    currentOrder = retry.data;
+    fetchErr = retry.error;
+  }
+
+  if (fetchErr) {
+    return {
+      error: `Failed to fetch order: ${fetchErr.code ? `${fetchErr.code}: ` : ""}${fetchErr.message}`,
+    };
+  }
+  if (!currentOrder) {
     return { error: "Order not found in database." };
   }
 
@@ -466,14 +489,36 @@ export async function archiveOrderAction(orderId: string): Promise<{
   }
   const caller = adminAuth.user;
 
-  const lookupColumn = UUID_REGEX.test(orderId.trim()) ? "id" : "order_number";
-  const { data: currentOrder, error: fetchErr } = await supabase
+  let db: any = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+  const trimmedOrderId = orderId.trim();
+  const lookupColumn = UUID_REGEX.test(trimmedOrderId) ? "id" : "order_number";
+  let { data: currentOrder, error: fetchErr } = await db
     .from("orders")
     .select("id, order_number, notes")
-    .eq(lookupColumn, orderId.trim())
-    .single();
+    .eq(lookupColumn, trimmedOrderId)
+    .maybeSingle();
 
-  if (fetchErr || !currentOrder) {
+  if (
+    fetchErr &&
+    isSupabaseServiceConfigured() &&
+    String(fetchErr.message || "").toLowerCase().includes("invalid api key")
+  ) {
+    db = supabase;
+    const retry = await db
+      .from("orders")
+      .select("id, order_number, notes")
+      .eq(lookupColumn, trimmedOrderId)
+      .maybeSingle();
+    currentOrder = retry.data;
+    fetchErr = retry.error;
+  }
+
+  if (fetchErr) {
+    return {
+      error: `Failed to fetch order: ${fetchErr.code ? `${fetchErr.code}: ` : ""}${fetchErr.message}`,
+    };
+  }
+  if (!currentOrder) {
     return { error: "Order not found in database." };
   }
 
@@ -597,15 +642,40 @@ export async function deleteOrderAction(orderId: string): Promise<{
     return { error: "Forbidden: Administrator privileges required to delete orders." };
   }
 
-  const { data: currentOrder, error: fetchErr } = await supabase
+  let db: any = isSupabaseServiceConfigured() ? createServiceClient() : supabase;
+  const trimmedOrderId = orderId.trim();
+  const lookupColumn = UUID_REGEX.test(trimmedOrderId) ? "id" : "order_number";
+  let { data: currentOrder, error: fetchErr } = await db
     .from("orders")
     .select(
       "id, order_number, status, payment_status, invoices(id, invoice_number, status), payments(id, kind, status), return_requests(id)"
     )
-    .or(`id.eq.${orderId},order_number.eq.${orderId}`)
-    .single();
+    .eq(lookupColumn, trimmedOrderId)
+    .maybeSingle();
 
-  if (fetchErr || !currentOrder) {
+  if (
+    fetchErr &&
+    isSupabaseServiceConfigured() &&
+    String(fetchErr.message || "").toLowerCase().includes("invalid api key")
+  ) {
+    db = supabase;
+    const retry = await db
+      .from("orders")
+      .select(
+        "id, order_number, status, payment_status, invoices(id, invoice_number, status), payments(id, kind, status), return_requests(id)"
+      )
+      .eq(lookupColumn, trimmedOrderId)
+      .maybeSingle();
+    currentOrder = retry.data;
+    fetchErr = retry.error;
+  }
+
+  if (fetchErr) {
+    return {
+      error: `Failed to fetch order: ${fetchErr.code ? `${fetchErr.code}: ` : ""}${fetchErr.message}`,
+    };
+  }
+  if (!currentOrder) {
     return { error: "Order not found in database." };
   }
 
@@ -716,10 +786,11 @@ export async function deleteOrderAction(orderId: string): Promise<{
     await (adminDb as any).from("order_items").delete().eq("order_id", currentOrder.id);
     await (adminDb as any).from("payments").delete().eq("order_id", currentOrder.id);
 
-    const { error: deleteErr } = await (adminDb as any)
+    const { data: deletedRows, error: deleteErr } = await (adminDb as any)
       .from("orders")
       .delete()
-      .eq("id", currentOrder.id);
+      .eq("id", currentOrder.id)
+      .select("id");
 
     if (deleteErr) {
       if (
@@ -731,7 +802,15 @@ export async function deleteOrderAction(orderId: string): Promise<{
           requiresArchive: true,
         };
       }
-      return { error: `Failed to delete order: ${deleteErr.message}` };
+      return {
+        error: `Failed to delete order: ${deleteErr.code ? `${deleteErr.code}: ` : ""}${deleteErr.message}`,
+      };
+    }
+
+    if (!Array.isArray(deletedRows) || deletedRows.length === 0) {
+      return {
+        error: `Failed to delete Order #${currentOrder.order_number} (0 rows affected; check admin DELETE RLS permissions).`,
+      };
     }
   }
 

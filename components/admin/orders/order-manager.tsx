@@ -1292,8 +1292,8 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
           </div>
         ) : (
           <>
-        {/* Desktop Table View (visible on md screens and above, zero horizontal scrolling) */}
-        <div className="hidden md:block w-full">
+        {/* Desktop Table View (visible on md screens and above, horizontal scroll on narrower viewports) */}
+        <div className="hidden md:block w-full overflow-x-auto">
           {paginatedOrders.length === 0 ? (
             <div className="p-12 text-center">
               <div className="flex flex-col items-center justify-center gap-3">
@@ -1320,17 +1320,17 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
               </div>
             </div>
           ) : (
-            <table className="w-full min-w-[760px] text-left text-xs table-fixed">
+            <table className="w-full min-w-[960px] text-left text-xs">
               <thead className="bg-muted/40 border-b border-border/80 text-muted-foreground font-bold uppercase tracking-wider text-[10px]">
                 <tr>
-                  <th className="py-3.5 px-3 w-[14%]">Order Number</th>
-                  <th className="py-3.5 px-3 w-[18%]">Customer</th>
-                  <th className="py-3.5 px-3 w-[12%]">Date</th>
-                  <th className="py-3.5 px-3 w-[12%]">Items</th>
-                  <th className="py-3.5 px-3 w-[11%]">Total</th>
-                  <th className="py-3.5 px-3 w-[12%]">Payment</th>
-                  <th className="py-3.5 px-3 w-[12%]">Status</th>
-                  <th className="py-3.5 px-3 w-[11%] text-right">Actions</th>
+                  <th className="py-3.5 px-3">Order Number</th>
+                  <th className="py-3.5 px-3">Customer</th>
+                  <th className="py-3.5 px-3">Date</th>
+                  <th className="py-3.5 px-3">Items</th>
+                  <th className="py-3.5 px-3">Total</th>
+                  <th className="py-3.5 px-3">Payment</th>
+                  <th className="py-3.5 px-3 min-w-[120px] whitespace-nowrap">Status</th>
+                  <th className="py-3.5 px-3 min-w-[210px] whitespace-nowrap text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
@@ -1450,7 +1450,7 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                       </td>
 
                       {/* 7. Order Status Dropdown */}
-                      <td className="py-3 px-3" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3 px-3 min-w-[120px] whitespace-nowrap align-middle" onClick={(e) => e.stopPropagation()}>
                         <div className="relative inline-flex items-center">
                           <select
                             value={order.status}
@@ -1470,8 +1470,8 @@ export function OrderManager({ initialOrders, stats }: OrderManagerProps) {
                       </td>
 
                       {/* 8. Compact Action Icons */}
-                      <td className="py-3 px-3 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1">
+                      <td className="py-3 px-3 min-w-[210px] whitespace-nowrap align-middle text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center justify-end gap-2">
                           {/* Mark as read button if unread */}
                           {order.is_read === false && (
                             <button
