@@ -8,6 +8,7 @@ import { SkeletonImage } from "@/components/ui/skeleton-image";
 import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 import { useI18n } from "@/lib/i18n/client";
 import { isAmbientBgEnabled } from "@/lib/ambient-config";
+import { isSizedCategory } from "@/lib/sizing";
 
 interface MostLovedSectionProps {
   products: Product[];
@@ -41,6 +42,32 @@ function getProductDiscount(product: Product): {
   discountPercent: number | null;
   isOutOfStock: boolean;
 } {
+  const hasSizing = isSizedCategory({
+    categoryName: product.category?.name,
+    categorySlug: product.category?.slug,
+    productName: product.name,
+    productSlug: product.slug,
+  });
+
+  if (!hasSizing) {
+    const price = Number(product.base_price ?? 0);
+    const stock = Number(product.stock_quantity ?? 0);
+    const isOutOfStock = price <= 0 || stock <= 0;
+    const rawCompare = product.compare_at_price;
+    const compareAt =
+      !isOutOfStock &&
+      rawCompare !== null &&
+      rawCompare !== undefined &&
+      Number(rawCompare) > price
+        ? Number(rawCompare)
+        : null;
+    const discountPercent =
+      compareAt && compareAt > price
+        ? Math.round(((compareAt - price) / compareAt) * 100)
+        : null;
+    return { price, compareAt, discountPercent, isOutOfStock };
+  }
+
   const variants = Array.isArray(product.variants) ? product.variants : [];
   const inStockVariants = variants.filter(
     (v) =>

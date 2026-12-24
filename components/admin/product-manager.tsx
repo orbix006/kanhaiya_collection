@@ -23,6 +23,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { AdminDataTable, type Column } from "@/components/admin/data-table";
+import { isSizedCategory } from "@/lib/sizing";
 import { ProductModal } from "@/components/admin/product-modal";
 import { ProductDeleteModal } from "@/components/admin/product-delete-modal";
 import {
@@ -455,6 +456,23 @@ export function ProductManager({
       sortable: true,
       className: "min-w-[168px]",
       render: (item) => {
+        const hasSizing = isSizedCategory({
+          categoryName: item.category?.name,
+          categorySlug: item.category?.slug,
+          productName: item.name,
+          productSlug: item.slug,
+        });
+        if (!hasSizing) {
+          const singlePrice = Number(item.base_price ?? (item as any).price ?? 0);
+          return singlePrice > 0 ? (
+            <span className="font-bold text-xs text-foreground tabular-nums">
+              ₹{singlePrice.toLocaleString("en-IN")}
+            </span>
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          );
+        }
+
         const variants = Array.isArray(item.variants) ? item.variants : [];
         if (variants.length === 0) {
           return <span className="text-xs text-muted-foreground">—</span>;
@@ -513,6 +531,28 @@ export function ProductManager({
       sortable: true,
       className: "min-w-[132px]",
       render: (item) => {
+        const hasSizing = isSizedCategory({
+          categoryName: item.category?.name,
+          categorySlug: item.category?.slug,
+          productName: item.name,
+          productSlug: item.slug,
+        });
+        if (!hasSizing) {
+          const singleStock = Number(item.stock_quantity ?? (item as any).stock ?? 0);
+          const inStock = singleStock > 0;
+          return (
+            <span
+              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                inStock
+                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
+                  : "bg-destructive/10 text-destructive border border-destructive/20"
+              }`}
+            >
+              {inStock ? `${singleStock} in stock` : "Out of Stock"}
+            </span>
+          );
+        }
+
         const variants = Array.isArray(item.variants) ? item.variants : [];
         if (variants.length === 0) {
           return (

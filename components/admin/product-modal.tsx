@@ -20,6 +20,7 @@ import {
   getDescendantCategoryIds,
   getCategoryDepth,
 } from "@/lib/data/categories";
+import { isSizedCategory } from "@/lib/sizing";
 import {
   generateProductSku,
   generateProductBatchNumber,
@@ -219,6 +220,10 @@ export function ProductModal({
   // 7. Product Detail (Multiline description)
   const [description, setDescription] = useState("");
 
+  // Standard single-price/stock fields for non-sized categories
+  const [singlePrice, setSinglePrice] = useState<string>("");
+  const [singleStock, setSingleStock] = useState<string>("0");
+
   // Optional status field
   const [isActive, setIsActive] = useState<boolean>(true);
 
@@ -285,6 +290,21 @@ export function ProductModal({
     return categories.filter((c) => c.parent_id === subcategoryId);
   }, [categories, subcategoryId]);
 
+  const hasSizing = useMemo(() => {
+    const selectedCatObj = categories.find((c) => c.id === categoryId);
+    const selectedSubCatObj = categories.find((c) => c.id === subcategoryId);
+    const selectedSubSubCatObj = categories.find((c) => c.id === subSubcategoryId);
+    return isSizedCategory({
+      categoryName: selectedCatObj?.name,
+      categorySlug: selectedCatObj?.slug,
+      subcategoryName: selectedSubCatObj?.name,
+      subcategorySlug: selectedSubCatObj?.slug,
+      subSubcategoryName: selectedSubSubCatObj?.name,
+      subSubcategorySlug: selectedSubSubCatObj?.slug,
+      productName: name,
+    });
+  }, [categories, categoryId, subcategoryId, subSubcategoryId, name]);
+
   // Populate form on open / reset for creation
   useEffect(() => {
     if (!isOpen) return;
@@ -296,6 +316,16 @@ export function ProductModal({
       // Edit Product Mode
       setName(product.name || "");
       setDescription(product.description || "");
+      setSinglePrice(
+        product.base_price !== undefined && Number(product.base_price) > 0
+          ? String(product.base_price)
+          : (product as any).price !== undefined && Number((product as any).price) > 0
+          ? String((product as any).price)
+          : ""
+      );
+      setSingleStock(
+        product.stock_quantity !== undefined ? String(product.stock_quantity) : "0"
+      );
       setIsActive(product.is_active ?? true);
 
       // Preserve existing SKU and Batch
@@ -374,6 +404,8 @@ export function ProductModal({
       // Add Product Mode: Generate fresh unique SKU and Batch Number automatically
       setName("");
       setDescription("");
+      setSinglePrice("");
+      setSingleStock("0");
       setIsActive(true);
       setUploadedImages([]);
 
@@ -445,93 +477,114 @@ export function ProductModal({
       return;
     }
 
-    // 8. Validate & build Size Variants (unfilled or 0-stock sizes are saved as Out of Stock)
+    // 6. Validate & build Size Variants (for sized categories) OR standard single Price & Stock
     const variantsToSave: ProductVariantInput[] = [];
-    const enabledRows = poshakSizes.filter((row) => row.enabled);
-    for (const row of enabledRows) {
-      const cleanSize = row.size.trim();
-      const hasPriceInput = row.price.trim() !== "";
-      const hasStockInput = row.stock.trim() !== "";
+    let effectiveBasePrice = 0;
+    let effectiveTotalStock = 0;
 
-      // Skip completely empty trailing custom columns
-      if (!cleanSize && row.isCustom && !hasPriceInput && !hasStockInput) {
-        continue;
+    if (hasSizing) {
+      const enabledRows = poshakSizes.filter((row) => row.enabled);
+      for (const row of enabledRows) {
+        const cleanSize = row.size.trim();
+        const hasPriceInput = row.price.trim() !== "";
+        const hasStockInput = row.stock.trim() !== "";
+
+        if (!cleanSize && row.isCustom && !hasPriceInput && !hasStockInput) {
+          continue;
+        }
+
+        if (!cleanSize) {
+          setErrorMessage("Please enter a size label for every custom size column.");
+          return;
+        }
+
+        const rawPrice = hasPriceInput ? Number(row.price) : 0;
+        if (isNaN(rawPrice) || rawPrice < 0) {
+          setErrorMessage(
+            `Please enter a valid non-negative price for size ${cleanSize}.`
+          );
+          return;
+        }
+
+        const rawStock = hasStockInput ? Number(row.stock) : 0;
+        if (isNaN(rawStock) || rawStock < 0 || !Number.isInteger(rawStock)) {
+          setErrorMessage(
+            `Please enter a valid whole-number stock for size ${cleanSize}.`
+          );
+          return;
+        }
+
+        const sizePrice = rawPrice > 0 ? rawPrice : 0;
+        const sizeStock = sizePrice > 0 && rawStock > 0 ? rawStock : 0;
+
+        const parsedCut = row.cut || parseStyleCutVariant(cleanSize).cut;
+        const skuSuffix = cleanSize
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+        const compareAtNum =
+          row.compareAtPrice && row.compareAtPrice.trim() !== ""
+            ? Number(row.compareAtPrice)
+            : null;
+        variantsToSave.push({
+          id: row.id,
+          variant_name: cleanSize,
+          sku: sku ? `${sku.trim()}-${skuSuffix}` : null,
+          price: sizePrice,
+          compare_at_price:
+            compareAtNum !== null && !isNaN(compareAtNum) && compareAtNum > 0
+              ? compareAtNum
+              : null,
+          stock_quantity: sizeStock,
+          image_url: null,
+          is_active: true,
+          attributes: {
+            size: cleanSize,
+            thakur_ji_size: cleanSize,
+            in_stock: sizePrice > 0 && sizeStock > 0,
+            ...(parsedCut ? { cut: parsedCut } : {}),
+          },
+        });
       }
 
-      if (!cleanSize) {
-        setErrorMessage("Please enter a size label for every custom size column.");
-        return;
-      }
-
-      const rawPrice = hasPriceInput ? Number(row.price) : 0;
-      if (isNaN(rawPrice) || rawPrice < 0) {
+      const pricedVariants = variantsToSave.filter((v) => Number(v.price) > 0);
+      if (pricedVariants.length === 0) {
         setErrorMessage(
-          `Please enter a valid non-negative price for size ${cleanSize}.`
+          "6. Sizes & Per-Size Pricing: Please enter a valid Price (₹ > 0) for at least one size."
         );
         return;
       }
 
-      const rawStock = hasStockInput ? Number(row.stock) : 0;
-      if (isNaN(rawStock) || rawStock < 0 || !Number.isInteger(rawStock)) {
-        setErrorMessage(
-          `Please enter a valid whole-number stock for size ${cleanSize}.`
-        );
-        return;
-      }
-
-      // If price <= 0 or stock <= 0, mark variant as Out of Stock (stock_quantity = 0)
-      const sizePrice = rawPrice > 0 ? rawPrice : 0;
-      const sizeStock = sizePrice > 0 && rawStock > 0 ? rawStock : 0;
-
-      const parsedCut = row.cut || parseStyleCutVariant(cleanSize).cut;
-      const skuSuffix = cleanSize
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "");
-      const compareAtNum =
-        row.compareAtPrice && row.compareAtPrice.trim() !== ""
-          ? Number(row.compareAtPrice)
-          : null;
-      variantsToSave.push({
-        id: row.id,
-        variant_name: cleanSize,
-        sku: sku ? `${sku.trim()}-${skuSuffix}` : null,
-        price: sizePrice,
-        compare_at_price:
-          compareAtNum !== null && !isNaN(compareAtNum) && compareAtNum > 0
-            ? compareAtNum
-            : null,
-        stock_quantity: sizeStock,
-        image_url: null,
-        is_active: true,
-        attributes: {
-          size: cleanSize,
-          thakur_ji_size: cleanSize,
-          in_stock: sizePrice > 0 && sizeStock > 0,
-          ...(parsedCut ? { cut: parsedCut } : {}),
-        },
-      });
-    }
-
-    const pricedVariants = variantsToSave.filter((v) => Number(v.price) > 0);
-    if (pricedVariants.length === 0) {
-      setErrorMessage(
-        "6. Sizes & Per-Size Pricing: Please enter a valid Price (₹ > 0) for at least one size."
+      const inStockPricedVariants = pricedVariants.filter(
+        (v) => Number(v.stock_quantity) > 0
       );
-      return;
+      effectiveBasePrice =
+        inStockPricedVariants.length > 0
+          ? Math.min(...inStockPricedVariants.map((v) => Number(v.price)))
+          : Math.min(...pricedVariants.map((v) => Number(v.price)));
+      effectiveTotalStock = variantsToSave.reduce(
+        (sum, v) => sum + Math.max(0, Number(v.stock_quantity || 0)),
+        0
+      );
+    } else {
+      const numericPrice = Number(singlePrice);
+      if (!singlePrice || isNaN(numericPrice) || numericPrice <= 0) {
+        setErrorMessage("6. Price: Please enter a valid positive monetary price (e.g. 499).");
+        return;
+      }
+      const numericStock = Number(singleStock);
+      if (
+        singleStock === "" ||
+        isNaN(numericStock) ||
+        numericStock < 0 ||
+        !Number.isInteger(numericStock)
+      ) {
+        setErrorMessage("7. Available Stock: Please enter a valid whole integer (e.g. 0, 10).");
+        return;
+      }
+      effectiveBasePrice = numericPrice;
+      effectiveTotalStock = numericStock;
     }
-
-    const inStockPricedVariants = pricedVariants.filter(
-      (v) => Number(v.stock_quantity) > 0
-    );
-    const effectiveBasePrice =
-      inStockPricedVariants.length > 0
-        ? Math.min(...inStockPricedVariants.map((v) => Number(v.price)))
-        : Math.min(...pricedVariants.map((v) => Number(v.price)));
-    const effectiveTotalStock = variantsToSave.reduce(
-      (sum, v) => sum + Math.max(0, Number(v.stock_quantity || 0)),
-      0
-    );
 
     // 10. Validate Most Loved curation limit & rank
     submittingRef.current = true;
@@ -810,8 +863,9 @@ export function ProductModal({
               />
             </div>
 
-            {/* FIELD 6: Size-Wise Pricing Table (Columns) */}
-            <div className="p-4 rounded-2xl border border-[#D49B38]/40 bg-[#FAF4E8] space-y-4">
+            {/* FIELD 6: Size-Wise Pricing Table (only for sized categories) OR Standard Price & Stock */}
+            {hasSizing ? (
+              <div className="p-4 rounded-2xl border border-[#D49B38]/40 bg-[#FAF4E8] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
@@ -1001,6 +1055,46 @@ export function ProductModal({
                 </table>
               </div>
             </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5 p-4 rounded-2xl border border-border/70 bg-card shadow-xs">
+                  <label className="text-xs font-bold text-foreground uppercase tracking-wider block">
+                    6. Price (INR ₹) <span className="text-destructive">*</span>
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">
+                      ₹
+                    </span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="1"
+                      required
+                      value={singlePrice}
+                      onChange={(e) => setSinglePrice(e.target.value)}
+                      placeholder="499"
+                      className="w-full h-11 pl-8 pr-4 rounded-xl border border-border bg-background text-sm font-mono font-bold text-foreground focus:border-primary focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 p-4 rounded-2xl border border-border/70 bg-card shadow-xs">
+                  <label className="text-xs font-bold text-foreground uppercase tracking-wider block">
+                    7. Available Stock <span className="text-destructive">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    required
+                    value={singleStock}
+                    onChange={(e) => setSingleStock(e.target.value)}
+                    placeholder="10"
+                    className="w-full h-11 px-4 rounded-xl border border-border bg-background text-sm font-mono font-bold text-foreground focus:border-primary focus:outline-hidden"
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Visibility Switch */}
             <div className="p-4 rounded-2xl border border-border/70 bg-muted/20 flex items-center justify-between">

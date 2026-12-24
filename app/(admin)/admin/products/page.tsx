@@ -4,6 +4,7 @@ import { ProductManager } from "@/components/admin/product-manager";
 import { getAllActiveCategories } from "@/lib/data/homepage";
 import { type ProductDetail, type ProductVariant } from "@/lib/data/products";
 import { sortVariantsByPoshakSize } from "@/lib/catalog/poshak-sizes";
+import { isSizedCategory } from "@/lib/sizing";
 import { Package, Sparkles } from "lucide-react";
 import type { Category } from "@/lib/data/homepage";
 import type { Metadata } from "next";
@@ -36,7 +37,14 @@ function mapDbProductToAdminDetail(p: any): ProductDetail {
       is_primary: Boolean(img.is_primary),
     }));
 
-  const rawVariants = Array.isArray(p.variants) ? p.variants : [];
+  const hasSizing = isSizedCategory({
+    categoryName: rawCat?.name,
+    categorySlug: rawCat?.slug,
+    productName: p.name,
+    productSlug: p.slug,
+  });
+
+  const rawVariants = hasSizing && Array.isArray(p.variants) ? p.variants : [];
   const sortedRawVariants = [...rawVariants].sort((a: any, b: any) => {
     const aOrder = Number(a?.sort_order ?? Number.MAX_SAFE_INTEGER);
     const bOrder = Number(b?.sort_order ?? Number.MAX_SAFE_INTEGER);
@@ -68,14 +76,17 @@ function mapDbProductToAdminDetail(p: any): ProductDetail {
   const inStockVariants = mappedVariants.filter(
     (v) => v.is_active !== false && Number(v.price ?? 0) > 0 && Number(v.stock_quantity ?? 0) > 0
   );
-  const effectivePrice =
-    inStockVariants.length > 0
+  const effectivePrice = hasSizing
+    ? inStockVariants.length > 0
       ? Math.min(...inStockVariants.map((v) => Number(v.price)))
-      : 0;
-  const effectiveStock = inStockVariants.reduce(
-    (sum, v) => sum + Math.max(0, Number(v.stock_quantity ?? 0)),
-    0
-  );
+      : 0
+    : Number(p.price ?? p.base_price ?? 0);
+  const effectiveStock = hasSizing
+    ? inStockVariants.reduce(
+        (sum, v) => sum + Math.max(0, Number(v.stock_quantity ?? 0)),
+        0
+      )
+    : Number(p.stock ?? p.stock_quantity ?? 0);
 
   return {
     id: p.id,

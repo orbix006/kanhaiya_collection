@@ -6,6 +6,7 @@ import { Heart } from "lucide-react";
 import { SkeletonImage } from "@/components/ui/skeleton-image";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { useCart } from "@/components/cart/cart-context";
+import { isSizedCategory } from "@/lib/sizing";
 import { useLovedProducts } from "@/components/loved/loved-context";
 import { useI18n } from "@/lib/i18n/client";
 import { sortVariantsByPoshakSize } from "@/lib/catalog/poshak-sizes";
@@ -84,10 +85,21 @@ export function ProductCard<T extends ProductCardItem>({
   const { openQuickAdd } = useCart();
   const { isLoved, toggleLove, hydrated } = useLovedProducts();
   const productLoved = hydrated && isLoved(product.id);
+  const hasSizing = React.useMemo(
+    () =>
+      isSizedCategory({
+        categoryName: categoryName || (product as any).category?.name,
+        categorySlug: (product as any).category?.slug,
+        productName: product.name,
+        productSlug: product.slug,
+      }),
+    [categoryName, (product as any).category?.name, (product as any).category?.slug, product.name, product.slug]
+  );
   const activeVariants = React.useMemo(() => {
+    if (!hasSizing) return [];
     const raw = Array.isArray(product.variants) ? product.variants : [];
     return sortVariantsByPoshakSize(raw.filter((v) => v && v.is_active !== false));
-  }, [product.variants]);
+  }, [hasSizing, product.variants]);
 
   const [hasUserSelectedSize, setHasUserSelectedSize] = React.useState<boolean>(
     Boolean(selectedSizeFilter)
@@ -194,13 +206,18 @@ export function ProductCard<T extends ProductCardItem>({
     ? selectedVariant.stock_quantity
     : (product as any).stock_quantity ?? (product as any).stock;
   const effectiveStock = rawStock !== undefined ? Number(rawStock) : undefined;
-  const isOutOfStock = selectedVariant
-    ? !(
-        selectedVariant.is_active !== false &&
-        Number(selectedVariant.price ?? 0) > 0 &&
-        Number(selectedVariant.stock_quantity ?? 0) > 0
-      )
-    : variantPrices.length === 0;
+  const isOutOfStock = hasSizing
+    ? selectedVariant
+      ? !(
+          selectedVariant.is_active !== false &&
+          Number(selectedVariant.price ?? 0) > 0 &&
+          Number(selectedVariant.stock_quantity ?? 0) > 0
+        )
+      : variantPrices.length === 0
+    : effectiveBasePrice <= 0 ||
+      ((product as any).in_stock !== undefined
+        ? !Boolean((product as any).in_stock)
+        : effectiveStock !== undefined && effectiveStock <= 0);
 
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [isHovering, setIsHovering] = React.useState(false);

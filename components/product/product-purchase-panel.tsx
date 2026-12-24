@@ -24,6 +24,7 @@ import {
   Ruler,
 } from "lucide-react";
 import { CONTACT_CONFIG } from "@/lib/constants";
+import { getProductSizeType } from "@/lib/sizing";
 import type {
   ProductDetail,
   ProductRatingSummary,
@@ -118,14 +119,18 @@ export function ProductPurchasePanel({
   const { t } = useI18n();
   const { location } = useLocation();
   const { cartDetails, cartCount, refreshCart } = useCart();
-  const hasVariants = product.variants.length > 0;
-  const isPhotoframe = isPhotoframeCategoryOrProduct({
+  const sizeType = getProductSizeType({
     categoryName: product.category?.name,
     categorySlug: product.category?.slug,
     productName: product.name,
+    productSlug: product.slug,
+    deity: product.deity,
   });
-  const showSizeGuide = isApplicableSizeGuideProduct(product);
-  const showCustomSizeOption = showSizeGuide || isPhotoframe;
+  const hasSizing = sizeType !== null;
+  const hasVariants = hasSizing && product.variants.length > 0;
+  const isPhotoframe = sizeType === "photoframes";
+  const showSizeGuide = hasSizing;
+  const showCustomSizeOption = hasSizing;
 
   const fallbackSizeLabels: readonly string[] = (() => {
     if (hasVariants || !showCustomSizeOption) return [];
@@ -312,7 +317,9 @@ export function ProductPurchasePanel({
       (v) => !(Boolean(v.in_stock ?? v.stock_quantity > 0) && Number(v.price ?? 0) > 0)
     );
 
-  const isInStock = isCustomSizeSelected
+  const isInStock = !hasSizing
+    ? Boolean(product.in_stock ?? product.stock_quantity > 0) && Number(product.base_price ?? 0) > 0
+    : isCustomSizeSelected
     ? customSizeAvailable
     : selectedVariant
     ? Boolean(selectedVariant.in_stock ?? selectedVariant.stock_quantity > 0) &&

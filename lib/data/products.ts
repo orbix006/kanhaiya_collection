@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAllActiveCategories, type ProductItem, type Category } from "@/lib/data/homepage";
 import { getDescendantCategoryIds } from "@/lib/data/categories";
+import { isSizedCategory } from "@/lib/sizing";
 
 export interface ProductVariant {
   id: string;
@@ -286,6 +287,11 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
           compare_at_price,
           stock_quantity,
           is_active
+        ),
+        category:categories!products_category_id_fkey (
+          id,
+          name,
+          slug
         )
       `,
         { count: "exact" }
@@ -491,7 +497,13 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
           sortedImages[0]?.image_url ||
           null;
 
-        const rawVariants = Array.isArray(p.product_variants) ? p.product_variants : [];
+        const hasSizing = isSizedCategory({
+          categoryName: p.category?.name,
+          categorySlug: p.category?.slug,
+          productName: p.name,
+          productSlug: p.slug,
+        });
+        const rawVariants = hasSizing && Array.isArray(p.product_variants) ? p.product_variants : [];
         const mappedVariants = rawVariants
           .filter((v: any) => v && v.is_active !== false)
           .map((v: any) => ({
@@ -514,23 +526,28 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
           inStockVariants.length > 0
             ? Math.min(...inStockVariants.map((v: any) => Number(v.price)))
             : 0;
-        const hasVariantStock = inStockVariants.length > 0;
+        const legacyStock = Number(p.stock ?? p.stock_quantity ?? 0);
+        const legacyPrice = Number(p.price ?? p.base_price ?? 0);
+        const hasStock = hasSizing
+          ? inStockVariants.length > 0
+          : legacyStock > 0 && legacyPrice > 0;
         return {
           id: p.id,
           name: p.name,
           slug: p.slug,
           brand: p.brand || "Kanhaiya Collection",
-          base_price: minVariantPrice,
+          base_price: hasSizing ? minVariantPrice : legacyPrice,
           compare_at_price: p.compare_at_price ? Number(p.compare_at_price) : null,
           avg_rating: Number(p.avg_rating || 0),
           review_count: Number(p.review_count || 0),
-          stock_quantity: hasVariantStock ? 1 : 0,
-          in_stock: hasVariantStock,
+          stock_quantity: hasStock ? 1 : 0,
+          in_stock: hasStock,
           image_url: primaryImg,
           is_featured_top_seller: Boolean(p.is_featured_top_seller),
           category_id: p.category_id,
           subcategory_id: p.subcategory_id || null,
           sub_subcategory_id: p.sub_subcategory_id || null,
+          category: p.category || null,
           variants: mappedVariants,
         };
       });
@@ -800,7 +817,15 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         variants = [];
       }
 
-      const inStockVariants = variants.filter(
+      const hasSizing = isSizedCategory({
+        categoryName: (prod as any).category?.name,
+        categorySlug: (prod as any).category?.slug,
+        productName: prod.name,
+        productSlug: prod.slug,
+        deity: prod.deity,
+      });
+      const effectiveVariants = hasSizing ? variants : [];
+      const inStockVariants = effectiveVariants.filter(
         (v) => v.is_active !== false && Number(v.price ?? 0) > 0 && Boolean(v.in_stock)
       );
       const minInStockPrice =
@@ -808,6 +833,8 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
           ? Math.min(...inStockVariants.map((v) => Number(v.price)))
           : 0;
       const hasInStockVariant = inStockVariants.length > 0;
+      const legacyPrice = Number(prod.price ?? prod.base_price ?? 0);
+      const hasLegacyStock = rawStock > 0 && legacyPrice > 0;
 
       return {
         id: prod.id,
@@ -819,13 +846,15 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         description: prod.description,
         brand: prod.brand || "Kanhaiya Collection",
         sku: prod.sku,
-        base_price: minInStockPrice,
+        base_price: hasSizing ? minInStockPrice : legacyPrice,
         compare_at_price: prod.compare_at_price
           ? Number(prod.compare_at_price)
           : null,
-        stock_quantity: hasInStockVariant ? 1 : 0,
-        max_order_quantity: hasInStockVariant ? 10 : 0,
-        in_stock: hasInStockVariant,
+        stock_quantity: hasSizing ? (hasInStockVariant ? 1 : 0) : (hasLegacyStock ? 1 : 0),
+        max_order_quantity: hasSizing
+          ? (hasInStockVariant ? 10 : 0)
+          : (hasLegacyStock ? Math.min(10, rawStock) : 0),
+        in_stock: hasSizing ? hasInStockVariant : hasLegacyStock,
         sold_count: 0,
         is_active: prod.is_active,
         is_featured_top_seller: Boolean(prod.is_featured_top_seller),

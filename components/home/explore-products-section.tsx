@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import type { Category, Product } from "@/lib/store";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { useCart } from "@/components/cart/cart-context";
+import { isSizedCategory } from "@/lib/sizing";
 import { useLovedProducts } from "@/components/loved/loved-context";
 
 interface ExploreProductsSectionProps {
@@ -43,12 +44,25 @@ function CarouselProductCard({
   const { openQuickAdd } = useCart();
   const loved = hydrated && isLoved(product.id);
 
+  const hasSizing = useMemo(
+    () =>
+      isSizedCategory({
+        categoryName: categoryName || product.category?.name,
+        categorySlug: product.category?.slug,
+        productName: product.name,
+        productSlug: product.slug,
+      }),
+    [categoryName, product.category?.name, product.category?.slug, product.name, product.slug]
+  );
+
   const activeVariants = useMemo(
     () =>
-      (Array.isArray(product.variants) ? product.variants : []).filter(
-        (v) => v && v.is_active !== false
-      ),
-    [product.variants]
+      hasSizing
+        ? (Array.isArray(product.variants) ? product.variants : []).filter(
+            (v) => v && v.is_active !== false
+          )
+        : [],
+    [hasSizing, product.variants]
   );
 
   const inStockVariants = useMemo(
@@ -72,12 +86,20 @@ function CarouselProductCard({
       ? Math.max(...inStockVariants.map((v) => Number(v.price)))
       : 0;
   const hasMultipleDistinctPrices =
-    inStockVariants.length > 1 && minInStockPrice < maxInStockPrice;
+    hasSizing && inStockVariants.length > 1 && minInStockPrice < maxInStockPrice;
 
-  const displayPrice = minInStockPrice;
-  const comparePrice = firstInStock?.compare_at_price ?? product.compare_at_price ?? null;
-  const effectiveStock = firstInStock ? Number(firstInStock.stock_quantity ?? 0) : 0;
-  const isOutOfStock = inStockVariants.length === 0;
+  const displayPrice = hasSizing ? minInStockPrice : Number(product.base_price ?? 0);
+  const comparePrice = hasSizing
+    ? firstInStock?.compare_at_price ?? product.compare_at_price ?? null
+    : product.compare_at_price ?? null;
+  const effectiveStock = hasSizing
+    ? firstInStock
+      ? Number(firstInStock.stock_quantity ?? 0)
+      : 0
+    : Number(product.stock_quantity ?? 0);
+  const isOutOfStock = hasSizing
+    ? inStockVariants.length === 0
+    : displayPrice <= 0 || effectiveStock <= 0;
 
   const primaryImg =
     product.image_url ||
