@@ -101,48 +101,33 @@ export function ProductModal({
   // Optional status field
   const [isActive, setIsActive] = useState<boolean>(true);
 
-  // Sizes & Per-Size Pricing Variants (available for all products)
-  const [customVariantInput, setCustomVariantInput] = useState<string>("");
-  const [customVariantPrice, setCustomVariantPrice] = useState<string>("");
-  const [customVariantStock, setCustomVariantStock] = useState<string>("10");
-  const [poshakSizes, setPoshakSizes] = useState<PoshakSizeDraft[]>(() =>
-    THAKUR_JI_POSHAK_SIZES.map((size) => ({
-      size,
-      enabled: false,
-      price: "",
-      stock: "10",
-    }))
-  );
+  // Sizes & Per-Size Pricing Columns (available for all products)
+  const newColInputRef = useRef<HTMLInputElement | null>(null);
+  const [focusNewCol, setFocusNewCol] = useState(false);
+  const [poshakSizes, setPoshakSizes] = useState<PoshakSizeDraft[]>([]);
+
+  useEffect(() => {
+    if (focusNewCol) {
+      newColInputRef.current?.focus();
+      setFocusNewCol(false);
+    }
+  }, [focusNewCol, poshakSizes.length]);
 
   const applySizePreset = (preset: DeitySizePresetConfig) => {
-    const base = Number(price) > 0 ? Number(price) : 499;
     setPoshakSizes((prev) => {
-      const existingByKey = new Map(
-        prev.map((item) => [item.size.toLowerCase(), item])
-      );
+      const existingByKey = new Set(prev.map((item) => item.size.trim().toLowerCase()));
       const next: PoshakSizeDraft[] = [...prev];
 
-      preset.sizes.forEach((sz, idx) => {
-        const key = sz.toLowerCase();
-        const existing = existingByKey.get(key);
-        if (existing) {
-          const i = next.findIndex((x) => x.size.toLowerCase() === key);
-          if (i >= 0) {
-            next[i] = {
-              ...existing,
-              enabled: true,
-              cut: preset.cut || existing.cut,
-              price: existing.price || String(Math.round(base + idx * 50)),
-              stock: existing.stock || stock || "10",
-            };
-          }
-        } else {
+      preset.sizes.forEach((sz) => {
+        const key = sz.trim().toLowerCase();
+        if (!existingByKey.has(key)) {
+          existingByKey.add(key);
           next.push({
             size: sz,
             enabled: true,
             cut: preset.cut,
-            price: String(Math.round(base + idx * 50)),
-            stock: stock || "10",
+            price: "",
+            stock: "",
           });
         }
       });
@@ -248,27 +233,8 @@ export function ProductModal({
       }));
       setUploadedImages(initialImgs);
 
-      // Populate existing size variants if present (supports Gopal Ji, Lengha Patka, R.K/G.L Short & Long, Photoframes, and legacy 0-6 No.)
+      // Populate existing size variants if present (supports Gopal Ji, Lengha Patka, R.K/G.L Short & Long, Photoframes, and custom columns)
       const existingVariants = Array.isArray(product.variants) ? product.variants : [];
-      const catObjForEdit = categories.find(
-        (c) => c.id === (assignedSubSub || assignedSub || assignedRoot)
-      );
-      const isPoshakOrFrameEdit =
-        isPoshakCategoryOrProduct({
-          categoryName: catObjForEdit?.name,
-          categorySlug: catObjForEdit?.slug,
-          productName: product.name,
-          variants: existingVariants,
-        }) ||
-        isPhotoframeCategoryOrProduct({
-          categoryName: catObjForEdit?.name,
-          categorySlug: catObjForEdit?.slug,
-          productName: product.name,
-        });
-
-      setCustomVariantInput("");
-      setCustomVariantPrice("");
-      setCustomVariantStock("10");
 
       if (existingVariants.length > 0) {
         setPoshakSizes(
@@ -288,19 +254,12 @@ export function ProductModal({
               stock:
                 v.stock_quantity !== null && v.stock_quantity !== undefined
                   ? String(v.stock_quantity)
-                  : "10",
+                  : "",
             };
           })
         );
       } else {
-        setPoshakSizes(
-          THAKUR_JI_POSHAK_SIZES.map((sz) => ({
-            size: sz,
-            enabled: false,
-            price: "",
-            stock: "10",
-          }))
-        );
+        setPoshakSizes([]);
       }
     } else {
       // Add Product Mode: Generate fresh unique SKU and Batch Number automatically
@@ -319,17 +278,7 @@ export function ProductModal({
       const initialCatObj = categories.find((c) => c.id === defaultCatId);
       setSku(generateProductSku(initialCatObj?.name || initialCatObj?.slug));
       setBatchNo(generateProductBatchNumber());
-      setCustomVariantInput("");
-      setCustomVariantPrice("");
-      setCustomVariantStock("10");
-      setPoshakSizes(
-        THAKUR_JI_POSHAK_SIZES.map((sz) => ({
-          size: sz,
-          enabled: false,
-          price: "",
-          stock: "10",
-        }))
-      );
+      setPoshakSizes([]);
     }
   }, [isOpen, product, categories, parentCategories]);
 
@@ -450,14 +399,8 @@ export function ProductModal({
       });
     }
 
-    const effectiveBasePrice =
-      variantsToSave.length > 0
-        ? Math.min(...variantsToSave.map((v) => Number(v.price)))
-        : numericPrice;
-    const effectiveTotalStock =
-      variantsToSave.length > 0
-        ? variantsToSave.reduce((sum, v) => sum + Number(v.stock_quantity || 0), 0)
-        : numericStock;
+    const effectiveBasePrice = numericPrice;
+    const effectiveTotalStock = numericStock;
 
     // 10. Validate Most Loved curation limit & rank
     submittingRef.current = true;
@@ -804,414 +747,229 @@ export function ProductModal({
               />
             </div>
 
-            {/* FIELD 8: PRICE & FIELD 9: STOCK */}
-            {(() => {
-              const activeRows = poshakSizes.filter((r) => r.enabled);
-              const activePrices = activeRows
-                .map((r) => Number(r.price || price || 0))
-                .filter((p) => Number.isFinite(p) && p > 0);
-              const minActivePrice = activePrices.length > 0 ? Math.min(...activePrices) : null;
-              const sumActiveStock = activeRows.reduce(
-                (sum, r) => sum + Math.max(0, Math.floor(Number(r.stock || 0) || 0)),
-                0
-              );
-
-              return (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* FIELD 8: Price */}
-                  <div className="space-y-1.5 p-4 rounded-2xl border border-border/70 bg-card shadow-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="text-xs font-bold text-foreground uppercase tracking-wider block">
-                        8. Price (INR ₹) <span className="text-destructive">*</span>
-                      </label>
-                      {minActivePrice !== null && (
-                        <span className="text-[11px] font-bold text-primary">
-                          Starting from ₹{minActivePrice.toLocaleString("en-IN")}
-                        </span>
-                      )}
-                    </div>
-                    <div className="relative">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">
-                        ₹
-                      </span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        required
-                        value={minActivePrice !== null ? String(minActivePrice) : price}
-                        onChange={(e) => setPrice(e.target.value)}
-                        readOnly={minActivePrice !== null}
-                        placeholder="2499.00"
-                        className={`w-full h-11 pl-8 pr-4 rounded-xl border border-border text-sm font-mono font-bold text-foreground focus:border-primary focus:outline-hidden ${
-                          minActivePrice !== null ? "bg-muted/40" : "bg-background"
-                        }`}
-                      />
-                    </div>
-                    <span className="text-[10px] text-muted-foreground block">
-                      {minActivePrice !== null
-                        ? "Auto-synced to the lowest active size price below."
-                        : "Valid positive monetary value with up to 2 decimal places."}
+            {/* FIELD 8: DEFAULT PRICE & FIELD 9: DEFAULT STOCK */}
+            <div className="space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* FIELD 8: Default Price */}
+                <div className="space-y-1.5 p-4 rounded-2xl border border-border/70 bg-card shadow-xs">
+                  <label className="text-xs font-bold text-foreground uppercase tracking-wider block">
+                    8. Default Price (INR ₹) <span className="text-destructive">*</span>
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">
+                      ₹
                     </span>
-                  </div>
-
-                  {/* FIELD 9: Stock */}
-                  <div className="space-y-1.5 p-4 rounded-2xl border border-border/70 bg-card shadow-xs">
-                    <label className="text-xs font-bold text-foreground uppercase tracking-wider block">
-                      9. Available Stock <span className="text-destructive">*</span>
-                    </label>
                     <input
                       type="number"
-                      step="1"
+                      step="0.01"
                       min="0"
                       required
-                      value={activeRows.length > 0 ? String(sumActiveStock) : stock}
-                      onChange={(e) => setStock(e.target.value)}
-                      readOnly={activeRows.length > 0}
-                      placeholder="25"
-                      className={`w-full h-11 px-4 rounded-xl border border-border text-sm font-mono font-bold text-foreground focus:border-primary focus:outline-hidden ${
-                        activeRows.length > 0 ? "bg-muted/40" : "bg-background"
-                      }`}
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                      placeholder="950"
+                      className="w-full h-11 pl-8 pr-4 rounded-xl border border-border bg-background text-sm font-mono font-bold text-foreground focus:border-primary focus:outline-hidden"
                     />
-                    <span className="text-[10px] text-muted-foreground block">
-                      {activeRows.length > 0
-                        ? `Auto-synced sum across ${activeRows.length} active size rows.`
-                        : "Non-negative whole integer initialized through inventory system."}
-                    </span>
                   </div>
                 </div>
-              );
-            })()}
 
-            {/* Sizes & Per-Size Pricing (Open for All Products) */}
-            <div className="p-4 rounded-2xl border border-amber-300/60 bg-amber-50/40 dark:bg-amber-950/10 space-y-4">
+                {/* FIELD 9: Default Stock */}
+                <div className="space-y-1.5 p-4 rounded-2xl border border-border/70 bg-card shadow-xs">
+                  <label className="text-xs font-bold text-foreground uppercase tracking-wider block">
+                    9. Default Stock <span className="text-destructive">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    required
+                    value={stock}
+                    onChange={(e) => setStock(e.target.value)}
+                    placeholder="25"
+                    className="w-full h-11 px-4 rounded-xl border border-border bg-background text-sm font-mono font-bold text-foreground focus:border-primary focus:outline-hidden"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-muted-foreground px-1">
+                Applied automatically to any size left blank below (and to single-price products with no size columns).
+              </p>
+            </div>
+
+            {/* Size-Wise Pricing Table (Columns) */}
+            <div className="p-4 rounded-2xl border border-[#D49B38]/40 bg-[#FAF4E8] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-bold text-foreground uppercase tracking-wider">
+                    <Sparkles className="h-4 w-4 text-[#2C1810]" />
+                    <span className="text-xs font-bold text-[#2C1810] uppercase tracking-wider">
                       SIZES &amp; PER-SIZE PRICING
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
-                    Add sizes or dimensions (e.g. 3 ft, 4 ft, Small, Large, 0–10 No.) with individual ₹ pricing &amp; stock for any product.
+                  <p className="text-[11px] text-[#2C1810]/75 mt-0.5">
+                    Add size columns below. Leave a price cell blank to fall back to the Default Price.
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-3">
-                {/* Prominent + Add Custom Size Row Builder at Top */}
-                <div className="rounded-xl border border-primary/25 bg-background p-3 space-y-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-primary block">
-                    + Add Custom Size (For Any Product)
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="text"
-                      value={customVariantInput}
-                      onChange={(e) => setCustomVariantInput(e.target.value)}
-                      placeholder='Size label (e.g. 3 ft, 4 ft, Small, Set of 2)...'
-                      className="flex-1 min-w-[160px] h-9 px-3 rounded-lg border border-border bg-background text-xs font-medium"
-                    />
-                    <div className="relative w-28">
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-muted-foreground">
-                        ₹
-                      </span>
-                      <input
-                        type="number"
-                        min="1"
-                        step="1"
-                        value={customVariantPrice}
-                        onChange={(e) => setCustomVariantPrice(e.target.value)}
-                        placeholder={price || "Price"}
-                        aria-label="Custom size price"
-                        className="w-full h-9 pl-6 pr-2 rounded-lg border border-border bg-background text-xs font-mono font-bold"
-                      />
-                    </div>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={customVariantStock}
-                      onChange={(e) => setCustomVariantStock(e.target.value)}
-                      placeholder="Stock"
-                      aria-label="Custom size stock"
-                      className="w-20 h-9 px-2.5 rounded-lg border border-border bg-background text-xs font-mono"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const trimmed = customVariantInput.trim();
-                        if (!trimmed) return;
-                        const rowPrice =
-                          customVariantPrice.trim() || (price && Number(price) > 0 ? price : "499");
-                        const rowStock = customVariantStock.trim() || stock || "10";
-                        const existsIdx = poshakSizes.findIndex(
-                          (item) => item.size.toLowerCase() === trimmed.toLowerCase()
-                        );
-                        if (existsIdx >= 0) {
-                          setPoshakSizes((prev) =>
-                            prev.map((item, idx) =>
-                              idx === existsIdx
-                                ? { ...item, enabled: true, price: rowPrice, stock: rowStock }
-                                : item
-                            )
-                          );
-                        } else {
-                          const parsed = parseStyleCutVariant(trimmed);
-                          setPoshakSizes((prev) => [
-                            ...prev,
-                            {
-                              size: trimmed,
-                              enabled: true,
-                              cut: parsed.cut || undefined,
-                              price: rowPrice,
-                              stock: rowStock,
-                            },
-                          ]);
-                        }
-                        setCustomVariantInput("");
-                        setCustomVariantPrice("");
-                      }}
-                      className="h-9 px-3.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 cursor-pointer"
-                    >
-                      + Add Custom Size
-                    </button>
-                  </div>
-                </div>
-
-                {/* One-Click Deity & Photoframe Presets */}
-                <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                    One-Click Deity &amp; Frame Presets
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {DEITY_SIZE_PRESETS.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => applySizePreset(preset)}
-                        title={preset.description}
-                        className="px-2.5 py-1.5 rounded-lg border border-primary/30 bg-background text-[11px] font-semibold text-primary hover:bg-primary/10 transition-colors cursor-pointer"
-                      >
-                        + {preset.shortLabel}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Quick Toggle Size Pills */}
+              {/* One-Click Preset Fill Buttons */}
+              <div className="space-y-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#2C1810]/70 block">
+                  One-Click Preset Fill
+                </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {poshakSizes.map((row, idx) => (
+                  {DEITY_SIZE_PRESETS.map((preset) => (
                     <button
-                      key={`${row.size}-${idx}`}
+                      key={preset.id}
                       type="button"
-                      onClick={() =>
-                        setPoshakSizes((prev) =>
-                          prev.map((item, i) =>
-                            i === idx
-                              ? {
-                                  ...item,
-                                  enabled: !item.enabled,
-                                  price:
-                                    !item.enabled && !item.price && price
-                                      ? String(
-                                          Math.max(
-                                            1,
-                                            Math.round(Number(price) + idx * 50)
-                                          )
-                                        )
-                                      : item.price,
-                                }
-                              : item
-                          )
-                        )
-                      }
-                      className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-                        row.enabled
-                          ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                          : "bg-background text-muted-foreground border-border hover:border-primary/50"
-                      }`}
+                      onClick={() => applySizePreset(preset)}
+                      title={preset.description}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#D49B38]/50 bg-white text-[11px] font-semibold text-[#2C1810] hover:bg-[#F3E7D0] transition-colors cursor-pointer"
                     >
-                      {row.size}
+                      + {preset.shortLabel}
                     </button>
                   ))}
                 </div>
+              </div>
 
-                  {poshakSizes.some((r) => r.enabled) && (() => {
-                    const enabledPrices = poshakSizes
-                      .filter((r) => r.enabled)
-                      .map((r) => Number(r.price || price || 0))
-                      .filter((p) => Number.isFinite(p) && p > 0);
-                    const startingPrice = enabledPrices.length > 0 ? Math.min(...enabledPrices) : null;
-
-                    return (
-                    <div className="space-y-2 pt-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                            Per-Size Price, Optional MRP &amp; Stock
-                          </span>
-                          {startingPrice !== null && (
-                            <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold tabular-nums">
-                              Starting from ₹{startingPrice.toLocaleString("en-IN")}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const fallbackPrice =
-                                price && Number(price) > 0 ? String(Number(price)) : "499";
-                              setPoshakSizes((prev) =>
-                                prev.map((item) =>
-                                  item.enabled
-                                    ? {
-                                        ...item,
-                                        price: item.price.trim() ? item.price : fallbackPrice,
-                                        stock: item.stock.trim() ? item.stock : stock || "10",
-                                      }
-                                    : item
-                                )
-                              );
-                            }}
-                            className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
-                          >
-                            Fill empty prices with base price
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const fallbackPrice =
-                                price && Number(price) > 0 ? String(Number(price)) : "499";
-                              setPoshakSizes((prev) =>
-                                prev.map((item) =>
-                                  item.enabled
-                                    ? {
-                                        ...item,
-                                        price: fallbackPrice,
-                                        stock: item.stock || stock || "10",
-                                      }
-                                    : item
-                                )
-                              );
-                            }}
-                            className="text-[11px] font-semibold text-muted-foreground hover:text-foreground hover:underline cursor-pointer"
-                          >
-                            Overwrite all
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        {poshakSizes.map((row, rowIndex) => {
-                          if (!row.enabled) return null;
-                          return (
-                            <div
-                              key={row.id || `size-row-${rowIndex}`}
-                              className="flex items-center gap-1.5 p-2.5 rounded-xl border border-border bg-background"
-                            >
-                              <input
-                                type="text"
-                                value={row.size}
-                                onChange={(e) => {
-                                  const nextLabel = e.target.value;
-                                  setPoshakSizes((prev) =>
-                                    prev.map((item, i) =>
-                                      i === rowIndex ? { ...item, size: nextLabel } : item
-                                    )
-                                  );
-                                }}
-                                aria-label={`Size label for ${row.size}`}
-                                className="w-24 shrink-0 h-9 px-2 rounded-lg border border-border bg-background text-xs font-bold text-foreground focus:border-primary focus:outline-hidden"
-                              />
-                              <div className="relative flex-1 min-w-[68px]">
-                                <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-muted-foreground">
-                                  ₹
-                                </span>
-                                <input
-                                  type="number"
-                                  step="1"
-                                  min="1"
-                                  placeholder={price || "499"}
-                                  value={row.price}
-                                  onChange={(e) => {
-                                    const nextPrice = e.target.value;
-                                    setPoshakSizes((prev) =>
-                                      prev.map((item, i) =>
-                                        i === rowIndex
-                                          ? { ...item, price: nextPrice }
-                                          : item
-                                      )
-                                    );
-                                  }}
-                                  aria-label={`Price for ${row.size}`}
-                                  className="w-full h-9 pl-5 pr-1.5 rounded-lg border border-border bg-background text-xs font-mono font-bold text-foreground focus:border-primary focus:outline-hidden"
-                                />
-                              </div>
-                              <input
-                                type="number"
-                                step="1"
-                                min="1"
-                                placeholder="MRP"
-                                value={row.compareAtPrice || ""}
-                                onChange={(e) => {
-                                  const nextCompare = e.target.value;
-                                  setPoshakSizes((prev) =>
-                                    prev.map((item, i) =>
-                                      i === rowIndex
-                                        ? { ...item, compareAtPrice: nextCompare }
-                                        : item
-                                    )
-                                  );
-                                }}
-                                aria-label={`MRP for ${row.size}`}
-                                title="Optional MRP (compare at price)"
-                                className="w-16 h-9 px-2 rounded-lg border border-border bg-background text-xs font-mono text-muted-foreground focus:border-primary focus:outline-hidden"
-                              />
-                              <input
-                                type="number"
-                                step="1"
-                                min="0"
-                                placeholder="Stock"
-                                value={row.stock}
-                                onChange={(e) => {
-                                  const nextStock = e.target.value;
-                                  setPoshakSizes((prev) =>
-                                    prev.map((item, i) =>
-                                      i === rowIndex
-                                        ? { ...item, stock: nextStock }
-                                        : item
-                                    )
-                                  );
-                                }}
-                                aria-label={`Stock for ${row.size}`}
-                                className="w-16 h-9 px-2 rounded-lg border border-border bg-background text-xs font-mono text-foreground focus:border-primary focus:outline-hidden"
-                              />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setPoshakSizes((prev) =>
-                                    prev.map((item, i) =>
-                                      i === rowIndex
-                                        ? { ...item, enabled: false }
-                                        : item
-                                    )
+              {/* Horizontal Column-Based Pricing Table */}
+              <div className="overflow-x-auto rounded-xl border border-[#D49B38]/40 bg-white shadow-2xs">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#D49B38]/30 bg-[#FAF4E8]">
+                      <th className="sticky left-0 z-10 min-w-[110px] bg-[#FAF4E8] px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-[#2C1810] border-r border-[#D49B38]/30">
+                        Size Label
+                      </th>
+                      {poshakSizes.map((col, colIdx) => (
+                        <th
+                          key={col.id || `col-head-${colIdx}`}
+                          className="min-w-[138px] px-2.5 py-2 border-r border-[#D49B38]/25 align-middle"
+                        >
+                          <div className="flex items-center gap-1">
+                            <input
+                              ref={colIdx === poshakSizes.length - 1 ? newColInputRef : undefined}
+                              type="text"
+                              value={col.size}
+                              onChange={(e) => {
+                                const nextLabel = e.target.value;
+                                setPoshakSizes((prev) =>
+                                  prev.map((item, i) =>
+                                    i === colIdx ? { ...item, size: nextLabel } : item
                                   )
-                                }
-                                aria-label={`Disable ${row.size}`}
-                                className="text-xs text-muted-foreground hover:text-destructive px-1 cursor-pointer"
-                              >
-                                ×
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                    );
-                  })()}
+                                );
+                              }}
+                              placeholder="e.g. 0 No."
+                              aria-label={`Size label for column ${colIdx + 1}`}
+                              className="w-full h-8 px-2 rounded-md border border-[#D49B38]/40 bg-white text-xs font-bold text-[#2C1810] focus:border-[#2C1810] focus:outline-hidden"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPoshakSizes((prev) =>
+                                  prev.filter((_, i) => i !== colIdx)
+                                )
+                              }
+                              aria-label={`Remove ${col.size || "size"} column`}
+                              title="Remove size column"
+                              className="h-7 w-7 shrink-0 rounded-md text-[#2C1810]/60 hover:bg-red-50 hover:text-red-700 flex items-center justify-center font-bold cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </th>
+                      ))}
+                      <th className="min-w-[148px] px-3 py-2 align-middle">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPoshakSizes((prev) => [
+                              ...prev,
+                              {
+                                size: "",
+                                enabled: true,
+                                price: "",
+                                stock: "",
+                              },
+                            ]);
+                            setFocusNewCol(true);
+                          }}
+                          className="w-full h-8 px-3 rounded-lg bg-[#2C1810] text-[#FAF4E8] text-[11px] font-semibold hover:bg-[#3E2216] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          + Add Size Column
+                        </button>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b border-[#D49B38]/25">
+                      <td className="sticky left-0 z-10 bg-white px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-[#2C1810] border-r border-[#D49B38]/30">
+                        Price (₹)
+                      </td>
+                      {poshakSizes.map((col, colIdx) => (
+                        <td
+                          key={col.id || `col-price-${colIdx}`}
+                          className="px-2.5 py-2 border-r border-[#D49B38]/25"
+                        >
+                          <div className="relative">
+                            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#2C1810]/60">
+                              ₹
+                            </span>
+                            <input
+                              type="number"
+                              step="1"
+                              min="1"
+                              value={col.price}
+                              onChange={(e) => {
+                                const nextPrice = e.target.value;
+                                setPoshakSizes((prev) =>
+                                  prev.map((item, i) =>
+                                    i === colIdx ? { ...item, price: nextPrice } : item
+                                  )
+                                );
+                              }}
+                              placeholder={price || "950"}
+                              aria-label={`Price for ${col.size || `column ${colIdx + 1}`}`}
+                              className="w-full h-8 pl-5 pr-2 rounded-md border border-[#D49B38]/40 bg-white text-xs font-mono font-bold text-[#2C1810] focus:border-[#2C1810] focus:outline-hidden"
+                            />
+                          </div>
+                        </td>
+                      ))}
+                      <td className="px-3 py-2 text-[11px] text-[#2C1810]/55">
+                        Blank = Default ₹{price || "0"}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="sticky left-0 z-10 bg-white px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-[#2C1810] border-r border-[#D49B38]/30">
+                        Stock
+                      </td>
+                      {poshakSizes.map((col, colIdx) => (
+                        <td
+                          key={col.id || `col-stock-${colIdx}`}
+                          className="px-2.5 py-2 border-r border-[#D49B38]/25"
+                        >
+                          <input
+                            type="number"
+                            step="1"
+                            min="0"
+                            value={col.stock}
+                            onChange={(e) => {
+                              const nextStock = e.target.value;
+                              setPoshakSizes((prev) =>
+                                prev.map((item, i) =>
+                                  i === colIdx ? { ...item, stock: nextStock } : item
+                                )
+                              );
+                            }}
+                            placeholder={stock || "0"}
+                            aria-label={`Stock for ${col.size || `column ${colIdx + 1}`}`}
+                            className="w-full h-8 px-2 rounded-md border border-[#D49B38]/40 bg-white text-xs font-mono text-[#2C1810] focus:border-[#2C1810] focus:outline-hidden"
+                          />
+                        </td>
+                      ))}
+                      <td className="px-3 py-2 text-[11px] text-[#2C1810]/55">
+                        Blank = Default {stock || "0"}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
 

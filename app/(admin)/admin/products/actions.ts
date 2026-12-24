@@ -618,18 +618,6 @@ export async function saveProductAction(payload: ProductSavePayload) {
       sanitizedVariants
     );
 
-    // Sync products.base_price to the lowest active variant price when variants have prices
-    const activeVariantPrices = (Array.isArray(persistedVariants) ? persistedVariants : [])
-      .filter((v: any) => v?.is_active !== false && v?.price !== null && v?.price !== undefined && Number(v.price) > 0)
-      .map((v: any) => Number(v.price));
-    if (activeVariantPrices.length > 0) {
-      const minVariantPrice = Math.min(...activeVariantPrices);
-      await (writeClient as any)
-        .from("products")
-        .update({ base_price: minVariantPrice })
-        .eq("id", targetProductId);
-    }
-
     revalidateProductStorefront(slug);
 
     const primaryImgUrl =
