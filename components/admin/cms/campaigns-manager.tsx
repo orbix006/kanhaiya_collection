@@ -311,14 +311,17 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
   };
 
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Delete campaign with confirmation (does NOT delete catalog products)
   const handleDelete = async () => {
     if (!itemToDelete) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       const res = await deleteFestiveCampaignAction(itemToDelete.id);
       if (res.error) {
+        setDeleteError(res.error);
         showToast(res.error, "error");
         setIsDeleting(false);
       } else {
@@ -329,8 +332,10 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
         setItemToDelete(null);
       }
     } catch (err: any) {
+      const msg = err?.message || "Failed to delete campaign.";
+      setDeleteError(msg);
       setIsDeleting(false);
-      showToast(err.message || "Failed to delete campaign.", "error");
+      showToast(msg, "error");
     }
   };
 
@@ -780,6 +785,7 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
                   <button
                     type="button"
                     onClick={() => {
+                      setDeleteError(null);
                       setItemToDelete(item);
                       setDeleteModalOpen(true);
                     }}
@@ -1119,6 +1125,16 @@ export function CampaignsManager({ initialCampaigns = [], products: initialProdu
                 The {itemToDelete.product_ids.length} linked products remain completely intact in the store.
               </p>
             </div>
+
+            {deleteError && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium flex items-start gap-2"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{deleteError}</span>
+              </div>
+            )}
 
             <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border/70">
               <button

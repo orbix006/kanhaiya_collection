@@ -1430,29 +1430,62 @@ export async function deleteFestiveCampaignAction(id: string) {
 
   const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
 
-  // Soft-delete festive campaign: set is_active=false and deleted_at
-  const { error: updateError } = await (dbClient as any)
+  // 1. Clean up child campaign-product links first so FKs cannot block deletion
+  const { error: unlinkProductsErr } = await (dbClient as any)
+    .from("festive_campaign_products")
+    .delete()
+    .eq("campaign_id", id);
+
+  if (unlinkProductsErr) {
+    const code = String(unlinkProductsErr.code || "");
+    const msg = String(unlinkProductsErr.message || "").toLowerCase();
+    const tableMissing =
+      code === "PGRST205" ||
+      code === "42P01" ||
+      msg.includes("does not exist");
+    if (!tableMissing) {
+      return {
+        error: `Failed to unlink campaign products: ${unlinkProductsErr.message}${code ? ` (${code})` : ""}`,
+      };
+    }
+  }
+
+  // 2. Clear any seva_events referencing this campaign's URL
+  const targetCampaignUrl = `/festive-campaign?campaign=${id}`;
+  const { error: clearSevaErr } = await (dbClient as any)
+    .from("seva_events")
+    .update({ campaign_url: null, campaign_label: null })
+    .eq("campaign_url", targetCampaignUrl);
+
+  if (clearSevaErr) {
+    const code = String(clearSevaErr.code || "");
+    if (code !== "PGRST205" && code !== "42P01" && code !== "42703") {
+      console.warn("[deleteFestiveCampaignAction] seva_events cleanup warning:", clearSevaErr.message);
+    }
+  }
+
+  // 3. Hard-delete the campaign row from festive_campaigns
+  const { error: deleteError } = await (dbClient as any)
     .from("festive_campaigns")
-    .update({ is_active: false, deleted_at: new Date().toISOString() })
+    .delete()
     .eq("id", id);
 
-  if (updateError) {
-    const { error: fallbackError } = await (dbClient as any)
-      .from("festive_campaigns")
-      .update({ is_active: false })
-      .eq("id", id);
-
-    if (fallbackError) {
-      return { error: `Failed to soft-delete campaign: ${fallbackError.message}` };
-    }
+  if (deleteError) {
+    return {
+      error: `Failed to delete campaign: ${deleteError.message}${deleteError.code ? ` (${deleteError.code})` : ""}`,
+    };
   }
 
   revalidatePath("/", "layout");
   revalidatePath("/");
   revalidatePath("/shop");
+  revalidatePath("/festive-campaign");
+  revalidatePath("/seva-calendar");
+  revalidatePath("/admin");
   revalidatePath("/admin/cms/homepage");
   revalidatePath("/admin/offers");
-  return { success: true, message: "Festive campaign soft-deleted successfully. Linked products and coupons remain intact." };
+  revalidatePath("/admin/seva-calendar");
+  return { success: true, message: "Campaign deleted successfully. Linked catalog products remain intact." };
 }
 
 export async function reorderFestiveCampaignsAction(orderedIds: string[]) {
