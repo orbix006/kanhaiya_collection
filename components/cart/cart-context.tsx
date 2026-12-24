@@ -17,7 +17,6 @@ import {
 } from "@/app/(public)/cart/actions";
 import { trackOfferEvent } from "@/lib/analytics/events";
 import { SelectSizeSheet, type SelectSizeSheetVariant } from "@/components/product/select-size-sheet";
-import { SevaBasketModal, type SevaBasketModalData } from "@/components/cart/seva-basket-modal";
 
 export interface QuickAddProductInput {
   id: string;
@@ -88,8 +87,6 @@ interface CartContextType {
   closeDrawer: () => void;
   openQuickAdd: (product: QuickAddProductInput) => void;
   closeQuickAdd: () => void;
-  openSevaBasketPopup: (data: SevaBasketModalData) => void;
-  closeSevaBasketPopup: () => void;
   getItemQuantity: (productId: string, variantId?: string | null) => number;
   incrementItem: (
     productId: string,
@@ -152,7 +149,6 @@ export function CartProvider({
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isDrawerLoading, setIsDrawerLoading] = useState(false);
   const [quickAddProduct, setQuickAddProduct] = useState<QuickAddProductInput | null>(null);
-  const [sevaBasketData, setSevaBasketData] = useState<SevaBasketModalData | null>(null);
 
   // Refs for instant optimistic calculations, debounced persistence, and race-free rollbacks
   const itemsMapRef = useRef(itemsMap);
@@ -356,16 +352,8 @@ export function CartProvider({
     };
 
     window.addEventListener("cart:updated", onCartUpdated);
-    const onSevaBasket = (e: Event) => {
-      const customEvent = e as CustomEvent<SevaBasketModalData>;
-      if (customEvent.detail?.productName) {
-        setSevaBasketData(customEvent.detail);
-      }
-    };
-    window.addEventListener("cart:seva-basket", onSevaBasket);
     return () => {
       window.removeEventListener("cart:updated", onCartUpdated);
-      window.removeEventListener("cart:seva-basket", onSevaBasket);
     };
   }, [refreshCart, applyOptimisticDetailsForProduct]);
 
@@ -585,11 +573,6 @@ export function CartProvider({
               setCartCount(res.newCartCount);
               dispatchCartEvent(res.newCartCount);
             }
-            setSevaBasketData({
-              productId,
-              variantId: variantId || null,
-              productName: productName || "Item",
-            });
             void refreshCart({ silent: true });
             return true;
           }
@@ -641,9 +624,6 @@ export function CartProvider({
           dispatchCartEvent(res.newCartCount);
         }
         await refreshCart({ silent: true });
-        setSevaBasketData({
-          productName: res.message || `${addedIds.length} combo item(s) added to bag!`,
-        });
       }
 
       return { addedCount: addedIds.length, skippedNames: res?.skippedNames || [] };
@@ -661,12 +641,6 @@ export function CartProvider({
       const currentQty = itemsMapRef.current[itemKey] || 0;
       if (currentQty <= 0) return false;
 
-      const matchedItem = cartDetailsRef.current?.items?.find(
-        (it) =>
-          it.product_id === productId &&
-          (it.variant_id || null) === (variantId || null)
-      );
-
       const nextQty = currentQty - 1;
 
       // Immediate synchronous optimistic state update (<5ms)
@@ -682,15 +656,6 @@ export function CartProvider({
       applyOptimisticDetailsForProduct(itemKey, nextQty);
 
       if (nextQty <= 0) {
-        setSevaBasketData({
-          mode: "removed",
-          productId,
-          variantId: variantId || null,
-          productName: matchedItem?.product?.name || productName || "Item",
-          productImage: matchedItem?.product?.primary_image || null,
-          sizeLabel: matchedItem?.variant?.variant_name || null,
-          removedQty: currentQty,
-        });
         scheduleQuantitySync(itemKey, 0, productName, true);
       } else {
         scheduleQuantitySync(itemKey, nextQty, productName, false);
@@ -710,12 +675,6 @@ export function CartProvider({
       const currentQty = itemsMapRef.current[itemKey] || 0;
       if (currentQty <= 0) return false;
 
-      const matchedItem = cartDetailsRef.current?.items?.find(
-        (it) =>
-          it.product_id === productId &&
-          (it.variant_id || null) === (variantId || null)
-      );
-
       const optimistic = { ...itemsMapRef.current };
       delete optimistic[itemKey];
       itemsMapRef.current = optimistic;
@@ -723,15 +682,6 @@ export function CartProvider({
       setCartCount((prev) => Math.max(0, prev - currentQty));
       applyOptimisticDetailsForProduct(itemKey, 0);
 
-      setSevaBasketData({
-        mode: "removed",
-        productId,
-        variantId: variantId || null,
-        productName: matchedItem?.product?.name || productName || "Item",
-        productImage: matchedItem?.product?.primary_image || null,
-        sizeLabel: matchedItem?.variant?.variant_name || null,
-        removedQty: currentQty,
-      });
       scheduleQuantitySync(itemKey, 0, productName, true);
       return true;
     },
@@ -745,67 +695,6 @@ export function CartProvider({
   const closeQuickAdd = useCallback(() => {
     setQuickAddProduct(null);
   }, []);
-
-  const openSevaBasketPopup = useCallback((data: SevaBasketModalData) => {
-    setSevaBasketData(data);
-  }, []);
-
-  const closeSevaBasketPopup = useCallback(() => {
-    setSevaBasketData(null);
-  }, []);
-
-  const handleUndoRemoval = useCallback(
-    async (removed: SevaBasketModalData) => {
-      if (!removed.productId) return;
-      const qtyToRestore = Math.max(1, Number(removed.removedQty || 1));
-      const res = await addToCartAction({
-        productId: removed.productId,
-        variantId: removed.variantId || null,
-        quantity: qtyToRestore,
-      });
-      if (res?.error) {
-        showToast("error", res.error, removed.productName);
-        return;
-      }
-      const itemKey = makeCartKey(removed.productId, removed.variantId || null);
-      const nextMap = { ...itemsMapRef.current, [itemKey]: qtyToRestore };
-      itemsMapRef.current = nextMap;
-      confirmedQtyRef.current[itemKey] = qtyToRestore;
-      setItemsMap(nextMap);
-      if (typeof res?.newCartCount === "number") {
-        setCartCount(res.newCartCount);
-        dispatchCartEvent(res.newCartCount);
-      } else {
-        setCartCount((prev) => prev + qtyToRestore);
-      }
-      setSevaBasketData(null);
-      void refreshCart({ silent: true });
-    },
-    [refreshCart]
-  );
-
-  const resolvedSevaBasketData = React.useMemo<SevaBasketModalData | null>(() => {
-    if (!sevaBasketData) return null;
-    if (sevaBasketData.productImage && sevaBasketData.sizeLabel !== undefined) {
-      return sevaBasketData;
-    }
-    const match = cartDetails?.items?.find(
-      (it) =>
-        (!sevaBasketData.productId || it.product_id === sevaBasketData.productId) &&
-        (sevaBasketData.variantId === undefined ||
-          (it.variant_id || null) === (sevaBasketData.variantId || null))
-    );
-    if (!match) return sevaBasketData;
-    return {
-      ...sevaBasketData,
-      productName: sevaBasketData.productName || match.product?.name || "Item",
-      productImage: sevaBasketData.productImage ?? match.product?.primary_image ?? null,
-      sizeLabel:
-        sevaBasketData.sizeLabel !== undefined
-          ? sevaBasketData.sizeLabel
-          : match.variant?.variant_name || null,
-    };
-  }, [sevaBasketData, cartDetails]);
 
   return (
     <CartContext.Provider
@@ -823,8 +712,6 @@ export function CartProvider({
         closeDrawer,
         openQuickAdd,
         closeQuickAdd,
-        openSevaBasketPopup,
-        closeSevaBasketPopup,
         getItemQuantity,
         incrementItem,
         addMultipleItems,
@@ -845,19 +732,6 @@ export function CartProvider({
           variants={quickAddProduct.variants}
         />
       )}
-      <SevaBasketModal
-        data={resolvedSevaBasketData}
-        totalItems={cartCount}
-        freeDeliveryEnabled={freeDeliveryEnabled}
-        freeShippingThreshold={freeShippingThreshold}
-        amountForFreeShipping={amountForFreeShipping}
-        onClose={closeSevaBasketPopup}
-        onViewCart={() => {
-          closeSevaBasketPopup();
-          openDrawer();
-        }}
-        onUndoRemoval={handleUndoRemoval}
-      />
     </CartContext.Provider>
   );
 }
@@ -879,8 +753,6 @@ export function useCart(): CartContextType {
       closeDrawer: () => {},
       openQuickAdd: () => {},
       closeQuickAdd: () => {},
-      openSevaBasketPopup: () => {},
-      closeSevaBasketPopup: () => {},
       getItemQuantity: () => 0,
       incrementItem: async () => false,
       addMultipleItems: async () => ({ addedCount: 0, skippedNames: [] }),

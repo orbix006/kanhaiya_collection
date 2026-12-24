@@ -263,21 +263,6 @@ export function CartView({ initialCart }: CartViewProps) {
           if (typeof res.newCartCount === "number") {
             dispatchCartEvent(res.newCartCount);
           }
-          if (removedItem && typeof window !== "undefined") {
-            window.dispatchEvent(
-              new CustomEvent("cart:seva-basket", {
-                detail: {
-                  mode: "removed",
-                  productId: removedItem.product_id,
-                  variantId: (removedItem as any)?.variant_id ?? null,
-                  productName: removedItem.product.name,
-                  productImage: removedItem.product.primary_image || null,
-                  sizeLabel: removedItem.variant?.variant_name || null,
-                  removedQty: removedItem.quantity,
-                },
-              })
-            );
-          }
         }
       } catch {
         cartRef.current = prevConfirmed;

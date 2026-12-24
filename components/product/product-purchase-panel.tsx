@@ -119,7 +119,7 @@ export function ProductPurchasePanel({
   const router = useRouter();
   const { t } = useI18n();
   const { location } = useLocation();
-  const { cartDetails, cartCount, refreshCart, openSevaBasketPopup } = useCart();
+  const { cartDetails, cartCount, refreshCart } = useCart();
   const sizeType = getProductSizeType({
     categoryName: product.category?.name,
     categorySlug: product.category?.slug,
@@ -477,20 +477,6 @@ export function ProductPurchasePanel({
             new CustomEvent("cart:updated", { detail: { count: res.newCartCount } })
           );
         }
-        const resolvedSizeLabel = isCustomSizeSelected
-          ? selectedVariant?.variant_name || "Custom Size"
-          : selectedVariant?.variant_name ||
-            (!hasVariants && selectedFallbackSize ? selectedFallbackSize : null);
-        openSevaBasketPopup({
-          productId: product.id,
-          variantId: selectedVariant?.id || null,
-          productName: product.name,
-          productImage:
-            product.images.find((img) => img.is_primary)?.image_url ||
-            product.images[0]?.image_url ||
-            null,
-          sizeLabel: hasSizing ? resolvedSizeLabel : null,
-        });
         router.refresh();
         setSuccessFeedback(res.message || "Added to your shopping bag.");
       }

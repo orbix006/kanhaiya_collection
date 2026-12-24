@@ -55,14 +55,6 @@ export function BundleCard({ bundle }: BundleCardProps) {
               },
             })
           );
-          window.dispatchEvent(
-            new CustomEvent("cart:seva-basket", {
-              detail: {
-                productName: bundle.name,
-                sizeLabel: selectedSize || null,
-              },
-            })
-          );
         }
       }
     } catch {

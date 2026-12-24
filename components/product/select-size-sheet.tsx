@@ -36,7 +36,7 @@ export function SelectSizeSheet({
   productImage,
   variants,
 }: SelectSizeSheetProps) {
-  const { incrementItem, refreshCart, openSevaBasketPopup } = useCart();
+  const { incrementItem, refreshCart } = useCart();
   const [mounted, setMounted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -131,29 +131,13 @@ export function SelectSizeSheet({
           return;
         }
         await refreshCart();
-        openSevaBasketPopup({
-          productId,
-          variantId: selectedVariant.id,
-          productName,
-          productImage: productImage || null,
-          sizeLabel: selectedVariant.variant_name || null,
-        });
       } else {
-        const added = await incrementItem(
+        await incrementItem(
           productId,
           productName,
           selectedVariant.stock_quantity,
           selectedVariant.id
         );
-        if (added) {
-          openSevaBasketPopup({
-            productId,
-            variantId: selectedVariant.id,
-            productName,
-            productImage: productImage || null,
-            sizeLabel: selectedVariant.variant_name || null,
-          });
-        }
       }
       onClose();
     } catch (err: any) {
