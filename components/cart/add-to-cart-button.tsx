@@ -12,6 +12,7 @@ export interface AddToCartButtonProps {
   variantId?: string | null;
   stockQuantity?: number;
   isOutOfStock?: boolean;
+  onSelectSizeClick?: () => void;
   className?: string;
 }
 
@@ -21,6 +22,7 @@ export function AddToCartButton({
   variantId = null,
   stockQuantity,
   isOutOfStock,
+  onSelectSizeClick,
   className = "",
 }: AddToCartButtonProps) {
   const { t } = useI18n();
@@ -38,6 +40,10 @@ export function AddToCartButton({
     e.stopPropagation();
 
     if (outOfStock || busy) return;
+    if (quantity === 0 && onSelectSizeClick) {
+      onSelectSizeClick();
+      return;
+    }
     await incrementItem(productId, productName, stockQuantity, variantId);
   };
 
