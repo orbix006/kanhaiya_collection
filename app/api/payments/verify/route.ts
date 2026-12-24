@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     if (!result.ok || !result.data) {
       return jsonWithCors(
         req,
-        { error: result.error || "Payment verification failed." },
+        { ok: false, error: result.error || "Payment verification failed." },
         result.status,
         extraHeaders
       );
@@ -63,15 +63,21 @@ export async function POST(req: NextRequest) {
 
     return jsonWithCors(
       req,
-      { success: true, ...result.data },
+      { ok: true, success: true, ...result.data },
       result.status,
       extraHeaders
     );
-  } catch (err) {
-    console.error("[POST /api/payments/verify] Error:", err);
+  } catch (err: any) {
+    console.error("[payments/verify]", err);
+    const detail = [err?.message, err?.code, err?.details, err?.hint]
+      .filter((v) => typeof v === "string" && v.trim().length > 0)
+      .join(" | ");
     return jsonWithCors(
       req,
-      { error: formatSafeError(err, "Payment verification error.") },
+      {
+        ok: false,
+        error: detail || formatSafeError(err, "Payment verification error."),
+      },
       500
     );
   }

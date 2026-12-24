@@ -15,6 +15,7 @@ export function WhatsAppStickyButton() {
     pathname?.startsWith("/shop/product/") ||
     pathname?.startsWith("/product/") ||
     pathname?.startsWith("/products/");
+  const isCheckoutRoute = pathname?.startsWith("/checkout");
 
   useEffect(() => {
     if (typeof document !== "undefined" && document.body.dataset.mobileDrawerOpen === "true") {
@@ -32,7 +33,7 @@ export function WhatsAppStickyButton() {
     };
   }, []);
 
-  if (drawerOpen) return null;
+  if (drawerOpen || isCheckoutRoute) return null;
 
   return (
     <aside

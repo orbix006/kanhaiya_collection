@@ -131,7 +131,13 @@ function isMissingSchemaColumnError(err: { code?: string; message?: string } | n
 
 function isInvalidEnumError(err: { code?: string; message?: string } | null | undefined): boolean {
   if (!err) return false;
-  return err.code === "22P02" || (err.message || "").toLowerCase().includes("invalid input value for enum");
+  const msg = (err.message || "").toLowerCase();
+  return (
+    err.code === "22P02" ||
+    err.code === "23514" ||
+    msg.includes("invalid input value for enum") ||
+    msg.includes("check constraint")
+  );
 }
 
 function mapLegacyDbPaymentStatus(status: PaymentStatus): "pending" | "paid" | "failed" | "refunded" {
@@ -257,10 +263,24 @@ async function updateSupabaseOrderSafely(
 
   if (isMissingSchemaColumnError(error) || isInvalidEnumError(error)) {
     console.warn(
-      "[PaymentService] Remote schema missing migration 004 columns/enum values; applying compatible base update:",
-      error.message
+      "[PaymentService] Remote schema mismatch on fullPatch; applying compatible base update:",
+      { code: error.code, message: error.message }
     );
     const { error: fallbackErr } = await db.from("orders").update(legacyPatch).eq("id", orderId);
+    if (!fallbackErr) return { error: null };
+
+    // If legacyPatch still hits a check constraint (e.g. orders_status_check), try minimal payment-only patch
+    if (
+      (isMissingSchemaColumnError(fallbackErr) || isInvalidEnumError(fallbackErr)) &&
+      "status" in legacyPatch
+    ) {
+      const { status: _omitStatus, ...minimalPatch } = legacyPatch;
+      const { error: minimalErr } = await db
+        .from("orders")
+        .update(minimalPatch)
+        .eq("id", orderId);
+      return { error: minimalErr };
+    }
     return { error: fallbackErr };
   }
 
@@ -1301,16 +1321,43 @@ export async function verifyRazorpayPaymentService(
     }
 
     // Supabase DB verification path
-    const db = await getPrivilegedOrderClient();
-    const { data: order, error: fetchErr } = await db
+    let db: any = await getPrivilegedOrderClient();
+    let { data: order, error: fetchErr } = await db
       .from("orders")
       .select("*")
       .eq("id", orderId)
       .eq("user_id", actor.userId)
       .maybeSingle();
 
+    if (
+      fetchErr &&
+      String(fetchErr.message || "").toLowerCase().includes("invalid api key")
+    ) {
+      console.warn(
+        "[verifyRazorpayPaymentService] Service key rejected (Invalid API key); falling back to authenticated session client."
+      );
+      db = await createClient();
+      const retryFetch = await db
+        .from("orders")
+        .select("*")
+        .eq("id", orderId)
+        .eq("user_id", actor.userId)
+        .maybeSingle();
+      order = retryFetch.data;
+      fetchErr = retryFetch.error;
+    }
+
     if (fetchErr || !order) {
-      return { ok: false, status: 403, error: "Order not found or unauthorized." };
+      if (fetchErr) {
+        console.error("[verifyRazorpayPaymentService] Order fetch failed:", fetchErr);
+      }
+      return {
+        ok: false,
+        status: fetchErr ? 500 : 403,
+        error: fetchErr?.message
+          ? `Order lookup failed: ${fetchErr.message}${fetchErr.code ? ` (${fetchErr.code})` : ""}`
+          : "Order not found or unauthorized.",
+      };
     }
 
     if (!order.razorpay_order_id) {
@@ -1612,11 +1659,39 @@ export async function verifyRazorpayPaymentService(
     );
 
     if (updateErr) {
+      console.error("[verifyRazorpayPaymentService] Order update failed:", {
+        code: (updateErr as any)?.code,
+        message: (updateErr as any)?.message,
+        details: (updateErr as any)?.details,
+        hint: (updateErr as any)?.hint,
+      });
+      const errMsg = (updateErr as any)?.message;
+      const errCode = (updateErr as any)?.code;
       return {
         ok: false,
         status: 500,
-        error: formatSafeError(updateErr, "Failed to confirm order payment."),
+        error: errMsg
+          ? `Order confirmation failed: ${errMsg}${errCode ? ` (${errCode})` : ""}`
+          : formatSafeError(updateErr, "Failed to confirm order payment."),
       };
+    }
+
+    // Best-effort non-fatal record in public.payments using real schema columns
+    try {
+      await db.from("payments").insert({
+        order_id: order.id,
+        provider: "razorpay",
+        kind: "payment",
+        provider_order_id: serverRazorpayOrderId,
+        provider_payment_id: effectivePaymentId,
+        amount: Number(order.total || 0),
+        currency: "INR",
+        status: "captured",
+        method: gatewayMethod || "online",
+        captured_at: gatewayCapturedAt || nowIso,
+      });
+    } catch {
+      // Non-fatal if payments table has stricter RLS or constraints
     }
 
     logPaymentEvent({
