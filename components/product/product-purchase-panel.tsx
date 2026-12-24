@@ -163,8 +163,22 @@ export function ProductPurchasePanel({
     return fallbackSizeLabels[0];
   });
 
+  // Keep Custom Size separate so it renders once at the end of the selector
+  const isCustomSizeLabel = (label: string) =>
+    label.trim().toLowerCase() === "custom size";
+  const customSizeVariant =
+    product.variants.find((v) => isCustomSizeLabel(v.variant_name)) || null;
+  const standardVariants = product.variants.filter(
+    (v) => !isCustomSizeLabel(v.variant_name)
+  );
+  const customSizeAvailable = Boolean(
+    customSizeVariant &&
+      (customSizeVariant.in_stock ?? customSizeVariant.stock_quantity > 0) &&
+      Number(customSizeVariant.price ?? 0) > 0
+  );
+
   // Keep variantCutEntries defined after state for rendering
-  const variantCutEntries = product.variants.map((v) => ({
+  const variantCutEntries = standardVariants.map((v) => ({
     variant: v,
     ...parseStyleCutVariant(v.variant_name, v.attributes),
   }));
@@ -174,14 +188,15 @@ export function ProductPurchasePanel({
 
   // Match initial ?size= URL query, or default to the first in-stock variant
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
-    if (initialSize && product.variants.length > 0) {
+    const pool = standardVariants.length > 0 ? standardVariants : product.variants;
+    if (initialSize && pool.length > 0) {
       const target = initialSize
         .toLowerCase()
         .replace(/^size\s*/i, "")
         .replace(/\s*\([^)]*\)/g, "")
         .replace(/^no\.?\s*/i, "")
         .trim();
-      const matched = product.variants.find((v) => {
+      const matched = pool.find((v) => {
         const raw = v.variant_name.toLowerCase();
         const vNorm = raw
           .replace(/^size\s*/i, "")
@@ -197,11 +212,11 @@ export function ProductPurchasePanel({
       });
       if (matched) return matched;
     }
-    if (product.variants.length > 0) {
-      const firstInStock = product.variants.find(
+    if (pool.length > 0) {
+      const firstInStock = pool.find(
         (v) => Boolean(v.in_stock ?? v.stock_quantity > 0) && Number(v.price ?? 0) > 0
       );
-      return firstInStock || product.variants[0] || null;
+      return firstInStock || pool[0] || null;
     }
     return null;
   });
@@ -846,13 +861,22 @@ export function ProductPurchasePanel({
                       setSelectedVariant(null);
                       setErrorMessage(null);
                     }}
-                    className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer ${
+                    className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer inline-flex items-center gap-1.5 ${
                       isCustomSizeSelected
                         ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
                         : "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
                     }`}
                   >
-                    Custom Size
+                    <span>Custom Size</span>
+                    {customSizeAvailable && customSizeVariant?.price ? (
+                      <span
+                        className={`text-[11px] font-semibold tabular-nums ${
+                          isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#261A14]"
+                        }`}
+                      >
+                        · ₹{Number(customSizeVariant.price).toLocaleString("en-IN")}
+                      </span>
+                    ) : null}
                   </button>
                 )}
               </div>
