@@ -88,7 +88,7 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
     if (typeof window !== "undefined") {
       window.dispatchEvent(
         new CustomEvent("cart:updated", {
-          detail: { count: lastCount, openDrawer: true },
+          detail: { count: lastCount },
         })
       );
     }

@@ -554,7 +554,6 @@ export function CartProvider({
               dispatchCartEvent(res.newCartCount);
             }
             showToast("success", "Product added to cart successfully!", productName);
-            setIsDrawerOpen(true);
             void refreshCart({ silent: true });
             return true;
           }
@@ -610,7 +609,6 @@ export function CartProvider({
           "success",
           res.message || `${addedIds.length} combo item(s) added to bag!`
         );
-        setIsDrawerOpen(true);
       }
 
       return { addedCount: addedIds.length, skippedNames: res?.skippedNames || [] };

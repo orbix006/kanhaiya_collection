@@ -51,7 +51,6 @@ export function BundleCard({ bundle }: BundleCardProps) {
             new CustomEvent("cart:updated", {
               detail: {
                 count: res.newCartCount,
-                openDrawer: true,
               },
             })
           );
