@@ -1134,31 +1134,52 @@ export async function deleteAnnouncementAction(id: string) {
     }
   }
 
-  const dbClient = isSupabaseServiceConfigured() ? createServiceClient() : auth.supabase;
+  const useService = isSupabaseServiceConfigured();
+  let dbClient: any = useService ? createServiceClient() : auth.supabase;
 
-  // Soft-delete announcement from Supabase
-  const { error } = await (dbClient as any)
+  let { data, error } = await dbClient
     .from("announcements")
-    .update({ is_active: false, deleted_at: new Date().toISOString() })
-    .eq("id", id);
+    .delete()
+    .eq("id", id)
+    .select("id");
+
+  if (
+    error &&
+    useService &&
+    String(error.message || "").toLowerCase().includes("invalid api key")
+  ) {
+    console.warn(
+      "[deleteAnnouncementAction] Service key rejected (Invalid API key); falling back to authenticated session client."
+    );
+    const retry = await (auth.supabase as any)
+      .from("announcements")
+      .delete()
+      .eq("id", id)
+      .select("id");
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
-    // Fallback without deleted_at if column not present
-    const { error: fallbackError } = await (dbClient as any)
-      .from("announcements")
-      .update({ is_active: false })
-      .eq("id", id);
+    console.error("[deleteAnnouncementAction] Supabase delete error:", error);
+    return {
+      error: `Failed to delete announcement: ${error.message}${error.code ? ` (${error.code})` : ""}`,
+    };
+  }
 
-    if (fallbackError) {
-      return { error: `Failed to delete announcement: ${fallbackError.message}` };
-    }
+  if (!Array.isArray(data) || data.length === 0) {
+    console.error("[deleteAnnouncementAction] 0 rows deleted for announcement:", id);
+    return {
+      error:
+        "Announcement could not be deleted (0 rows affected — check RLS DELETE policy on public.announcements).",
+    };
   }
 
   revalidatePath("/", "layout");
   revalidatePath("/");
   revalidatePath("/admin/cms/homepage");
   revalidatePath("/admin/offers");
-  return { success: true, message: "Announcement soft-deleted successfully." };
+  return { success: true, message: "Announcement deleted permanently." };
 }
 
 export async function reorderAnnouncementsAction(orderedIds: string[]) {

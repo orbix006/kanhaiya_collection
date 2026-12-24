@@ -294,14 +294,17 @@ export function AnnouncementsManager({
   };
 
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Delete with confirmation
   const handleDelete = async () => {
     if (!itemToDelete) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       const res = await deleteAnnouncementAction(itemToDelete.id);
       if (res.error) {
+        setDeleteError(res.error);
         showToast(res.error, "error");
         setIsDeleting(false);
       } else {
@@ -312,8 +315,10 @@ export function AnnouncementsManager({
         setItemToDelete(null);
       }
     } catch (err: any) {
+      const msg = err?.message || "Failed to delete announcement.";
+      setDeleteError(msg);
       setIsDeleting(false);
-      showToast(err.message || "Failed to delete announcement.", "error");
+      showToast(msg, "error");
     }
   };
 
@@ -890,6 +895,16 @@ export function AnnouncementsManager({
             <p className="text-xs text-muted-foreground">
               Are you sure you want to permanently remove this announcement from the rotating ribbon sequence?
             </p>
+
+            {deleteError && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium flex items-start gap-2"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{deleteError}</span>
+              </div>
+            )}
 
             <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border/70">
               <button
