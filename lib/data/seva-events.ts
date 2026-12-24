@@ -48,6 +48,8 @@ function mapSevaEventRow(row: any): SevaEvent {
     linked_collection_slug: row.linked_collection_slug
       ? String(row.linked_collection_slug)
       : null,
+    campaign_url: row.campaign_url ? String(row.campaign_url) : null,
+    campaign_label: row.campaign_label ? String(row.campaign_label) : null,
     is_featured: Boolean(row.is_featured),
     is_published: row.is_published !== false,
     created_at: String(row.created_at || new Date().toISOString()),
@@ -93,7 +95,7 @@ export async function getPublishedSevaEvents(): Promise<SevaEvent[]> {
     const primary = await supabase
       .from("seva_events")
       .select(
-        "id, title, event_date, end_date, event_type, short_note, discount_label, discount_code, offer_valid_until, linked_collection_slug, is_featured, is_published, created_at"
+        "id, title, event_date, end_date, event_type, short_note, discount_label, discount_code, offer_valid_until, linked_collection_slug, campaign_url, campaign_label, is_featured, is_published, created_at"
       )
       .eq("is_published", true)
       .order("event_date", { ascending: true });
@@ -146,12 +148,24 @@ export async function getAllSevaEventsAdmin(): Promise<{
       ? createServiceClient()
       : await createClient();
 
-    const { data, error } = await client
+    const primary = await client
       .from("seva_events")
       .select(
-        "id, title, event_date, end_date, event_type, short_note, discount_label, discount_code, offer_valid_until, linked_collection_slug, is_featured, is_published, created_at"
+        "id, title, event_date, end_date, event_type, short_note, discount_label, discount_code, offer_valid_until, linked_collection_slug, campaign_url, campaign_label, is_featured, is_published, created_at"
       )
       .order("event_date", { ascending: true });
+
+    let data: any[] | null = primary.data;
+    let error = primary.error;
+
+    if (error && String(error.code) === "42703") {
+      const fallback = await client
+        .from("seva_events")
+        .select("*")
+        .order("event_date", { ascending: true });
+      data = fallback.data;
+      error = fallback.error;
+    }
 
     if (error) {
       const missing = isSevaTableMissingError(error);

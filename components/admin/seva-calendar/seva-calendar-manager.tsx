@@ -189,6 +189,8 @@ const EMPTY_FORM: SaveSevaEventInput = {
   discount_code: "",
   offer_valid_until: "",
   linked_collection_slug: "",
+  campaign_url: "",
+  campaign_label: "",
   is_featured: false,
   is_published: true,
 };
@@ -308,6 +310,8 @@ export function SevaCalendarManager({
       discount_code: ev.discount_code || "",
       offer_valid_until: ev.offer_valid_until || "",
       linked_collection_slug: ev.linked_collection_slug || "",
+      campaign_url: ev.campaign_url || "",
+      campaign_label: ev.campaign_label || "",
       is_featured: ev.is_featured,
       is_published: ev.is_published,
     });
@@ -326,6 +330,8 @@ export function SevaCalendarManager({
       discount_code: ev.discount_code || "",
       offer_valid_until: ev.offer_valid_until || "",
       linked_collection_slug: ev.linked_collection_slug || "",
+      campaign_url: ev.campaign_url || "",
+      campaign_label: ev.campaign_label || "",
       is_featured: ev.is_featured,
       is_published: ev.is_published,
     });
@@ -724,6 +730,36 @@ export function SevaCalendarManager({
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs sm:text-sm"
             />
           </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">
+              Festive Campaign URL / Slug
+            </label>
+            <input
+              type="text"
+              value={form.campaign_url || ""}
+              onChange={(e) => setForm({ ...form, campaign_url: e.target.value })}
+              placeholder="e.g., /campaigns/vasant-panchami or full URL"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs sm:text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">
+              Campaign Button Label (Optional)
+            </label>
+            <input
+              type="text"
+              value={form.campaign_label || ""}
+              onChange={(e) => setForm({ ...form, campaign_label: e.target.value })}
+              placeholder="e.g., Shop Vasant Panchami"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs sm:text-sm"
+            />
+          </div>
+
+          <p className="sm:col-span-2 text-[11px] text-muted-foreground -mt-2">
+            When set, clicking this event&apos;s campaign button on /seva-calendar redirects visitors directly here.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-border/60">
@@ -857,6 +893,11 @@ export function SevaCalendarManager({
                       <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">
                         {ev.discount_label}
                         {ev.discount_code ? ` · ${ev.discount_code}` : ""}
+                      </span>
+                    )}
+                    {ev.campaign_url && (
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        Campaign Linked
                       </span>
                     )}
                   </div>

@@ -16,6 +16,8 @@ export interface SevaEvent {
   discount_code: string | null;
   offer_valid_until: string | null;
   linked_collection_slug: string | null;
+  campaign_url?: string | null;
+  campaign_label?: string | null;
   is_featured: boolean;
   is_published: boolean;
   created_at: string;
@@ -47,4 +49,13 @@ export function resolveEventShopHref(linkedCollectionSlug?: string | null): stri
   }
   if (raw.startsWith("/")) return raw;
   return `/collections/${encodeURIComponent(raw)}`;
+}
+
+export function resolveEventCampaignHref(campaignUrl?: string | null): string | null {
+  const raw = (campaignUrl || "").trim();
+  if (!raw) return null;
+  if (/^https?:\/\//i.test(raw) || raw.startsWith("/")) {
+    return raw;
+  }
+  return `/campaigns/${encodeURIComponent(raw)}`;
 }

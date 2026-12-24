@@ -16,6 +16,8 @@ export interface SaveSevaEventInput {
   discount_code?: string | null;
   offer_valid_until?: string | null;
   linked_collection_slug?: string | null;
+  campaign_url?: string | null;
+  campaign_label?: string | null;
   is_featured?: boolean;
   is_published?: boolean;
 }
@@ -49,6 +51,8 @@ function normalizeRecord(input: SaveSevaEventInput) {
     discount_code: input.discount_code?.trim().toUpperCase() || null,
     offer_valid_until: input.offer_valid_until?.trim() || null,
     linked_collection_slug: input.linked_collection_slug?.trim() || null,
+    campaign_url: input.campaign_url?.trim() || null,
+    campaign_label: input.campaign_label?.trim() || null,
     is_featured: Boolean(input.is_featured),
     is_published: input.is_published !== false,
   };
@@ -82,6 +86,12 @@ export async function saveSevaEventAction(input: SaveSevaEventInput) {
       .single();
 
     if (error) {
+      if (String(error.code) === "42703") {
+        return {
+          error:
+            "Campaign columns (campaign_url / campaign_label) are missing in Supabase (42703). Run supabase/migrations/add_seva_event_campaign_fields.sql in your Supabase SQL Editor.",
+        };
+      }
       return { error: `${error.message}${error.code ? ` (${error.code})` : ""}` };
     }
     revalidateSevaPaths();
@@ -95,6 +105,12 @@ export async function saveSevaEventAction(input: SaveSevaEventInput) {
     .single();
 
   if (error) {
+    if (String(error.code) === "42703") {
+      return {
+        error:
+          "Campaign columns (campaign_url / campaign_label) are missing in Supabase (42703). Run supabase/migrations/add_seva_event_campaign_fields.sql in your Supabase SQL Editor.",
+      };
+    }
     return { error: `${error.message}${error.code ? ` (${error.code})` : ""}` };
   }
 
