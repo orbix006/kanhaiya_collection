@@ -285,11 +285,24 @@ export async function restoreInventoryForOrder(
 
   try {
     // Re-read authoritative flags so DB trigger (migration 005) and fallback never double-restore
-    const { data: latest } = await db
+    const latestRes = await db
       .from("orders")
       .select("stock_decremented, stock_restored")
       .eq("id", order.id)
       .maybeSingle();
+
+    let latest = latestRes.data;
+    if (
+      latestRes.error &&
+      (latestRes.error.code === "42703" || latestRes.error.code === "PGRST204")
+    ) {
+      const safeLatest = await db
+        .from("orders")
+        .select("stock_decremented")
+        .eq("id", order.id)
+        .maybeSingle();
+      latest = safeLatest.data ? { ...safeLatest.data, stock_restored: false } : null;
+    }
 
     if (!latest?.stock_decremented || latest?.stock_restored) {
       return Boolean(latest?.stock_restored);
@@ -335,7 +348,17 @@ export async function restoreInventoryForOrder(
       }
     }
 
-    await db.from("orders").update({ stock_restored: true }).eq("id", order.id);
+    const { error: restoreFlagErr } = await db
+      .from("orders")
+      .update({ stock_restored: true })
+      .eq("id", order.id);
+    if (
+      restoreFlagErr &&
+      restoreFlagErr.code !== "42703" &&
+      restoreFlagErr.code !== "PGRST204"
+    ) {
+      console.warn("[admin-refund-service] stock_restored update warning:", restoreFlagErr.message);
+    }
 
     logPaymentEvent({
       event: "inventory_restored",

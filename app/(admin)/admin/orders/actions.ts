@@ -180,6 +180,21 @@ export async function updateOrderStatusAction(
     fetchErr = retry.error;
   }
 
+  if (
+    fetchErr &&
+    (fetchErr.code === "42703" ||
+      fetchErr.code === "PGRST204" ||
+      String(fetchErr.message || "").toLowerCase().includes("column"))
+  ) {
+    const safeRetry = await db
+      .from("orders")
+      .select("id, order_number, status, payment_method, payment_status")
+      .eq(lookupColumn, trimmedOrderId)
+      .maybeSingle();
+    currentOrder = safeRetry.data;
+    fetchErr = safeRetry.error;
+  }
+
   if (fetchErr) {
     return {
       error: `Failed to fetch order: ${fetchErr.code ? `${fetchErr.code}: ` : ""}${fetchErr.message}`,
