@@ -441,7 +441,7 @@ export function ProductModal({
     // 7. Validate Product Detail
     const trimmedDescription = description.trim();
     if (!trimmedDescription) {
-      setErrorMessage("7. Product Detail: Please provide a description for the product.");
+      setErrorMessage("5. Product Detail: Please provide a description for the product.");
       return;
     }
 
@@ -516,7 +516,7 @@ export function ProductModal({
     const pricedVariants = variantsToSave.filter((v) => Number(v.price) > 0);
     if (pricedVariants.length === 0) {
       setErrorMessage(
-        "8. Sizes & Per-Size Pricing: Please enter a valid Price (₹ > 0) for at least one size."
+        "6. Sizes & Per-Size Pricing: Please enter a valid Price (₹ > 0) for at least one size."
       );
       return;
     }
@@ -792,62 +792,11 @@ export function ProductModal({
               </div>
             </div>
 
-            {/* FIELD 5: SKU & FIELD 6: BATCH */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* FIELD 5: SKU (Auto-generated) */}
-              <div className="space-y-1.5 p-4 rounded-2xl border border-border/70 bg-muted/20">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                    <Lock className="h-3 w-3 text-primary" />
-                    <span>5. SKU (Auto-Generated)</span>
-                  </label>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground font-mono">
-                    Locked
-                  </span>
-                </div>
-                <input
-                  type="text"
-                  readOnly
-                  disabled
-                  value={sku}
-                  placeholder="SKU-000001"
-                  className="w-full h-11 px-4 rounded-xl border border-border/80 bg-muted/40 font-mono text-xs font-bold text-foreground/80 cursor-not-allowed"
-                />
-                <span className="text-[10px] text-muted-foreground block">
-                  Unique identifier generated server-side. Not manually editable.
-                </span>
-              </div>
-
-              {/* FIELD 6: Batch (Auto-generated) */}
-              <div className="space-y-1.5 p-4 rounded-2xl border border-border/70 bg-muted/20">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                    <Lock className="h-3 w-3 text-primary" />
-                    <span>6. Batch Identifier (Auto-Generated)</span>
-                  </label>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground font-mono">
-                    Locked
-                  </span>
-                </div>
-                <input
-                  type="text"
-                  readOnly
-                  disabled
-                  value={batchNo}
-                  placeholder="B20271121-0001"
-                  className="w-full h-11 px-4 rounded-xl border border-border/80 bg-muted/40 font-mono text-xs font-bold text-foreground/80 cursor-not-allowed"
-                />
-                <span className="text-[10px] text-muted-foreground block">
-                  Inventory batch sequence generated using date-stamped algorithm.
-                </span>
-              </div>
-            </div>
-
-            {/* FIELD 7: PRODUCT DETAIL */}
+            {/* FIELD 5: PRODUCT DETAIL */}
             <div className="space-y-1.5 p-4 rounded-2xl border border-border/70 bg-card shadow-xs">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-foreground uppercase tracking-wider">
-                  7. Product Detail &amp; Description <span className="text-destructive">*</span>
+                  5. Product Detail &amp; Description <span className="text-destructive">*</span>
                 </label>
                 <span className="text-[11px] text-muted-foreground">Preserves formatting &amp; line breaks</span>
               </div>
@@ -861,14 +810,14 @@ export function ProductModal({
               />
             </div>
 
-            {/* FIELD 8: Size-Wise Pricing Table (Columns) */}
+            {/* FIELD 6: Size-Wise Pricing Table (Columns) */}
             <div className="p-4 rounded-2xl border border-[#D49B38]/40 bg-[#FAF4E8] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-[#2C1810]" />
                     <span className="text-xs font-bold text-[#2C1810] uppercase tracking-wider">
-                      8. SIZES &amp; PER-SIZE PRICING
+                      6. SIZES &amp; PER-SIZE PRICING
                     </span>
                   </div>
                   <p className="text-[11px] text-[#2C1810]/75 mt-0.5">
