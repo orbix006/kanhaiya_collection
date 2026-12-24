@@ -829,17 +829,23 @@ export async function createRazorpayOrderService(
     const baseInsert = {
       user_id: actor.userId,
       order_number: orderNumber,
+      order_name: orderNumber,
+      customer_name: shippingCheck.address.full_name || "Devotee",
+      customer_email: actor.email || "customer@kanhaiyacollection.com",
+      customer_phone: shippingCheck.address.phone || null,
       status: "pending" as const,
       payment_status: "pending" as const,
-      payment_method: "razorpay",
+      payment_method: "online",
       razorpay_order_id: rzpOrder.id,
       subtotal,
-      discount,
+      discount_total: discount,
+      coupon_discount: (cart as any).applied_coupon ? discount : 0,
+      coupon_code: (cart as any).applied_coupon?.code || null,
       shipping_fee,
-      tax,
+      tax_total: tax,
       total,
       shipping_address: shippingCheck.address as unknown as Json,
-      billing_address: effectiveBilling as unknown as Json,
+      notes: (shippingCheck.address as any).notes || null,
     };
 
     const hardenedInsert = {
@@ -896,12 +902,15 @@ export async function createRazorpayOrderService(
     const orderItemRows = cart.items.map((it) => ({
       order_id: insertRes.data.id,
       product_id: it.product_id,
-      variant_id: it.variant_id,
-      product_name: it.product.name,
+      variant_id: it.variant_id || null,
       variant_name: it.variant ? it.variant.variant_name : null,
+      product_name: it.product.name,
+      sku: (it.variant as any)?.sku || (it.product as any)?.sku || "KC-ITEM",
+      image_url: it.product.primary_image || null,
       unit_price: it.unit_price,
+      list_price: it.unit_price,
       quantity: it.quantity,
-      subtotal: it.subtotal,
+      line_total: it.subtotal,
     }));
 
     let { error: itemsErr } = await db.from("order_items").insert(orderItemRows);
@@ -910,9 +919,12 @@ export async function createRazorpayOrderService(
         order_id: insertRes.data.id,
         product_id: it.product_id,
         product_name: it.product.name,
+        sku: (it.variant as any)?.sku || (it.product as any)?.sku || "KC-ITEM",
+        image_url: it.product.primary_image || null,
         unit_price: it.unit_price,
+        list_price: it.unit_price,
         quantity: it.quantity,
-        subtotal: it.subtotal,
+        line_total: it.subtotal,
       }));
       const retryItems = await db.from("order_items").insert(legacyRows);
       itemsErr = retryItems.error;
@@ -1698,7 +1710,12 @@ export async function reconcileOrderPaymentService(
         return { ok: false, status: 403, error: "Order not found or unauthorized." };
       }
 
-      if (matchedOrder.payment_method !== "razorpay" || !matchedOrder.razorpay_order_id) {
+      if (
+        !["online", "razorpay"].includes(
+          String(matchedOrder.payment_method || "").toLowerCase()
+        ) ||
+        !matchedOrder.razorpay_order_id
+      ) {
         return {
           ok: true,
           status: 200,
@@ -1887,7 +1904,12 @@ export async function reconcileOrderPaymentService(
     const currentPayment = (order.payment_status || "pending") as PaymentStatus;
     const currentFulfillment = (order.status || "pending") as OrderStatus;
 
-    if (order.payment_method !== "razorpay" || !order.razorpay_order_id) {
+    if (
+      !["online", "razorpay"].includes(
+        String(order.payment_method || "").toLowerCase()
+      ) ||
+      !order.razorpay_order_id
+    ) {
       return {
         ok: true,
         status: 200,
