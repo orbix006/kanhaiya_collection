@@ -244,7 +244,11 @@ export function CartView({ initialCart }: CartViewProps) {
     setSyncingIds((prev) => ({ ...prev, [itemId]: true }));
     void (async () => {
       try {
-        const res = await removeCartItemAction(itemId);
+        const res = await removeCartItemAction(
+          itemId,
+          removedItem?.product_id,
+          (removedItem as any)?.variant_id ?? null
+        );
         if (res?.error) {
           cartRef.current = prevConfirmed;
           setCart(prevConfirmed);

@@ -314,6 +314,9 @@ export function CartProvider({
   }, [refreshCart]);
 
   const closeDrawer = useCallback(() => {
+    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     setIsDrawerOpen(false);
   }, []);
 
@@ -447,7 +450,7 @@ export function CartProvider({
         try {
           const res =
             desiredQty <= 0
-              ? await removeCartItemAction(serverCartItemId)
+              ? await removeCartItemAction(serverCartItemId, productId, variantId)
               : await updateCartQuantityAction({
                   cartItemId: serverCartItemId,
                   quantity: desiredQty,

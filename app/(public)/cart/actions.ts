@@ -736,7 +736,11 @@ export async function updateCartQuantityAction(input: UpdateQuantityInput) {
 /**
  * Remove an item from the cart
  */
-export async function removeCartItemAction(cartItemId: string) {
+export async function removeCartItemAction(
+  cartItemId: string,
+  explicitProductId?: string,
+  explicitVariantId?: string | null
+) {
   const supabase = await createClient();
   const isConfigured =
     Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
@@ -747,6 +751,11 @@ export async function removeCartItemAction(cartItemId: string) {
     !isConfigured || userId.startsWith("guest_") || userId === "demo-user-id";
 
   try {
+    const parsed = parseCompositeCartItemId(cartItemId);
+    const targetProductId = explicitProductId || parsed.productId;
+    const targetVariantId =
+      explicitVariantId !== undefined ? explicitVariantId : parsed.variantId;
+
     if (isGuestOrLocal) {
       const isGuest = userId.startsWith("guest_");
       const store = getDemoCartStore();
@@ -765,13 +774,12 @@ export async function removeCartItemAction(cartItemId: string) {
             }))
           : store.get(userId) || [];
 
-      const parsed = parseCompositeCartItemId(cartItemId);
       const filtered = userItems.filter(
         (it) =>
           it.id !== cartItemId &&
           !(
-            it.product_id === parsed.productId &&
-            (it.variant_id || null) === (parsed.variantId || null)
+            it.product_id === targetProductId &&
+            (it.variant_id || null) === (targetVariantId || null)
           )
       );
       store.set(userId, filtered);
@@ -793,32 +801,89 @@ export async function removeCartItemAction(cartItemId: string) {
       return { success: true, newCartCount };
     }
 
-    const parsed = parseCompositeCartItemId(cartItemId);
+    let deletedRows: any[] = [];
 
-    let deleteError: any = null;
-    if (parsed.rowId) {
-      const { error } = await supabase
+    // 1. Try deleting by cart_items.id when a real row UUID is known (not equal to product_id)
+    if (parsed.rowId && (!explicitProductId || parsed.rowId !== explicitProductId)) {
+      const { data, error } = await supabase
         .from("cart_items")
         .delete()
         .eq("id", parsed.rowId)
-        .eq("user_id", userId);
-      deleteError = error;
-    } else {
+        .eq("user_id", userId)
+        .select("product_id");
+
+      if (error && String(error.code) !== "42703") {
+        console.error("[removeCartItemAction] Supabase delete by id error:", error);
+        return { error: error.message };
+      }
+      if (!error && Array.isArray(data)) {
+        deletedRows = data;
+      }
+    }
+
+    // 2. Fallback: delete by (user_id, product_id, variant_id) if id was missing or matched 0 rows
+    if (deletedRows.length === 0 && targetProductId) {
       let delQuery = supabase
         .from("cart_items")
         .delete()
         .eq("user_id", userId)
-        .eq("product_id", parsed.productId);
-      delQuery = parsed.variantId
-        ? delQuery.eq("variant_id", parsed.variantId)
-        : delQuery.is("variant_id", null);
-      const { error } = await delQuery;
-      deleteError = error;
+        .eq("product_id", targetProductId);
+
+      if (targetVariantId) {
+        delQuery = delQuery.eq("variant_id", targetVariantId);
+      }
+
+      const { data, error } = await delQuery.select("product_id");
+
+      if (error && String(error.code) === "42703") {
+        // Fallback when cart_items does not have variant_id column
+        const { data: legacyData, error: legacyErr } = await supabase
+          .from("cart_items")
+          .delete()
+          .eq("user_id", userId)
+          .eq("product_id", targetProductId)
+          .select("product_id");
+        if (legacyErr) {
+          console.error("[removeCartItemAction] Supabase legacy delete error:", legacyErr);
+          return { error: legacyErr.message };
+        }
+        if (Array.isArray(legacyData)) deletedRows = legacyData;
+      } else if (error) {
+        console.error("[removeCartItemAction] Supabase delete by product error:", error);
+        return { error: error.message };
+      } else if (Array.isArray(data)) {
+        deletedRows = data;
+      }
     }
 
-    if (deleteError) {
-      console.error("[removeCartItemAction] Supabase delete error:", deleteError);
-      return { error: deleteError.message };
+    // 3. Final fallback if variant_id in DB was NULL while targetVariantId was set
+    if (deletedRows.length === 0 && targetProductId && targetVariantId) {
+      const { data: fallbackData, error: fallbackErr } = await supabase
+        .from("cart_items")
+        .delete()
+        .eq("user_id", userId)
+        .eq("product_id", targetProductId)
+        .is("variant_id", null)
+        .select("product_id");
+      if (fallbackErr && String(fallbackErr.code) !== "42703") {
+        console.error("[removeCartItemAction] Supabase null-variant delete error:", fallbackErr);
+        return { error: fallbackErr.message };
+      }
+      if (Array.isArray(fallbackData)) {
+        deletedRows = fallbackData;
+      }
+    }
+
+    if (deletedRows.length === 0) {
+      console.error("[removeCartItemAction] 0 rows deleted from cart_items", {
+        cartItemId,
+        targetProductId,
+        targetVariantId,
+        userId,
+      });
+      return {
+        error: "Could not remove item from cart. Please refresh and try again.",
+      };
     }
 
     const newCartCount = await getUserCartCount(userId);
@@ -829,6 +894,7 @@ export async function removeCartItemAction(cartItemId: string) {
     return { success: true, newCartCount };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to remove item.";
+    console.error("[removeCartItemAction] unexpected error:", err);
     return { error: message };
   }
 }
