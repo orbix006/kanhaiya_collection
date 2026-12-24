@@ -1105,11 +1105,11 @@ export function ProductModal({
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        {poshakSizes
-                          .filter((r) => r.enabled)
-                          .map((row) => (
+                        {poshakSizes.map((row, rowIndex) => {
+                          if (!row.enabled) return null;
+                          return (
                             <div
-                              key={row.id || row.size}
+                              key={row.id || `size-row-${rowIndex}`}
                               className="flex items-center gap-1.5 p-2.5 rounded-xl border border-border bg-background"
                             >
                               <input
@@ -1118,8 +1118,8 @@ export function ProductModal({
                                 onChange={(e) => {
                                   const nextLabel = e.target.value;
                                   setPoshakSizes((prev) =>
-                                    prev.map((item) =>
-                                      item === row ? { ...item, size: nextLabel } : item
+                                    prev.map((item, i) =>
+                                      i === rowIndex ? { ...item, size: nextLabel } : item
                                     )
                                   );
                                 }}
@@ -1136,15 +1136,16 @@ export function ProductModal({
                                   min="1"
                                   placeholder={price || "499"}
                                   value={row.price}
-                                  onChange={(e) =>
+                                  onChange={(e) => {
+                                    const nextPrice = e.target.value;
                                     setPoshakSizes((prev) =>
-                                      prev.map((item) =>
-                                        item.size === row.size
-                                          ? { ...item, price: e.target.value }
+                                      prev.map((item, i) =>
+                                        i === rowIndex
+                                          ? { ...item, price: nextPrice }
                                           : item
                                       )
-                                    )
-                                  }
+                                    );
+                                  }}
                                   aria-label={`Price for ${row.size}`}
                                   className="w-full h-9 pl-5 pr-1.5 rounded-lg border border-border bg-background text-xs font-mono font-bold text-foreground focus:border-primary focus:outline-hidden"
                                 />
@@ -1155,15 +1156,16 @@ export function ProductModal({
                                 min="1"
                                 placeholder="MRP"
                                 value={row.compareAtPrice || ""}
-                                onChange={(e) =>
+                                onChange={(e) => {
+                                  const nextCompare = e.target.value;
                                   setPoshakSizes((prev) =>
-                                    prev.map((item) =>
-                                      item.size === row.size
-                                        ? { ...item, compareAtPrice: e.target.value }
+                                    prev.map((item, i) =>
+                                      i === rowIndex
+                                        ? { ...item, compareAtPrice: nextCompare }
                                         : item
                                     )
-                                  )
-                                }
+                                  );
+                                }}
                                 aria-label={`MRP for ${row.size}`}
                                 title="Optional MRP (compare at price)"
                                 className="w-16 h-9 px-2 rounded-lg border border-border bg-background text-xs font-mono text-muted-foreground focus:border-primary focus:outline-hidden"
@@ -1174,36 +1176,38 @@ export function ProductModal({
                                 min="0"
                                 placeholder="Stock"
                                 value={row.stock}
-                                onChange={(e) =>
+                                onChange={(e) => {
+                                  const nextStock = e.target.value;
                                   setPoshakSizes((prev) =>
-                                    prev.map((item) =>
-                                      item.size === row.size
-                                      ? { ...item, stock: e.target.value }
-                                      : item
+                                    prev.map((item, i) =>
+                                      i === rowIndex
+                                        ? { ...item, stock: nextStock }
+                                        : item
+                                    )
+                                  );
+                                }}
+                                aria-label={`Stock for ${row.size}`}
+                                className="w-16 h-9 px-2 rounded-lg border border-border bg-background text-xs font-mono text-foreground focus:border-primary focus:outline-hidden"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPoshakSizes((prev) =>
+                                    prev.map((item, i) =>
+                                      i === rowIndex
+                                        ? { ...item, enabled: false }
+                                        : item
+                                    )
                                   )
-                                )
-                              }
-                              aria-label={`Stock for ${row.size}`}
-                              className="w-16 h-9 px-2 rounded-lg border border-border bg-background text-xs font-mono text-foreground focus:border-primary focus:outline-hidden"
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setPoshakSizes((prev) =>
-                                  prev.map((item) =>
-                                    item.size === row.size
-                                      ? { ...item, enabled: false }
-                                      : item
-                                  )
-                                )
-                              }
-                              aria-label={`Disable ${row.size}`}
-                              className="text-xs text-muted-foreground hover:text-destructive px-1 cursor-pointer"
-                            >
-                              ×
-                            </button>
-                          </div>
-                        ))}
+                                }
+                                aria-label={`Disable ${row.size}`}
+                                className="text-xs text-muted-foreground hover:text-destructive px-1 cursor-pointer"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                     );
