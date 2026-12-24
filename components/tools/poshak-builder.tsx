@@ -91,6 +91,13 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
           detail: { count: lastCount },
         })
       );
+      window.dispatchEvent(
+        new CustomEvent("cart:seva-basket", {
+          detail: {
+            productName: "Custom Shringar Set",
+          },
+        })
+      );
     }
   };
 

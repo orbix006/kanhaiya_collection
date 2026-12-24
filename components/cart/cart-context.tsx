@@ -17,6 +17,7 @@ import {
 } from "@/app/(public)/cart/actions";
 import { trackOfferEvent } from "@/lib/analytics/events";
 import { SelectSizeSheet, type SelectSizeSheetVariant } from "@/components/product/select-size-sheet";
+import { SevaBasketPopup, type SevaBasketPopupData } from "@/components/cart/seva-basket-popup";
 
 export interface QuickAddProductInput {
   id: string;
@@ -87,6 +88,8 @@ interface CartContextType {
   closeDrawer: () => void;
   openQuickAdd: (product: QuickAddProductInput) => void;
   closeQuickAdd: () => void;
+  openSevaBasketPopup: (data: SevaBasketPopupData) => void;
+  closeSevaBasketPopup: () => void;
   getItemQuantity: (productId: string, variantId?: string | null) => number;
   incrementItem: (
     productId: string,
@@ -149,6 +152,7 @@ export function CartProvider({
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isDrawerLoading, setIsDrawerLoading] = useState(false);
   const [quickAddProduct, setQuickAddProduct] = useState<QuickAddProductInput | null>(null);
+  const [sevaBasketData, setSevaBasketData] = useState<SevaBasketPopupData | null>(null);
 
   // Refs for instant optimistic calculations, debounced persistence, and race-free rollbacks
   const itemsMapRef = useRef(itemsMap);
@@ -352,8 +356,16 @@ export function CartProvider({
     };
 
     window.addEventListener("cart:updated", onCartUpdated);
+    const onSevaBasket = (e: Event) => {
+      const customEvent = e as CustomEvent<SevaBasketPopupData>;
+      if (customEvent.detail?.productName) {
+        setSevaBasketData(customEvent.detail);
+      }
+    };
+    window.addEventListener("cart:seva-basket", onSevaBasket);
     return () => {
       window.removeEventListener("cart:updated", onCartUpdated);
+      window.removeEventListener("cart:seva-basket", onSevaBasket);
     };
   }, [refreshCart, applyOptimisticDetailsForProduct]);
 
@@ -553,7 +565,11 @@ export function CartProvider({
               setCartCount(res.newCartCount);
               dispatchCartEvent(res.newCartCount);
             }
-            showToast("success", "Product added to cart successfully!", productName);
+            setSevaBasketData({
+              productId,
+              variantId: variantId || null,
+              productName: productName || "Item",
+            });
             void refreshCart({ silent: true });
             return true;
           }
@@ -605,10 +621,9 @@ export function CartProvider({
           dispatchCartEvent(res.newCartCount);
         }
         await refreshCart({ silent: true });
-        showToast(
-          "success",
-          res.message || `${addedIds.length} combo item(s) added to bag!`
-        );
+        setSevaBasketData({
+          productName: res.message || `${addedIds.length} combo item(s) added to bag!`,
+        });
       }
 
       return { addedCount: addedIds.length, skippedNames: res?.skippedNames || [] };
@@ -683,6 +698,37 @@ export function CartProvider({
     setQuickAddProduct(null);
   }, []);
 
+  const openSevaBasketPopup = useCallback((data: SevaBasketPopupData) => {
+    setSevaBasketData(data);
+  }, []);
+
+  const closeSevaBasketPopup = useCallback(() => {
+    setSevaBasketData(null);
+  }, []);
+
+  const resolvedSevaBasketData = React.useMemo<SevaBasketPopupData | null>(() => {
+    if (!sevaBasketData) return null;
+    if (sevaBasketData.productImage && sevaBasketData.sizeLabel !== undefined) {
+      return sevaBasketData;
+    }
+    const match = cartDetails?.items?.find(
+      (it) =>
+        (!sevaBasketData.productId || it.product_id === sevaBasketData.productId) &&
+        (sevaBasketData.variantId === undefined ||
+          (it.variant_id || null) === (sevaBasketData.variantId || null))
+    );
+    if (!match) return sevaBasketData;
+    return {
+      ...sevaBasketData,
+      productName: sevaBasketData.productName || match.product?.name || "Item",
+      productImage: sevaBasketData.productImage ?? match.product?.primary_image ?? null,
+      sizeLabel:
+        sevaBasketData.sizeLabel !== undefined
+          ? sevaBasketData.sizeLabel
+          : match.variant?.variant_name || null,
+    };
+  }, [sevaBasketData, cartDetails]);
+
   return (
     <CartContext.Provider
       value={{
@@ -699,6 +745,8 @@ export function CartProvider({
         closeDrawer,
         openQuickAdd,
         closeQuickAdd,
+        openSevaBasketPopup,
+        closeSevaBasketPopup,
         getItemQuantity,
         incrementItem,
         addMultipleItems,
@@ -719,6 +767,18 @@ export function CartProvider({
           variants={quickAddProduct.variants}
         />
       )}
+      <SevaBasketPopup
+        data={resolvedSevaBasketData}
+        totalItems={cartCount}
+        freeDeliveryEnabled={freeDeliveryEnabled}
+        freeShippingThreshold={freeShippingThreshold}
+        amountForFreeShipping={amountForFreeShipping}
+        onClose={closeSevaBasketPopup}
+        onViewCart={() => {
+          closeSevaBasketPopup();
+          openDrawer();
+        }}
+      />
     </CartContext.Provider>
   );
 }
@@ -740,6 +800,8 @@ export function useCart(): CartContextType {
       closeDrawer: () => {},
       openQuickAdd: () => {},
       closeQuickAdd: () => {},
+      openSevaBasketPopup: () => {},
+      closeSevaBasketPopup: () => {},
       getItemQuantity: () => 0,
       incrementItem: async () => false,
       addMultipleItems: async () => ({ addedCount: 0, skippedNames: [] }),
