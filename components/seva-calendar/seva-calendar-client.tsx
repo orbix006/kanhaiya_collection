@@ -6,7 +6,6 @@ import { ArrowRight, Check, Copy } from "lucide-react";
 import {
   getSevaEventTypeLabel,
   resolveEventCampaignHref,
-  resolveEventShopHref,
   type SevaEvent,
 } from "@/lib/data/seva-events-types";
 
@@ -204,12 +203,8 @@ export function SevaCalendarClient({ events }: SevaCalendarClientProps) {
             const badge = formatDateBadge(ev.event_date);
             const countdown = getCountdownLabel(ev.event_date, ev.end_date, todayIso);
             const campaignHref = resolveEventCampaignHref(ev.campaign_url);
-            const shopHref = resolveEventShopHref(ev.linked_collection_slug);
-            const ctaHref = campaignHref || shopHref;
-            const ctaLabel = campaignHref
-              ? ev.campaign_label?.trim() || "Explore Campaign"
-              : "Shop for this Event";
-            const isExternalCta = /^https?:\/\//i.test(ctaHref);
+            const ctaLabel = ev.campaign_label?.trim() || "Explore Campaign";
+            const isExternalCta = Boolean(campaignHref && /^https?:\/\//i.test(campaignHref));
             const isCopied = copiedId === ev.id;
 
             return (
@@ -285,26 +280,32 @@ export function SevaCalendarClient({ events }: SevaCalendarClientProps) {
                   </div>
                 </div>
 
-                {/* Campaign / Shop CTA */}
+                {/* Campaign / Coming Soon */}
                 <div className="sm:shrink-0 pl-19 sm:pl-0">
-                  {isExternalCta ? (
-                    <a
-                      href={ctaHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[#9E2A47] underline underline-offset-4 decoration-[#D49B38]/60 transition-colors whitespace-nowrap"
-                    >
-                      <span>{ctaLabel}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </a>
+                  {campaignHref ? (
+                    isExternalCta ? (
+                      <a
+                        href={campaignHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[#9E2A47] underline underline-offset-4 decoration-[#D49B38]/60 transition-colors whitespace-nowrap"
+                      >
+                        <span>{ctaLabel}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </a>
+                    ) : (
+                      <Link
+                        href={campaignHref}
+                        className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[#9E2A47] underline underline-offset-4 decoration-[#D49B38]/60 transition-colors whitespace-nowrap"
+                      >
+                        <span>{ctaLabel}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    )
                   ) : (
-                    <Link
-                      href={ctaHref}
-                      className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[#9E2A47] underline underline-offset-4 decoration-[#D49B38]/60 transition-colors whitespace-nowrap"
-                    >
-                      <span>{ctaLabel}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
+                    <span className="inline-flex items-center text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810]/45 whitespace-nowrap select-none">
+                      Coming Soon
+                    </span>
                   )}
                 </div>
               </article>
