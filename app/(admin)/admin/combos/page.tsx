@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminCombosPage() {
-  const [{ combos, storageMode, tableMissing }, products] = await Promise.all([
+  const [{ combos, storageMode, tableMissing, queryError }, products] = await Promise.all([
     getAllShringarCombosAdmin(),
     getAllProducts(),
   ]);
@@ -40,6 +40,7 @@ export default async function AdminCombosPage() {
         products={products}
         storageMode={storageMode}
         tableMissing={tableMissing}
+        queryError={queryError}
       />
     </div>
   );

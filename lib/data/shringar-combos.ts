@@ -91,12 +91,12 @@ export function clampCoordinate(val: unknown, fallback = 50): number {
 
 export function isCombosTableMissingError(err: { code?: string; message?: string } | null | undefined): boolean {
   if (!err) return false;
+  const code = String(err.code || "");
   const msg = (err.message || "").toLowerCase();
+  if (code === "42P01" || code === "PGRST205") return true;
   return (
-    err.code === "42P01" ||
-    err.code === "PGRST205" ||
-    msg.includes("shringar_combos") ||
-    msg.includes("schema cache")
+    msg.includes("shringar_combos") &&
+    (msg.includes("does not exist") || msg.includes("could not find the table"))
   );
 }
 
@@ -267,6 +267,12 @@ export async function getActiveShringarCombos(): Promise<ShringarCombo[]> {
     .filter((combo) => combo.image_url && combo.items.length > 0);
 }
 
+export interface ShringarComboQueryError {
+  code?: string;
+  message: string;
+  hint?: string;
+}
+
 /**
  * Fetches all combos (active & inactive) for the Admin Panel Combo Builder.
  */
@@ -274,41 +280,62 @@ export async function getAllShringarCombosAdmin(): Promise<{
   combos: ShringarCombo[];
   storageMode: "supabase" | "local";
   tableMissing: boolean;
+  queryError?: ShringarComboQueryError | null;
 }> {
   const products = await getAllProducts();
   const productMap = new Map(products.map((p) => [p.id, p]));
 
   if (isSupabaseConfigured()) {
-    try {
-      const db = isSupabaseServiceConfigured()
-        ? createServiceClient()
-        : await createClient();
+    const selectClause = `
+      id,
+      title,
+      subtitle,
+      image_url,
+      image_path,
+      display_order,
+      is_active,
+      created_at,
+      updated_at,
+      shringar_combo_items (
+        id,
+        combo_id,
+        product_id,
+        custom_label,
+        size_info,
+        hotspot_x,
+        hotspot_y,
+        display_order
+      )
+    `;
 
-      const { data, error } = await (db as any)
+    try {
+      const useService = isSupabaseServiceConfigured();
+      let db: any = useService ? createServiceClient() : await createClient();
+
+      let { data, error } = await db
         .from("shringar_combos")
-        .select(`
-          id,
-          title,
-          subtitle,
-          image_url,
-          image_path,
-          display_order,
-          is_active,
-          created_at,
-          updated_at,
-          shringar_combo_items (
-            id,
-            combo_id,
-            product_id,
-            custom_label,
-            size_info,
-            hotspot_x,
-            hotspot_y,
-            display_order
-          )
-        `)
+        .select(selectClause)
         .order("display_order", { ascending: true })
         .order("created_at", { ascending: true });
+
+      // If service_role key is invalid/misconfigured, fall back to authenticated session client
+      if (
+        error &&
+        useService &&
+        String(error.message || "").toLowerCase().includes("invalid api key")
+      ) {
+        console.warn(
+          "[getAllShringarCombosAdmin] SUPABASE_SERVICE_ROLE_KEY rejected (Invalid API key); falling back to authenticated session client."
+        );
+        db = await createClient();
+        const retry = await db
+          .from("shringar_combos")
+          .select(selectClause)
+          .order("display_order", { ascending: true })
+          .order("created_at", { ascending: true });
+        data = retry.data;
+        error = retry.error;
+      }
 
       if (!error && Array.isArray(data)) {
         return {
@@ -317,6 +344,7 @@ export async function getAllShringarCombosAdmin(): Promise<{
           ),
           storageMode: "supabase",
           tableMissing: false,
+          queryError: null,
         };
       }
 
@@ -328,10 +356,43 @@ export async function getAllShringarCombosAdmin(): Promise<{
             .map((row) => buildComboObject(row, productMap, { includeInactiveProducts: true })),
           storageMode: "local",
           tableMissing: true,
+          queryError: null,
         };
       }
-    } catch {
-      // Fallback below
+
+      if (error) {
+        console.error("[getAllShringarCombosAdmin] Supabase query error:", {
+          code: error.code,
+          message: error.message,
+          hint: error.hint,
+        });
+        const localRecords = readLocalShringarCombos();
+        return {
+          combos: localRecords
+            .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+            .map((row) => buildComboObject(row, productMap, { includeInactiveProducts: true })),
+          storageMode: "local",
+          tableMissing: false,
+          queryError: {
+            code: error.code ? String(error.code) : undefined,
+            message: String(error.message || "Supabase query failed"),
+            hint: error.hint ? String(error.hint) : undefined,
+          },
+        };
+      }
+    } catch (err: any) {
+      console.error("[getAllShringarCombosAdmin] Unexpected error:", err);
+      const localRecords = readLocalShringarCombos();
+      return {
+        combos: localRecords
+          .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+          .map((row) => buildComboObject(row, productMap, { includeInactiveProducts: true })),
+        storageMode: "local",
+        tableMissing: false,
+        queryError: {
+          message: err?.message || "Unexpected error querying shringar_combos",
+        },
+      };
     }
   }
 
@@ -342,5 +403,6 @@ export async function getAllShringarCombosAdmin(): Promise<{
       .map((row) => buildComboObject(row, productMap, { includeInactiveProducts: true })),
     storageMode: "local",
     tableMissing: false,
+    queryError: null,
   };
 }

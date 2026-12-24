@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import type { Product } from "@/lib/store";
-import type { ShringarCombo } from "@/lib/data/shringar-combos";
+import type { ShringarCombo, ShringarComboQueryError } from "@/lib/data/shringar-combos";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import {
   deleteShringarComboAction,
@@ -42,6 +42,7 @@ interface ComboBuilderManagerProps {
   products: Product[];
   storageMode: "supabase" | "local";
   tableMissing: boolean;
+  queryError?: ShringarComboQueryError | null;
 }
 
 function formatInr(amount: number): string {
@@ -64,6 +65,7 @@ export function ComboBuilderManager({
   products,
   storageMode,
   tableMissing,
+  queryError = null,
 }: ComboBuilderManagerProps) {
   const [combos, setCombos] = useState<ShringarCombo[]>(initialCombos);
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -372,6 +374,24 @@ export function ComboBuilderManager({
             <p className="text-amber-900/90">
               Currently saving combos in local fallback storage (<code>data/shringar_combos.json</code>). Run{" "}
               <code>database/migrations/007_shringar_combos.sql</code> in Supabase SQL Editor to enable live Postgres storage &amp; RLS.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {!tableMissing && queryError && (
+        <div className="rounded-2xl border border-destructive/35 bg-destructive/10 p-4 text-xs text-destructive flex items-start gap-3">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-bold">
+              Supabase query error{queryError.code ? ` (${queryError.code})` : ""}: {queryError.message}
+            </p>
+            {queryError.hint && (
+              <p className="text-destructive/90 font-mono text-[11px]">{queryError.hint}</p>
+            )}
+            <p className="text-destructive/85">
+              If this is a permission error (<code>42501</code>), run{" "}
+              <code>supabase/migrations/fix_shringar_combos_grants.sql</code> in Supabase SQL Editor.
             </p>
           </div>
         </div>
