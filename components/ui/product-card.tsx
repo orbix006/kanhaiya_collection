@@ -202,10 +202,19 @@ export function ProductCard<T extends ProductCardItem>({
       )
       : null;
 
-  const rawStock = selectedVariant
-    ? selectedVariant.stock_quantity
-    : (product as any).stock_quantity ?? (product as any).stock;
-  const effectiveStock = rawStock !== undefined ? Number(rawStock) : undefined;
+  const rawNonSizedStock = Number(
+    (product as any).stock_quantity ?? (product as any).stock ?? 0
+  );
+  const nonSizedNumericStock = Number.isFinite(rawNonSizedStock)
+    ? Math.max(0, rawNonSizedStock)
+    : 0;
+  const effectiveStock = hasSizing
+    ? selectedVariant
+      ? Number.isFinite(Number(selectedVariant.stock_quantity ?? 0))
+        ? Math.max(0, Number(selectedVariant.stock_quantity ?? 0))
+        : 0
+      : 0
+    : nonSizedNumericStock;
   const isOutOfStock = hasSizing
     ? selectedVariant
       ? !(
@@ -215,9 +224,8 @@ export function ProductCard<T extends ProductCardItem>({
         )
       : variantPrices.length === 0
     : effectiveBasePrice <= 0 ||
-      ((product as any).in_stock !== undefined
-        ? !Boolean((product as any).in_stock)
-        : effectiveStock !== undefined && effectiveStock <= 0);
+      nonSizedNumericStock <= 0 ||
+      (product as any).in_stock === false;
 
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [isHovering, setIsHovering] = React.useState(false);

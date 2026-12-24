@@ -514,17 +514,22 @@ function normalizeStoreProduct(p: any): Product {
   const inStockVariants = (mappedVariants as any[]).filter(
     (v: any) => v.is_active !== false && Number(v.price ?? 0) > 0 && Number(v.stock_quantity ?? 0) > 0
   );
-  const effectiveBasePrice = hasSizing
+  const rawBasePrice = hasSizing
     ? inStockVariants.length > 0
       ? Math.min(...inStockVariants.map((v: any) => Number(v.price)))
       : 0
     : Number(p.price ?? p.base_price ?? 0);
+  const effectiveBasePrice = Number.isFinite(rawBasePrice) ? Math.max(0, rawBasePrice) : 0;
+  const rawNonSizedStock = Number(p.stock ?? p.stock_quantity ?? 0);
+  const nonSizedStock = Number.isFinite(rawNonSizedStock) ? Math.max(0, rawNonSizedStock) : 0;
   const effectiveStockQty = hasSizing
     ? inStockVariants.reduce(
         (sum: number, v: any) => sum + Math.max(0, Number(v.stock_quantity ?? 0)),
         0
       )
-    : Number(p.stock ?? p.stock_quantity ?? 0);
+    : effectiveBasePrice > 0
+      ? nonSizedStock
+      : 0;
 
   return {
     id: String(p.id),

@@ -341,7 +341,12 @@ async function _legacyDisabledCodFlow(
         error: `Item "${item.product.name}" is currently unavailable for purchase. Please remove it from your cart.`,
       };
     }
-    if (item.is_out_of_stock || item.exceeds_stock) {
+    if (
+      item.is_out_of_stock ||
+      item.exceeds_stock ||
+      Number(item.available_stock ?? 0) <= 0 ||
+      Number(item.unit_price ?? 0) <= 0
+    ) {
       return {
         ok: false,
         status: 409,
@@ -676,7 +681,12 @@ export async function createRazorpayOrderService(
         error: `Item "${item.product.name}" is currently unavailable for purchase. Please remove it from your cart.`,
       };
     }
-    if (item.is_out_of_stock || item.exceeds_stock) {
+    if (
+      item.is_out_of_stock ||
+      item.exceeds_stock ||
+      Number(item.available_stock ?? 0) <= 0 ||
+      Number(item.unit_price ?? 0) <= 0
+    ) {
       return {
         ok: false,
         status: 409,

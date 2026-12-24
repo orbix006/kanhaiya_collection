@@ -766,14 +766,18 @@ export async function getUserCart(
         }
       }
 
-      const unitPrice =
+      const rawUnitPrice =
         variantObj && variantObj.price !== null
           ? Number(variantObj.price)
           : Number((prod as any).base_price ?? (prod as any).price ?? 0);
-      const availableStock =
+      const unitPrice = Number.isFinite(rawUnitPrice) ? Math.max(0, rawUnitPrice) : 0;
+      const rawAvailableStock =
         variantObj && variantObj.stock_quantity !== undefined
           ? Number(variantObj.stock_quantity)
           : Number((prod as any).stock_quantity ?? (prod as any).stock ?? 0);
+      const availableStock = Number.isFinite(rawAvailableStock)
+        ? Math.max(0, rawAvailableStock)
+        : 0;
       const primaryImg =
         variantObj?.image_url ||
         (prod as any).primary_image ||
@@ -797,15 +801,15 @@ export async function getUserCart(
           slug: prod.slug,
           base_price: unitPrice,
           compare_at_price: prod.compare_at_price || null,
-          stock_quantity: availableStock > 0 ? 1 : 0,
+          stock_quantity: availableStock,
           is_active: prod.is_active,
           primary_image: primaryImg,
         },
         variant: variantObj,
         unit_price: unitPrice,
         subtotal: unitPrice * raw.quantity,
-        available_stock: availableStock > 0 ? 1 : 0,
-        is_out_of_stock: availableStock <= 0,
+        available_stock: availableStock,
+        is_out_of_stock: availableStock <= 0 || unitPrice <= 0,
         exceeds_stock: raw.quantity > availableStock,
       });
     }
@@ -958,14 +962,18 @@ export async function getUserCart(
         }
       : null;
 
-    const unitPrice =
+    const rawUnitPrice =
       variantObj && variantObj.price !== null
         ? Number(variantObj.price)
         : Number(prod.price ?? 0);
-    const availableStock =
+    const unitPrice = Number.isFinite(rawUnitPrice) ? Math.max(0, rawUnitPrice) : 0;
+    const rawAvailableStock =
       variantObj && variantObj.stock_quantity !== undefined
         ? Number(variantObj.stock_quantity)
         : Number(prod.stock ?? 0);
+    const availableStock = Number.isFinite(rawAvailableStock)
+      ? Math.max(0, rawAvailableStock)
+      : 0;
 
     const images = (prod.product_images || []) as {
       url: string;
@@ -998,15 +1006,15 @@ export async function getUserCart(
         slug: prod.slug,
         base_price: unitPrice,
         compare_at_price: null,
-        stock_quantity: availableStock > 0 ? 1 : 0,
+        stock_quantity: availableStock,
         is_active: prod.is_active,
         primary_image: primaryImg,
       },
       variant: variantObj,
       unit_price: unitPrice,
       subtotal: unitPrice * qty,
-      available_stock: availableStock > 0 ? 1 : 0,
-      is_out_of_stock: availableStock <= 0,
+      available_stock: availableStock,
+      is_out_of_stock: availableStock <= 0 || unitPrice <= 0,
       exceeds_stock: qty > availableStock,
     });
   }

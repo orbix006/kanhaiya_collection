@@ -140,9 +140,11 @@ export async function addToCartAction(input: AddToCartInput): Promise<{
         return { error: "Product not found or unavailable." };
       }
 
-      let availableStock = Number(
+      const parsedStock = Number(
         (prod as any).stock_quantity ?? (prod as any).stock ?? 0
       );
+      let availableStock = Number.isFinite(parsedStock) ? Math.max(0, parsedStock) : 0;
+      const basePrice = Number((prod as any).base_price ?? (prod as any).price ?? 0);
       if (variantId && Array.isArray((prod as any).variants)) {
         const matchedVariant = (prod as any).variants.find(
           (v: any) => String(v.id) === String(variantId) && v.is_active !== false
@@ -150,7 +152,10 @@ export async function addToCartAction(input: AddToCartInput): Promise<{
         if (!matchedVariant) {
           return { error: "Selected size option is no longer available." };
         }
-        availableStock = Number(matchedVariant.stock_quantity ?? 0);
+        const parsedVarStock = Number(matchedVariant.stock_quantity ?? 0);
+        availableStock = Number.isFinite(parsedVarStock) ? Math.max(0, parsedVarStock) : 0;
+      } else if (!variantId && (!Number.isFinite(basePrice) || basePrice <= 0)) {
+        return { error: "This item is currently out of stock." };
       }
       if (availableStock <= 0) {
         return { error: "This item is currently out of stock." };
@@ -232,27 +237,31 @@ export async function addToCartAction(input: AddToCartInput): Promise<{
     // 1. Fetch live stock from database
     const { data: product, error: pErr } = await supabase
       .from("products")
-      .select("stock, is_active, name")
+      .select("stock, price, is_active, name")
       .eq("id", productId)
       .maybeSingle();
 
     if (pErr || !product || !product.is_active) {
       return { error: "The product is no longer available." };
     }
-    let availableStock = product.stock;
+    const parsedProdStock = Number(product.stock ?? 0);
+    let availableStock = Number.isFinite(parsedProdStock) ? Math.max(0, parsedProdStock) : 0;
 
     if (variantId) {
       const { data: variantRow } = await supabase
         .from("product_variants")
-        .select("stock_quantity, is_active")
+        .select("stock_quantity, price, is_active")
         .eq("id", variantId)
         .eq("product_id", productId)
         .maybeSingle();
 
-      if (!variantRow || variantRow.is_active === false) {
+      if (!variantRow || variantRow.is_active === false || Number(variantRow.price ?? 0) <= 0) {
         return { error: "Selected size option is no longer available." };
       }
-      availableStock = Number(variantRow.stock_quantity ?? 0);
+      const parsedVarStock = Number(variantRow.stock_quantity ?? 0);
+      availableStock = Number.isFinite(parsedVarStock) ? Math.max(0, parsedVarStock) : 0;
+    } else if (Number(product.price ?? 0) <= 0) {
+      return { error: "This item is currently out of stock." };
     }
 
     if (availableStock <= 0) {

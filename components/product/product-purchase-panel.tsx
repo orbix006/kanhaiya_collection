@@ -317,8 +317,15 @@ export function ProductPurchasePanel({
       (v) => !(Boolean(v.in_stock ?? v.stock_quantity > 0) && Number(v.price ?? 0) > 0)
     );
 
+  const parsedNonSizedStock = Number(product.stock_quantity ?? 0);
+  const nonSizedNumericStock = Number.isFinite(parsedNonSizedStock)
+    ? Math.max(0, parsedNonSizedStock)
+    : 0;
+
   const isInStock = !hasSizing
-    ? Boolean(product.in_stock ?? product.stock_quantity > 0) && Number(product.base_price ?? 0) > 0
+    ? nonSizedNumericStock > 0 &&
+      Number(product.base_price ?? 0) > 0 &&
+      product.in_stock !== false
     : isCustomSizeSelected
     ? customSizeAvailable
     : selectedVariant
@@ -330,6 +337,8 @@ export function ProductPurchasePanel({
 
   const maxAllowedQuantity = !isInStock
     ? 0
+    : !hasSizing
+    ? Math.min(10, nonSizedNumericStock)
     : selectedVariant
     ? Math.max(1, selectedVariant.max_order_quantity ?? 10)
     : Math.max(1, product.max_order_quantity ?? 10);

@@ -512,11 +512,31 @@ export function CartProvider({
       const itemKey = makeCartKey(productId, variantId);
       const currentQty = itemsMapRef.current[itemKey] || 0;
 
+      // Resolve effective stock ceiling from caller or hydrated cartDetails
+      let resolvedMaxStock =
+        maxStock !== undefined && Number.isFinite(Number(maxStock))
+          ? Math.max(0, Number(maxStock))
+          : undefined;
+      if (resolvedMaxStock === undefined && cartDetailsRef.current?.items) {
+        const matchedCartItem = cartDetailsRef.current.items.find(
+          (it) =>
+            it.product_id === productId &&
+            (it.variant_id || null) === (variantId || null)
+        );
+        if (matchedCartItem && typeof (matchedCartItem as any).available_stock === "number") {
+          resolvedMaxStock = Math.max(0, Number((matchedCartItem as any).available_stock));
+        }
+      }
+
       // Client-side stock ceiling validation
-      if (maxStock !== undefined && currentQty >= maxStock) {
+      if (resolvedMaxStock !== undefined && resolvedMaxStock <= 0) {
+        showToast("error", "This item is currently out of stock.", productName);
+        return false;
+      }
+      if (resolvedMaxStock !== undefined && currentQty >= resolvedMaxStock) {
         showToast(
           "error",
-          "Cannot add more. Maximum available quantity reached.",
+          `Only ${resolvedMaxStock} left in stock.`,
           productName
         );
         return false;

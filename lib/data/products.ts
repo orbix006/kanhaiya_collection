@@ -526,8 +526,10 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
           inStockVariants.length > 0
             ? Math.min(...inStockVariants.map((v: any) => Number(v.price)))
             : 0;
-        const legacyStock = Number(p.stock ?? p.stock_quantity ?? 0);
-        const legacyPrice = Number(p.price ?? p.base_price ?? 0);
+        const rawLegacyStock = Number(p.stock ?? p.stock_quantity ?? 0);
+        const legacyStock = Number.isFinite(rawLegacyStock) ? Math.max(0, rawLegacyStock) : 0;
+        const rawLegacyPrice = Number(p.price ?? p.base_price ?? 0);
+        const legacyPrice = Number.isFinite(rawLegacyPrice) ? Math.max(0, rawLegacyPrice) : 0;
         const hasStock = hasSizing
           ? inStockVariants.length > 0
           : legacyStock > 0 && legacyPrice > 0;
@@ -540,7 +542,7 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
           compare_at_price: p.compare_at_price ? Number(p.compare_at_price) : null,
           avg_rating: Number(p.avg_rating || 0),
           review_count: Number(p.review_count || 0),
-          stock_quantity: hasStock ? 1 : 0,
+          stock_quantity: hasSizing ? (hasStock ? 1 : 0) : (hasStock ? legacyStock : 0),
           in_stock: hasStock,
           image_url: primaryImg,
           is_featured_top_seller: Boolean(p.is_featured_top_seller),
@@ -656,18 +658,21 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
     const totalCount = filtered.length;
     const paginated = filtered.slice(offset, offset + pageSize);
     const items: ProductItem[] = paginated.map((p) => {
-      const rawStock = Number(p.stock_quantity ?? 0);
+      const parsedStock = Number(p.stock_quantity ?? 0);
+      const rawStock = Number.isFinite(parsedStock) ? Math.max(0, parsedStock) : 0;
+      const price = Number.isFinite(Number(p.base_price ?? 0)) ? Number(p.base_price ?? 0) : 0;
+      const inStock = rawStock > 0 && price > 0;
       return {
         id: p.id,
         name: p.name,
         slug: p.slug,
         brand: p.brand || null,
-        base_price: p.base_price,
+        base_price: price,
         compare_at_price: p.compare_at_price || null,
         avg_rating: p.avg_rating || 0,
         review_count: p.review_count || 0,
-        stock_quantity: rawStock > 0 ? 1 : 0,
-        in_stock: rawStock > 0,
+        stock_quantity: inStock ? rawStock : 0,
+        in_stock: inStock,
         image_url: p.image_url || null,
         is_featured_top_seller: Boolean(p.is_featured_top_seller),
         category_id: p.category_id || null,
@@ -762,7 +767,8 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
           is_primary: Boolean(img.is_primary),
         }));
 
-      const rawStock = Number(prod.stock ?? prod.stock_quantity ?? 0);
+      const parsedProdStock = Number(prod.stock ?? prod.stock_quantity ?? 0);
+      const rawStock = Number.isFinite(parsedProdStock) ? Math.max(0, parsedProdStock) : 0;
 
       // Load active variants safely if product_variants table exists in this deployment
       let variants: ProductVariant[] = [];
@@ -850,7 +856,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         compare_at_price: prod.compare_at_price
           ? Number(prod.compare_at_price)
           : null,
-        stock_quantity: hasSizing ? (hasInStockVariant ? 1 : 0) : (hasLegacyStock ? 1 : 0),
+        stock_quantity: hasSizing ? (hasInStockVariant ? 1 : 0) : (hasLegacyStock ? rawStock : 0),
         max_order_quantity: hasSizing
           ? (hasInStockVariant ? 10 : 0)
           : (hasLegacyStock ? Math.min(10, rawStock) : 0),
