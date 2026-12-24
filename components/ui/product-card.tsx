@@ -195,14 +195,11 @@ export function ProductCard<T extends ProductCardItem>({
   const effectiveStock = rawStock !== undefined ? Number(rawStock) : undefined;
   const isOutOfStock = selectedVariant
     ? !(
-        Boolean(selectedVariant.in_stock ?? (selectedVariant.stock_quantity ?? 0) > 0) &&
-        Number(selectedVariant.price ?? 0) > 0
+        selectedVariant.is_active !== false &&
+        Number(selectedVariant.price ?? 0) > 0 &&
+        Number(selectedVariant.stock_quantity ?? 0) > 0
       )
-    : activeVariants.length > 0
-      ? variantPrices.length === 0
-      : (product as any).in_stock !== undefined
-        ? !Boolean((product as any).in_stock)
-        : effectiveStock !== undefined && effectiveStock <= 0;
+    : variantPrices.length === 0;
 
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [isHovering, setIsHovering] = React.useState(false);
@@ -458,12 +455,12 @@ export function ProductCard<T extends ProductCardItem>({
                   ? `From ${formattedPrice}`
                   : formattedPrice}
             </span>
-            {formattedComparePrice ? (
+            {!isOutOfStock && formattedComparePrice ? (
               <span className="text-[11px] sm:text-xs text-[#261A14] line-through">
                 {formattedComparePrice}
               </span>
             ) : null}
-            {discountPercent ? (
+            {!isOutOfStock && discountPercent ? (
               <span className="text-[10px] sm:text-[11px] font-semibold tracking-wide text-[#B83232]">
                 {t("product.discountOff", { percent: discountPercent })}
               </span>

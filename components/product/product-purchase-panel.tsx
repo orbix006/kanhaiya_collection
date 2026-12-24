@@ -317,11 +317,7 @@ export function ProductPurchasePanel({
     : selectedVariant
     ? Boolean(selectedVariant.in_stock ?? selectedVariant.stock_quantity > 0) &&
       Number(selectedVariant.price ?? 0) > 0
-    : hasVariants
-    ? !allVariantsOutOfStock
-    : hasFallbackSizedPreset
-    ? false
-    : Boolean(product.in_stock ?? product.stock_quantity > 0);
+    : hasVariants && !allVariantsOutOfStock;
 
   const isOutOfStock = !isInStock;
 
@@ -644,13 +640,13 @@ export function ProductPurchasePanel({
             </span>
           )}
 
-          {formattedComparePrice && (
+          {!isOutOfStock && formattedComparePrice && (
             <span className="text-base sm:text-lg text-[#261A14] line-through font-sans">
               {formattedComparePrice}
             </span>
           )}
 
-          {discountPercent && discountPercent > 0 && (
+          {!isOutOfStock && discountPercent && discountPercent > 0 && (
             <span className="rounded-full bg-[#FAF2E4] border border-[#E6D8C0] text-[#9A5E25] text-[11px] font-medium px-2.5 py-0.5 font-sans">
               {t("product.savePercent", { percent: discountPercent })}
             </span>

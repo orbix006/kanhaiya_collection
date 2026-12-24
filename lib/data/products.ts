@@ -278,6 +278,14 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
           storage_path,
           sort_order,
           is_primary
+        ),
+        product_variants (
+          id,
+          variant_name,
+          price,
+          compare_at_price,
+          stock_quantity,
+          is_active
         )
       `,
         { count: "exact" }
@@ -453,23 +461,47 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
           sortedImages[0]?.image_url ||
           null;
 
-        const rawStock = Number(p.stock ?? p.stock_quantity ?? 0);
+        const rawVariants = Array.isArray(p.product_variants) ? p.product_variants : [];
+        const mappedVariants = rawVariants
+          .filter((v: any) => v && v.is_active !== false)
+          .map((v: any) => ({
+            id: String(v.id),
+            variant_name: String(v.variant_name || v.size_label || "").trim(),
+            price: v.price !== null && v.price !== undefined ? Number(v.price) : null,
+            compare_at_price:
+              v.compare_at_price !== null && v.compare_at_price !== undefined
+                ? Number(v.compare_at_price)
+                : null,
+            stock_quantity: Number(v.stock_quantity ?? v.stock ?? 0),
+            in_stock:
+              v.is_active !== false &&
+              Number(v.price ?? 0) > 0 &&
+              Number(v.stock_quantity ?? v.stock ?? 0) > 0,
+            is_active: v.is_active !== false,
+          }));
+        const inStockVariants = mappedVariants.filter((v: any) => v.in_stock);
+        const minVariantPrice =
+          inStockVariants.length > 0
+            ? Math.min(...inStockVariants.map((v: any) => Number(v.price)))
+            : 0;
+        const hasVariantStock = inStockVariants.length > 0;
         return {
           id: p.id,
           name: p.name,
           slug: p.slug,
           brand: p.brand || "Kanhaiya Collection",
-          base_price: Number(p.price ?? p.base_price ?? 0),
+          base_price: minVariantPrice,
           compare_at_price: p.compare_at_price ? Number(p.compare_at_price) : null,
           avg_rating: Number(p.avg_rating || 0),
           review_count: Number(p.review_count || 0),
-          stock_quantity: rawStock > 0 ? 1 : 0,
-          in_stock: rawStock > 0,
+          stock_quantity: hasVariantStock ? 1 : 0,
+          in_stock: hasVariantStock,
           image_url: primaryImg,
           is_featured_top_seller: Boolean(p.is_featured_top_seller),
           category_id: p.category_id,
           subcategory_id: p.subcategory_id || null,
           sub_subcategory_id: p.sub_subcategory_id || null,
+          variants: mappedVariants,
         };
       });
 
@@ -738,6 +770,15 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         variants = [];
       }
 
+      const inStockVariants = variants.filter(
+        (v) => v.is_active !== false && Number(v.price ?? 0) > 0 && Boolean(v.in_stock)
+      );
+      const minInStockPrice =
+        inStockVariants.length > 0
+          ? Math.min(...inStockVariants.map((v) => Number(v.price)))
+          : 0;
+      const hasInStockVariant = inStockVariants.length > 0;
+
       return {
         id: prod.id,
         category_id: prod.category_id,
@@ -748,13 +789,13 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         description: prod.description,
         brand: prod.brand || "Kanhaiya Collection",
         sku: prod.sku,
-        base_price: Number(prod.price ?? prod.base_price ?? 0),
+        base_price: minInStockPrice,
         compare_at_price: prod.compare_at_price
           ? Number(prod.compare_at_price)
           : null,
-        stock_quantity: rawStock > 0 ? 1 : 0,
-        max_order_quantity: rawStock > 0 ? Math.min(10, rawStock) : 0,
-        in_stock: rawStock > 0,
+        stock_quantity: hasInStockVariant ? 1 : 0,
+        max_order_quantity: hasInStockVariant ? 10 : 0,
+        in_stock: hasInStockVariant,
         sold_count: 0,
         is_active: prod.is_active,
         is_featured_top_seller: Boolean(prod.is_featured_top_seller),

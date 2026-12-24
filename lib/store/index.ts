@@ -476,6 +476,43 @@ function normalizeStoreProduct(p: any): Product {
     p.image_url ||
     "";
 
+  const mappedVariants = sortVariantsByPoshakSize(
+    (Array.isArray(p.variants) ? p.variants : Array.isArray(p.product_variants) ? p.product_variants : [])
+      .filter((v: any) => v && v.is_active !== false)
+      .map((v: any) => ({
+        id: String(v.id),
+        product_id: String(v.product_id || p.id),
+        variant_name: v.variant_name || v.size_label || "Standard",
+        sku: v.sku || null,
+        attributes:
+          typeof v.attributes === "object" && v.attributes !== null
+            ? v.attributes
+            : v.size_label
+            ? { size: v.size_label }
+            : {},
+        price: v.price !== null && v.price !== undefined ? Number(v.price) : null,
+        compare_at_price:
+          v.compare_at_price !== null && v.compare_at_price !== undefined
+            ? Number(v.compare_at_price)
+            : null,
+        stock_quantity: Number(v.stock_quantity ?? v.stock ?? 0),
+        image_url: v.image_url || null,
+        is_active: v.is_active !== false,
+      }))
+  );
+
+  const inStockVariants = (mappedVariants as any[]).filter(
+    (v: any) => v.is_active !== false && Number(v.price ?? 0) > 0 && Number(v.stock_quantity ?? 0) > 0
+  );
+  const effectiveBasePrice =
+    inStockVariants.length > 0
+      ? Math.min(...inStockVariants.map((v: any) => Number(v.price)))
+      : 0;
+  const effectiveStockQty = inStockVariants.reduce(
+    (sum: number, v: any) => sum + Math.max(0, Number(v.stock_quantity ?? 0)),
+    0
+  );
+
   return {
     id: String(p.id),
     category_id: p.category_id || null,
@@ -485,9 +522,9 @@ function normalizeStoreProduct(p: any): Product {
     slug: p.slug || String(p.id),
     description: p.description || null,
     brand: p.brand || "Kanhaiya Collection",
-    base_price: Number(p.price ?? p.base_price ?? 0),
+    base_price: effectiveBasePrice,
     compare_at_price: p.compare_at_price || p.mrp ? Number(p.compare_at_price || p.mrp) : null,
-    stock_quantity: Number(p.stock ?? p.stock_quantity ?? 0),
+    stock_quantity: effectiveStockQty,
     low_stock_threshold:
       p.low_stock_threshold !== undefined && p.low_stock_threshold !== null
         ? Number(p.low_stock_threshold)
@@ -507,30 +544,7 @@ function normalizeStoreProduct(p: any): Product {
     avg_rating: Number(p.avg_rating || 0),
     review_count: Number(p.review_count || 0),
     images: images,
-    variants: sortVariantsByPoshakSize(
-      (Array.isArray(p.variants) ? p.variants : Array.isArray(p.product_variants) ? p.product_variants : [])
-        .filter((v: any) => v && v.is_active !== false)
-        .map((v: any) => ({
-          id: String(v.id),
-          product_id: String(v.product_id || p.id),
-          variant_name: v.variant_name || v.size_label || "Standard",
-          sku: v.sku || null,
-          attributes:
-            typeof v.attributes === "object" && v.attributes !== null
-              ? v.attributes
-              : v.size_label
-              ? { size: v.size_label }
-              : {},
-          price: v.price !== null && v.price !== undefined ? Number(v.price) : null,
-          compare_at_price:
-            v.compare_at_price !== null && v.compare_at_price !== undefined
-              ? Number(v.compare_at_price)
-              : null,
-          stock_quantity: Number(v.stock_quantity ?? v.stock ?? 0),
-          image_url: v.image_url || null,
-          is_active: v.is_active !== false,
-        }))
-    ),
+    variants: mappedVariants,
     category: p.category || null,
   };
 }
