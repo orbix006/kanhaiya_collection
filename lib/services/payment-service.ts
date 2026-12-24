@@ -235,7 +235,11 @@ async function clearUserCart(userId: string, useServiceClient = false) {
     return;
   }
   const db = useServiceClient ? await getPrivilegedOrderClient() : await createClient();
-  await db.from("cart_items").delete().eq("user_id", userId);
+  const { error } = await db.from("cart_items").delete().eq("user_id", userId);
+  if (error && useServiceClient && String(error.message || "").toLowerCase().includes("invalid api key")) {
+    const sessionDb = await createClient();
+    await sessionDb.from("cart_items").delete().eq("user_id", userId);
+  }
 }
 
 /**
@@ -432,7 +436,7 @@ export async function createCodOrderService(
       };
     }
 
-    const db = await getPrivilegedOrderClient();
+    let db: any = await getPrivilegedOrderClient();
     const baseInsert = {
       user_id: actor.userId,
       order_number: orderNumber,
@@ -463,15 +467,40 @@ export async function createCodOrderService(
       .select("id, order_number")
       .single();
 
+    // If SUPABASE_SERVICE_ROLE_KEY is rejected (Invalid API key), fall back to authenticated session client
+    if (
+      insertRes.error &&
+      String(insertRes.error.message || "").toLowerCase().includes("invalid api key")
+    ) {
+      console.warn(
+        "[createCodOrderService] Service key rejected (Invalid API key); falling back to authenticated session client."
+      );
+      db = await createClient();
+      insertRes = await db
+        .from("orders")
+        .insert(hardenedInsert)
+        .select("id, order_number")
+        .single();
+    }
+
     if (insertRes.error && isMissingSchemaColumnError(insertRes.error)) {
       insertRes = await db.from("orders").insert(baseInsert).select("id, order_number").single();
     }
 
     if (insertRes.error || !insertRes.data) {
+      console.error("[createCodOrderService] orders insert failed:", {
+        code: insertRes.error?.code,
+        message: insertRes.error?.message,
+        details: insertRes.error?.details,
+        hint: insertRes.error?.hint,
+      });
+      const detailMsg = insertRes.error?.message
+        ? `Order creation failed: ${insertRes.error.message}${insertRes.error.code ? ` (${insertRes.error.code})` : ""}`
+        : "Failed to place COD order.";
       return {
         ok: false,
         status: 500,
-        error: formatSafeError(insertRes.error, "Failed to place COD order."),
+        error: detailMsg,
       };
     }
 
@@ -486,14 +515,56 @@ export async function createCodOrderService(
       subtotal: it.subtotal,
     }));
 
-    const { error: itemsErr } = await db.from("order_items").insert(orderItemRows);
+    let { error: itemsErr } = await db.from("order_items").insert(orderItemRows);
+    if (itemsErr && isMissingSchemaColumnError(itemsErr)) {
+      const legacyOrderItemRows = cart.items.map((it) => ({
+        order_id: insertRes.data.id,
+        product_id: it.product_id,
+        product_name: it.product.name,
+        unit_price: it.unit_price,
+        quantity: it.quantity,
+        subtotal: it.subtotal,
+      }));
+      const retryItems = await db.from("order_items").insert(legacyOrderItemRows);
+      itemsErr = retryItems.error;
+    }
+
     if (itemsErr) {
+      console.error("[createCodOrderService] order_items insert failed:", {
+        code: itemsErr.code,
+        message: itemsErr.message,
+        details: itemsErr.details,
+        hint: itemsErr.hint,
+      });
       await db.from("orders").delete().eq("id", insertRes.data.id);
       return {
         ok: false,
         status: 500,
-        error: "Failed to save order items. Please try again.",
+        error: `Failed to save order items: ${itemsErr.message}${itemsErr.code ? ` (${itemsErr.code})` : ""}`,
       };
+    }
+
+    // Deduct variant-level stock safely via RPC (security definer) or direct update
+    for (const item of cart.items) {
+      if (item.variant_id) {
+        const { error: rpcErr } = await (db.rpc as any)("decrement_variant_stock", {
+          p_variant_id: item.variant_id,
+          p_qty: item.quantity,
+        });
+        if (rpcErr) {
+          const nextStock = Math.max(0, Number(item.available_stock ?? 0) - item.quantity);
+          const { error: directErr } = await db
+            .from("product_variants")
+            .update({ stock_quantity: nextStock })
+            .eq("id", item.variant_id);
+          if (directErr) {
+            console.warn(
+              "[createCodOrderService] variant stock decrement warning:",
+              directErr.message
+            );
+          }
+        }
+      }
     }
 
     await clearUserCart(actor.userId, true);
