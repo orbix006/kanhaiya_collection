@@ -6,6 +6,7 @@ import Image from "next/image";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import type { Category, Product } from "@/lib/store";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
+import { useCart } from "@/components/cart/cart-context";
 import { useLovedProducts } from "@/components/loved/loved-context";
 
 interface ExploreProductsSectionProps {
@@ -39,6 +40,7 @@ function CarouselProductCard({
   categoryName?: string;
 }) {
   const { isLoved, toggleLove, hydrated } = useLovedProducts();
+  const { openQuickAdd } = useCart();
   const loved = hydrated && isLoved(product.id);
 
   const activeVariants = useMemo(
@@ -49,28 +51,33 @@ function CarouselProductCard({
     [product.variants]
   );
 
-  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(() => {
-    if (activeVariants.length === 0) return null;
-    const firstInStock = activeVariants.find((v) => (v.stock_quantity ?? 0) > 0);
-    return (firstInStock || activeVariants[0])?.id || null;
-  });
+  const inStockVariants = useMemo(
+    () =>
+      activeVariants.filter(
+        (v) =>
+          v.is_active !== false &&
+          Number(v.price ?? 0) > 0 &&
+          Number(v.stock_quantity ?? 0) > 0
+      ),
+    [activeVariants]
+  );
 
-  const selectedVariant =
-    activeVariants.find((v) => v.id === selectedVariantId) || null;
+  const firstInStock = inStockVariants[0] || null;
+  const minInStockPrice =
+    inStockVariants.length > 0
+      ? Math.min(...inStockVariants.map((v) => Number(v.price)))
+      : 0;
+  const maxInStockPrice =
+    inStockVariants.length > 0
+      ? Math.max(...inStockVariants.map((v) => Number(v.price)))
+      : 0;
+  const hasMultipleDistinctPrices =
+    inStockVariants.length > 1 && minInStockPrice < maxInStockPrice;
 
-  const displayPrice =
-    selectedVariant && selectedVariant.price !== null && selectedVariant.price !== undefined
-      ? Number(selectedVariant.price)
-      : Number(product.base_price ?? 0);
-
-  const comparePrice =
-    selectedVariant?.compare_at_price ?? product.compare_at_price ?? null;
-
-  const effectiveStock = selectedVariant
-    ? Number(selectedVariant.stock_quantity ?? 0)
-    : Number(product.stock_quantity ?? 0);
-
-  const isOutOfStock = effectiveStock <= 0;
+  const displayPrice = minInStockPrice;
+  const comparePrice = firstInStock?.compare_at_price ?? product.compare_at_price ?? null;
+  const effectiveStock = firstInStock ? Number(firstInStock.stock_quantity ?? 0) : 0;
+  const isOutOfStock = inStockVariants.length === 0;
 
   const primaryImg =
     product.image_url ||
@@ -146,38 +153,26 @@ function CarouselProductCard({
           <Link href={`/shop/product/${product.slug}`}>{product.name}</Link>
         </h3>
 
-        {activeVariants.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {activeVariants.slice(0, 5).map((v) => {
-              const active = selectedVariant?.id === v.id;
-              return (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => setSelectedVariantId(v.id)}
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors cursor-pointer ${
-                    active
-                      ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810]"
-                      : "bg-[#FAF4E8] text-[#2C1810] border-[#E6D8C0] hover:border-[#9E2A47]"
-                  }`}
-                >
-                  {v.variant_name}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
         <div className="mt-auto pt-1 flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-1.5">
-            <span className="text-sm sm:text-[15px] font-bold text-[#9E2A47] tabular-nums">
-              {formatInr(displayPrice)}
-            </span>
-            {comparePrice && comparePrice > displayPrice ? (
-              <span className="text-[11px] text-[#261A14] line-through tabular-nums">
-                {formatInr(comparePrice)}
+            {isOutOfStock ? (
+              <span className="text-sm sm:text-[15px] font-semibold text-[#B91C1C]">
+                Out of Stock
               </span>
-            ) : null}
+            ) : (
+              <>
+                <span className="text-sm sm:text-[15px] font-bold text-[#9E2A47] tabular-nums">
+                  {hasMultipleDistinctPrices
+                    ? `From ${formatInr(displayPrice)}`
+                    : formatInr(displayPrice)}
+                </span>
+                {comparePrice && comparePrice > displayPrice ? (
+                  <span className="text-[11px] text-[#261A14] line-through tabular-nums">
+                    {formatInr(comparePrice)}
+                  </span>
+                ) : null}
+              </>
+            )}
           </div>
         </div>
 
@@ -186,9 +181,24 @@ function CarouselProductCard({
             productId={product.id}
             productName={product.name}
             productSlug={product.slug}
-            variantId={selectedVariant?.id || null}
+            variantId={firstInStock?.id || null}
             stockQuantity={effectiveStock}
             isOutOfStock={isOutOfStock}
+            onSelectSizeClick={
+              !isOutOfStock &&
+              (activeVariants.length > 1 ||
+                activeVariants.some(
+                  (v) => v.variant_name.trim().toLowerCase() === "custom size"
+                ))
+                ? () =>
+                    openQuickAdd({
+                      id: product.id,
+                      name: product.name,
+                      image_url: primaryImg,
+                      variants: activeVariants,
+                    })
+                : undefined
+            }
             className="w-full rounded-lg"
           />
         </div>

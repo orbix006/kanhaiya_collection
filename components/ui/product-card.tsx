@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Heart } from "lucide-react";
 import { SkeletonImage } from "@/components/ui/skeleton-image";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
-import { SelectSizeSheet } from "@/components/product/select-size-sheet";
+import { useCart } from "@/components/cart/cart-context";
 import { useLovedProducts } from "@/components/loved/loved-context";
 import { useI18n } from "@/lib/i18n/client";
 import { sortVariantsByPoshakSize } from "@/lib/catalog/poshak-sizes";
@@ -81,6 +81,7 @@ export function ProductCard<T extends ProductCardItem>({
   onView,
 }: ProductCardProps<T>) {
   const { t } = useI18n();
+  const { openQuickAdd } = useCart();
   const { isLoved, toggleLove, hydrated } = useLovedProducts();
   const productLoved = hydrated && isLoved(product.id);
   const activeVariants = React.useMemo(() => {
@@ -203,7 +204,6 @@ export function ProductCard<T extends ProductCardItem>({
 
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [isHovering, setIsHovering] = React.useState(false);
-  const [isSizeSheetOpen, setIsSizeSheetOpen] = React.useState(false);
   const intervalRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
   const preloadedRef = React.useRef<Set<string>>(new Set());
 
@@ -481,7 +481,13 @@ export function ProductCard<T extends ProductCardItem>({
                   activeVariants.some(
                     (v) => v.variant_name.trim().toLowerCase() === "custom size"
                   ))
-                  ? () => setIsSizeSheetOpen(true)
+                  ? () =>
+                      openQuickAdd({
+                        id: product.id,
+                        name: product.name,
+                        image_url: imageUrls[0] || product.image_url || null,
+                        variants: activeVariants,
+                      })
                   : undefined
               }
               className="w-full max-w-[172px] rounded-md"
@@ -489,17 +495,6 @@ export function ProductCard<T extends ProductCardItem>({
           </div>
         </div>
       </div>
-
-      {activeVariants.length > 0 && (
-        <SelectSizeSheet
-          isOpen={isSizeSheetOpen}
-          onClose={() => setIsSizeSheetOpen(false)}
-          productId={product.id}
-          productName={product.name}
-          productImage={imageUrls[0] || product.image_url || null}
-          variants={activeVariants}
-        />
-      )}
     </article>
   );
 }

@@ -16,6 +16,14 @@ import {
   getCartAction,
 } from "@/app/(public)/cart/actions";
 import { trackOfferEvent } from "@/lib/analytics/events";
+import { SelectSizeSheet, type SelectSizeSheetVariant } from "@/components/product/select-size-sheet";
+
+export interface QuickAddProductInput {
+  id: string;
+  name: string;
+  image_url?: string | null;
+  variants: SelectSizeSheetVariant[];
+}
 
 interface CartDrawerItem {
   id: string;
@@ -77,6 +85,8 @@ interface CartContextType {
   isDrawerLoading: boolean;
   openDrawer: () => void;
   closeDrawer: () => void;
+  openQuickAdd: (product: QuickAddProductInput) => void;
+  closeQuickAdd: () => void;
   getItemQuantity: (productId: string, variantId?: string | null) => number;
   incrementItem: (
     productId: string,
@@ -133,6 +143,7 @@ export function CartProvider({
   const [cartDetails, setCartDetails] = useState<CartDrawerDetails | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isDrawerLoading, setIsDrawerLoading] = useState(false);
+  const [quickAddProduct, setQuickAddProduct] = useState<QuickAddProductInput | null>(null);
 
   // Refs for instant optimistic calculations, debounced persistence, and race-free rollbacks
   const itemsMapRef = useRef(itemsMap);
@@ -634,6 +645,14 @@ export function CartProvider({
     [applyOptimisticDetailsForProduct, scheduleQuantitySync]
   );
 
+  const openQuickAdd = useCallback((product: QuickAddProductInput) => {
+    setQuickAddProduct(product);
+  }, []);
+
+  const closeQuickAdd = useCallback(() => {
+    setQuickAddProduct(null);
+  }, []);
+
   return (
     <CartContext.Provider
       value={{
@@ -648,6 +667,8 @@ export function CartProvider({
         isDrawerLoading,
         openDrawer,
         closeDrawer,
+        openQuickAdd,
+        closeQuickAdd,
         getItemQuantity,
         incrementItem,
         addMultipleItems,
@@ -657,6 +678,16 @@ export function CartProvider({
       }}
     >
       {children}
+      {quickAddProduct && (
+        <SelectSizeSheet
+          isOpen={Boolean(quickAddProduct)}
+          onClose={closeQuickAdd}
+          productId={quickAddProduct.id}
+          productName={quickAddProduct.name}
+          productImage={quickAddProduct.image_url || null}
+          variants={quickAddProduct.variants}
+        />
+      )}
     </CartContext.Provider>
   );
 }
@@ -676,6 +707,8 @@ export function useCart(): CartContextType {
       isDrawerLoading: false,
       openDrawer: () => {},
       closeDrawer: () => {},
+      openQuickAdd: () => {},
+      closeQuickAdd: () => {},
       getItemQuantity: () => 0,
       incrementItem: async () => false,
       addMultipleItems: async () => ({ addedCount: 0, skippedNames: [] }),

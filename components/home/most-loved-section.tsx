@@ -39,18 +39,34 @@ function getProductDiscount(product: Product): {
   price: number;
   compareAt: number | null;
   discountPercent: number | null;
+  isOutOfStock: boolean;
 } {
-  const price = Number(product.base_price ?? 0);
+  const variants = Array.isArray(product.variants) ? product.variants : [];
+  const inStockVariants = variants.filter(
+    (v) =>
+      v &&
+      v.is_active !== false &&
+      Number(v.price ?? 0) > 0 &&
+      Number(v.stock_quantity ?? 0) > 0
+  );
+  const isOutOfStock = inStockVariants.length === 0;
+  const price =
+    inStockVariants.length > 0
+      ? Math.min(...inStockVariants.map((v) => Number(v.price)))
+      : 0;
   const rawCompare = product.compare_at_price;
   const compareAt =
-    rawCompare !== null && rawCompare !== undefined && Number(rawCompare) > price
+    !isOutOfStock &&
+    rawCompare !== null &&
+    rawCompare !== undefined &&
+    Number(rawCompare) > price
       ? Number(rawCompare)
       : null;
   const discountPercent =
     compareAt && compareAt > price
       ? Math.round(((compareAt - price) / compareAt) * 100)
       : null;
-  return { price, compareAt, discountPercent };
+  return { price, compareAt, discountPercent, isOutOfStock };
 }
 
 function isProductLowStock(product: Product): boolean {
@@ -86,7 +102,7 @@ function EditorialProductCard({
 }) {
   const title = resolveProductTitle(product, lang);
   const imageUrl = getPrimaryImage(product);
-  const { price, compareAt, discountPercent } = getProductDiscount(product);
+  const { price, compareAt, discountPercent, isOutOfStock } = getProductDiscount(product);
   const showLowStock = isProductLowStock(product);
   const hasRealRating =
     Number(product.avg_rating || 0) > 0 && Number(product.review_count || 0) > 0;
@@ -164,13 +180,21 @@ function EditorialProductCard({
           )}
 
           <div className="mt-1.5 flex flex-wrap items-baseline justify-center gap-x-2 font-sans">
-            <span className="text-sm sm:text-[15px] font-bold text-[var(--foreground)]">
-              {formatInr(price)}
-            </span>
-            {compareAt !== null && (
-              <span className="text-xs text-[var(--muted-foreground)] line-through font-normal">
-                {formatInr(compareAt)}
+            {isOutOfStock ? (
+              <span className="text-sm sm:text-[15px] font-semibold text-[#B91C1C]">
+                {t("product.outOfStock")}
               </span>
+            ) : (
+              <>
+                <span className="text-sm sm:text-[15px] font-bold text-[var(--foreground)]">
+                  {formatInr(price)}
+                </span>
+                {compareAt !== null && (
+                  <span className="text-xs text-[var(--muted-foreground)] line-through font-normal">
+                    {formatInr(compareAt)}
+                  </span>
+                )}
+              </>
             )}
           </div>
 
@@ -205,6 +229,7 @@ export function MostLovedSection({ products }: MostLovedSectionProps) {
     price: featuredPrice,
     compareAt: featuredCompareAt,
     discountPercent: featuredDiscount,
+    isOutOfStock: featuredOutOfStock,
   } = getProductDiscount(featured);
   const featuredLowStock = isProductLowStock(featured);
   const featuredHasRating =
@@ -370,13 +395,21 @@ export function MostLovedSection({ products }: MostLovedSectionProps) {
 
                     <div className="mt-3 flex items-center justify-between gap-3">
                       <div className="flex flex-wrap items-baseline gap-2 font-sans">
-                        <span className="text-base sm:text-lg font-bold text-[var(--foreground)]">
-                          {formatInr(featuredPrice)}
-                        </span>
-                        {featuredCompareAt !== null && (
-                          <span className="text-xs sm:text-sm text-[var(--muted-foreground)] line-through font-normal">
-                            {formatInr(featuredCompareAt)}
+                        {featuredOutOfStock ? (
+                          <span className="text-base sm:text-lg font-semibold text-[#B91C1C]">
+                            {t("product.outOfStock")}
                           </span>
+                        ) : (
+                          <>
+                            <span className="text-base sm:text-lg font-bold text-[var(--foreground)]">
+                              {formatInr(featuredPrice)}
+                            </span>
+                            {featuredCompareAt !== null && (
+                              <span className="text-xs sm:text-sm text-[var(--muted-foreground)] line-through font-normal">
+                                {formatInr(featuredCompareAt)}
+                              </span>
+                            )}
+                          </>
                         )}
                       </div>
 

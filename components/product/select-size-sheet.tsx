@@ -8,7 +8,7 @@ import { useCart } from "@/components/cart/cart-context";
 import { addToCartAction } from "@/app/(public)/cart/actions";
 import { CONTACT_CONFIG } from "@/lib/constants";
 
-interface SelectSizeSheetVariant {
+export interface SelectSizeSheetVariant {
   id: string;
   variant_name: string;
   price?: number | null;
