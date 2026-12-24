@@ -404,6 +404,7 @@ export function Header({
   const isCategoriesActive =
     pathname.startsWith("/categories") || pathname.startsWith("/shop");
   const isSevaCalendarActive = pathname.startsWith("/seva-calendar");
+  const isFestiveCampaignActive = pathname.startsWith("/festive-campaign");
   const isToolsActive =
     pathname.startsWith("/size-finder") ||
     pathname.startsWith("/poshak-builder") ||
@@ -677,7 +678,15 @@ export function Header({
                   Calendar
                 </Link>
 
-                {/* 5. My Orders */}
+                {/* 5. Festive Campaign */}
+                <Link
+                  href="/festive-campaign"
+                  className={navLinkClass(isFestiveCampaignActive)}
+                >
+                  Festive Campaign
+                </Link>
+
+                {/* 6. My Orders */}
                 <Link href={myOrdersHref} className={navLinkClass(isOrdersActive)}>
                   {t("header.myOrders")}
                 </Link>
@@ -891,239 +900,6 @@ export function Header({
             </div>
           </div>
         )}
-        {/* SECOND ROW: Fabindia-Style Category Bar + Full-Width 4-Column Mega-Menu (Desktop & Tablet) */}
-        <div
-          className="hidden md:block relative z-20 border-t border-[#E6D8C0]/75 bg-[#FAF4E8]"
-          onMouseLeave={scheduleMegaClose}
-        >
-          <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <nav
-              aria-label="Store Categories"
-              className="flex items-center justify-center gap-4 lg:gap-7 overflow-x-auto no-scrollbar h-11 text-xs lg:text-[13px] font-sans"
-            >
-              {mainCategories.map((cat) => {
-                const isMegaActive = activeMegaCategoryId === cat.id;
-                return (
-                  <div
-                    key={cat.id}
-                    onMouseEnter={() => openMegaCategory(cat.id)}
-                    className="shrink-0 h-full flex items-center"
-                  >
-                    <Link
-                      href={`/shop?category=${encodeURIComponent(cat.slug)}`}
-                      onClick={() => setActiveMegaCategoryId(null)}
-                      className={`relative py-1 whitespace-nowrap transition-colors ${
-                        isMegaActive
-                          ? "font-semibold text-[#2C1810] after:absolute after:inset-x-0 after:-bottom-1 after:h-[2px] after:bg-[#2C1810]"
-                          : "font-medium text-[#2C1810] hover:text-[#2C1810]"
-                      }`}
-                    >
-                      {cat.name}
-                    </Link>
-                  </div>
-                );
-              })}
-
-              {!mainCategories.some((c) => /chitrapatt/i.test(c.slug)) && (
-                <Link
-                  href="/shop?category=chitrapatt"
-                  onMouseEnter={() => setActiveMegaCategoryId(null)}
-                  className="shrink-0 whitespace-nowrap font-medium text-[#2C1810] hover:text-[#2C1810] transition-colors"
-                >
-                  Chitrapatt
-                </Link>
-              )}
-
-              <span aria-hidden="true" className="h-3.5 w-px bg-[#E6D8C0] shrink-0" />
-
-              <Link
-                href="/shop?sort=newest"
-                onMouseEnter={() => setActiveMegaCategoryId(null)}
-                className="shrink-0 whitespace-nowrap font-medium text-[#9E2A47] hover:text-[#2C1810] transition-colors"
-              >
-                New Arrivals
-              </Link>
-              <Link
-                href="/festive-campaign"
-                onMouseEnter={() => setActiveMegaCategoryId(null)}
-                className="shrink-0 whitespace-nowrap font-semibold text-[#2C1810] hover:text-[#9E2A47] hover:underline transition-colors"
-              >
-                Festive Campaign
-              </Link>
-            </nav>
-          </div>
-
-          {/* Full-Width 4-Column Warm Ivory Mega-Menu */}
-          {(() => {
-            const activeCat = mainCategories.find(
-              (c) => c.id === activeMegaCategoryId
-            );
-            if (!activeCat) return null;
-            const subcats = getSubcategories(activeCat.id);
-            const catImg =
-              activeCat.image_url && !activeCat.image_url.includes("default-category.svg")
-                ? activeCat.image_url
-                : "/images/mathura-poshak-campaign.jpg";
-
-            return (
-              <div
-                onMouseEnter={() => openMegaCategory(activeCat.id)}
-                onMouseLeave={scheduleMegaClose}
-                className="absolute inset-x-0 top-full z-50 border-y border-[#9E2A47]/30 bg-[#FAF4E8] shadow-[0_24px_48px_rgba(30,46,59,0.14)] animate-in fade-in slide-in-from-top-1 duration-150"
-              >
-                <div className="container mx-auto max-w-7xl px-6 lg:px-8 py-7">
-                  <div className="grid grid-cols-12 gap-6 lg:gap-8">
-                    {/* Column 1: Shop By Product (Supabase Subcategories) */}
-                    <div className="col-span-4 space-y-3 border-r border-[#E6D8C0]/80 pr-4">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9E2A47]">
-                        Shop By Product
-                      </p>
-                      {subcats.length > 0 ? (
-                        <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 max-h-56 overflow-y-auto pr-1">
-                          {subcats.map((sub) => (
-                            <li key={sub.id}>
-                              <Link
-                                href={`/shop?category=${encodeURIComponent(sub.slug)}`}
-                                onClick={() => setActiveMegaCategoryId(null)}
-                                className="block py-1 text-xs font-medium text-[#2C1810] hover:text-[#2C1810] hover:translate-x-1 transition-all truncate"
-                              >
-                                {sub.name}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="text-xs text-[#261A14]">
-                          Explore all curated {activeCat.name} offerings directly in our catalog.
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Column 2: Shop By Occasion / Collection */}
-                    <div className="col-span-3 space-y-3 border-r border-[#E6D8C0]/80 pr-4">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9E2A47]">
-                        Shop By Occasion
-                      </p>
-                      <ul className="space-y-1.5 text-xs font-medium text-[#2C1810]">
-                        <li>
-                          <Link
-                            href={`/shop?category=${encodeURIComponent(activeCat.slug)}&sort=newest`}
-                            onClick={() => setActiveMegaCategoryId(null)}
-                            className="block py-1 hover:text-[#2C1810] hover:translate-x-1 transition-all"
-                          >
-                            Daily Shringar
-                          </Link>
-                        </li>
-                        <li>
-                          <Link
-                            href="/collections/janmashtami"
-                            onClick={() => setActiveMegaCategoryId(null)}
-                            className="block py-1 hover:text-[#2C1810] hover:translate-x-1 transition-all"
-                          >
-                            Janmashtami &amp; Festive
-                          </Link>
-                        </li>
-                        <li>
-                          <Link
-                            href="/shop?category=mandir-set"
-                            onClick={() => setActiveMegaCategoryId(null)}
-                            className="block py-1 hover:text-[#2C1810] hover:translate-x-1 transition-all"
-                          >
-                            Temple Essentials
-                          </Link>
-                        </li>
-                        <li>
-                          <Link
-                            href="/shop?category=chitrapatt"
-                            onClick={() => setActiveMegaCategoryId(null)}
-                            className="block py-1 hover:text-[#2C1810] hover:translate-x-1 transition-all"
-                          >
-                            Custom Chitrapatt Frames
-                          </Link>
-                        </li>
-                      </ul>
-                    </div>
-
-                    {/* Column 3: Shop By Price */}
-                    <div className="col-span-2 space-y-3 border-r border-[#E6D8C0]/80 pr-4">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9E2A47]">
-                        Shop By Price
-                      </p>
-                      <ul className="space-y-1.5 text-xs font-medium text-[#2C1810]">
-                        <li>
-                          <Link
-                            href={`/shop?category=${encodeURIComponent(activeCat.slug)}&maxPrice=499`}
-                            onClick={() => setActiveMegaCategoryId(null)}
-                            className="block py-1 hover:text-[#2C1810] hover:translate-x-1 transition-all"
-                          >
-                            Under ₹499
-                          </Link>
-                        </li>
-                        <li>
-                          <Link
-                            href={`/shop?category=${encodeURIComponent(activeCat.slug)}&maxPrice=999`}
-                            onClick={() => setActiveMegaCategoryId(null)}
-                            className="block py-1 hover:text-[#2C1810] hover:translate-x-1 transition-all"
-                          >
-                            Under ₹999
-                          </Link>
-                        </li>
-                        <li>
-                          <Link
-                            href={`/shop?category=${encodeURIComponent(activeCat.slug)}&maxPrice=1999`}
-                            onClick={() => setActiveMegaCategoryId(null)}
-                            className="block py-1 hover:text-[#2C1810] hover:translate-x-1 transition-all"
-                          >
-                            Under ₹1,999
-                          </Link>
-                        </li>
-                        <li>
-                          <Link
-                            href={`/shop?category=${encodeURIComponent(activeCat.slug)}&minPrice=2000`}
-                            onClick={() => setActiveMegaCategoryId(null)}
-                            className="block py-1 hover:text-[#2C1810] hover:translate-x-1 transition-all"
-                          >
-                            Premium Sets
-                          </Link>
-                        </li>
-                      </ul>
-                    </div>
-
-                    {/* Column 4: Featured Visual Card */}
-                    <div className="col-span-3">
-                      <Link
-                        href={`/shop?category=${encodeURIComponent(activeCat.slug)}`}
-                        onClick={() => setActiveMegaCategoryId(null)}
-                        className="group block overflow-hidden rounded-2xl border border-[#E6D8C0] bg-[#FAF4E8] shadow-2xs hover:border-[#9E2A47] transition-all"
-                      >
-                        <div className="relative h-36 w-full overflow-hidden bg-[#E6D8C0]">
-                          <Image
-                            src={catImg}
-                            alt={activeCat.name}
-                            fill
-                            sizes="260px"
-                            unoptimized={
-                              catImg.startsWith("http") ||
-                              catImg.startsWith("blob:") ||
-                              catImg.startsWith("data:")
-                            }
-                            className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                          />
-                        </div>
-                        <div className="p-3.5 flex items-center justify-between gap-2">
-                          <span className="font-serif text-sm font-semibold text-[#2C1810] group-hover:text-[#2C1810] transition-colors truncate">
-                            Shop All {activeCat.name}
-                          </span>
-                          <ArrowRight className="h-4 w-4 text-[#9E2A47] shrink-0 transition-transform group-hover:translate-x-1" />
-                        </div>
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
-        </div>
       </header>
 
       {/* MOBILE NAVIGATION DRAWER (Always mounted, GPU-animated slide-in drawer) */}
@@ -1339,6 +1115,19 @@ export function Header({
                 }`}
               >
                 Calendar
+              </Link>
+
+              <Link
+                href="/festive-campaign"
+                onClick={() => setMobileMenuOpen(false)}
+                style={{ transitionDelay: mobileMenuOpen ? "110ms" : "0ms" }}
+                className={`text-base font-medium py-1.5 rounded-md transition-all duration-300 ${
+                  mobileMenuOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-3"
+                } ${
+                  isFestiveCampaignActive ? "text-[#9E2A47]" : "text-[#2C1810] hover:text-[#9E2A47]"
+                }`}
+              >
+                Festive Campaign
               </Link>
 
               <Link

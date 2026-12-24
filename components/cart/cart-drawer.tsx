@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { X, ShoppingBag, Plus, Minus, Trash2, ArrowRight, Loader2 } from "lucide-react";
 import { useCart } from "@/components/cart/cart-context";
@@ -8,6 +9,7 @@ import { useI18n } from "@/lib/i18n/client";
 
 export function CartDrawer() {
   const { t } = useI18n();
+  const [mounted, setMounted] = useState(false);
   const {
     isDrawerOpen,
     closeDrawer,
@@ -19,6 +21,10 @@ export function CartDrawer() {
     removeItem,
     isBusy,
   } = useCart();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!isDrawerOpen) return;
@@ -58,10 +64,12 @@ export function CartDrawer() {
       )
     : 0;
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
       aria-hidden={!isDrawerOpen}
-      className={`fixed inset-0 z-50 transition-visibility duration-300 ${
+      className={`fixed inset-0 z-[110] transition-visibility duration-300 ${
         isDrawerOpen ? "visible pointer-events-auto" : "invisible pointer-events-none"
       }`}
     >
@@ -302,6 +310,7 @@ export function CartDrawer() {
           </div>
         )}
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }
