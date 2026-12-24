@@ -33,23 +33,149 @@ import {
   type ProductVariantInput,
 } from "@/app/(admin)/admin/products/actions";
 import {
-  DEITY_SIZE_PRESETS,
-  THAKUR_JI_POSHAK_SIZES,
+  CHITRAPATT_PRESET_SIZES,
+  GOPAL_JI_PRESET_SIZES,
+  LENGHA_PATKA_PRESET_SIZES,
   isPhotoframeCategoryOrProduct,
-  isPoshakCategoryOrProduct,
   normalizePoshakSizeLabel,
   parseStyleCutVariant,
-  type DeitySizePresetConfig,
 } from "@/lib/catalog/poshak-sizes";
+
+type FixedPresetKey = "gopal_ji" | "lengha_patka" | "rk_gl" | "chitrapatt";
+
+const FIXED_PRESET_TABS: {
+  key: FixedPresetKey;
+  label: string;
+  sizes: readonly string[];
+}[] = [
+  {
+    key: "gopal_ji",
+    label: "Gopal Ji (0–10 No.)",
+    sizes: [...GOPAL_JI_PRESET_SIZES, "Custom Size"],
+  },
+  {
+    key: "lengha_patka",
+    label: 'Lengha Patka (2"–15")',
+    sizes: [...LENGHA_PATKA_PRESET_SIZES, "Custom Size"],
+  },
+  {
+    key: "rk_gl",
+    label: "R.K / G.L (Short / Long)",
+    sizes: ["Short", "Long", "Custom Size"],
+  },
+  {
+    key: "chitrapatt",
+    label: "Photoframes",
+    sizes: [...CHITRAPATT_PRESET_SIZES, "Custom Size"],
+  },
+];
+
+function detectPresetKey(params: {
+  categoryName?: string | null;
+  categorySlug?: string | null;
+  productName?: string | null;
+  variants?: any[];
+}): FixedPresetKey {
+  if (isPhotoframeCategoryOrProduct(params)) return "chitrapatt";
+  const haystack = [
+    params.categoryName,
+    params.categorySlug,
+    params.productName,
+    ...(params.variants || []).map((v) => v?.variant_name),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  if (/radha\s*krishna|r\.?k\.?|ganesh\s*laxmi|g\.?l\.?/i.test(haystack)) {
+    return "rk_gl";
+  }
+  if (/lengha|lehenga|patka|durga|hanuman|sai\s*baba/i.test(haystack)) {
+    return "lengha_patka";
+  }
+  return "gopal_ji";
+}
 
 interface PoshakSizeDraft {
   id?: string;
   size: string;
   enabled: boolean;
+  isCustom?: boolean;
   price: string;
   compareAtPrice?: string;
   stock: string;
   cut?: "Short" | "Long";
+}
+
+function buildFixedColumns(
+  presetKey: FixedPresetKey,
+  existingVariants: any[] = []
+): PoshakSizeDraft[] {
+  const tab =
+    FIXED_PRESET_TABS.find((t) => t.key === presetKey) || FIXED_PRESET_TABS[0];
+  const existingMap = new Map<string, any>();
+  for (const v of existingVariants) {
+    if (!v?.variant_name) continue;
+    existingMap.set(String(v.variant_name).trim().toLowerCase(), v);
+  }
+
+  const matchedKeys = new Set<string>();
+  const fixedCols: PoshakSizeDraft[] = tab.sizes.map((sz) => {
+    const key = sz.trim().toLowerCase();
+    const existing = existingMap.get(key);
+    if (existing) matchedKeys.add(key);
+    const parsed = existing
+      ? parseStyleCutVariant(existing.variant_name, existing.attributes)
+      : { cut: null };
+    return {
+      id: existing?.id,
+      size: sz,
+      enabled: true,
+      isCustom: false,
+      cut: parsed.cut || undefined,
+      price:
+        existing && existing.price !== null && existing.price !== undefined
+          ? String(existing.price)
+          : "",
+      compareAtPrice:
+        existing &&
+        existing.compare_at_price !== null &&
+        existing.compare_at_price !== undefined
+          ? String(existing.compare_at_price)
+          : "",
+      stock:
+        existing &&
+        existing.stock_quantity !== null &&
+        existing.stock_quantity !== undefined
+          ? String(existing.stock_quantity)
+          : "",
+    };
+  });
+
+  // Append any extra custom variants that weren't in the preset list
+  for (const v of existingVariants) {
+    const label = String(v?.variant_name || "").trim();
+    if (!label) continue;
+    const key = label.toLowerCase();
+    if (matchedKeys.has(key)) continue;
+    const parsed = parseStyleCutVariant(label, v.attributes);
+    fixedCols.push({
+      id: v.id,
+      size: label || normalizePoshakSizeLabel(label),
+      enabled: v.is_active !== false,
+      isCustom: true,
+      cut: parsed.cut || undefined,
+      price: v.price !== null && v.price !== undefined ? String(v.price) : "",
+      compareAtPrice:
+        v.compare_at_price !== null && v.compare_at_price !== undefined
+          ? String(v.compare_at_price)
+          : "",
+      stock:
+        v.stock_quantity !== null && v.stock_quantity !== undefined
+          ? String(v.stock_quantity)
+          : "",
+    });
+  }
+
+  return fixedCols;
 }
 
 interface ProductModalProps {
@@ -101,10 +227,13 @@ export function ProductModal({
   // Optional status field
   const [isActive, setIsActive] = useState<boolean>(true);
 
-  // Sizes & Per-Size Pricing Columns (available for all products)
+  // Sizes & Per-Size Pricing Columns (always pre-populated with fixed columns)
   const newColInputRef = useRef<HTMLInputElement | null>(null);
   const [focusNewCol, setFocusNewCol] = useState(false);
-  const [poshakSizes, setPoshakSizes] = useState<PoshakSizeDraft[]>([]);
+  const [activePresetKey, setActivePresetKey] = useState<FixedPresetKey>("gopal_ji");
+  const [poshakSizes, setPoshakSizes] = useState<PoshakSizeDraft[]>(() =>
+    buildFixedColumns("gopal_ji")
+  );
 
   useEffect(() => {
     if (focusNewCol) {
@@ -113,27 +242,35 @@ export function ProductModal({
     }
   }, [focusNewCol, poshakSizes.length]);
 
-  const applySizePreset = (preset: DeitySizePresetConfig) => {
-    setPoshakSizes((prev) => {
-      const existingByKey = new Set(prev.map((item) => item.size.trim().toLowerCase()));
-      const next: PoshakSizeDraft[] = [...prev];
-
-      preset.sizes.forEach((sz) => {
-        const key = sz.trim().toLowerCase();
-        if (!existingByKey.has(key)) {
-          existingByKey.add(key);
-          next.push({
-            size: sz,
-            enabled: true,
-            cut: preset.cut,
-            price: "",
-            stock: "",
-          });
+  const switchPresetTab = (nextKey: FixedPresetKey) => {
+    setActivePresetKey(nextKey);
+    const currentByKey = new Map(
+      poshakSizes.map((col) => [col.size.trim().toLowerCase(), col])
+    );
+    const tab =
+      FIXED_PRESET_TABS.find((t) => t.key === nextKey) || FIXED_PRESET_TABS[0];
+    const nextCols: PoshakSizeDraft[] = tab.sizes.map((sz) => {
+      const existing = currentByKey.get(sz.trim().toLowerCase());
+      return (
+        existing || {
+          size: sz,
+          enabled: true,
+          isCustom: false,
+          price: "",
+          stock: "",
         }
-      });
-
-      return next;
+      );
     });
+    // Keep any user-added custom columns
+    for (const col of poshakSizes) {
+      if (
+        col.isCustom &&
+        !tab.sizes.some((s) => s.toLowerCase() === col.size.trim().toLowerCase())
+      ) {
+        nextCols.push(col);
+      }
+    }
+    setPoshakSizes(nextCols);
   };
 
   // Eligible parent categories (Level 0: parent_id === null)
@@ -233,34 +370,19 @@ export function ProductModal({
       }));
       setUploadedImages(initialImgs);
 
-      // Populate existing size variants if present (supports Gopal Ji, Lengha Patka, R.K/G.L Short & Long, Photoframes, and custom columns)
+      // Pre-load fixed size columns matching the product's category & merge existing variants
       const existingVariants = Array.isArray(product.variants) ? product.variants : [];
-
-      if (existingVariants.length > 0) {
-        setPoshakSizes(
-          existingVariants.map((v: any) => {
-            const parsed = parseStyleCutVariant(v.variant_name, v.attributes);
-            return {
-              id: v.id,
-              size: v.variant_name || normalizePoshakSizeLabel(v.variant_name),
-              enabled: v.is_active !== false,
-              cut: parsed.cut || undefined,
-              price:
-                v.price !== null && v.price !== undefined ? String(v.price) : "",
-              compareAtPrice:
-                v.compare_at_price !== null && v.compare_at_price !== undefined
-                  ? String(v.compare_at_price)
-                  : "",
-              stock:
-                v.stock_quantity !== null && v.stock_quantity !== undefined
-                  ? String(v.stock_quantity)
-                  : "",
-            };
-          })
-        );
-      } else {
-        setPoshakSizes([]);
-      }
+      const catObjForEdit = categories.find(
+        (c) => c.id === (assignedSubSub || assignedSub || assignedRoot)
+      );
+      const detectedKey = detectPresetKey({
+        categoryName: catObjForEdit?.name,
+        categorySlug: catObjForEdit?.slug,
+        productName: product.name,
+        variants: existingVariants,
+      });
+      setActivePresetKey(detectedKey);
+      setPoshakSizes(buildFixedColumns(detectedKey, existingVariants));
     } else {
       // Add Product Mode: Generate fresh unique SKU and Batch Number automatically
       setName("");
@@ -278,7 +400,12 @@ export function ProductModal({
       const initialCatObj = categories.find((c) => c.id === defaultCatId);
       setSku(generateProductSku(initialCatObj?.name || initialCatObj?.slug));
       setBatchNo(generateProductBatchNumber());
-      setPoshakSizes([]);
+      const detectedKey = detectPresetKey({
+        categoryName: initialCatObj?.name,
+        categorySlug: initialCatObj?.slug,
+      });
+      setActivePresetKey(detectedKey);
+      setPoshakSizes(buildFixedColumns(detectedKey));
     }
   }, [isOpen, product, categories, parentCategories]);
 
@@ -810,23 +937,29 @@ export function ProductModal({
                 </div>
               </div>
 
-              {/* One-Click Preset Fill Buttons */}
+              {/* Preset Switcher Tabs */}
               <div className="space-y-1.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#2C1810]/70 block">
-                  One-Click Preset Fill
+                  Size Chart Preset
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {DEITY_SIZE_PRESETS.map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => applySizePreset(preset)}
-                      title={preset.description}
-                      className="px-2.5 py-1.5 rounded-lg border border-[#D49B38]/50 bg-white text-[11px] font-semibold text-[#2C1810] hover:bg-[#F3E7D0] transition-colors cursor-pointer"
-                    >
-                      + {preset.shortLabel}
-                    </button>
-                  ))}
+                  {FIXED_PRESET_TABS.map((tab) => {
+                    const isActiveTab = activePresetKey === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => switchPresetTab(tab.key)}
+                        className={`px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer ${
+                          isActiveTab
+                            ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810]"
+                            : "bg-white text-[#2C1810] border-[#D49B38]/50 hover:bg-[#F3E7D0]"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -835,48 +968,54 @@ export function ProductModal({
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-[#D49B38]/30 bg-[#FAF4E8]">
-                      <th className="sticky left-0 z-10 min-w-[110px] bg-[#FAF4E8] px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-[#2C1810] border-r border-[#D49B38]/30">
-                        Size Label
+                      <th className="sticky left-0 z-10 min-w-[96px] bg-[#FAF4E8] px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-[#2C1810] border-r border-[#D49B38]/30">
+                        SIZE
                       </th>
                       {poshakSizes.map((col, colIdx) => (
                         <th
                           key={col.id || `col-head-${colIdx}`}
-                          className="min-w-[138px] px-2.5 py-2 border-r border-[#D49B38]/25 align-middle"
+                          className="min-w-[120px] px-2.5 py-2 border-r border-[#D49B38]/25 align-middle"
                         >
-                          <div className="flex items-center gap-1">
-                            <input
-                              ref={colIdx === poshakSizes.length - 1 ? newColInputRef : undefined}
-                              type="text"
-                              value={col.size}
-                              onChange={(e) => {
-                                const nextLabel = e.target.value;
-                                setPoshakSizes((prev) =>
-                                  prev.map((item, i) =>
-                                    i === colIdx ? { ...item, size: nextLabel } : item
+                          {col.isCustom ? (
+                            <div className="flex items-center gap-1">
+                              <input
+                                ref={colIdx === poshakSizes.length - 1 ? newColInputRef : undefined}
+                                type="text"
+                                value={col.size}
+                                onChange={(e) => {
+                                  const nextLabel = e.target.value;
+                                  setPoshakSizes((prev) =>
+                                    prev.map((item, i) =>
+                                      i === colIdx ? { ...item, size: nextLabel } : item
+                                    )
+                                  );
+                                }}
+                                placeholder="Custom..."
+                                aria-label={`Size label for column ${colIdx + 1}`}
+                                className="w-full h-8 px-2 rounded-md border border-[#D49B38]/40 bg-white text-xs font-bold text-[#2C1810] focus:border-[#2C1810] focus:outline-hidden"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPoshakSizes((prev) =>
+                                    prev.filter((_, i) => i !== colIdx)
                                   )
-                                );
-                              }}
-                              placeholder="e.g. 0 No."
-                              aria-label={`Size label for column ${colIdx + 1}`}
-                              className="w-full h-8 px-2 rounded-md border border-[#D49B38]/40 bg-white text-xs font-bold text-[#2C1810] focus:border-[#2C1810] focus:outline-hidden"
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setPoshakSizes((prev) =>
-                                  prev.filter((_, i) => i !== colIdx)
-                                )
-                              }
-                              aria-label={`Remove ${col.size || "size"} column`}
-                              title="Remove size column"
-                              className="h-7 w-7 shrink-0 rounded-md text-[#2C1810]/60 hover:bg-red-50 hover:text-red-700 flex items-center justify-center font-bold cursor-pointer"
-                            >
-                              ×
-                            </button>
-                          </div>
+                                }
+                                aria-label={`Remove ${col.size || "size"} column`}
+                                title="Remove custom column"
+                                className="h-7 w-7 shrink-0 rounded-md text-[#2C1810]/60 hover:bg-red-50 hover:text-red-700 flex items-center justify-center font-bold cursor-pointer"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="inline-block whitespace-nowrap text-xs font-bold text-[#2C1810]">
+                              {col.size}
+                            </span>
+                          )}
                         </th>
                       ))}
-                      <th className="min-w-[148px] px-3 py-2 align-middle">
+                      <th className="min-w-[136px] px-3 py-2 align-middle">
                         <button
                           type="button"
                           onClick={() => {
@@ -885,15 +1024,16 @@ export function ProductModal({
                               {
                                 size: "",
                                 enabled: true,
+                                isCustom: true,
                                 price: "",
                                 stock: "",
                               },
                             ]);
                             setFocusNewCol(true);
                           }}
-                          className="w-full h-8 px-3 rounded-lg bg-[#2C1810] text-[#FAF4E8] text-[11px] font-semibold hover:bg-[#3E2216] transition-colors whitespace-nowrap cursor-pointer"
+                          className="w-full h-8 px-3 rounded-lg border border-[#D49B38]/60 bg-white text-[#2C1810] text-[11px] font-semibold hover:bg-[#FAF4E8] transition-colors whitespace-nowrap cursor-pointer"
                         >
-                          + Add Size Column
+                          + Custom Column
                         </button>
                       </th>
                     </tr>
