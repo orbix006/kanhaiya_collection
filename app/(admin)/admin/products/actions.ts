@@ -167,7 +167,7 @@ async function syncProductVariants(
     const variantsToUpdate = sanitizedVariants.filter((v) => isUuid(v.id));
     const variantsToInsert = sanitizedVariants.filter((v) => !isUuid(v.id));
 
-    await Promise.all([
+    const writeResults = await Promise.all([
       ...variantsToUpdate.map((v) =>
         writeClient
           .from("product_variants")
@@ -197,8 +197,22 @@ async function syncProductVariants(
               attributes: v.attributes,
             }))
           )
-        : Promise.resolve(),
+        : Promise.resolve({ error: null }),
     ]);
+
+    const firstWriteErr = writeResults.find((r: any) => r?.error)?.error;
+    if (firstWriteErr) {
+      const code = String(firstWriteErr.code || "");
+      const msg = String(firstWriteErr.message || "");
+      const isTableMissing =
+        code === "PGRST205" ||
+        code === "42P01" ||
+        (msg.toLowerCase().includes("product_variants") &&
+          msg.toLowerCase().includes("does not exist"));
+      if (!isTableMissing) {
+        throw new Error(`Failed saving size variants: ${msg}${code ? ` (${code})` : ""}`);
+      }
+    }
 
     const { data: latestVariants } = await writeClient
       .from("product_variants")
@@ -206,7 +220,10 @@ async function syncProductVariants(
       .eq("product_id", targetProductId);
 
     return Array.isArray(latestVariants) ? latestVariants : sanitizedVariants;
-  } catch (variantErr) {
+  } catch (variantErr: any) {
+    if (variantErr instanceof Error && variantErr.message.startsWith("Failed saving size variants:")) {
+      throw variantErr;
+    }
     console.warn("[saveProductAction] product_variants table omitted or error:", variantErr);
     return sanitizedVariants;
   }

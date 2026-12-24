@@ -608,9 +608,18 @@ export function ProductPurchasePanel({
 
         {/* Active Price & Binary Stock Status */}
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 pb-4 border-b border-[#E6D8C0]">
-          <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#2C1810] font-sans">
-            {formattedPrice}
-          </span>
+          {isCustomSizeSelected ? (
+            <span className="text-lg sm:text-xl font-semibold tracking-tight text-[#2C1810] font-sans">
+              Starting from {formattedPrice}{" "}
+              <span className="text-xs sm:text-sm font-medium text-[#9E2A47]">
+                · Final quote on WhatsApp
+              </span>
+            </span>
+          ) : (
+            <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#2C1810] font-sans">
+              {formattedPrice}
+            </span>
+          )}
 
           {formattedComparePrice && (
             <span className="text-base sm:text-lg text-[#261A14] line-through font-sans">

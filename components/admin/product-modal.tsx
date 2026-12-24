@@ -988,33 +988,70 @@ export function ProductModal({
                     </button>
                   </div>
 
-                  {poshakSizes.some((r) => r.enabled) && (
+                  {poshakSizes.some((r) => r.enabled) && (() => {
+                    const enabledPrices = poshakSizes
+                      .filter((r) => r.enabled)
+                      .map((r) => Number(r.price || price || 0))
+                      .filter((p) => Number.isFinite(p) && p > 0);
+                    const startingPrice = enabledPrices.length > 0 ? Math.min(...enabledPrices) : null;
+
+                    return (
                     <div className="space-y-2 pt-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                          Per-Size Price, Optional MRP &amp; Stock
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const fallbackPrice =
-                              price && Number(price) > 0 ? String(Number(price)) : "499";
-                            setPoshakSizes((prev) =>
-                              prev.map((item) =>
-                                item.enabled
-                                  ? {
-                                      ...item,
-                                      price: fallbackPrice,
-                                      stock: item.stock || stock || "10",
-                                    }
-                                  : item
-                              )
-                            );
-                          }}
-                          className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
-                        >
-                          Apply base price to all sizes
-                        </button>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                            Per-Size Price, Optional MRP &amp; Stock
+                          </span>
+                          {startingPrice !== null && (
+                            <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold tabular-nums">
+                              Starting from ₹{startingPrice.toLocaleString("en-IN")}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const fallbackPrice =
+                                price && Number(price) > 0 ? String(Number(price)) : "499";
+                              setPoshakSizes((prev) =>
+                                prev.map((item) =>
+                                  item.enabled
+                                    ? {
+                                        ...item,
+                                        price: item.price.trim() ? item.price : fallbackPrice,
+                                        stock: item.stock.trim() ? item.stock : stock || "10",
+                                      }
+                                    : item
+                                )
+                              );
+                            }}
+                            className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                          >
+                            Fill empty prices with base price
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const fallbackPrice =
+                                price && Number(price) > 0 ? String(Number(price)) : "499";
+                              setPoshakSizes((prev) =>
+                                prev.map((item) =>
+                                  item.enabled
+                                    ? {
+                                        ...item,
+                                        price: fallbackPrice,
+                                        stock: item.stock || stock || "10",
+                                      }
+                                    : item
+                                )
+                              );
+                            }}
+                            className="text-[11px] font-semibold text-muted-foreground hover:text-foreground hover:underline cursor-pointer"
+                          >
+                            Overwrite all
+                          </button>
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1022,15 +1059,23 @@ export function ProductModal({
                           .filter((r) => r.enabled)
                           .map((row) => (
                             <div
-                              key={row.size}
+                              key={row.id || row.size}
                               className="flex items-center gap-1.5 p-2.5 rounded-xl border border-border bg-background"
                             >
-                              <span
-                                className="min-w-[4rem] max-w-[5.5rem] truncate shrink-0 text-xs font-bold text-foreground"
-                                title={row.size}
-                              >
-                                {row.size}
-                              </span>
+                              <input
+                                type="text"
+                                value={row.size}
+                                onChange={(e) => {
+                                  const nextLabel = e.target.value;
+                                  setPoshakSizes((prev) =>
+                                    prev.map((item) =>
+                                      item === row ? { ...item, size: nextLabel } : item
+                                    )
+                                  );
+                                }}
+                                aria-label={`Size label for ${row.size}`}
+                                className="w-24 shrink-0 h-9 px-2 rounded-lg border border-border bg-background text-xs font-bold text-foreground focus:border-primary focus:outline-hidden"
+                              />
                               <div className="relative flex-1 min-w-[68px]">
                                 <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-muted-foreground">
                                   ₹
@@ -1111,7 +1156,8 @@ export function ProductModal({
                         ))}
                       </div>
                     </div>
-                  )}
+                    );
+                  })()}
                 </div>
               )}
             </div>

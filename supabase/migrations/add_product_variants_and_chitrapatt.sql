@@ -19,11 +19,18 @@ create table if not exists public.product_variants (
   price             numeric(12,2) check (price is null or price >= 0),
   compare_at_price  numeric(12,2) check (compare_at_price is null or compare_at_price >= 0),
   stock_quantity    integer not null default 0 check (stock_quantity >= 0),
+  sort_order        integer not null default 0,
   image_url         text,
   is_active         boolean not null default true,
   created_at        timestamptz not null default now(),
   updated_at        timestamptz not null default now()
 );
+
+alter table public.product_variants
+  add column if not exists sort_order integer not null default 0;
+
+grant select on public.product_variants to anon, authenticated;
+grant insert, update, delete on public.product_variants to authenticated;
 
 create index if not exists idx_product_variants_product_id
   on public.product_variants(product_id);
