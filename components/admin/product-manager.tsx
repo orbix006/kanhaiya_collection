@@ -450,20 +450,6 @@ export function ProductManager({
       ),
     },
     {
-      key: "batch_number",
-      header: "Batch Identifier",
-      sortable: true,
-      className: "w-36",
-      render: (item) =>
-        item.batch_number?.trim() ? (
-          <span className="font-mono text-[11px] font-bold text-amber-800 dark:text-amber-200 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-md w-fit inline-block">
-            {item.batch_number}
-          </span>
-        ) : (
-          <span className="text-xs text-muted-foreground">—</span>
-        ),
-    },
-    {
       key: "base_price",
       header: "Price",
       sortable: true,
