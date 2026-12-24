@@ -186,17 +186,9 @@ export function SevaBasketModal({
       if (e.key === "Escape") onClose();
     };
 
-    const handlePointerDown = (e: MouseEvent) => {
-      if (cardRef.current && !cardRef.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-
     window.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("mousedown", handlePointerDown);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("mousedown", handlePointerDown);
     };
   }, [data, onClose]);
 
@@ -221,19 +213,18 @@ export function SevaBasketModal({
   return (
     <div
       role="dialog"
-      aria-modal="true"
       aria-label={
         mode === "removed"
           ? "Removed from Kanha Ji's Seva Basket"
           : "Added to Kanha Ji's Seva Basket"
       }
-      className="fixed inset-0 z-[110] flex items-center justify-center p-4 backdrop-blur-sm bg-[#1A0F0A]/45 animate-in fade-in duration-200"
+      className="fixed bottom-4 left-4 right-4 mx-auto sm:mx-0 sm:right-auto sm:bottom-6 sm:left-6 z-[110] w-[calc(100vw-2rem)] sm:w-[360px] max-w-[360px] pointer-events-none"
     >
       <div
         ref={cardRef}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
-        className="relative max-w-[440px] w-[92vw] rounded-2xl overflow-hidden bg-gradient-to-b from-[#FCF7EE] via-[#FAF1E2] to-[#F3E5CC] border-[1.5px] border-[#C6933A] shadow-[0_24px_60px_rgba(28,16,10,0.28)] text-[#2C1810] animate-in fade-in zoom-in-95 duration-200"
+        className="pointer-events-auto relative w-full rounded-2xl overflow-hidden bg-gradient-to-b from-[#FCF7EE] via-[#FAF1E2] to-[#F3E5CC] border-[1.5px] border-[#C6933A] shadow-[0_24px_60px_rgba(28,16,10,0.28)] text-[#2C1810] animate-in fade-in slide-in-from-left-4 duration-200"
       >
         {/* Inset Hairline Antique-Gold Inner Frame */}
         <div
