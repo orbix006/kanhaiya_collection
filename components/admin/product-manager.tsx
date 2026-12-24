@@ -454,19 +454,14 @@ export function ProductManager({
       header: "Batch Identifier",
       sortable: true,
       className: "w-36",
-      render: (item) => (
-        <div className="flex flex-col gap-0.5">
-          <span
-            title="Development Model Batch Identifier: stable unique batch generated centrally; flagged for persistent DB migration approval."
-            className="font-mono text-[11px] font-bold text-amber-800 dark:text-amber-200 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-md w-fit cursor-help"
-          >
-            {item.batch_number || "—"}
+      render: (item) =>
+        item.batch_number?.trim() ? (
+          <span className="font-mono text-[11px] font-bold text-amber-800 dark:text-amber-200 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-md w-fit inline-block">
+            {item.batch_number}
           </span>
-          <span className="text-[9px] uppercase tracking-wider text-muted-foreground/80 font-bold">
-            Dev Model
-          </span>
-        </div>
-      ),
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        ),
     },
     {
       key: "base_price",

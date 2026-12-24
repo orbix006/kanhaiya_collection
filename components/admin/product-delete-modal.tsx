@@ -136,7 +136,7 @@ export function ProductDeleteModal({
               )}
               {product.batch_number && (
                 <span
-                  title="Dev Model Batch Identifier"
+                  title="Batch Identifier"
                   className="font-mono bg-amber-500/10 text-amber-800 dark:text-amber-200 border border-amber-500/30 px-1.5 py-0.5 rounded text-[11px]"
                 >
                   {product.batch_number}
