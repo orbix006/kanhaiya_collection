@@ -445,50 +445,8 @@ export function ProductCard<T extends ProductCardItem>({
           </Link>
         </h3>
 
-        {/* Centered Price + Poshak Size Pills + Add-to-Cart / Quantity Stepper */}
+        {/* Centered Price + Add-to-Cart / Quantity Stepper */}
         <div className="mt-auto pt-2 flex flex-col items-center justify-center w-full gap-2.5">
-          {activeVariants.length > 0 && (
-            <div
-              className="flex flex-wrap items-center justify-center gap-1"
-              role="group"
-              aria-label={`Select size for ${product.name}`}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-              }}
-            >
-              {activeVariants.map((v) => {
-                const isSelected = selectedVariant?.id === v.id;
-                const variantAvailable = Boolean(
-                  v.in_stock ?? (v.stock_quantity ?? 0) > 0
-                );
-                return (
-                  <button
-                    key={v.id}
-                    type="button"
-                    disabled={!variantAvailable}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setHasUserSelectedSize(true);
-                      setSelectedVariantId(v.id);
-                    }}
-                    aria-pressed={isSelected}
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors cursor-pointer ${
-                      isSelected
-                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810]"
-                        : variantAvailable
-                        ? "bg-[#FAF4E8] text-[#2C1810] border-[#E6D8C0] hover:border-[#9E2A47]"
-                        : "bg-[#E6D8C0] text-[#261A14] border-[#E6D8C0] line-through opacity-55 cursor-not-allowed"
-                    }`}
-                  >
-                    {v.variant_name}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
           <div className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 font-sans">
             <span className={`text-sm sm:text-[15px] font-semibold tracking-wide tabular-nums ${isOutOfStock ? "text-[#B91C1C]" : "text-[#261A14]"}`}>
               {isOutOfStock
