@@ -305,6 +305,7 @@ export function ProductPurchasePanel({
       ? Math.round(((activeComparePrice - activeBasePrice) / activeComparePrice) * 100)
       : null;
 
+  const hasFallbackSizedPreset = !hasVariants && fallbackSizeLabels.length > 0;
   const allVariantsOutOfStock =
     hasVariants &&
     product.variants.every(
@@ -316,6 +317,8 @@ export function ProductPurchasePanel({
       Number(selectedVariant.price ?? 0) > 0
     : hasVariants
     ? !allVariantsOutOfStock
+    : hasFallbackSizedPreset
+    ? false
     : Boolean(product.in_stock ?? product.stock_quantity > 0);
 
   const isOutOfStock = !isInStock;
@@ -891,18 +894,26 @@ export function ProductPurchasePanel({
                         key={sizeLabel}
                         type="button"
                         aria-pressed={isSelected}
+                        aria-label={`${sizeLabel} out of stock`}
                         onClick={() => {
                           setIsCustomSizeSelected(false);
                           setSelectedFallbackSize(sizeLabel);
                           setErrorMessage(null);
                         }}
-                        className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer ${
+                        className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer inline-flex items-center gap-1.5 ${
                           isSelected
-                            ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
-                            : "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
+                            ? "bg-[#2C1810]/80 text-[#FAF4E8] border-[#2C1810] shadow-sm"
+                            : "bg-[#E6D8C0]/70 text-[#261A14] border-[#E6D8C0] opacity-55 hover:opacity-80"
                         }`}
                       >
-                        {sizeLabel}
+                        <span className="line-through">{sizeLabel}</span>
+                        <span
+                          className={`text-[10px] font-medium ${
+                            isSelected ? "text-[#F8E2AA]" : "text-[#9E2A47]"
+                          }`}
+                        >
+                          · Out of Stock
+                        </span>
                       </button>
                     );
                   })

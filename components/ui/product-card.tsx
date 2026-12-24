@@ -490,8 +490,8 @@ export function ProductCard<T extends ProductCardItem>({
           )}
 
           <div className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 font-sans">
-            <span className={`text-sm sm:text-[15px] font-semibold tracking-wide tabular-nums ${isOutOfStock && effectiveBasePrice <= 0 ? "text-[#B91C1C]" : "text-[#261A14]"}`}>
-              {isOutOfStock && effectiveBasePrice <= 0
+            <span className={`text-sm sm:text-[15px] font-semibold tracking-wide tabular-nums ${isOutOfStock ? "text-[#B91C1C]" : "text-[#261A14]"}`}>
+              {isOutOfStock
                 ? t("product.outOfStock")
                 : showFromPrefix
                   ? `From ${formattedPrice}`
