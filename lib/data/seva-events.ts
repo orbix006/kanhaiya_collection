@@ -54,8 +54,40 @@ function mapSevaEventRow(row: any): SevaEvent {
   };
 }
 
+const FALLBACK_2027_SEVA_EVENTS: SevaEvent[] = [
+  { id: "2027-01-15-makar-sankranti", title: "Makar Sankranti", event_date: "2027-01-15", end_date: "2027-01-15", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-02-11-vasant-panchami", title: "Vasant Panchami / Saraswati Puja", event_date: "2027-02-11", end_date: "2027-02-11", event_type: "puja", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-03-06-maha-shivaratri", title: "Maha Shivaratri", event_date: "2027-03-06", end_date: "2027-03-06", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-03-21-holika-dahan", title: "Holika Dahan", event_date: "2027-03-21", end_date: "2027-03-21", event_type: "utsav", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-03-22-holi", title: "Holi (Rangwali Holi / Dol Purnima)", event_date: "2027-03-22", end_date: "2027-03-22", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: true, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-04-07-chaitra-navratri", title: "Chaitra Navratri Begins", event_date: "2027-04-07", end_date: "2027-04-07", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-04-14-baisakhi", title: "Baisakhi / Pohela Boishakh", event_date: "2027-04-14", end_date: "2027-04-14", event_type: "utsav", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-04-15-rama-navami", title: "Rama Navami", event_date: "2027-04-15", end_date: "2027-04-15", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-04-20-hanuman-jayanti", title: "Hanuman Jayanti", event_date: "2027-04-20", end_date: "2027-04-20", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-05-09-akshaya-tritiya", title: "Akshaya Tritiya", event_date: "2027-05-09", end_date: "2027-05-09", event_type: "puja", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-06-14-nirjala-ekadashi", title: "Nirjala Ekadashi", event_date: "2027-06-14", end_date: "2027-06-14", event_type: "ekadashi", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-07-05-rath-yatra", title: "Jagannath Rath Yatra", event_date: "2027-07-05", end_date: "2027-07-05", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-07-14-devshayani-ekadashi", title: "Devshayani Ekadashi", event_date: "2027-07-14", end_date: "2027-07-14", event_type: "ekadashi", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-07-18-guru-purnima", title: "Guru Purnima", event_date: "2027-07-18", end_date: "2027-07-18", event_type: "puja", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-08-17-raksha-bandhan", title: "Raksha Bandhan", event_date: "2027-08-17", end_date: "2027-08-17", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-08-25-krishna-janmashtami", title: "Krishna Janmashtami", event_date: "2027-08-25", end_date: "2027-08-25", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: true, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-09-04-ganesh-chaturthi", title: "Ganesh Chaturthi", event_date: "2027-09-04", end_date: "2027-09-04", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-09-16-pitru-paksha", title: "Pitru Paksha (Ends with Sarva Pitru Amavasya on Sep 29)", event_date: "2027-09-16", end_date: "2027-09-29", event_type: "puja", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-09-30-sharad-navratri", title: "Sharad Navratri Begins / Mahalaya Amavasya", event_date: "2027-09-30", end_date: "2027-09-30", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-10-07-durga-ashtami", title: "Durga Ashtami", event_date: "2027-10-07", end_date: "2027-10-07", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: true, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-10-08-maha-navami", title: "Maha Navami", event_date: "2027-10-08", end_date: "2027-10-08", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-10-09-dussehra", title: "Dussehra / Vijayadashami", event_date: "2027-10-09", end_date: "2027-10-09", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-10-14-sharad-purnima", title: "Sharad Purnima / Kojagari Lakshmi Puja", event_date: "2027-10-14", end_date: "2027-10-14", event_type: "puja", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-10-18-karwa-chauth", title: "Karwa Chauth", event_date: "2027-10-18", end_date: "2027-10-18", event_type: "puja", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-10-27-dhanteras", title: "Dhanteras", event_date: "2027-10-27", end_date: "2027-10-27", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-10-29-diwali", title: "Diwali / Kali Puja / Lakshmi Puja", event_date: "2027-10-29", end_date: "2027-10-29", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: true, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-10-30-govardhan-puja", title: "Govardhan Puja", event_date: "2027-10-30", end_date: "2027-10-30", event_type: "major_festival", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-10-31-bhai-dooj", title: "Bhai Dooj / Bhai Phonta", event_date: "2027-10-31", end_date: "2027-10-31", event_type: "utsav", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+  { id: "2027-11-02-chhath-puja", title: "Chhath Puja (Main Sandhya Arghya on Nov 4)", event_date: "2027-11-02", end_date: "2027-11-05", event_type: "puja", short_note: null, discount_label: null, discount_code: null, offer_valid_until: null, linked_collection_slug: null, is_featured: false, is_published: true, created_at: "2027-01-01T00:00:00.000Z" },
+];
+
 export async function getPublishedSevaEvents(): Promise<SevaEvent[]> {
-  if (!isSupabaseConfigured) return [];
+  if (!isSupabaseConfigured) return FALLBACK_2027_SEVA_EVENTS;
   try {
     const supabase = await createClient();
     const primary = await supabase
@@ -85,13 +117,14 @@ export async function getPublishedSevaEvents(): Promise<SevaEvent[]> {
           message: error.message,
         });
       }
-      return [];
+      return FALLBACK_2027_SEVA_EVENTS;
     }
 
-    return (data || []).map(mapSevaEventRow);
+    const mapped = (data || []).map(mapSevaEventRow);
+    return mapped.length > 0 ? mapped : FALLBACK_2027_SEVA_EVENTS;
   } catch (err) {
     console.error("[getPublishedSevaEvents] unexpected error:", err);
-    return [];
+    return FALLBACK_2027_SEVA_EVENTS;
   }
 }
 
