@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { X, Tag, Search, DollarSign, ArrowUpDown } from "lucide-react";
+import { X, Tag, Search, DollarSign, ArrowUpDown, Ruler } from "lucide-react";
 import type { Category } from "@/lib/data/homepage";
 
 interface ShopActiveFiltersProps {
@@ -13,6 +13,7 @@ export function ShopActiveFilters({ categories = [] }: ShopActiveFiltersProps) {
   const searchParams = useSearchParams();
 
   const categorySlug = searchParams.get("category");
+  const sizeFilter = searchParams.get("size");
   const searchQuery = searchParams.get("q");
   const minPrice = searchParams.get("minPrice");
   const maxPrice = searchParams.get("maxPrice");
@@ -48,7 +49,7 @@ export function ShopActiveFilters({ categories = [] }: ShopActiveFiltersProps) {
   };
 
   const hasAnyFilter = Boolean(
-    categorySlug || searchQuery || minPrice || maxPrice || sort || availability || festival || material
+    categorySlug || sizeFilter || searchQuery || minPrice || maxPrice || sort || availability || festival || material
   );
 
   if (!hasAnyFilter) return null;
@@ -69,6 +70,22 @@ export function ShopActiveFilters({ categories = [] }: ShopActiveFiltersProps) {
             onClick={() => removeFilter("category")}
             className="p-0.5 rounded-full hover:bg-primary/20 transition-colors cursor-pointer"
             aria-label="Remove category filter"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </span>
+      )}
+
+      {/* Size Filter Chip */}
+      {sizeFilter && (
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-medium text-primary animate-in fade-in">
+          <Ruler className="h-3 w-3" />
+          <span>Size: {sizeFilter}</span>
+          <button
+            type="button"
+            onClick={() => removeFilter("size")}
+            className="p-0.5 rounded-full hover:bg-primary/20 transition-colors cursor-pointer"
+            aria-label="Remove size filter"
           >
             <X className="h-3 w-3" />
           </button>

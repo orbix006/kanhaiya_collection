@@ -26,7 +26,7 @@ function one(params: SearchParams, key: string): string | undefined {
 export async function generateMetadata({ searchParams }: ShopPageProps) {
   const params = await searchParams;
   const categorySlug = one(params, "category");
-  const sizeFilter = one(params, "size")?.trim().slice(0, 20);
+  const sizeFilter = one(params, "size")?.trim().slice(0, 60);
   const searchQuery = one(params, "q")?.trim().slice(0, 100);
 
   let categoryName: string | null = null;
@@ -84,7 +84,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   const { t } = await getServerI18n();
   const params = await searchParams;
   const categorySlug = one(params, "category");
-  const sizeFilter = one(params, "size")?.trim().slice(0, 20);
+  const sizeFilter = one(params, "size")?.trim().slice(0, 60);
   const searchQuery = one(params, "q")?.trim().slice(0, 100);
   const minPrice = positiveNumber(one(params, "minPrice"));
   const maxPrice = positiveNumber(one(params, "maxPrice"));

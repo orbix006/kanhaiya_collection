@@ -341,57 +341,87 @@ export async function getShopProducts(params: ShopFilterParams): Promise<ShopQue
       dbQuery = dbQuery.lte("stock", 0);
     }
 
-    // 3a. Size filter (matches multi-variant product_variants rows OR size_label/name tokens)
+    // 3a. Size filter (strictly matches in-stock product_variants rows)
     if (size && size.trim()) {
-      const cleanSize = size.trim().replace(/[^a-zA-Z0-9 ._-]/g, "").trim();
-      const numMatch = cleanSize.match(/\d{1,2}/);
-      let variantProdIds: string[] = [];
+      const normalizeSizeToken = (val: string) =>
+        val
+          .toLowerCase()
+          .replace(/[″“”]/g, '"')
+          .replace(/['’]/g, "'")
+          .replace(/×/g, "x")
+          .replace(/\s+/g, " ")
+          .trim();
+
+      const targetRaw = normalizeSizeToken(size);
+      const targetCompact = targetRaw.replace(/\s+/g, "");
+      const hasShortCut = /\bshort\b/i.test(targetRaw);
+      const hasLongCut = /\blong\b/i.test(targetRaw);
+      const cutWord = hasShortCut ? "short" : hasLongCut ? "long" : null;
+      const gopalNoMatch = targetRaw.match(/^(\d{1,2})\s*no\.?/i);
+      const inchMatch = targetRaw.match(/(\d{1,2})\s*"/);
+
+      let matchingProductIds: string[] = [];
 
       try {
-        let varQuery = supabase
+        const { data: varRows } = await supabase
           .from("product_variants")
-          .select("product_id")
-          .eq("is_active", true);
+          .select("product_id, variant_name, price, stock_quantity, is_active")
+          .eq("is_active", true)
+          .gt("price", 0)
+          .gt("stock_quantity", 0);
 
-        if (availability === "in-stock") {
-          varQuery = varQuery.gt("stock", 0);
-        }
-
-        if (numMatch) {
-          const n = numMatch[0];
-          varQuery = varQuery.or(
-            `size_label.ilike.Size ${n},size_label.ilike.${n} No%,size_label.eq.${n}`
-          );
-        } else {
-          varQuery = varQuery.ilike("size_label", `%${cleanSize}%`);
-        }
-
-        const { data: varRows } = await varQuery;
         if (Array.isArray(varRows)) {
-          variantProdIds = Array.from(
-            new Set(varRows.map((v: any) => v.product_id).filter(Boolean))
+          matchingProductIds = Array.from(
+            new Set(
+              varRows
+                .filter((v: any) => {
+                  const vNorm = normalizeSizeToken(String(v.variant_name || ""));
+                  if (!vNorm) return false;
+                  const vCompact = vNorm.replace(/\s+/g, "");
+
+                  // Direct normalized match (e.g. "3 no. (6\")" or "8\" x 10\"")
+                  if (vNorm === targetRaw || vCompact === targetCompact) {
+                    return true;
+                  }
+
+                  // Radha Krishna / Ganesh Laxmi cut + optional inch (e.g. "Short · 4\"" or "Short Cut")
+                  if (cutWord) {
+                    const hasCut = new RegExp(`\\b${cutWord}\\b`, "i").test(vNorm);
+                    if (!hasCut) return false;
+                    if (inchMatch) {
+                      const inchRe = new RegExp(`(?:^|\\D)${inchMatch[1]}\\s*"`);
+                      // Match if variant specifies that inch OR is a pure "Short"/"Long" cut variant
+                      return inchRe.test(vNorm) || vNorm === cutWord || vNorm === `${cutWord} cut`;
+                    }
+                    return true;
+                  }
+
+                  // Gopal Ji size (e.g. "3 No. (6\")" matching "3 No." or "3 No. (6\")")
+                  if (gopalNoMatch) {
+                    const noNum = gopalNoMatch[1];
+                    return new RegExp(`^${noNum}\\s*no\\b`, "i").test(vNorm);
+                  }
+
+                  // Pure inch size (e.g. "4\"" matching "4\"", not "14\"" or "4 No.")
+                  if (/^\d{1,2}\s*"$/.test(targetRaw) && inchMatch) {
+                    return new RegExp(`^${inchMatch[1]}\\s*"$`).test(vNorm);
+                  }
+
+                  return false;
+                })
+                .map((v: any) => v.product_id)
+                .filter(Boolean)
+            )
           );
         }
       } catch {
-        // Non-fatal if variants table is absent
+        matchingProductIds = [];
       }
 
-      if (numMatch) {
-        const n = numMatch[0];
-        const clauses = [
-          `size_label.ilike.%${n}%`,
-          `name.ilike.%Size ${n}%`,
-          `name.ilike.%${n} No%`,
-          ...(variantProdIds.length > 0 ? [`id.in.(${variantProdIds.join(",")})`] : []),
-        ];
-        dbQuery = dbQuery.or(clauses.join(","));
+      if (matchingProductIds.length > 0) {
+        dbQuery = dbQuery.in("id", matchingProductIds);
       } else {
-        const clauses = [
-          `size_label.ilike.%${cleanSize}%`,
-          `name.ilike.%${cleanSize}%`,
-          ...(variantProdIds.length > 0 ? [`id.in.(${variantProdIds.join(",")})`] : []),
-        ];
-        dbQuery = dbQuery.or(clauses.join(","));
+        dbQuery = dbQuery.eq("id", "00000000-0000-0000-0000-000000000000");
       }
     }
 
