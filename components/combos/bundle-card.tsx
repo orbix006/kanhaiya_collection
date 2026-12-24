@@ -7,6 +7,7 @@ import { CheckCircle2, Loader2, PackageCheck, ShoppingBag, Sparkles } from "luci
 import type { ResolvedBundleOffer } from "@/lib/offers/bundles";
 import { addBundleToCartAction } from "@/app/(public)/cart/actions";
 import { trackOfferEvent } from "@/lib/analytics/events";
+import { MorpankhButton } from "@/components/ui/morpankh-button";
 
 interface BundleCardProps {
   bundle: ResolvedBundleOffer;
@@ -201,11 +202,11 @@ export function BundleCard({ bundle }: BundleCardProps) {
             )}
           </div>
 
-          <button
-            type="button"
+          <MorpankhButton
+            variant="add-to-cart"
             disabled={isAdding}
             onClick={() => void handleAddBundle()}
-            className="h-12 px-6 rounded-xl bg-[#172A40] hover:bg-[#101E2E] text-white text-sm font-bold inline-flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-60"
+            className="h-12 px-6 rounded-xl text-sm font-bold gap-2 shadow-sm"
           >
             {isAdding ? (
               <>
@@ -218,7 +219,7 @@ export function BundleCard({ bundle }: BundleCardProps) {
                 <span>Add Bundle to Bag</span>
               </>
             )}
-          </button>
+          </MorpankhButton>
         </div>
 
         {feedback && (

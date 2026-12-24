@@ -4,6 +4,7 @@ import React from "react";
 import { ShoppingCart, Plus, Minus, Loader2 } from "lucide-react";
 import { useCart } from "@/components/cart/cart-context";
 import { useI18n } from "@/lib/i18n/client";
+import { MorpankhButton } from "@/components/ui/morpankh-button";
 
 export interface AddToCartButtonProps {
   productId: string;
@@ -127,12 +128,12 @@ export function AddToCartButton({
 
   // Item is not in cart: render primary "Add to Cart" button
   return (
-    <button
-      type="button"
+    <MorpankhButton
+      variant="add-to-cart"
       disabled={busy}
       onClick={handleIncrement}
       aria-label={t("product.addedToCartAria", { name: productName })}
-      className={`group/btn relative inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 py-1 min-[380px]:px-2.5 min-[380px]:py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] min-[380px]:text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer shadow-xs active:scale-95 disabled:cursor-not-allowed disabled:opacity-75 bg-[#2C1810] text-white hover:bg-[#3E2216] hover:shadow-md hover:shadow-[#2C1810]/18 shrink-0 ${className}`}
+      className={`px-2 py-1 min-[380px]:px-2.5 min-[380px]:py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] min-[380px]:text-xs font-semibold tracking-wide shadow-xs shrink-0 ${className}`}
     >
       {busy ? (
         <>
@@ -142,11 +143,11 @@ export function AddToCartButton({
         </>
       ) : (
         <>
-          <ShoppingCart className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover/btn:scale-110" />
+          <ShoppingCart className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover/morpankh:scale-110" />
           <span className="hidden min-[420px]:inline">{t("product.addToCart")}</span>
           <span className="min-[420px]:hidden">{t("product.addShort")}</span>
         </>
       )}
-    </button>
+    </MorpankhButton>
   );
 }

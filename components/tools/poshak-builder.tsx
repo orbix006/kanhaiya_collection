@@ -7,6 +7,7 @@ import { CheckCircle2, Loader2, ShoppingBag, Sparkles } from "lucide-react";
 import type { Product } from "@/lib/store";
 import { LADDU_GOPAL_SIZES } from "@/lib/catalog/taxonomy";
 import { addToCartAction } from "@/app/(public)/cart/actions";
+import { MorpankhButton } from "@/components/ui/morpankh-button";
 
 interface PoshakBuilderProps {
   products: Product[];
@@ -242,11 +243,11 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
           </span>
         </div>
 
-        <button
-          type="button"
+        <MorpankhButton
+          variant="add-to-cart"
           disabled={isAdding || selectedItems.length === 0}
           onClick={() => void handleAddAll()}
-          className="w-full h-12 rounded-xl bg-[#2C1810] hover:bg-[#2C1810] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          className="w-full h-12 rounded-xl text-sm font-bold gap-2"
         >
           {isAdding ? (
             <>
@@ -259,7 +260,7 @@ export function PoshakBuilder({ products }: PoshakBuilderProps) {
               <span>Add all to cart</span>
             </>
           )}
-        </button>
+        </MorpankhButton>
 
         {feedback && (
           <p className="text-xs font-medium text-emerald-800 flex items-center gap-1.5">

@@ -7,6 +7,7 @@ import type { ProductVariant } from "@/lib/data/products";
 import { useCart } from "@/components/cart/cart-context";
 import { addToCartAction } from "@/app/(public)/cart/actions";
 import { CONTACT_CONFIG } from "@/lib/constants";
+import { MorpankhButton } from "@/components/ui/morpankh-button";
 
 export interface SelectSizeSheetVariant {
   id: string;
@@ -341,11 +342,11 @@ export function SelectSizeSheet({
         )}
 
         {/* Footer CTA */}
-        <button
-          type="button"
+        <MorpankhButton
+          variant="add-to-cart"
           disabled={!canAddToCart || isSubmitting}
           onClick={handleConfirmAdd}
-          className="w-full h-11 rounded-xl bg-[#2C1810] text-[#FAF4E8] text-xs sm:text-sm font-semibold tracking-wide hover:bg-[#3E2216] disabled:opacity-45 disabled:pointer-events-none transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full h-11 rounded-xl text-xs sm:text-sm font-semibold tracking-wide gap-2"
         >
           {isSubmitting ? (
             <>
@@ -362,7 +363,7 @@ export function SelectSizeSheet({
           ) : (
             <span>Out of Stock</span>
           )}
-        </button>
+        </MorpankhButton>
       </div>
     </div>,
     document.body

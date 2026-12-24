@@ -45,6 +45,7 @@ import {
 } from "@/lib/catalog/poshak-sizes";
 import { GopalJiSizeGuideModal } from "./gopal-ji-size-guide-modal";
 import { PincodeChecker } from "./pincode-checker";
+import { MorpankhButton } from "@/components/ui/morpankh-button";
 
 interface ProductPurchasePanelProps {
   product: ProductDetail;
@@ -1092,11 +1093,11 @@ export function ProductPurchasePanel({
 
         {/* E. Buy Now Button + Retained Add to Shopping Bag */}
         <div ref={primaryActionsRef} className="flex flex-col gap-2.5 pt-1">
-          <button
-            type="button"
+          <MorpankhButton
+            variant="buy-now"
             onClick={handleBuyNow}
             disabled={isSubmitting || isOutOfStock}
-            className="w-full h-12 rounded-xl bg-[#2C1810] text-[#FAF4E8] font-medium text-sm tracking-wide shadow-sm hover:bg-[#3E2216] hover:shadow-md hover:shadow-[#2C1810]/15 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer font-sans"
+            className="w-full h-12 rounded-xl font-medium text-sm tracking-wide shadow-sm gap-2 font-sans"
           >
             {isBuyingNow ? (
               <>
@@ -1108,31 +1109,31 @@ export function ProductPurchasePanel({
             ) : (
               <>
                 <span>{t("pdp.buyNow")}</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover/morpankh:translate-x-1" />
               </>
             )}
-          </button>
+          </MorpankhButton>
 
-          <button
-            type="button"
+          <MorpankhButton
+            variant="add-to-cart"
             onClick={handleAddToCart}
             disabled={isSubmitting || isOutOfStock}
-            className="w-full h-11 rounded-xl border border-[#9E2A47] bg-[#FFFFFF] text-[#2C1810] font-medium text-sm hover:bg-[#FAF4E8] hover:border-[#9E2A47] active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer font-sans"
+            className="w-full h-11 rounded-xl font-medium text-sm gap-2 font-sans"
           >
             {isAddingToCart ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin text-[#2C1810]" />
+                <Loader2 className="h-4 w-4 animate-spin" />
                 <span>{t("pdp.addingToBag")}</span>
               </>
             ) : isOutOfStock ? (
               <span>{t("product.outOfStock")}</span>
             ) : (
               <>
-                <ShoppingBag className="h-4 w-4 text-[#9E2A47]" />
+                <ShoppingBag className="h-4 w-4 text-[#D49B38]" />
                 <span>{t("pdp.addToBag")}</span>
               </>
             )}
-          </button>
+          </MorpankhButton>
 
           {/* Inline Error / Success Feedback */}
           {errorMessage && (
@@ -1393,11 +1394,12 @@ export function ProductPurchasePanel({
               </div>
             </div>
 
-            <button
-              type="button"
+            <MorpankhButton
+              variant="buy-now"
+              showFeatherEye={false}
               onClick={handleBuyNow}
               disabled={isSubmitting || isOutOfStock}
-              className="shrink-0 h-10 px-5 rounded-xl bg-[#2C1810] text-[#FAF4E8] text-xs font-medium tracking-wide hover:bg-[#2C1810] disabled:opacity-50 disabled:pointer-events-none transition-all flex items-center gap-1.5 cursor-pointer font-sans"
+              className="shrink-0 h-10 px-5 rounded-xl text-xs font-medium tracking-wide gap-1.5 font-sans"
             >
               {isBuyingNow ? (
                 <>
@@ -1409,10 +1411,10 @@ export function ProductPurchasePanel({
               ) : (
                 <>
                   <span>{t("pdp.buyNow")}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/morpankh:translate-x-0.5" />
                 </>
               )}
-            </button>
+            </MorpankhButton>
           </div>
         </div>
       )}
