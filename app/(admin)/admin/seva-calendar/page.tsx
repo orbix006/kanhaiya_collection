@@ -2,6 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import { CalendarDays } from "lucide-react";
 import { getAllSevaEventsAdmin } from "@/lib/data/seva-events";
+import { getFestiveCampaignsAdmin } from "@/lib/data/cms";
 import { SevaCalendarManager } from "@/components/admin/seva-calendar/seva-calendar-manager";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,17 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminSevaCalendarPage() {
-  const { events, tableMissing, queryError } = await getAllSevaEventsAdmin();
+  const [{ events, tableMissing, queryError }, rawCampaigns] = await Promise.all([
+    getAllSevaEventsAdmin(),
+    getFestiveCampaignsAdmin(),
+  ]);
+
+  const campaigns = rawCampaigns.map((c) => ({
+    id: c.id,
+    name: c.name,
+    is_active: c.is_active,
+    href: `/festive-campaign?campaign=${c.id}`,
+  }));
 
   return (
     <div className="space-y-8 font-sans">
@@ -34,6 +45,7 @@ export default async function AdminSevaCalendarPage() {
 
       <SevaCalendarManager
         initialEvents={events}
+        campaigns={campaigns}
         tableMissing={tableMissing}
         queryError={queryError}
       />

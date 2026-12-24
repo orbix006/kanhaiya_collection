@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   CalendarDays,
@@ -34,8 +35,16 @@ import {
   type SaveSevaEventInput,
 } from "@/app/(admin)/admin/seva-calendar/actions";
 
+interface AdminCampaignOption {
+  id: string;
+  name: string;
+  is_active: boolean;
+  href: string;
+}
+
 interface SevaCalendarManagerProps {
   initialEvents: SevaEvent[];
+  campaigns?: AdminCampaignOption[];
   tableMissing?: boolean;
   queryError?: SevaEventQueryError | null;
 }
@@ -197,6 +206,7 @@ const EMPTY_FORM: SaveSevaEventInput = {
 
 export function SevaCalendarManager({
   initialEvents,
+  campaigns = [],
   tableMissing = false,
   queryError = null,
 }: SevaCalendarManagerProps) {
@@ -733,15 +743,53 @@ export function SevaCalendarManager({
 
           <div>
             <label className="block text-xs font-semibold mb-1">
-              Festive Campaign URL / Slug
+              Select Festive Campaign
             </label>
-            <input
-              type="text"
+            <select
               value={form.campaign_url || ""}
-              onChange={(e) => setForm({ ...form, campaign_url: e.target.value })}
-              placeholder="e.g., /campaigns/vasant-panchami or full URL"
+              onChange={(e) => {
+                const nextUrl = e.target.value;
+                const matched = campaigns.find((c) => c.href === nextUrl);
+                const shouldPrefillLabel =
+                  Boolean(nextUrl) && !(form.campaign_label || "").trim() && matched;
+                setForm({
+                  ...form,
+                  campaign_url: nextUrl,
+                  ...(shouldPrefillLabel
+                    ? { campaign_label: `Explore ${matched.name}` }
+                    : {}),
+                });
+              }}
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs sm:text-sm"
-            />
+            >
+              <option value="">— No Festive Campaign —</option>
+              {campaigns.length === 0 ? (
+                <option value="" disabled>
+                  No campaigns created yet
+                </option>
+              ) : (
+                campaigns.map((c) => (
+                  <option key={c.id} value={c.href}>
+                    {c.name}
+                    {!c.is_active ? " (Inactive)" : ""} ({c.href})
+                  </option>
+                ))
+              )}
+              {form.campaign_url &&
+                !campaigns.some((c) => c.href === form.campaign_url) && (
+                  <option value={form.campaign_url}>
+                    Custom URL: {form.campaign_url}
+                  </option>
+                )}
+            </select>
+            {campaigns.length === 0 && (
+              <Link
+                href="/admin/cms/homepage?tab=offers"
+                className="inline-block mt-1 text-[11px] font-medium text-primary underline underline-offset-2"
+              >
+                Create a campaign in Admin →
+              </Link>
+            )}
           </div>
 
           <div>
