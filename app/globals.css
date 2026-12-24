@@ -257,6 +257,7 @@ html[lang="hi"] h3 {
   .luxury-qty-pop,
   .luxury-toast-enter,
   .luxury-toast-exit,
+  .luxury-toast-progress,
   .luxury-stagger-item {
     animation: none !important;
     transition: none !important;
@@ -349,6 +350,22 @@ html {
 
 .luxury-toast-exit {
   animation: luxury-toast-exit 220ms var(--ease-luxury) both;
+}
+
+@keyframes luxury-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.luxury-toast-progress {
+  transform-origin: left center;
+  animation-name: luxury-toast-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
 }
 
 .luxury-stagger-item {
