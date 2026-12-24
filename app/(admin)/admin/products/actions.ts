@@ -21,6 +21,7 @@ function revalidateProductStorefront(slug?: string) {
   revalidatePath("/products");
   revalidatePath("/categories");
   revalidatePath("/gifts");
+  revalidatePath("/gift-items");
   revalidatePath("/festive-campaign");
   revalidatePath("/");
   if (slug) {

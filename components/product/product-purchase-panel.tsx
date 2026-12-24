@@ -188,7 +188,8 @@ export function ProductPurchasePanel({
           .replace(/\s*\([^)]*\)/g, "")
           .replace(/^no\.?\s*/i, "")
           .trim();
-        const available = Boolean(v.in_stock ?? v.stock_quantity > 0);
+        const available =
+          Boolean(v.in_stock ?? v.stock_quantity > 0) && Number(v.price ?? 0) > 0;
         return (
           available &&
           (vNorm === target || raw === initialSize.toLowerCase() || raw.startsWith(target))
@@ -197,10 +198,10 @@ export function ProductPurchasePanel({
       if (matched) return matched;
     }
     if (product.variants.length > 0) {
-      const firstInStock = product.variants.find((v) =>
-        Boolean(v.in_stock ?? v.stock_quantity > 0)
+      const firstInStock = product.variants.find(
+        (v) => Boolean(v.in_stock ?? v.stock_quantity > 0) && Number(v.price ?? 0) > 0
       );
-      return firstInStock || null;
+      return firstInStock || product.variants[0] || null;
     }
     return null;
   });
@@ -224,7 +225,8 @@ export function ProductPurchasePanel({
           .replace(/\s*\([^)]*\)/g, "")
           .replace(/^no\.?\s*/i, "")
           .trim();
-        const available = Boolean(v.in_stock ?? v.stock_quantity > 0);
+        const available =
+          Boolean(v.in_stock ?? v.stock_quantity > 0) && Number(v.price ?? 0) > 0;
         return available && (vNorm === target || raw === saved.toLowerCase());
       });
       if (matched) {
@@ -290,10 +292,13 @@ export function ProductPurchasePanel({
 
   const allVariantsOutOfStock =
     hasVariants &&
-    product.variants.every((v) => !(v.in_stock ?? v.stock_quantity > 0));
+    product.variants.every(
+      (v) => !(Boolean(v.in_stock ?? v.stock_quantity > 0) && Number(v.price ?? 0) > 0)
+    );
 
   const isInStock = selectedVariant
-    ? Boolean(selectedVariant.in_stock ?? selectedVariant.stock_quantity > 0)
+    ? Boolean(selectedVariant.in_stock ?? selectedVariant.stock_quantity > 0) &&
+      Number(selectedVariant.price ?? 0) > 0
     : hasVariants
     ? !allVariantsOutOfStock
     : Boolean(product.in_stock ?? product.stock_quantity > 0);
@@ -307,9 +312,6 @@ export function ProductPurchasePanel({
     : Math.max(1, product.max_order_quantity ?? 10);
 
   const handleVariantSelect = (variant: ProductVariant) => {
-    const available = Boolean(variant.in_stock ?? variant.stock_quantity > 0);
-    if (!available) return;
-
     setIsCustomSizeSelected(false);
     setSelectedVariant(variant);
     setErrorMessage(null);
@@ -615,6 +617,10 @@ export function ProductPurchasePanel({
                 · Final quote on WhatsApp
               </span>
             </span>
+          ) : isOutOfStock || activeBasePrice <= 0 ? (
+            <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#B91C1C] font-sans">
+              {t("product.outOfStock")}
+            </span>
           ) : (
             <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#2C1810] font-sans">
               {formattedPrice}
@@ -785,34 +791,46 @@ export function ProductPurchasePanel({
                   .filter((entry) => !hasStyleCutToggle || entry.cut === selectedCut || entry.cut === null)
                   .map(({ variant: v, sizeLabel }) => {
                     const isSelected = !isCustomSizeSelected && selectedVariant?.id === v.id;
-                    const isAvailable = Boolean(v.in_stock ?? v.stock_quantity > 0);
+                    const isAvailable =
+                      Boolean(v.in_stock ?? v.stock_quantity > 0) &&
+                      Number(v.price ?? 0) > 0;
                     const displayLabel = hasStyleCutToggle ? sizeLabel : v.variant_name;
 
                     return (
                       <button
                         key={v.id}
                         type="button"
-                        disabled={!isAvailable}
                         aria-pressed={isSelected}
-                        aria-disabled={!isAvailable}
                         aria-label={isAvailable ? `Select ${v.variant_name}` : `${v.variant_name} out of stock`}
                         onClick={() => handleVariantSelect(v)}
-                        className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47] inline-flex items-center gap-1.5 ${
+                        className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47] inline-flex items-center gap-1.5 cursor-pointer ${
                           isSelected
-                            ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm cursor-pointer"
+                            ? isAvailable
+                              ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
+                              : "bg-[#2C1810]/80 text-[#FAF4E8] border-[#2C1810] shadow-sm"
                             : isAvailable
-                            ? "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810] cursor-pointer"
-                            : "bg-[#E6D8C0]/85 text-[#261A14] border-[#E6D8C0] line-through opacity-60 cursor-not-allowed"
+                            ? "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
+                            : "bg-[#E6D8C0]/70 text-[#261A14] border-[#E6D8C0] opacity-55 hover:opacity-80"
                         }`}
                       >
-                        <span>{displayLabel}</span>
-                        {v.price !== null && v.price !== undefined && (
+                        <span className={!isAvailable ? "line-through" : undefined}>
+                          {displayLabel}
+                        </span>
+                        {isAvailable && v.price !== null && v.price !== undefined && Number(v.price) > 0 ? (
                           <span
                             className={`text-[11px] font-semibold tabular-nums ${
                               isSelected ? "text-[#F8E2AA]" : "text-[#261A14]"
                             }`}
                           >
                             · ₹{Number(v.price).toLocaleString("en-IN")}
+                          </span>
+                        ) : (
+                          <span
+                            className={`text-[10px] font-medium ${
+                              isSelected ? "text-[#F8E2AA]" : "text-[#9E2A47]"
+                            }`}
+                          >
+                            · Out of Stock
                           </span>
                         )}
                       </button>
@@ -1008,6 +1026,8 @@ export function ProductPurchasePanel({
                 <Loader2 className="h-4 w-4 animate-spin text-[#2C1810]" />
                 <span>{t("pdp.addingToBag")}</span>
               </>
+            ) : isOutOfStock ? (
+              <span>{t("product.outOfStock")}</span>
             ) : (
               <>
                 <ShoppingBag className="h-4 w-4 text-[#9E2A47]" />
@@ -1264,8 +1284,8 @@ export function ProductPurchasePanel({
             <div className="min-w-0">
               <p className="text-xs text-[#261A14] truncate font-serif">{product.name}</p>
               <div className="flex items-baseline gap-1.5 font-sans">
-                <span className="text-base font-semibold text-[#2C1810]">
-                  {formattedPrice}
+                <span className={`text-base font-semibold ${isOutOfStock || activeBasePrice <= 0 ? "text-[#B91C1C]" : "text-[#2C1810]"}`}>
+                  {isOutOfStock || activeBasePrice <= 0 ? t("product.outOfStock") : formattedPrice}
                 </span>
                 {selectedVariant && (
                   <span className="text-[11px] text-[#9E2A47] truncate">

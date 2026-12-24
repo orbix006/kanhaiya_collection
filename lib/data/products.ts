@@ -713,20 +713,22 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         if (!variantError && Array.isArray(variantRows)) {
           variants = variantRows.map((v: any) => {
             const vStock = Number(v.stock ?? v.stock_quantity ?? 0);
+            const vPrice =
+              v.price !== null && v.price !== undefined ? Number(v.price) : null;
             return {
               id: v.id,
               product_id: v.product_id,
               variant_name: String(v.size_label || v.variant_name || "").trim(),
               sku: v.sku || null,
               attributes: (v.attributes && typeof v.attributes === "object" ? v.attributes : {}) as Record<string, unknown>,
-              price: v.price !== null && v.price !== undefined ? Number(v.price) : null,
+              price: vPrice,
               compare_at_price:
                 v.compare_at_price !== null && v.compare_at_price !== undefined
                   ? Number(v.compare_at_price)
                   : null,
               stock_quantity: vStock > 0 ? 1 : 0,
               max_order_quantity: vStock > 0 ? Math.min(10, vStock) : 0,
-              in_stock: vStock > 0,
+              in_stock: vStock > 0 && vPrice !== null && vPrice > 0,
               image_url: v.image_url || null,
               is_active: Boolean(v.is_active ?? true),
             };

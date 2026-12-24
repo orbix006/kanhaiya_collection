@@ -115,7 +115,9 @@ export function ProductCard<T extends ProductCardItem>({
     }
     if (!activeVariants.some((v) => v.id === selectedVariantId)) {
       const firstInStock = activeVariants.find(
-        (v) => v.in_stock ?? (v.stock_quantity ?? 0) > 0
+        (v) =>
+          Boolean(v.in_stock ?? (v.stock_quantity ?? 0) > 0) &&
+          Number(v.price ?? 0) > 0
       );
       setSelectedVariantId((firstInStock || activeVariants[0])?.id || null);
     }
@@ -129,8 +131,14 @@ export function ProductCard<T extends ProductCardItem>({
   const variantPrices = React.useMemo(
     () =>
       activeVariants
-        .map((v) => (v.price !== null && v.price !== undefined ? Number(v.price) : null))
-        .filter((p): p is number => p !== null && p > 0),
+        .filter(
+          (v) =>
+            Boolean(v.in_stock ?? (v.stock_quantity ?? 0) > 0) &&
+            v.price !== null &&
+            v.price !== undefined &&
+            Number(v.price) > 0
+        )
+        .map((v) => Number(v.price)),
     [activeVariants]
   );
   const minVariantPrice = variantPrices.length > 0 ? Math.min(...variantPrices) : null;
@@ -184,10 +192,15 @@ export function ProductCard<T extends ProductCardItem>({
     : (product as any).stock_quantity ?? (product as any).stock;
   const effectiveStock = rawStock !== undefined ? Number(rawStock) : undefined;
   const isOutOfStock = selectedVariant
-    ? !(selectedVariant.in_stock ?? (selectedVariant.stock_quantity ?? 0) > 0)
-    : (product as any).in_stock !== undefined
-      ? !Boolean((product as any).in_stock)
-      : effectiveStock !== undefined && effectiveStock <= 0;
+    ? !(
+        Boolean(selectedVariant.in_stock ?? (selectedVariant.stock_quantity ?? 0) > 0) &&
+        Number(selectedVariant.price ?? 0) > 0
+      )
+    : activeVariants.length > 0
+      ? variantPrices.length === 0
+      : (product as any).in_stock !== undefined
+        ? !Boolean((product as any).in_stock)
+        : effectiveStock !== undefined && effectiveStock <= 0;
 
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [isHovering, setIsHovering] = React.useState(false);
@@ -477,8 +490,12 @@ export function ProductCard<T extends ProductCardItem>({
           )}
 
           <div className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 font-sans">
-            <span className="text-sm sm:text-[15px] font-semibold tracking-wide text-[#261A14] tabular-nums">
-              {showFromPrefix ? `From ${formattedPrice}` : formattedPrice}
+            <span className={`text-sm sm:text-[15px] font-semibold tracking-wide tabular-nums ${isOutOfStock && effectiveBasePrice <= 0 ? "text-[#B91C1C]" : "text-[#261A14]"}`}>
+              {isOutOfStock && effectiveBasePrice <= 0
+                ? t("product.outOfStock")
+                : showFromPrefix
+                  ? `From ${formattedPrice}`
+                  : formattedPrice}
             </span>
             {formattedComparePrice ? (
               <span className="text-[11px] sm:text-xs text-[#261A14] line-through">
