@@ -18,9 +18,15 @@ function revalidateProductStorefront(slug?: string) {
   revalidatePath("/admin/products");
   revalidatePath("/admin/inventory");
   revalidatePath("/shop");
+  revalidatePath("/products");
+  revalidatePath("/categories");
+  revalidatePath("/gifts");
+  revalidatePath("/festive-campaign");
   revalidatePath("/");
   if (slug) {
     revalidatePath(`/shop/product/${slug}`);
+    revalidatePath(`/products/${slug}`);
+    revalidatePath(`/product/${slug}`);
   }
 }
 
@@ -150,17 +156,32 @@ async function syncProductVariants(
       .filter((id): id is string => isUuid(id));
 
     if (isExistingProduct) {
-      if (keepVariantIds.length > 0) {
-        await writeClient
-          .from("product_variants")
-          .delete()
-          .eq("product_id", targetProductId)
-          .not("id", "in", `(${keepVariantIds.join(",")})`);
-      } else {
-        await writeClient
-          .from("product_variants")
-          .delete()
-          .eq("product_id", targetProductId);
+      const { error: deleteErr } =
+        keepVariantIds.length > 0
+          ? await writeClient
+              .from("product_variants")
+              .delete()
+              .eq("product_id", targetProductId)
+              .not("id", "in", `(${keepVariantIds.join(",")})`)
+          : await writeClient
+              .from("product_variants")
+              .delete()
+              .eq("product_id", targetProductId);
+
+      if (deleteErr) {
+        const code = String(deleteErr.code || "");
+        const msg = String(deleteErr.message || "");
+        const isTableMissing =
+          code === "PGRST205" ||
+          code === "42P01" ||
+          (msg.toLowerCase().includes("product_variants") &&
+            (msg.toLowerCase().includes("does not exist") ||
+              msg.toLowerCase().includes("schema cache")));
+        if (!isTableMissing) {
+          throw new Error(
+            `Failed deleting removed size variants: ${msg}${code ? ` (${code})` : ""}`
+          );
+        }
       }
     }
 
@@ -208,8 +229,15 @@ async function syncProductVariants(
         code === "PGRST205" ||
         code === "42P01" ||
         (msg.toLowerCase().includes("product_variants") &&
-          msg.toLowerCase().includes("does not exist"));
-      if (!isTableMissing) {
+          (msg.toLowerCase().includes("does not exist") ||
+            msg.toLowerCase().includes("schema cache")));
+      if (isTableMissing) {
+        if (sanitizedVariants.length > 0) {
+          throw new Error(
+            "Failed saving size variants: public.product_variants table does not exist in Supabase yet. Run supabase/migrations/add_product_variants_and_chitrapatt.sql in your Supabase SQL Editor."
+          );
+        }
+      } else {
         throw new Error(`Failed saving size variants: ${msg}${code ? ` (${code})` : ""}`);
       }
     }

@@ -688,12 +688,27 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
       // Load active variants safely if product_variants table exists in this deployment
       let variants: ProductVariant[] = [];
       try {
-        const { data: variantRows, error: variantError } = await supabase
+        let { data: variantRows, error: variantError } = await supabase
           .from("product_variants" as any)
           .select("*")
           .eq("product_id", prod.id)
           .eq("is_active", true)
           .order("sort_order", { ascending: true });
+
+        if (variantError && variantError.code === "42703") {
+          const fallback = await supabase
+            .from("product_variants" as any)
+            .select("*")
+            .eq("product_id", prod.id)
+            .eq("is_active", true)
+            .order("created_at", { ascending: true });
+          variantRows = fallback.data;
+          variantError = fallback.error;
+        }
+
+        if (variantError) {
+          console.warn("[getProductBySlug] product_variants query error:", variantError.code, variantError.message);
+        }
 
         if (!variantError && Array.isArray(variantRows)) {
           variants = variantRows.map((v: any) => {
