@@ -8,6 +8,7 @@ import { X } from "lucide-react";
 interface AdminShellProps {
   children: ReactNode;
   userEmail?: string;
+  unreadInboxCount?: number;
   profile?: {
     full_name?: string | null;
     avatar_url?: string | null;
@@ -15,7 +16,12 @@ interface AdminShellProps {
   } | null;
 }
 
-export function AdminShell({ children, userEmail, profile }: AdminShellProps) {
+export function AdminShell({
+  children,
+  userEmail,
+  unreadInboxCount = 0,
+  profile,
+}: AdminShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -35,6 +41,7 @@ export function AdminShell({ children, userEmail, profile }: AdminShellProps) {
           <AdminSidebar
             isCollapsed={isCollapsed}
             onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
+            unreadInboxCount={unreadInboxCount}
           />
         </div>
       </div>
@@ -56,7 +63,10 @@ export function AdminShell({ children, userEmail, profile }: AdminShellProps) {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <AdminSidebar onCloseMobile={() => setMobileMenuOpen(false)} />
+            <AdminSidebar
+              onCloseMobile={() => setMobileMenuOpen(false)}
+              unreadInboxCount={unreadInboxCount}
+            />
           </div>
         </div>
       )}

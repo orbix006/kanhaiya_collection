@@ -5,6 +5,7 @@ import { isUserAdmin } from "@/lib/auth/role-check";
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminRoute } from "@/components/admin/admin-route";
+import { getContactSubmissionsAdmin, getLeadsAdmin } from "@/lib/data/cms";
 
 export default async function AdminLayout({
   children,
@@ -75,9 +76,26 @@ export default async function AdminLayout({
     };
   }
 
+  let unreadInboxCount = 0;
+  try {
+    const [submissions, leads] = await Promise.all([
+      getContactSubmissionsAdmin(),
+      getLeadsAdmin(),
+    ]);
+    unreadInboxCount =
+      submissions.filter((s) => (s.status || "new").toLowerCase() === "new").length +
+      leads.filter((l) => (l.status || "new").toLowerCase() === "new").length;
+  } catch {
+    unreadInboxCount = 0;
+  }
+
   return (
     <AdminRoute userEmail={userEmail} role={profile.role}>
-      <AdminShell userEmail={userEmail} profile={profile}>
+      <AdminShell
+        userEmail={userEmail}
+        profile={profile}
+        unreadInboxCount={unreadInboxCount}
+      >
         {children}
       </AdminShell>
     </AdminRoute>

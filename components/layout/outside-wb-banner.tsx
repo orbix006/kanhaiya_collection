@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { MapPin, MessageCircle, X } from "lucide-react";
 import { CONTACT_CONFIG } from "@/lib/constants";
 
 const DISMISS_STORAGE_KEY = "kanhaiya_outside_wb_banner_dismissed";
 
 export function OutsideWbBanner() {
+  const pathname = usePathname();
   const [isDismissed, setIsDismissed] = useState(false);
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export function OutsideWbBanner() {
     }
   };
 
-  if (isDismissed) {
+  if (isDismissed || pathname?.startsWith("/admin")) {
     return null;
   }
 

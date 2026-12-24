@@ -2,7 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import { getContactSubmissionsAdmin, getLeadsAdmin, getResponseNotesAdmin } from "@/lib/data/cms";
 import { UnifiedInbox } from "@/components/admin/inbox/unified-inbox";
-import { Mail, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -31,13 +31,8 @@ export default async function AdminInboxPage() {
             Contact Inquiries & Captured Leads
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl">
-            Review customer contact submissions and audience subscriber leads in a unified administrative interface while preserving distinct backend data models.
+            Manage customer messages, custom-size requests, and subscribers in one place.
           </p>
-        </div>
-
-        <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/60 px-3 py-1.5 rounded-xl border border-border shrink-0">
-          <Mail className="h-4 w-4 text-primary" />
-          <span>{submissions.length + leads.length} total audience records</span>
         </div>
       </div>
 

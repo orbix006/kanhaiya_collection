@@ -25,12 +25,14 @@ interface SidebarProps {
   onCloseMobile?: () => void;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
+  unreadInboxCount?: number;
 }
 
 export function AdminSidebar({
   onCloseMobile,
   isCollapsed = false,
   onToggleCollapse,
+  unreadInboxCount = 0,
 }: SidebarProps) {
   const pathname = usePathname();
 
@@ -102,6 +104,7 @@ export function AdminSidebar({
       href: "/admin/inbox",
       icon: Mail,
       active: pathname.startsWith("/admin/inbox"),
+      badge: unreadInboxCount > 0 ? unreadInboxCount : undefined,
     },
   ];
 
@@ -179,7 +182,20 @@ export function AdminSidebar({
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  {!isCollapsed && <span className="truncate">{item.label}</span>}
+                  {!isCollapsed && (
+                    <span className="truncate flex-1">{item.label}</span>
+                  )}
+                  {!isCollapsed && typeof (item as any).badge === "number" && (
+                    <span
+                      className={`ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none ${
+                        item.active
+                          ? "bg-primary-foreground/20 text-primary-foreground"
+                          : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                      }`}
+                    >
+                      {(item as any).badge}
+                    </span>
+                  )}
                 </Link>
               );
             })}

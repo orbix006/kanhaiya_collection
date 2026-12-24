@@ -30,9 +30,9 @@ const ROUTE_TITLES: Record<string, { title: string; section: string }> = {
   "/admin/categories": { title: "Categories & Hierarchy", section: "Store" },
   "/admin/cms/homepage": { title: "Homepage Sections & Content", section: "Storefront" },
   "/admin/cms/policies": { title: "Site Policies & Legal Documents", section: "Governance" },
-  "/admin/inbox": { title: "Contact Inquiries & Captured Leads", section: "Audience" },
-  "/admin/inbox/contact": { title: "Contact Inquiries & Captured Leads", section: "Audience" },
-  "/admin/inbox/leads": { title: "Contact Inquiries & Captured Leads", section: "Audience" },
+  "/admin/inbox": { title: "Leads & Inquiries", section: "Audience" },
+  "/admin/inbox/contact": { title: "Leads & Inquiries", section: "Audience" },
+  "/admin/inbox/leads": { title: "Leads & Inquiries", section: "Audience" },
   // Legacy routes for route safety
   "/admin/inventory": { title: "Inventory & Stock Control (Restructuring)", section: "Store" },
   "/admin/reviews": { title: "Review Moderation (Restructuring)", section: "Store" },

@@ -28,6 +28,8 @@ import {
   Inbox,
   HelpCircle,
   RefreshCw,
+  Download,
+  MessageCircle,
 } from "lucide-react";
 import type { ContactSubmission, Lead } from "@/lib/data/cms";
 import type { MockResponseNote, UnifiedInquiry } from "@/lib/mock-data/admin-store";
@@ -653,9 +655,6 @@ export function UnifiedInbox({
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                 <span>Total Leads</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-muted font-mono font-normal">
-                  Unified
-                </span>
               </div>
               <div className="text-2xl sm:text-3xl font-extrabold text-foreground mt-1 font-mono tracking-tight">
                 {kpiMetrics.totalLeads}
@@ -695,9 +694,6 @@ export function UnifiedInbox({
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                 <span>Responded Leads</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-mono font-medium">
-                  Actioned
-                </span>
               </div>
               <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 font-mono tracking-tight">
                 {kpiMetrics.respondedLeads}
@@ -818,6 +814,53 @@ export function UnifiedInbox({
               >
                 <ArrowUpDown className="h-3.5 w-3.5 text-primary" />
                 <span>{sortDirection === "desc" ? "Newest First" : "Oldest First"}</span>
+              </button>
+
+              {/* Export Filtered Leads CSV */}
+              <button
+                type="button"
+                disabled={filteredInquiries.length === 0}
+                onClick={() => {
+                  const escapeCsv = (val: unknown) => {
+                    const str = String(val ?? "").replace(/"/g, '""');
+                    return `"${str}"`;
+                  };
+                  const headers = [
+                    "Name",
+                    "Email",
+                    "Phone",
+                    "Source",
+                    "Status",
+                    "Message",
+                    "Received Date",
+                  ];
+                  const rows = filteredInquiries.map((row) =>
+                    [
+                      row.name,
+                      row.email,
+                      row.phone || "",
+                      row.source || row.entity_type,
+                      row.status,
+                      row.message || "",
+                      row.created_at,
+                    ]
+                      .map(escapeCsv)
+                      .join(",")
+                  );
+                  const csv = [headers.join(","), ...rows].join("\n");
+                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "kanhaiya-leads-inquiries.csv";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="h-10 px-3 rounded-xl border border-border bg-background hover:bg-muted/50 text-xs font-semibold text-foreground flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-45 disabled:pointer-events-none"
+                title="Export filtered leads as CSV"
+              >
+                <Download className="h-3.5 w-3.5 text-primary" />
+                <span>Export CSV</span>
               </button>
             </div>
           </div>
@@ -970,6 +1013,29 @@ export function UnifiedInbox({
                     {/* Compact Actions */}
                     <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
+                        {/* One-Click WhatsApp Reply (when phone is present) */}
+                        {(() => {
+                          const digits = (item.phone || "").replace(/\D/g, "");
+                          if (digits.length < 10) return null;
+                          const waNumber = digits.length === 10 ? `91${digits}` : digits;
+                          const waText = encodeURIComponent(
+                            `Radhe Radhe ${item.name}, thank you for reaching out to Kanhaiya Collection.`
+                          );
+                          return (
+                            <a
+                              href={`https://wa.me/${waNumber}?text=${waText}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                              title={`Reply to ${item.name} on WhatsApp`}
+                              aria-label={`Reply to ${item.name} on WhatsApp`}
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" />
+                            </a>
+                          );
+                        })()}
+
                         {/* Toggle Read / Unread */}
                         {isUnreadStatus(item.status) ? (
                           <button
@@ -1045,7 +1111,7 @@ export function UnifiedInbox({
                       <p className="text-xs text-muted-foreground">
                         {searchTerm || statusFilter !== "all" || sourceFilter !== "all"
                           ? "Try modifying your search or clearing the active filters."
-                          : "No customer inquiries or leads have been submitted yet."}
+                          : "Customer messages from the Contact Us form, custom-size Poshak & Chitrapatt requests, and newsletter/footer subscribers will appear here."}
                       </p>
                       {(searchTerm || statusFilter !== "all" || sourceFilter !== "all") && (
                         <button
