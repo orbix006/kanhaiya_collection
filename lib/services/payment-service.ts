@@ -271,6 +271,21 @@ async function updateSupabaseOrderSafely(
  * Places a Cash on Delivery (COD) order using strict server-side pricing and stock validation.
  */
 export async function createCodOrderService(
+  _actor: AuthenticatedPaymentActor,
+  _rawInput: PlaceOrderInput,
+  _rateLimitIdentifier?: string
+): Promise<PaymentServiceResult<{ orderId: string; orderNumber: string }>> {
+  return {
+    ok: false,
+    status: 400,
+    error: "Cash on Delivery is disabled. Please complete your order using Online Payment.",
+  };
+}
+
+/**
+ * Legacy COD order placement body (disabled).
+ */
+async function _legacyDisabledCodFlow(
   actor: AuthenticatedPaymentActor,
   rawInput: PlaceOrderInput,
   rateLimitIdentifier?: string
@@ -800,7 +815,7 @@ export async function createRazorpayOrderService(
       };
     }
 
-    const db = await getPrivilegedOrderClient();
+    let db: any = await getPrivilegedOrderClient();
     const baseInsert = {
       user_id: actor.userId,
       order_number: orderNumber,
@@ -833,15 +848,38 @@ export async function createRazorpayOrderService(
       .select("id, order_number")
       .single();
 
+    if (
+      insertRes.error &&
+      String(insertRes.error.message || "").toLowerCase().includes("invalid api key")
+    ) {
+      console.warn(
+        "[createRazorpayOrderService] Service key rejected (Invalid API key); falling back to authenticated session client."
+      );
+      db = await createClient();
+      insertRes = await db
+        .from("orders")
+        .insert(hardenedInsert)
+        .select("id, order_number")
+        .single();
+    }
+
     if (insertRes.error && isMissingSchemaColumnError(insertRes.error)) {
       insertRes = await db.from("orders").insert(baseInsert).select("id, order_number").single();
     }
 
     if (insertRes.error || !insertRes.data) {
+      console.error("[createRazorpayOrderService] orders insert failed:", {
+        code: insertRes.error?.code,
+        message: insertRes.error?.message,
+        details: insertRes.error?.details,
+        hint: insertRes.error?.hint,
+      });
       return {
         ok: false,
         status: 500,
-        error: formatSafeError(insertRes.error, "Failed to initialize Razorpay order."),
+        error: insertRes.error?.message
+          ? `Order initialization failed: ${insertRes.error.message}${insertRes.error.code ? ` (${insertRes.error.code})` : ""}`
+          : "Failed to initialize Razorpay order.",
       };
     }
 
@@ -856,10 +894,33 @@ export async function createRazorpayOrderService(
       subtotal: it.subtotal,
     }));
 
-    const { error: itemsErr } = await db.from("order_items").insert(orderItemRows);
+    let { error: itemsErr } = await db.from("order_items").insert(orderItemRows);
+    if (itemsErr && isMissingSchemaColumnError(itemsErr)) {
+      const legacyRows = cart.items.map((it) => ({
+        order_id: insertRes.data.id,
+        product_id: it.product_id,
+        product_name: it.product.name,
+        unit_price: it.unit_price,
+        quantity: it.quantity,
+        subtotal: it.subtotal,
+      }));
+      const retryItems = await db.from("order_items").insert(legacyRows);
+      itemsErr = retryItems.error;
+    }
+
     if (itemsErr) {
+      console.error("[createRazorpayOrderService] order_items insert failed:", {
+        code: itemsErr.code,
+        message: itemsErr.message,
+        details: itemsErr.details,
+        hint: itemsErr.hint,
+      });
       await db.from("orders").delete().eq("id", insertRes.data.id);
-      return { ok: false, status: 500, error: "Failed to record order items." };
+      return {
+        ok: false,
+        status: 500,
+        error: `Failed to record order items: ${itemsErr.message}${itemsErr.code ? ` (${itemsErr.code})` : ""}`,
+      };
     }
 
     return {
@@ -882,12 +943,24 @@ export async function createRazorpayOrderService(
         },
       },
     };
-  } catch (err) {
-    console.error("[createRazorpayOrderService] Error:", err);
+  } catch (err: any) {
+    console.error("[createRazorpayOrderService] Error:", {
+      name: err?.name,
+      message: err?.message,
+      code: err?.code,
+      statusCode: err?.statusCode,
+      details: err?.details,
+      hint: err?.hint,
+      description: err?.error?.description,
+    });
+    const detailMessage =
+      err?.error?.description ||
+      err?.message ||
+      "Failed to create online payment session.";
     return {
       ok: false,
-      status: 500,
-      error: formatSafeError(err, "Failed to create online payment session."),
+      status: err?.statusCode || 500,
+      error: detailMessage,
     };
   }
 }

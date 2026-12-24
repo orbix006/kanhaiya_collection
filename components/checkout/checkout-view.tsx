@@ -23,7 +23,6 @@ import type { CartSummary } from "@/lib/data/cart";
 import type { AddressItem } from "@/components/account/address-manager";
 import type { AddressSnapshot } from "@/lib/data/order-types";
 import {
-  placeCodOrderAction,
   recordFailedRazorpayPaymentAction,
 } from "@/app/(public)/checkout/actions";
 import { addAddressAction } from "@/app/(public)/account/actions";
@@ -194,8 +193,8 @@ export function CheckoutView({
     country: "India",
   });
 
-  // Payment method: "cod" | "razorpay"
-  const [paymentMethod, setPaymentMethod] = useState<"cod" | "razorpay">("razorpay");
+  // Online Payment (Razorpay) is the sole supported payment method
+  const paymentMethod = "razorpay" as const;
 
   const PENDING_ORDER_STORAGE_KEY = "kc_pending_rzp_order_id";
 
@@ -239,9 +238,6 @@ export function CheckoutView({
             }
             if (draft.billingAddress && typeof draft.billingAddress === "object") {
               setBillingAddress((prev) => ({ ...prev, ...draft.billingAddress }));
-            }
-            if (draft.paymentMethod === "cod" || draft.paymentMethod === "razorpay") {
-              setPaymentMethod(draft.paymentMethod);
             }
           }
         }
@@ -540,34 +536,6 @@ export function CheckoutView({
     }
 
     const appliedCouponCode = cart.applied_coupon?.code || null;
-
-    if (paymentMethod === "cod") {
-      paymentLockRef.current = true;
-      startTransition(async () => {
-        try {
-          const res = await placeCodOrderAction({
-            shippingAddress: validatedShipping,
-            billingAddress: validatedBilling,
-            useSameBilling,
-            couponCode: appliedCouponCode,
-            idempotencyKey: getCheckoutIdempotencyKey(),
-          });
-
-          if (res?.error) {
-            setErrorMessage(res.error);
-          } else if (res?.success) {
-            clearPersistedCheckoutDraft();
-            dispatchCartEvent(0);
-            router.push(`/account/orders/${res.orderId}?confirmed=true`);
-          }
-        } catch {
-          setErrorMessage("Unable to place your order right now. Please try again.");
-        } finally {
-          paymentLockRef.current = false;
-        }
-      });
-      return;
-    }
 
     // Hardened Razorpay Online Payment Flow
     paymentLockRef.current = true;
@@ -1203,82 +1171,30 @@ export function CheckoutView({
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-black">
                 2
               </span>
-              <span>Select Payment Method</span>
+              <span>Payment Method</span>
             </h2>
 
-            <div className="space-y-3">
-              {/* Razorpay Online Payment Option */}
-              <div
-                onClick={() => setPaymentMethod("razorpay")}
-                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                  paymentMethod === "razorpay"
-                    ? "border-primary bg-primary/5 ring-1 ring-primary shadow-xs"
-                    : "border-border hover:border-border/80 bg-background"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    <div
-                      className={`mt-1 h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
-                        paymentMethod === "razorpay" ? "border-primary bg-primary" : "border-muted-foreground"
-                      }`}
-                    >
-                      {paymentMethod === "razorpay" && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
-                    </div>
-                    <div>
-                      <div className="flex items-center flex-wrap gap-2">
-                        <span className="font-bold text-sm text-foreground">
-                          Online Payment (UPI, Cards &amp; Netbanking)
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Pay using UPI (Google Pay, PhonePe, Paytm), Credit/Debit Cards, Netbanking, or Wallets.
-                      </p>
-                    </div>
+            <div className="p-4 rounded-2xl border border-primary bg-primary/5 ring-1 ring-primary shadow-xs">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="mt-1 h-4 w-4 rounded-full border border-primary bg-primary flex items-center justify-center shrink-0">
+                    <div className="h-1.5 w-1.5 rounded-full bg-white" />
                   </div>
-                  <CreditCard className="h-5 w-5 text-primary shrink-0" />
-                </div>
-              </div>
-
-              {/* Cash on Delivery (COD) Option */}
-              <div
-                onClick={() => setPaymentMethod("cod")}
-                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                  paymentMethod === "cod"
-                    ? "border-primary bg-primary/5 ring-1 ring-primary shadow-xs"
-                    : "border-border hover:border-border/80 bg-background"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    <div
-                      className={`mt-1 h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
-                        paymentMethod === "cod" ? "border-primary bg-primary" : "border-muted-foreground"
-                      }`}
-                    >
-                      {paymentMethod === "cod" && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
+                  <div>
+                    <div className="flex items-center flex-wrap gap-2">
+                      <span className="font-bold text-sm text-foreground">
+                        Online Payment (UPI, Cards &amp; Netbanking)
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                        Instant Confirmation
+                      </span>
                     </div>
-                    <div>
-                      <div className="flex items-center flex-wrap gap-2">
-                        <span className="font-bold text-sm text-foreground">
-                          Cash on Delivery (COD)
-                        </span>
-                        {Number((rawOffersConfig as OffersConfig).codFee || 0) > 0 && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
-                            +₹{Number((rawOffersConfig as OffersConfig).codFee)} COD Fee
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Pay in cash upon doorstep delivery. Order status remains pending until delivered.
-                        {Number((rawOffersConfig as OffersConfig).codFee || 0) > 0
-                          ? ` A nominal ₹${Number((rawOffersConfig as OffersConfig).codFee)} COD handling charge applies (waived on prepaid orders).`
-                          : ""}
-                      </p>
-                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Pay securely using UPI (Google Pay, PhonePe, Paytm), Credit/Debit Cards, Netbanking, or Wallets.
+                    </p>
                   </div>
-                  <Banknote className="h-5 w-5 text-primary shrink-0" />
                 </div>
+                <CreditCard className="h-5 w-5 text-primary shrink-0" />
               </div>
             </div>
           </div>
@@ -1375,15 +1291,6 @@ export function CheckoutView({
                 </span>
               </div>
 
-              {paymentMethod === "cod" && activePricing.codFee > 0 && (
-                <div className="flex justify-between text-muted-foreground">
-                  <span>COD Handling Fee</span>
-                  <span className="font-semibold text-foreground">
-                    ₹{activePricing.codFee.toLocaleString("en-IN")}
-                  </span>
-                </div>
-              )}
-
               <div className="flex justify-between text-muted-foreground">
                 <span>Taxes & Duties</span>
                 <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
@@ -1410,12 +1317,6 @@ export function CheckoutView({
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>{isPaymentBusy ? "Completing Secure Payment..." : "Processing Order..."}</span>
-                </>
-              ) : paymentMethod === "cod" ? (
-                <>
-                  <span className="hidden min-[400px]:inline">Place Cash on Delivery Order</span>
-                  <span className="min-[400px]:hidden">Place COD Order</span>
-                  <ChevronRight className="h-4 w-4" />
                 </>
               ) : (
                 <>
