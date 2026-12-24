@@ -377,13 +377,13 @@ html {
   background: linear-gradient(
     115deg,
     transparent 0%,
-    rgba(22, 121, 111, 0.35) 35%,
-    rgba(212, 155, 56, 0.45) 50%,
-    rgba(18, 52, 86, 0.3) 65%,
+    rgba(31, 157, 139, 0.48) 34%,
+    rgba(229, 182, 84, 0.58) 50%,
+    rgba(20, 93, 160, 0.42) 66%,
     transparent 100%
   );
   transform: translate3d(-120%, 0, 0);
-  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 1400ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -391,13 +391,40 @@ html {
   transform: translate3d(120%, 0, 0);
 }
 
+@keyframes morpankh-sway {
+  0%,
+  100% {
+    transform: translateY(-50%) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-50%) rotate(3deg);
+  }
+}
+
+.morpankh-eye {
+  opacity: 0;
+  transform: translateY(-50%) translateX(-8px) rotate(-10deg) scale(0.88);
+  transition:
+    opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 900ms ease;
+  will-change: transform, opacity;
+}
+
+.group\/morpankh:hover:not(:disabled) .morpankh-eye {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0) rotate(0deg) scale(1);
+  filter: drop-shadow(0 0 6px rgba(212, 155, 56, 0.65));
+  animation: morpankh-sway 2.8s ease-in-out 900ms infinite;
+}
+
 @keyframes morpankh-ripple-burst {
   0% {
     transform: translate(-50%, -50%) scale(0);
-    opacity: 0.75;
+    opacity: 0.85;
   }
   100% {
-    transform: translate(-50%, -50%) scale(2.8);
+    transform: translate(-50%, -50%) scale(3);
     opacity: 0;
   }
 }
@@ -405,12 +432,12 @@ html {
 .morpankh-ripple {
   background: radial-gradient(
     circle,
-    rgba(212, 155, 56, 0.55) 0%,
-    rgba(22, 121, 111, 0.35) 45%,
-    rgba(18, 52, 86, 0.2) 70%,
+    rgba(229, 182, 84, 0.62) 0%,
+    rgba(31, 157, 139, 0.42) 45%,
+    rgba(20, 93, 160, 0.25) 72%,
     transparent 100%
   );
-  animation: morpankh-ripple-burst 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: morpankh-ripple-burst 950ms ease-out forwards;
 }
 
 @keyframes morpankh-spark-fly {
@@ -419,13 +446,13 @@ html {
     opacity: 0.95;
   }
   100% {
-    transform: translate3d(var(--spark-x, 14px), var(--spark-y, -18px), 0) scale(0.35) rotate(35deg);
+    transform: translate3d(var(--spark-x, 16px), var(--spark-y, -20px), 0) scale(0.3) rotate(40deg);
     opacity: 0;
   }
 }
 
 .morpankh-spark {
-  animation: morpankh-spark-fly 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: morpankh-spark-fly 950ms ease-out forwards;
 }
 
 .luxury-stagger-item {
