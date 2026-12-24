@@ -16,6 +16,7 @@ export function CartDrawer() {
     isDrawerLoading,
     incrementItem,
     decrementItem,
+    removeItem,
     isBusy,
   } = useCart();
 
@@ -211,7 +212,7 @@ export function CartDrawer() {
                         type="button"
                         disabled={busy}
                         onClick={() =>
-                          void decrementItem(item.product_id, name, item.variant_id)
+                          void removeItem(item.product_id, name, item.variant_id)
                         }
                         aria-label={`Remove ${name}`}
                         className="p-1 text-[#261A14] hover:text-red-600 transition-colors shrink-0 cursor-pointer disabled:opacity-40"

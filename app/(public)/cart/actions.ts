@@ -546,8 +546,8 @@ export async function addManyToCartAction(
 export async function updateCartQuantityAction(input: UpdateQuantityInput) {
   const { cartItemId, quantity } = input;
 
-  if (!Number.isFinite(quantity) || quantity < 1) {
-    return { error: "Quantity must be at least 1." };
+  if (!Number.isFinite(quantity) || quantity <= 0) {
+    return removeCartItemAction(cartItemId);
   }
 
   const supabase = await createClient();
@@ -817,6 +817,7 @@ export async function removeCartItemAction(cartItemId: string) {
     }
 
     if (deleteError) {
+      console.error("[removeCartItemAction] Supabase delete error:", deleteError);
       return { error: deleteError.message };
     }
 

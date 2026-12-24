@@ -102,6 +102,11 @@ interface CartContextType {
     productName?: string,
     variantId?: string | null
   ) => Promise<boolean>;
+  removeItem: (
+    productId: string,
+    productName?: string,
+    variantId?: string | null
+  ) => Promise<boolean>;
   isBusy: (productId: string, variantId?: string | null) => boolean;
   refreshCart: () => Promise<void>;
 }
@@ -645,6 +650,30 @@ export function CartProvider({
     [applyOptimisticDetailsForProduct, scheduleQuantitySync]
   );
 
+  const removeItem = useCallback(
+    async (
+      productId: string,
+      productName?: string,
+      variantId?: string | null
+    ): Promise<boolean> => {
+      const itemKey = makeCartKey(productId, variantId);
+      const currentQty = itemsMapRef.current[itemKey] || 0;
+      if (currentQty <= 0) return false;
+
+      const optimistic = { ...itemsMapRef.current };
+      delete optimistic[itemKey];
+      itemsMapRef.current = optimistic;
+      setItemsMap(optimistic);
+      setCartCount((prev) => Math.max(0, prev - currentQty));
+      applyOptimisticDetailsForProduct(itemKey, 0);
+
+      showToast("info", "Item removed from cart", productName);
+      scheduleQuantitySync(itemKey, 0, productName, true);
+      return true;
+    },
+    [applyOptimisticDetailsForProduct, scheduleQuantitySync]
+  );
+
   const openQuickAdd = useCallback((product: QuickAddProductInput) => {
     setQuickAddProduct(product);
   }, []);
@@ -673,6 +702,7 @@ export function CartProvider({
         incrementItem,
         addMultipleItems,
         decrementItem,
+        removeItem,
         isBusy,
         refreshCart,
       }}
@@ -713,6 +743,7 @@ export function useCart(): CartContextType {
       incrementItem: async () => false,
       addMultipleItems: async () => ({ addedCount: 0, skippedNames: [] }),
       decrementItem: async () => false,
+      removeItem: async () => false,
       isBusy: () => false,
       refreshCart: async () => {},
     };
