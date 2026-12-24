@@ -312,7 +312,9 @@ export function ProductPurchasePanel({
       (v) => !(Boolean(v.in_stock ?? v.stock_quantity > 0) && Number(v.price ?? 0) > 0)
     );
 
-  const isInStock = selectedVariant
+  const isInStock = isCustomSizeSelected
+    ? customSizeAvailable
+    : selectedVariant
     ? Boolean(selectedVariant.in_stock ?? selectedVariant.stock_quantity > 0) &&
       Number(selectedVariant.price ?? 0) > 0
     : hasVariants
@@ -441,7 +443,7 @@ export function ProductPurchasePanel({
     try {
       const res = await addToCartAction({
         productId: product.id,
-        variantId: isCustomSizeSelected ? null : selectedVariant?.id || null,
+        variantId: selectedVariant?.id || null,
         quantity,
         customSizeNote: isCustomSizeSelected
           ? `Custom Size: ${customSizeMeasurement.trim()}`
@@ -483,7 +485,7 @@ export function ProductPurchasePanel({
     try {
       const res = await addToCartAction({
         productId: product.id,
-        variantId: isCustomSizeSelected ? null : selectedVariant?.id || null,
+        variantId: selectedVariant?.id || null,
         quantity,
         customSizeNote: isCustomSizeSelected
           ? `Custom Size: ${customSizeMeasurement.trim()}`
@@ -628,12 +630,9 @@ export function ProductPurchasePanel({
 
         {/* Active Price & Binary Stock Status */}
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 pb-4 border-b border-[#E6D8C0]">
-          {isCustomSizeSelected ? (
-            <span className="text-lg sm:text-xl font-semibold tracking-tight text-[#2C1810] font-sans">
-              Starting from {formattedPrice}{" "}
-              <span className="text-xs sm:text-sm font-medium text-[#9E2A47]">
-                · Final quote on WhatsApp
-              </span>
+          {isCustomSizeSelected && customSizeAvailable && activeBasePrice > 0 ? (
+            <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#2C1810] font-sans">
+              {formattedPrice}
             </span>
           ) : isOutOfStock || activeBasePrice <= 0 ? (
             <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#B91C1C] font-sans">
@@ -861,16 +860,22 @@ export function ProductPurchasePanel({
                     aria-pressed={isCustomSizeSelected}
                     onClick={() => {
                       setIsCustomSizeSelected(true);
-                      setSelectedVariant(null);
+                      setSelectedVariant(customSizeAvailable ? customSizeVariant : null);
                       setErrorMessage(null);
                     }}
                     className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer inline-flex items-center gap-1.5 ${
                       isCustomSizeSelected
-                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
-                        : "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
+                        ? customSizeAvailable
+                          ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
+                          : "bg-[#2C1810]/80 text-[#FAF4E8] border-[#2C1810] shadow-sm"
+                        : customSizeAvailable
+                        ? "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
+                        : "bg-[#E6D8C0]/70 text-[#261A14] border-[#E6D8C0] opacity-65 hover:opacity-90"
                     }`}
                   >
-                    <span>Custom Size</span>
+                    <span className={!customSizeAvailable ? "line-through" : undefined}>
+                      Custom Size
+                    </span>
                     {customSizeAvailable && customSizeVariant?.price ? (
                       <span
                         className={`text-[11px] font-semibold tabular-nums ${
@@ -879,7 +884,15 @@ export function ProductPurchasePanel({
                       >
                         · ₹{Number(customSizeVariant.price).toLocaleString("en-IN")}
                       </span>
-                    ) : null}
+                    ) : (
+                      <span
+                        className={`text-[10px] font-medium ${
+                          isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#9E2A47]"
+                        }`}
+                      >
+                        · Out of Stock
+                      </span>
+                    )}
                   </button>
                 )}
               </div>
@@ -927,16 +940,40 @@ export function ProductPurchasePanel({
                     type="button"
                     aria-pressed={isCustomSizeSelected}
                     onClick={() => {
-                      setIsCustomSizeSelected((prev) => !prev);
+                      setIsCustomSizeSelected(true);
+                      setSelectedVariant(customSizeAvailable ? customSizeVariant : null);
                       setErrorMessage(null);
                     }}
-                    className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer ${
+                    className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer inline-flex items-center gap-1.5 ${
                       isCustomSizeSelected
-                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
-                        : "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
+                        ? customSizeAvailable
+                          ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
+                          : "bg-[#2C1810]/80 text-[#FAF4E8] border-[#2C1810] shadow-sm"
+                        : customSizeAvailable
+                        ? "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
+                        : "bg-[#E6D8C0]/70 text-[#261A14] border-[#E6D8C0] opacity-65 hover:opacity-90"
                     }`}
                   >
-                    Custom Size
+                    <span className={!customSizeAvailable ? "line-through" : undefined}>
+                      Custom Size
+                    </span>
+                    {customSizeAvailable && customSizeVariant?.price ? (
+                      <span
+                        className={`text-[11px] font-semibold tabular-nums ${
+                          isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#261A14]"
+                        }`}
+                      >
+                        · ₹{Number(customSizeVariant.price).toLocaleString("en-IN")}
+                      </span>
+                    ) : (
+                      <span
+                        className={`text-[10px] font-medium ${
+                          isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#9E2A47]"
+                        }`}
+                      >
+                        · Out of Stock
+                      </span>
+                    )}
                   </button>
                 )}
               </div>
