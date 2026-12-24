@@ -185,19 +185,36 @@ export default async function AdminProductsPage() {
             msg.includes("relationship")
           ) {
             const fallbackClient = isSupabaseServiceConfigured() ? queryClient : supabase;
-            const retryNoVariants = await (fallbackClient as any)
+            // First try keeping variants:product_variants in case only sub_subcategory_id is missing (42703)
+            const retryWithVariants = await (fallbackClient as any)
               .from("products")
               .select(`
                 id, name, slug, description, category_id, subcategory_id,
                 sku, batch_no, hsn_code, price, stock, low_stock_threshold, is_active, created_at,
                 category:categories!products_category_id_fkey(id, name, slug, parent_id),
-                images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
+                images:product_images(id, product_id, url, storage_path, sort_order, is_primary),
+                variants:product_variants(id, product_id, variant_name, sku, attributes, price, compare_at_price, stock_quantity, image_url, is_active)
               `)
               .order("created_at", { ascending: false });
-            dbProducts = retryNoVariants.data;
-            prodError = retryNoVariants.error;
-            if (prodError) {
-              console.error("[AdminProductsPage] Fallback products query error:", prodError);
+
+            if (!retryWithVariants.error) {
+              dbProducts = retryWithVariants.data;
+              prodError = null;
+            } else {
+              const retryNoVariants = await (fallbackClient as any)
+                .from("products")
+                .select(`
+                  id, name, slug, description, category_id, subcategory_id,
+                  sku, batch_no, hsn_code, price, stock, low_stock_threshold, is_active, created_at,
+                  category:categories!products_category_id_fkey(id, name, slug, parent_id),
+                  images:product_images(id, product_id, url, storage_path, sort_order, is_primary)
+                `)
+                .order("created_at", { ascending: false });
+              dbProducts = retryNoVariants.data;
+              prodError = retryNoVariants.error;
+              if (prodError) {
+                console.error("[AdminProductsPage] Fallback products query error:", prodError);
+              }
             }
           }
         }

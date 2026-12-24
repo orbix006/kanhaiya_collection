@@ -142,119 +142,114 @@ async function syncProductVariants(
     Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim()));
 
   try {
-    if (sanitizedVariants.length === 0) {
-      if (isExistingProduct) {
-        await writeClient
-          .from("product_variants")
-          .delete()
-          .eq("product_id", targetProductId);
+    const isTableMissingErr = (err: any) => {
+      const code = String(err?.code || "");
+      const msg = String(err?.message || "").toLowerCase();
+      return (
+        code === "PGRST205" ||
+        code === "42P01" ||
+        (msg.includes("product_variants") &&
+          (msg.includes("does not exist") || msg.includes("schema cache")))
+      );
+    };
+
+    if (isExistingProduct) {
+      const { error: deleteErr } = await writeClient
+        .from("product_variants")
+        .delete()
+        .eq("product_id", targetProductId);
+
+      if (deleteErr) {
+        if (isTableMissingErr(deleteErr)) {
+          if (sanitizedVariants.length > 0) {
+            throw new Error(
+              `Failed saving size variants: public.product_variants table does not exist in Supabase yet. Run supabase/migrations/add_product_variants_and_chitrapatt.sql in your Supabase SQL Editor. (${deleteErr.code || "PGRST205"})`
+            );
+          }
+          return [];
+        }
+        throw new Error(
+          `Failed deleting existing size variants: ${deleteErr.message}${deleteErr.code ? ` (${deleteErr.code})` : ""}`
+        );
       }
+    }
+
+    if (sanitizedVariants.length === 0) {
       return [];
     }
 
-    const keepVariantIds = sanitizedVariants
-      .map((v) => v.id)
-      .filter((id): id is string => isUuid(id));
+    const buildRows = (rows: typeof sanitizedVariants, includeSortOrder: boolean) =>
+      rows.map((v, idx) => ({
+        product_id: targetProductId,
+        variant_name: v.variant_name,
+        sku: v.sku,
+        price: v.price,
+        compare_at_price: v.compare_at_price,
+        stock_quantity: v.stock_quantity,
+        ...(includeSortOrder ? { sort_order: idx } : {}),
+        image_url: v.image_url,
+        is_active: v.is_active,
+        attributes: v.attributes,
+      }));
 
-    if (isExistingProduct) {
-      const { error: deleteErr } =
-        keepVariantIds.length > 0
-          ? await writeClient
-              .from("product_variants")
-              .delete()
-              .eq("product_id", targetProductId)
-              .not("id", "in", `(${keepVariantIds.join(",")})`)
-          : await writeClient
-              .from("product_variants")
-              .delete()
-              .eq("product_id", targetProductId);
+    let includeSortOrder = true;
+    let { error: insertErr } = await writeClient
+      .from("product_variants")
+      .insert(buildRows(sanitizedVariants, includeSortOrder));
 
-      if (deleteErr) {
-        const code = String(deleteErr.code || "");
-        const msg = String(deleteErr.message || "");
-        const isTableMissing =
-          code === "PGRST205" ||
-          code === "42P01" ||
-          (msg.toLowerCase().includes("product_variants") &&
-            (msg.toLowerCase().includes("does not exist") ||
-              msg.toLowerCase().includes("schema cache")));
-        if (!isTableMissing) {
-          throw new Error(
-            `Failed deleting removed size variants: ${msg}${code ? ` (${code})` : ""}`
-          );
-        }
-      }
+    // Fallback if sort_order column is missing (42703)
+    if (insertErr && String(insertErr.code || "") === "42703") {
+      includeSortOrder = false;
+      const retry = await writeClient
+        .from("product_variants")
+        .insert(buildRows(sanitizedVariants, false));
+      insertErr = retry.error;
     }
 
-    const variantsToUpdate = sanitizedVariants.filter((v) => isUuid(v.id));
-    const variantsToInsert = sanitizedVariants.filter((v) => !isUuid(v.id));
-
-    const writeResults = await Promise.all([
-      ...variantsToUpdate.map((v) =>
-        writeClient
+    // Fallback if a DB check constraint (23514) requires price > 0: insert only priced rows
+    if (insertErr && String(insertErr.code || "") === "23514") {
+      const pricedOnly = sanitizedVariants.filter((v) => Number(v.price) > 0);
+      if (pricedOnly.length > 0) {
+        const retryPriced = await writeClient
           .from("product_variants")
-          .update({
-            variant_name: v.variant_name,
-            sku: v.sku,
-            price: v.price,
-            compare_at_price: v.compare_at_price,
-            stock_quantity: v.stock_quantity,
-            image_url: v.image_url,
-            is_active: v.is_active,
-            attributes: v.attributes,
-          })
-          .eq("id", v.id)
-      ),
-      variantsToInsert.length > 0
-        ? writeClient.from("product_variants").insert(
-            variantsToInsert.map((v) => ({
-              product_id: targetProductId,
-              variant_name: v.variant_name,
-              sku: v.sku,
-              price: v.price,
-              compare_at_price: v.compare_at_price,
-              stock_quantity: v.stock_quantity,
-              image_url: v.image_url,
-              is_active: v.is_active,
-              attributes: v.attributes,
-            }))
-          )
-        : Promise.resolve({ error: null }),
-    ]);
-
-    const firstWriteErr = writeResults.find((r: any) => r?.error)?.error;
-    if (firstWriteErr) {
-      const code = String(firstWriteErr.code || "");
-      const msg = String(firstWriteErr.message || "");
-      const isTableMissing =
-        code === "PGRST205" ||
-        code === "42P01" ||
-        (msg.toLowerCase().includes("product_variants") &&
-          (msg.toLowerCase().includes("does not exist") ||
-            msg.toLowerCase().includes("schema cache")));
-      if (isTableMissing) {
-        if (sanitizedVariants.length > 0) {
-          throw new Error(
-            "Failed saving size variants: public.product_variants table does not exist in Supabase yet. Run supabase/migrations/add_product_variants_and_chitrapatt.sql in your Supabase SQL Editor."
-          );
-        }
-      } else {
-        throw new Error(`Failed saving size variants: ${msg}${code ? ` (${code})` : ""}`);
+          .insert(buildRows(pricedOnly, includeSortOrder));
+        insertErr = retryPriced.error;
       }
     }
 
-    const { data: latestVariants } = await writeClient
+    if (insertErr) {
+      if (isTableMissingErr(insertErr)) {
+        throw new Error(
+          `Failed saving size variants: public.product_variants table does not exist in Supabase yet. Run supabase/migrations/add_product_variants_and_chitrapatt.sql in your Supabase SQL Editor. (${insertErr.code || "PGRST205"})`
+        );
+      }
+      throw new Error(
+        `Failed saving size variants: ${insertErr.message}${insertErr.code ? ` (${insertErr.code})` : ""}`
+      );
+    }
+
+    let { data: latestVariants, error: fetchErr } = await writeClient
       .from("product_variants")
       .select("*")
-      .eq("product_id", targetProductId);
+      .eq("product_id", targetProductId)
+      .order("sort_order", { ascending: true });
+
+    if (fetchErr && String(fetchErr.code || "") === "42703") {
+      const retryFetch = await writeClient
+        .from("product_variants")
+        .select("*")
+        .eq("product_id", targetProductId);
+      latestVariants = retryFetch.data;
+    }
 
     return Array.isArray(latestVariants) ? latestVariants : sanitizedVariants;
   } catch (variantErr: any) {
-    if (variantErr instanceof Error && variantErr.message.startsWith("Failed saving size variants:")) {
+    if (variantErr instanceof Error && variantErr.message.startsWith("Failed ")) {
       throw variantErr;
     }
-    console.warn("[saveProductAction] product_variants table omitted or error:", variantErr);
-    return sanitizedVariants;
+    throw new Error(
+      `Failed saving size variants: ${variantErr?.message || "Unexpected database error"}`
+    );
   }
 }
 

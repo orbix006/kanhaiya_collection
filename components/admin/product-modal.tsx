@@ -575,27 +575,7 @@ export function ProductModal({
       variants: variantsToSave,
     };
 
-    const primaryPreviewUrl =
-      imagesToSave.find((img) => img.is_primary)?.image_url ||
-      imagesToSave[0]?.image_url ||
-      "";
-
-    // Instant optimistic edit mode: update table row immediately (<5ms) and sync Supabase in background with rollback
-    if (product?.id && onOptimisticEdit) {
-      const optimisticProduct = {
-        ...product,
-        ...payload,
-        id: product.id,
-        image_url: primaryPreviewUrl,
-        images: imagesToSave,
-      };
-      submittingRef.current = false;
-      setIsSubmitting(false);
-      onClose();
-      void onOptimisticEdit(optimisticProduct, payload);
-      return;
-    }
-
+    // Save directly via server action so any DB/variant errors stay visible inside the modal
     try {
       // 1. Call server action for Supabase persistence first
       const serverRes = await saveProductAction(payload);
@@ -625,6 +605,9 @@ export function ProductModal({
         ),
         image_url: primaryUrl,
         images: (rawProduct as any).images?.length ? (rawProduct as any).images : imagesToSave,
+        variants: Array.isArray((rawProduct as any).variants)
+          ? (rawProduct as any).variants
+          : variantsToSave,
       };
 
       onSuccess(persistedProduct);
