@@ -12,9 +12,12 @@ import {
   Sparkles,
   CheckCircle2,
   RefreshCw,
+  Upload,
 } from "lucide-react";
 
 import { ImageUploader, type UploadedImageItem } from "@/components/ui/image-uploader";
+import { uploadAdminImageAction } from "@/app/(admin)/admin/actions/upload";
+import { optimizeImageForUpload } from "@/lib/utils/image-optimizer";
 import {
   generateSlug,
   getDescendantCategoryIds,
@@ -211,6 +214,7 @@ export function ProductModal({
     Array<{ name: string; image_url: string }>
   >([]);
   const [newColorName, setNewColorName] = useState("");
+  const [uploadingColorName, setUploadingColorName] = useState<string | null>(null);
 
   // 3. Category, 4. Subcategory & 5. Sub-subcategory (3 levels)
   const [categoryId, setCategoryId] = useState<string>("");
@@ -843,54 +847,184 @@ export function ProductModal({
                 </div>
 
                 {productColors.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {productColors.map((col, cIdx) => (
-                      <div
-                        key={col.name}
-                        className="flex items-center gap-2 rounded-xl border border-border/70 bg-background p-2"
-                      >
-                        <span className="text-xs font-semibold text-foreground min-w-[70px] truncate">
-                          {col.name}
-                        </span>
-                        <select
-                          value={col.image_url}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setProductColors((prev) =>
-                              prev.map((item, idx) =>
-                                idx === cIdx ? { ...item, image_url: val } : item
-                              )
-                            );
-                          }}
-                          className="h-8 flex-1 rounded-lg border border-border bg-card px-2 text-[11px] text-foreground"
+                  <div className="grid grid-cols-1 gap-3">
+                    {productColors.map((col, cIdx) => {
+                      const assignedPhotos = uploadedImages.filter(
+                        (img) =>
+                          img.color_name?.trim().toLowerCase() ===
+                          col.name.trim().toLowerCase()
+                      );
+                      const isUploadingThisColor = uploadingColorName === col.name;
+
+                      return (
+                        <div
+                          key={col.name}
+                          className="rounded-xl border border-border/70 bg-background p-3 space-y-2.5"
                         >
-                          <option value="">-- Cover photo --</option>
-                          {uploadedImages.map((img, iIdx) => (
-                            <option key={`${img.url}-${iIdx}`} value={img.url}>
-                              Photo #{iIdx + 1}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setProductColors((prev) =>
-                              prev.filter((_, idx) => idx !== cIdx)
-                            );
-                            setUploadedImages((prev) =>
-                              prev.map((img) =>
-                                img.color_name?.toLowerCase() === col.name.toLowerCase()
-                                  ? { ...img, color_name: null }
-                                  : img
-                              )
-                            );
-                          }}
-                          className="h-8 px-2 rounded-lg text-[11px] text-destructive hover:bg-destructive/10 cursor-pointer"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ))}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-bold text-foreground min-w-[75px]">
+                              {col.name}
+                            </span>
+
+                            <select
+                              value={col.image_url}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setProductColors((prev) =>
+                                  prev.map((item, idx) =>
+                                    idx === cIdx ? { ...item, image_url: val } : item
+                                  )
+                                );
+                                // Automatically tag selected cover photo to this colour if it was untagged ("All Colours")
+                                if (val) {
+                                  setUploadedImages((prev) =>
+                                    prev.map((img) =>
+                                      img.url === val && !img.color_name
+                                        ? { ...img, color_name: col.name }
+                                        : img
+                                    )
+                                  );
+                                }
+                              }}
+                              className="h-8 flex-1 min-w-[130px] rounded-lg border border-border bg-card px-2 text-[11px] text-foreground"
+                            >
+                              <option value="">-- Cover photo --</option>
+                              {uploadedImages.map((img, iIdx) => (
+                                <option key={`${img.url}-${iIdx}`} value={img.url}>
+                                  Photo #{iIdx + 1}
+                                  {img.color_name ? ` (${img.color_name})` : ""}
+                                </option>
+                              ))}
+                            </select>
+
+                            <label className="h-8 px-2.5 rounded-lg border border-[#D49B38]/60 bg-[#FAF4E8] hover:bg-[#F3E5CC] text-[#2C1810] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+                              {isUploadingThisColor ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Upload className="h-3.5 w-3.5" />
+                              )}
+                              <span>
+                                {isUploadingThisColor
+                                  ? "Uploading..."
+                                  : `+ Upload Photos for ${col.name}`}
+                              </span>
+                              <input
+                                type="file"
+                                multiple
+                                accept="image/jpeg,image/png,image/webp,image/avif"
+                                disabled={Boolean(uploadingColorName)}
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const files = Array.from(e.target.files || []);
+                                  e.target.value = "";
+                                  if (files.length === 0) return;
+                                  setUploadingColorName(col.name);
+                                  setErrorMessage(null);
+                                  try {
+                                    const newlyAdded: UploadedImageItem[] = [];
+                                    for (const file of files) {
+                                      const optimized = await optimizeImageForUpload(file);
+                                      const fd = new FormData();
+                                      fd.append("file", optimized);
+                                      fd.append("bucket", "product-images");
+                                      fd.append("folderPath", "products");
+                                      const upRes = await uploadAdminImageAction(fd);
+                                      if (upRes?.error || !upRes?.url) {
+                                        setErrorMessage(
+                                          upRes?.error || `Failed to upload photo for ${col.name}.`
+                                        );
+                                        continue;
+                                      }
+                                      newlyAdded.push({
+                                        id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                                        url: upRes.url,
+                                        storage_path: upRes.storage_path || null,
+                                        alt_text: name || col.name,
+                                        is_primary: false,
+                                        color_name: col.name,
+                                      });
+                                    }
+                                    if (newlyAdded.length > 0) {
+                                      setUploadedImages((prev) => {
+                                        const next = [...prev, ...newlyAdded];
+                                        if (!next.some((i) => i.is_primary) && next.length > 0) {
+                                          next[0] = { ...next[0], is_primary: true };
+                                        }
+                                        return next;
+                                      });
+                                      if (!col.image_url) {
+                                        setProductColors((prev) =>
+                                          prev.map((item, idx) =>
+                                            idx === cIdx
+                                              ? { ...item, image_url: newlyAdded[0].url }
+                                              : item
+                                          )
+                                        );
+                                      }
+                                    }
+                                  } finally {
+                                    setUploadingColorName(null);
+                                  }
+                                }}
+                              />
+                            </label>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProductColors((prev) =>
+                                  prev.filter((_, idx) => idx !== cIdx)
+                                );
+                                setUploadedImages((prev) =>
+                                  prev.map((img) =>
+                                    img.color_name?.toLowerCase() === col.name.toLowerCase()
+                                      ? { ...img, color_name: null }
+                                      : img
+                                  )
+                                );
+                              }}
+                              className="h-8 px-2 rounded-lg text-[11px] text-destructive hover:bg-destructive/10 cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          </div>
+
+                          {assignedPhotos.length > 0 && (
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              {assignedPhotos.map((pImg, pIdx) => (
+                                <div
+                                  key={`${pImg.url}-${pIdx}`}
+                                  className="relative w-12 h-12 rounded-lg overflow-hidden border border-[#D49B38]/50 bg-card shrink-0"
+                                >
+                                  <img
+                                    src={pImg.url}
+                                    alt={`${col.name} ${pIdx + 1}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                  <button
+                                    type="button"
+                                    title="Unassign from this colour"
+                                    aria-label="Unassign from this colour"
+                                    onClick={() =>
+                                      setUploadedImages((prev) =>
+                                        prev.map((img) =>
+                                          img.url === pImg.url
+                                            ? { ...img, color_name: null }
+                                            : img
+                                        )
+                                      )
+                                    }
+                                    className="absolute top-0.5 right-0.5 h-4 w-4 rounded-full bg-black/70 text-white flex items-center justify-center text-[10px] hover:bg-black cursor-pointer"
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 

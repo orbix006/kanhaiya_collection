@@ -20,6 +20,8 @@ function revalidateProductStorefront(slug?: string) {
   revalidatePath("/shop");
   revalidatePath("/products");
   revalidatePath("/categories");
+  revalidatePath("/categories/[slug]", "page");
+  revalidatePath("/products/[slug]", "page");
   revalidatePath("/gifts");
   revalidatePath("/gift-items");
   revalidatePath("/festive-campaign");
@@ -431,6 +433,46 @@ export async function saveProductAction(payload: ProductSavePayload) {
     } else if (rpcResult) {
       const resProd = rpcResult.product || rpcResult;
       if (resProd?.id) {
+        // Persist product_colors and per-image color_name alongside RPC
+        const writeClient = dbClient;
+        if (Array.isArray(payload.product_colors)) {
+          const { error: colorUpdErr } = await (writeClient as any)
+            .from("products")
+            .update({ product_colors: payload.product_colors })
+            .eq("id", resProd.id);
+          if (
+            colorUpdErr &&
+            colorUpdErr.code !== "42703" &&
+            colorUpdErr.code !== "PGRST204" &&
+            !String(colorUpdErr.message || "").includes("product_colors")
+          ) {
+            return {
+              error: `Failed to save product colours: ${colorUpdErr.message}`,
+            };
+          }
+        }
+
+        if (sanitizedImages.length > 0) {
+          for (const img of sanitizedImages) {
+            const { error: imgColorErr } = await (writeClient as any)
+              .from("product_images")
+              .update({
+                color_name: img.color_name || null,
+                sort_order: img.display_order,
+              })
+              .eq("product_id", resProd.id)
+              .eq("url", img.image_url);
+            if (
+              imgColorErr &&
+              imgColorErr.code !== "42703" &&
+              imgColorErr.code !== "PGRST204" &&
+              !String(imgColorErr.message || "").includes("color_name")
+            ) {
+              console.warn("[saveProductAction] image color_name warning:", imgColorErr.message);
+            }
+          }
+        }
+
         const persistedVariants = await syncProductVariants(
           dbClient,
           resProd.id,
@@ -449,6 +491,7 @@ export async function saveProductAction(payload: ProductSavePayload) {
             sanitizedImages.find((i) => i.is_primary)?.image_url ||
             sanitizedImages[0]?.image_url ||
             null,
+          product_colors: payload.product_colors || [],
           images: sanitizedImages,
           variants: persistedVariants,
         };
