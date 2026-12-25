@@ -440,14 +440,9 @@ export async function saveProductAction(payload: ProductSavePayload) {
             .from("products")
             .update({ product_colors: payload.product_colors })
             .eq("id", resProd.id);
-          if (
-            colorUpdErr &&
-            colorUpdErr.code !== "42703" &&
-            colorUpdErr.code !== "PGRST204" &&
-            !String(colorUpdErr.message || "").includes("product_colors")
-          ) {
+          if (colorUpdErr) {
             return {
-              error: `Failed to save product colours: ${colorUpdErr.message}`,
+              error: `Failed to save product colours (${colorUpdErr.code || "DB"}): ${colorUpdErr.message}`,
             };
           }
         }
@@ -457,18 +452,15 @@ export async function saveProductAction(payload: ProductSavePayload) {
             const { error: imgColorErr } = await (writeClient as any)
               .from("product_images")
               .update({
-                color_name: img.color_name || null,
+                color_name: img.color_name?.trim() || null,
                 sort_order: img.display_order,
               })
               .eq("product_id", resProd.id)
               .eq("url", img.image_url);
-            if (
-              imgColorErr &&
-              imgColorErr.code !== "42703" &&
-              imgColorErr.code !== "PGRST204" &&
-              !String(imgColorErr.message || "").includes("color_name")
-            ) {
-              console.warn("[saveProductAction] image color_name warning:", imgColorErr.message);
+            if (imgColorErr) {
+              return {
+                error: `Failed to save photo colour tag (${imgColorErr.code || "DB"}): ${imgColorErr.message}`,
+              };
             }
           }
         }
@@ -669,43 +661,31 @@ export async function saveProductAction(payload: ProductSavePayload) {
         }
       }
 
-      try {
-        await Promise.all([
-          ...existingImgsToUpdate.map(async ({ id, record }) => {
-            let { error: imgErr } = await (writeClient as any)
-              .from("product_images")
-              .update(record)
-              .eq("id", id);
-            if (imgErr && String(imgErr.message || "").includes("color_name")) {
-              const { color_name: _omitted, ...safeRecord } = record;
-              const retryUpd = await (writeClient as any)
+      await Promise.all([
+        ...existingImgsToUpdate.map(async ({ id, record }) => {
+          const { error: imgErr } = await (writeClient as any)
+            .from("product_images")
+            .update(record)
+            .eq("id", id);
+          if (imgErr) {
+            throw new Error(
+              `Failed to update product image (${imgErr.code || "DB"}): ${imgErr.message}`
+            );
+          }
+        }),
+        newImgsToInsert.length > 0
+          ? (async () => {
+              const { error: insErr } = await (writeClient as any)
                 .from("product_images")
-                .update(safeRecord)
-                .eq("id", id);
-              imgErr = retryUpd.error;
-            }
-            if (imgErr) {
-              const { color_name: _omitted, ...safeRecord } = record;
-              await (writeClient as any).from("product_images").insert(safeRecord);
-            }
-          }),
-          newImgsToInsert.length > 0
-            ? (async () => {
-                const { error: insErr } = await (writeClient as any)
-                  .from("product_images")
-                  .insert(newImgsToInsert);
-                if (insErr && String(insErr.message || "").includes("color_name")) {
-                  const safeInserts = newImgsToInsert.map(
-                    ({ color_name: _omitted, ...rest }) => rest
-                  );
-                  await (writeClient as any).from("product_images").insert(safeInserts);
-                }
-              })()
-            : Promise.resolve(),
-        ]);
-      } catch (imgErr) {
-        console.warn("[saveProductAction] image write warning:", imgErr);
-      }
+                .insert(newImgsToInsert);
+              if (insErr) {
+                throw new Error(
+                  `Failed to insert product images (${insErr.code || "DB"}): ${insErr.message}`
+                );
+              }
+            })()
+          : Promise.resolve(),
+      ]);
     }
 
     // 7. Synchronize product_variants (if table exists)

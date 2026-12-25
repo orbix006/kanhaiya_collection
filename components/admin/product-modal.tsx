@@ -501,7 +501,18 @@ export function ProductModal({
   };
 
   const handleImagesChange = (newImages: UploadedImageItem[]) => {
-    setUploadedImages(newImages);
+    setUploadedImages((prev) => {
+      const prevColorByUrl = new Map(
+        prev.map((p) => [p.url, p.color_name ?? null])
+      );
+      return newImages.map((img) => ({
+        ...img,
+        color_name:
+          img.color_name !== undefined
+            ? img.color_name
+            : prevColorByUrl.get(img.url) ?? null,
+      }));
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -648,15 +659,21 @@ export function ProductModal({
     submittingRef.current = true;
     setIsSubmitting(true);
 
-    // Normalize images and guarantee exactly one primary image
-    const imagesToSave: ProductImageInput[] = uploadedImages.map((img, idx) => ({
-      id: img.id?.startsWith("img-") ? undefined : img.id,
-      image_url: img.url,
-      alt_text: img.alt_text || trimmedName,
-      display_order: idx + 1,
-      is_primary: uploadedImages.some((i) => i.is_primary) ? Boolean(img.is_primary) : idx === 0,
-      color_name: img.color_name || null,
-    }));
+    // Normalize images, auto-derive fallback color_name from coverUrl, and guarantee one primary image
+    const imagesToSave: ProductImageInput[] = uploadedImages.map((img, idx) => {
+      const explicitColor = img.color_name?.trim() || "";
+      const coverColor = !explicitColor
+        ? productColors.find((c) => c.image_url === img.url)?.name.trim() || ""
+        : "";
+      return {
+        id: img.id?.startsWith("img-") ? undefined : img.id,
+        image_url: img.url,
+        alt_text: img.alt_text || trimmedName,
+        display_order: idx + 1,
+        is_primary: uploadedImages.some((i) => i.is_primary) ? Boolean(img.is_primary) : idx === 0,
+        color_name: explicitColor || coverColor || null,
+      };
+    });
 
     if (!imagesToSave.some((img) => img.is_primary) && imagesToSave.length > 0) {
       imagesToSave[0].is_primary = true;
@@ -895,16 +912,20 @@ export function ProductModal({
                               onChange={(e) => {
                                 const val = e.target.value;
                                 setProductColors((prev) =>
-                                  prev.map((item, idx) =>
-                                    idx === cIdx ? { ...item, image_url: val } : item
-                                  )
+                                  prev.map((item, idx) => {
+                                    if (idx === cIdx) return { ...item, image_url: val };
+                                    if (val && item.image_url === val) {
+                                      return { ...item, image_url: "" };
+                                    }
+                                    return item;
+                                  })
                                 );
-                                // Automatically tag selected cover photo to this colour if it was untagged ("All Colours")
+                                // Always tag selected cover photo to this colour so the thumbnail dropdown syncs immediately
                                 if (val) {
                                   setUploadedImages((prev) =>
                                     prev.map((img) =>
-                                      img.url === val && !img.color_name
-                                        ? { ...img, color_name: col.name }
+                                      img.url === val
+                                        ? { ...img, color_name: col.name.trim() }
                                         : img
                                     )
                                   );
@@ -1071,11 +1092,29 @@ export function ProductModal({
                           <select
                             value={img.color_name || ""}
                             onChange={(e) => {
-                              const val = e.target.value || null;
+                              const val = e.target.value.trim() || null;
                               setUploadedImages((prev) =>
                                 prev.map((item, i) =>
                                   i === idx ? { ...item, color_name: val } : item
                                 )
+                              );
+                              setProductColors((prev) =>
+                                prev.map((c) => {
+                                  if (
+                                    c.image_url === img.url &&
+                                    (!val || c.name.toLowerCase() !== val.toLowerCase())
+                                  ) {
+                                    return { ...c, image_url: "" };
+                                  }
+                                  if (
+                                    val &&
+                                    c.name.toLowerCase() === val.toLowerCase() &&
+                                    !c.image_url
+                                  ) {
+                                    return { ...c, image_url: img.url };
+                                  }
+                                  return c;
+                                })
                               );
                             }}
                             className="w-full h-7 rounded border border-border bg-card px-1.5 text-[10px] text-foreground"
