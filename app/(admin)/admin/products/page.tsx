@@ -35,6 +35,7 @@ function mapDbProductToAdminDetail(p: any): ProductDetail {
       alt_text: img.alt_text || null,
       display_order: img.sort_order ?? img.display_order ?? 0,
       is_primary: Boolean(img.is_primary),
+      color_name: img.color_name ? String(img.color_name).trim() : null,
     }));
 
   const hasSizing = isSizedCategory({
@@ -69,6 +70,7 @@ function mapDbProductToAdminDetail(p: any): ProductDetail {
           : null,
       stock_quantity: Number(v.stock_quantity ?? v.stock ?? 0),
       image_url: v.image_url || null,
+      color_name: v.color_name ? String(v.color_name).trim() : null,
       is_active: v.is_active !== false,
     }))
   );
@@ -124,6 +126,12 @@ function mapDbProductToAdminDetail(p: any): ProductDetail {
       null,
     images: sortedImages,
     variants: mappedVariants,
+    product_colors: Array.isArray(p.product_colors)
+      ? p.product_colors
+      : Array.isArray(p.colors)
+      ? p.colors
+      : [],
+    color_group_slug: p.color_group_slug || null,
     batch_number: p.batch_no || p.batch_number || null,
   } as ProductDetail;
 }
@@ -374,6 +382,7 @@ export default async function AdminProductsPage() {
           : null,
       stock_quantity: Number(v.stock_quantity ?? v.stock ?? 0),
       image_url: v.image_url || null,
+      color_name: v.color_name ? String(v.color_name).trim() : null,
       is_active: v.is_active !== false,
     }))
   );

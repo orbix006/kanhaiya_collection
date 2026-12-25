@@ -410,13 +410,28 @@ export function ProductModal({
       setActivePresetKey(detectedKey);
       setPoshakSizes(buildFixedColumns(detectedKey, existingVariants));
       const colorSeedMap = new Map<string, { name: string; image_url: string }>();
-      if (Array.isArray((product as any).product_colors)) {
-        for (const c of (product as any).product_colors) {
-          const cname = String(c?.name || "").trim();
-          if (cname) {
+      const rawColorSources = [
+        ...(Array.isArray((product as any).product_colors)
+          ? (product as any).product_colors
+          : []),
+        ...(Array.isArray((product as any).colors)
+          ? (product as any).colors
+          : []),
+      ];
+      for (const c of rawColorSources) {
+        const cname =
+          typeof c === "string"
+            ? c.trim()
+            : String(c?.name || "").trim();
+        if (cname) {
+          const cover =
+            typeof c === "string"
+              ? ""
+              : String(c?.image_url || c?.coverUrl || "");
+          if (!colorSeedMap.has(cname.toLowerCase())) {
             colorSeedMap.set(cname.toLowerCase(), {
               name: cname,
-              image_url: String(c?.image_url || ""),
+              image_url: cover,
             });
           }
         }
@@ -427,6 +442,15 @@ export function ProductModal({
           colorSeedMap.set(cname.toLowerCase(), {
             name: cname,
             image_url: img.url || "",
+          });
+        }
+      }
+      for (const v of existingVariants) {
+        const cname = String((v as any)?.color_name || "").trim();
+        if (cname && !colorSeedMap.has(cname.toLowerCase())) {
+          colorSeedMap.set(cname.toLowerCase(), {
+            name: cname,
+            image_url: String((v as any)?.color_image_url || v?.image_url || ""),
           });
         }
       }
