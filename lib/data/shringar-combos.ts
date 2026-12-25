@@ -211,38 +211,41 @@ function buildComboObject(
  * Never returns hardcoded/mock items.
  */
 export async function getActiveShringarCombos(): Promise<ShringarCombo[]> {
-  const products = await getAllProducts();
-  const productMap = new Map(products.map((p) => [p.id, p]));
-
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
-      const { data, error } = await (supabase as any)
-        .from("shringar_combos")
-        .select(`
-          id,
-          title,
-          subtitle,
-          image_url,
-          image_path,
-          display_order,
-          is_active,
-          created_at,
-          updated_at,
-          shringar_combo_items (
+      const [products, combosRes] = await Promise.all([
+        getAllProducts(),
+        (supabase as any)
+          .from("shringar_combos")
+          .select(`
             id,
-            combo_id,
-            product_id,
-            custom_label,
-            size_info,
-            hotspot_x,
-            hotspot_y,
-            display_order
-          )
-        `)
-        .eq("is_active", true)
-        .order("display_order", { ascending: true })
-        .order("created_at", { ascending: true });
+            title,
+            subtitle,
+            image_url,
+            image_path,
+            display_order,
+            is_active,
+            created_at,
+            updated_at,
+            shringar_combo_items (
+              id,
+              combo_id,
+              product_id,
+              custom_label,
+              size_info,
+              hotspot_x,
+              hotspot_y,
+              display_order
+            )
+          `)
+          .eq("is_active", true)
+          .order("display_order", { ascending: true })
+          .order("created_at", { ascending: true }),
+      ]);
+
+      const productMap = new Map(products.map((p) => [p.id, p]));
+      const { data, error } = combosRes;
 
       if (!error && Array.isArray(data)) {
         return data
@@ -253,10 +256,20 @@ export async function getActiveShringarCombos(): Promise<ShringarCombo[]> {
       if (error && !isCombosTableMissingError(error)) {
         console.warn("[getActiveShringarCombos] Supabase query error:", error.message);
       }
+
+      const localRecords = readLocalShringarCombos();
+      return localRecords
+        .filter((c) => c.is_active)
+        .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+        .map((row) => buildComboObject(row, productMap))
+        .filter((combo) => combo.image_url && combo.items.length > 0);
     } catch {
       // Fall through if Supabase query failed unexpectedly
     }
   }
+
+  const products = await getAllProducts();
+  const productMap = new Map(products.map((p) => [p.id, p]));
 
   // Local file persistence fallback ONLY when Supabase is unconfigured or table not migrated yet
   const localRecords = readLocalShringarCombos();

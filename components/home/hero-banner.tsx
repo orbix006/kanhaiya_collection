@@ -68,6 +68,7 @@ function LegacyHeroBanner({
                   src={mobileSrc || "/images/janmashtami-campaign.jpg"}
                   alt={getSafeAlt(banner)}
                   loading={index === 0 ? "eager" : "lazy"}
+                  fetchPriority={index === 0 ? "high" : "auto"}
                   decoding="async"
                   className="block w-full h-full object-contain object-center md:hidden"
                 />
@@ -246,6 +247,7 @@ function ResponsiveHeroPicture({
         {...desktopImgProps}
         alt={alt}
         loading={isPriority ? "eager" : "lazy"}
+        fetchPriority={isPriority ? "high" : "auto"}
         decoding="async"
         style={style}
         className={className}

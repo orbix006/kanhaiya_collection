@@ -11,11 +11,9 @@ import { BrandStatement } from "@/components/layout/brand-statement";
 import { AmbientBackground } from "@/components/layout/ambient-background";
 import { CALM_MODE_COOKIE_NAME, isAmbientBgEnabled } from "@/lib/ambient-config";
 import { LocationProvider } from "@/components/layout/location-context";
-import { LocationModal } from "@/components/layout/location-modal";
 import { WhatsAppStickyButton } from "@/components/layout/whatsapp-sticky-button";
 import { CartToast } from "@/components/cart/cart-toast";
-import { CartDrawer } from "@/components/cart/cart-drawer";
-import { WelcomeConnectModal } from "@/components/layout/welcome-connect-modal";
+import { DeferredStorefrontOverlays } from "@/components/layout/deferred-storefront-overlays";
 import { ScrollToTop } from "@/components/layout/scroll-to-top";
 import { CartProvider } from "@/components/cart/cart-context";
 import { LovedProductsProvider } from "@/components/loved/loved-context";
@@ -205,12 +203,10 @@ export default async function PublicLayout({
                 <BrandStatement />
                 <Footer />
               </div>
-              <LocationModal />
               {/* Floating WhatsApp CTA */}
               <WhatsAppStickyButton />
-              {/* Global Cart Slide-In Drawer, Welcome Popup & Toast Notifications */}
-              <WelcomeConnectModal />
-              <CartDrawer />
+              {/* Deferred Cart Drawer, Welcome Popup & Location Modal */}
+              <DeferredStorefrontOverlays />
               <CartToast />
             </div>
           </CartProvider>

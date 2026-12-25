@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   ShoppingBag,
@@ -43,9 +44,14 @@ import {
   isPhotoframeCategoryOrProduct,
   parseStyleCutVariant,
 } from "@/lib/catalog/poshak-sizes";
-import { GopalJiSizeGuideModal } from "./gopal-ji-size-guide-modal";
 import { PincodeChecker } from "./pincode-checker";
 import { MorpankhButton } from "@/components/ui/morpankh-button";
+
+const GopalJiSizeGuideModal = dynamic(
+  () =>
+    import("./gopal-ji-size-guide-modal").then((m) => m.GopalJiSizeGuideModal),
+  { ssr: false }
+);
 
 interface ProductPurchasePanelProps {
   product: ProductDetail;
