@@ -15,7 +15,14 @@ export interface ProductVariant {
   max_order_quantity?: number;
   in_stock?: boolean;
   image_url: string | null;
+  color_name?: string | null;
   is_active: boolean;
+}
+
+export interface ProductColorOption {
+  name: string;
+  image_url?: string | null;
+  slug?: string | null;
 }
 
 export interface ProductImage {
@@ -25,6 +32,7 @@ export interface ProductImage {
   alt_text: string | null;
   display_order: number;
   is_primary: boolean;
+  color_name?: string | null;
 }
 
 export interface ProductReviewItem {
@@ -79,6 +87,8 @@ export interface ProductDetail {
   material?: string | null;
   colour?: string | null;
   size_label?: string | null;
+  product_colors?: ProductColorOption[];
+  color_group_slug?: string | null;
   deity?: string | null;
   dimensions?: string | null;
   whats_included?: string | null;
@@ -770,6 +780,49 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
       const parsedProdStock = Number(prod.stock ?? prod.stock_quantity ?? 0);
       const rawStock = Number.isFinite(parsedProdStock) ? Math.max(0, parsedProdStock) : 0;
 
+      // Best-effort enrichment for color_name on images and product_colors on products
+      let imageColorMap = new Map<string, string | null>();
+      let productColors: ProductColorOption[] = [];
+      let colorGroupSlug: string | null = null;
+      try {
+        const [imgColorRes, prodColorRes] = await Promise.all([
+          supabase
+            .from("product_images")
+            .select("id, color_name")
+            .eq("product_id", prod.id),
+          (supabase as any)
+            .from("products")
+            .select("product_colors, color_group_slug")
+            .eq("id", prod.id)
+            .maybeSingle(),
+        ]);
+        if (!imgColorRes.error && Array.isArray(imgColorRes.data)) {
+          for (const row of imgColorRes.data as any[]) {
+            imageColorMap.set(String(row.id), row.color_name ? String(row.color_name).trim() : null);
+          }
+        }
+        if (!prodColorRes.error && prodColorRes.data) {
+          if (Array.isArray(prodColorRes.data.product_colors)) {
+            productColors = prodColorRes.data.product_colors
+              .filter((c: any) => c && String(c.name || "").trim().length > 0)
+              .map((c: any) => ({
+                name: String(c.name).trim(),
+                image_url: c.image_url ? String(c.image_url) : null,
+                slug: c.slug ? String(c.slug) : null,
+              }));
+          }
+          colorGroupSlug = prodColorRes.data.color_group_slug || null;
+        }
+      } catch {
+        // Columns not yet migrated; continue gracefully
+      }
+
+      for (const img of sortedImages) {
+        if (imageColorMap.has(img.id)) {
+          img.color_name = imageColorMap.get(img.id) || null;
+        }
+      }
+
       // Load active variants safely if product_variants table exists in this deployment
       let variants: ProductVariant[] = [];
       try {
@@ -815,6 +868,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
               max_order_quantity: vStock > 0 ? Math.min(10, vStock) : 0,
               in_stock: vStock > 0 && vPrice !== null && vPrice > 0,
               image_url: v.image_url || null,
+              color_name: v.color_name ? String(v.color_name).trim() : null,
               is_active: Boolean(v.is_active ?? true),
             };
           }).filter((v) => v.variant_name.length > 0);
@@ -870,6 +924,8 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         material: prod.material || null,
         colour: prod.colour || null,
         size_label: prod.size_label || null,
+        product_colors: productColors,
+        color_group_slug: colorGroupSlug,
         deity: prod.deity || null,
         dimensions: prod.dimensions || null,
         whats_included: prod.whats_included || null,

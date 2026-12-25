@@ -22,6 +22,7 @@ export interface UploadedImageItem {
   alt_text?: string | null;
   display_order?: number;
   is_primary?: boolean;
+  color_name?: string | null;
 }
 
 export interface UploadedImageMeta {

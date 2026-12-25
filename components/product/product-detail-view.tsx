@@ -57,6 +57,11 @@ export function ProductDetailView({
   initialSize = null,
 }: ProductDetailViewProps) {
   const { t } = useI18n();
+  const initialColor =
+    product.product_colors?.[0]?.name ||
+    product.images.find((img) => img.color_name)?.color_name ||
+    null;
+  const [selectedColor, setSelectedColor] = useState<string | null>(initialColor);
   const [selectedVariantImage, setSelectedVariantImage] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -160,6 +165,7 @@ export function ProductDetailView({
             images={product.images}
             productName={product.name}
             selectedVariantImage={selectedVariantImage}
+            selectedColor={selectedColor}
             discountPercent={discountPercent}
             isTopSeller={product.is_featured_top_seller}
           />
@@ -172,6 +178,11 @@ export function ProductDetailView({
             reviewSummary={reviewSummary}
             storeConfig={storeConfig}
             onVariantChange={handleVariantChange}
+            selectedColor={selectedColor}
+            onColorChange={(colorName) => {
+              setSelectedColor(colorName);
+              setSelectedVariantImage(null);
+            }}
             initialSize={initialSize}
           />
         </div>

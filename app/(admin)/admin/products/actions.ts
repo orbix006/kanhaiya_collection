@@ -37,6 +37,7 @@ export interface ProductImageInput {
   alt_text?: string | null;
   display_order: number;
   is_primary: boolean;
+  color_name?: string | null;
 }
 
 export interface ProductVariantInput {
@@ -77,6 +78,7 @@ export interface ProductSavePayload {
   meta_description?: string | null;
   images: ProductImageInput[];
   variants: ProductVariantInput[];
+  product_colors?: Array<{ name: string; image_url?: string | null }>;
 }
 
 /**
@@ -487,6 +489,9 @@ export async function saveProductAction(payload: ProductSavePayload) {
     if (payload.batch_number?.trim()) {
       productRecord.batch_no = payload.batch_number.trim();
     }
+    if (Array.isArray(payload.product_colors)) {
+      productRecord.product_colors = payload.product_colors;
+    }
 
     let targetProductId = payload.id;
 
@@ -499,6 +504,10 @@ export async function saveProductAction(payload: ProductSavePayload) {
       if (updateError) {
         let retryNeeded = false;
         const msg = updateError.message || "";
+        if (msg.includes("product_colors") && "product_colors" in productRecord) {
+          delete productRecord.product_colors;
+          retryNeeded = true;
+        }
         if (msg.includes("batch_no") && "batch_no" in productRecord) {
           delete productRecord.batch_no;
           retryNeeded = true;
@@ -604,6 +613,9 @@ export async function saveProductAction(payload: ProductSavePayload) {
           sort_order: img.display_order,
           is_primary: Boolean(img.is_primary),
         };
+        if (img.color_name !== undefined) {
+          imgRecord.color_name = img.color_name || null;
+        }
         if ((img as any).storage_path) {
           imgRecord.storage_path = (img as any).storage_path;
         }
@@ -617,16 +629,35 @@ export async function saveProductAction(payload: ProductSavePayload) {
       try {
         await Promise.all([
           ...existingImgsToUpdate.map(async ({ id, record }) => {
-            const { error: imgErr } = await (writeClient as any)
+            let { error: imgErr } = await (writeClient as any)
               .from("product_images")
               .update(record)
               .eq("id", id);
+            if (imgErr && String(imgErr.message || "").includes("color_name")) {
+              const { color_name: _omitted, ...safeRecord } = record;
+              const retryUpd = await (writeClient as any)
+                .from("product_images")
+                .update(safeRecord)
+                .eq("id", id);
+              imgErr = retryUpd.error;
+            }
             if (imgErr) {
-              await (writeClient as any).from("product_images").insert(record);
+              const { color_name: _omitted, ...safeRecord } = record;
+              await (writeClient as any).from("product_images").insert(safeRecord);
             }
           }),
           newImgsToInsert.length > 0
-            ? (writeClient as any).from("product_images").insert(newImgsToInsert)
+            ? (async () => {
+                const { error: insErr } = await (writeClient as any)
+                  .from("product_images")
+                  .insert(newImgsToInsert);
+                if (insErr && String(insErr.message || "").includes("color_name")) {
+                  const safeInserts = newImgsToInsert.map(
+                    ({ color_name: _omitted, ...rest }) => rest
+                  );
+                  await (writeClient as any).from("product_images").insert(safeInserts);
+                }
+              })()
             : Promise.resolve(),
         ]);
       } catch (imgErr) {

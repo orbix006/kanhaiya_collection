@@ -23,6 +23,7 @@ import {
   RefreshCw,
   Sparkles,
   Ruler,
+  Check,
 } from "lucide-react";
 import { CONTACT_CONFIG } from "@/lib/constants";
 import { getProductSizeType } from "@/lib/sizing";
@@ -58,6 +59,8 @@ interface ProductPurchasePanelProps {
   reviewSummary: ProductRatingSummary;
   storeConfig: StorePdpConfig;
   onVariantChange?: (variant: ProductVariant | null) => void;
+  selectedColor?: string | null;
+  onColorChange?: (colorName: string) => void;
   initialSize?: string | null;
 }
 
@@ -120,6 +123,8 @@ export function ProductPurchasePanel({
   reviewSummary,
   storeConfig,
   onVariantChange,
+  selectedColor = null,
+  onColorChange,
   initialSize = null,
 }: ProductPurchasePanelProps) {
   const router = useRouter();
@@ -459,16 +464,23 @@ export function ProductPurchasePanel({
     setErrorMessage(null);
     setSuccessFeedback(null);
 
+    const buildCartNote = () => {
+      const parts: string[] = [];
+      if (selectedColor?.trim()) parts.push(`Colour: ${selectedColor.trim()}`);
+      if (isCustomSizeSelected) {
+        parts.push(`Custom Size: ${customSizeMeasurement.trim()}`);
+      } else if (!hasVariants && selectedFallbackSize) {
+        parts.push(`Size: ${selectedFallbackSize}`);
+      }
+      return parts.length > 0 ? parts.join(" | ") : null;
+    };
+
     try {
       const res = await addToCartAction({
         productId: product.id,
         variantId: selectedVariant?.id || null,
         quantity,
-        customSizeNote: isCustomSizeSelected
-          ? `Custom Size: ${customSizeMeasurement.trim()}`
-          : !hasVariants && selectedFallbackSize
-          ? `Size: ${selectedFallbackSize}`
-          : null,
+        customSizeNote: buildCartNote(),
       });
 
       if (res.error) {
@@ -501,16 +513,23 @@ export function ProductPurchasePanel({
     setErrorMessage(null);
     setSuccessFeedback(null);
 
+    const buildCartNote = () => {
+      const parts: string[] = [];
+      if (selectedColor?.trim()) parts.push(`Colour: ${selectedColor.trim()}`);
+      if (isCustomSizeSelected) {
+        parts.push(`Custom Size: ${customSizeMeasurement.trim()}`);
+      } else if (!hasVariants && selectedFallbackSize) {
+        parts.push(`Size: ${selectedFallbackSize}`);
+      }
+      return parts.length > 0 ? parts.join(" | ") : null;
+    };
+
     try {
       const res = await addToCartAction({
         productId: product.id,
         variantId: selectedVariant?.id || null,
         quantity,
-        customSizeNote: isCustomSizeSelected
-          ? `Custom Size: ${customSizeMeasurement.trim()}`
-          : !hasVariants && selectedFallbackSize
-          ? `Size: ${selectedFallbackSize}`
-          : null,
+        customSizeNote: buildCartNote(),
       });
 
       if (res.error) {
@@ -719,6 +738,104 @@ export function ProductPurchasePanel({
             </div>
           </div>
         )}
+
+        {/* 1B. Available Colours Visual Swatch Cards (shown when 2+ colours exist) */}
+        {(() => {
+          const colorMap = new Map<string, { name: string; image_url: string | null }>();
+          const primaryFallbackImg =
+            product.images.find((i) => i.is_primary)?.image_url ||
+            product.images[0]?.image_url ||
+            null;
+
+          for (const c of product.product_colors || []) {
+            const name = c.name?.trim();
+            if (!name) continue;
+            const matchedImg =
+              c.image_url ||
+              product.images.find(
+                (i) => i.color_name?.trim().toLowerCase() === name.toLowerCase()
+              )?.image_url ||
+              primaryFallbackImg;
+            colorMap.set(name.toLowerCase(), { name, image_url: matchedImg });
+          }
+
+          for (const img of product.images) {
+            const name = img.color_name?.trim();
+            if (name && !colorMap.has(name.toLowerCase())) {
+              colorMap.set(name.toLowerCase(), { name, image_url: img.image_url });
+            }
+          }
+
+          const colorOptions = Array.from(colorMap.values());
+          if (colorOptions.length < 2) return null;
+
+          const activeColorName =
+            selectedColor?.trim() || colorOptions[0]?.name || "";
+
+          return (
+            <div className="space-y-2.5 font-sans">
+              <p className="text-xs sm:text-sm text-[#2C1810]">
+                <span className="font-bold">Available Colours : </span>
+                <span className="text-[#2C1810]/80 font-medium">
+                  {activeColorName}
+                </span>
+              </p>
+
+              <div className="flex flex-wrap gap-3">
+                {colorOptions.map((c) => {
+                  const isActive =
+                    c.name.toLowerCase() === activeColorName.toLowerCase();
+                  return (
+                    <button
+                      key={c.name}
+                      type="button"
+                      onClick={() => onColorChange?.(c.name)}
+                      className="group flex flex-col items-center w-16 sm:w-[72px] cursor-pointer focus:outline-none"
+                    >
+                      <div
+                        className={`relative aspect-[4/5] w-full rounded-lg overflow-hidden bg-[#FAF4E8] transition-all ${
+                          isActive
+                            ? "border-2 border-[#2C1810] shadow-sm"
+                            : "border border-[#D49B38]/40 opacity-85 group-hover:opacity-100 group-hover:border-[#2C1810]/60"
+                        }`}
+                      >
+                        {c.image_url ? (
+                          <img
+                            src={c.image_url}
+                            alt={c.name}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-[10px] text-[#2C1810]/50">
+                            {c.name.slice(0, 2)}
+                          </div>
+                        )}
+                        {isActive && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-1 right-1 h-4 w-4 rounded-full bg-[#2C1810] text-[#FAF4E8] flex items-center justify-center shadow-xs"
+                          >
+                            <Check className="h-2.5 w-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className={`text-xs text-center mt-1.5 leading-tight truncate w-full ${
+                          isActive
+                            ? "font-bold text-[#2C1810]"
+                            : "font-normal text-[#2C1810]/70"
+                        }`}
+                      >
+                        {c.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 2. Size Check Recommendation (shown on products with size variants or applicable Poshak offerings) */}
         {showSizeGuide && (

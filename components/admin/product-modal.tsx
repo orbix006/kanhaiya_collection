@@ -207,6 +207,10 @@ export function ProductModal({
 
   // 2. Images (Uploaded files with previews, reordering, removal, primary selection)
   const [uploadedImages, setUploadedImages] = useState<UploadedImageItem[]>([]);
+  const [productColors, setProductColors] = useState<
+    Array<{ name: string; image_url: string }>
+  >([]);
+  const [newColorName, setNewColorName] = useState("");
 
   // 3. Category, 4. Subcategory & 5. Sub-subcategory (3 levels)
   const [categoryId, setCategoryId] = useState<string>("");
@@ -400,6 +404,14 @@ export function ProductModal({
       });
       setActivePresetKey(detectedKey);
       setPoshakSizes(buildFixedColumns(detectedKey, existingVariants));
+      const existingColors = Array.isArray((product as any).product_colors)
+        ? (product as any).product_colors.map((c: any) => ({
+            name: String(c.name || "").trim(),
+            image_url: String(c.image_url || ""),
+          }))
+        : [];
+      setProductColors(existingColors.filter((c: any) => c.name.length > 0));
+      setNewColorName("");
     } else {
       // Add Product Mode: Generate fresh unique SKU and Batch Number automatically
       setName("");
@@ -408,6 +420,8 @@ export function ProductModal({
       setSingleStock("0");
       setIsActive(true);
       setUploadedImages([]);
+      setProductColors([]);
+      setNewColorName("");
 
       const defaultCatId = parentCategories[0]?.id || categories[0]?.id || "";
       setCategoryId(defaultCatId);
@@ -597,6 +611,7 @@ export function ProductModal({
       alt_text: img.alt_text || trimmedName,
       display_order: idx + 1,
       is_primary: uploadedImages.some((i) => i.is_primary) ? Boolean(img.is_primary) : idx === 0,
+      color_name: img.color_name || null,
     }));
 
     if (!imagesToSave.some((img) => img.is_primary) && imagesToSave.length > 0) {
@@ -626,6 +641,12 @@ export function ProductModal({
       meta_description: trimmedDescription.slice(0, 160),
       images: imagesToSave,
       variants: variantsToSave,
+      product_colors: productColors
+        .filter((c) => c.name.trim().length > 0)
+        .map((c) => ({
+          name: c.name.trim(),
+          image_url: c.image_url.trim() || null,
+        })),
     };
 
     // Save directly via server action so any DB/variant errors stay visible inside the modal
@@ -759,6 +780,145 @@ export function ProductModal({
                 images={uploadedImages}
                 onChangeImages={handleImagesChange}
               />
+
+              {/* Multi-Colour Manager & Per-Photo Colour Assignment */}
+              <div className="pt-3 border-t border-border/60 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <label className="text-xs font-bold text-foreground uppercase tracking-wider block">
+                      Product Colours (Optional)
+                    </label>
+                    <p className="text-[11px] text-muted-foreground">
+                      Add 2+ colours to show the &quot;Available Colours&quot; visual swatch cards and per-colour gallery on the product page.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={newColorName}
+                    onChange={(e) => setNewColorName(e.target.value)}
+                    placeholder="e.g. Yellow, Dark Blue, Maroon"
+                    className="h-9 flex-1 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:border-primary focus:outline-hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const trimmed = newColorName.trim();
+                      if (!trimmed) return;
+                      if (
+                        productColors.some(
+                          (c) => c.name.toLowerCase() === trimmed.toLowerCase()
+                        )
+                      ) {
+                        return;
+                      }
+                      setProductColors((prev) => [
+                        ...prev,
+                        { name: trimmed, image_url: uploadedImages[0]?.url || "" },
+                      ]);
+                      setNewColorName("");
+                    }}
+                    className="h-9 px-3.5 rounded-lg bg-[#2C1810] text-[#FAF4E8] text-xs font-semibold hover:bg-[#3E2216] transition-colors cursor-pointer shrink-0"
+                  >
+                    + Add Colour
+                  </button>
+                </div>
+
+                {productColors.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {productColors.map((col, cIdx) => (
+                      <div
+                        key={col.name}
+                        className="flex items-center gap-2 rounded-xl border border-border/70 bg-background p-2"
+                      >
+                        <span className="text-xs font-semibold text-foreground min-w-[70px] truncate">
+                          {col.name}
+                        </span>
+                        <select
+                          value={col.image_url}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setProductColors((prev) =>
+                              prev.map((item, idx) =>
+                                idx === cIdx ? { ...item, image_url: val } : item
+                              )
+                            );
+                          }}
+                          className="h-8 flex-1 rounded-lg border border-border bg-card px-2 text-[11px] text-foreground"
+                        >
+                          <option value="">-- Cover photo --</option>
+                          {uploadedImages.map((img, iIdx) => (
+                            <option key={`${img.url}-${iIdx}`} value={img.url}>
+                              Photo #{iIdx + 1}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProductColors((prev) =>
+                              prev.filter((_, idx) => idx !== cIdx)
+                            );
+                            setUploadedImages((prev) =>
+                              prev.map((img) =>
+                                img.color_name?.toLowerCase() === col.name.toLowerCase()
+                                  ? { ...img, color_name: null }
+                                  : img
+                              )
+                            );
+                          }}
+                          className="h-8 px-2 rounded-lg text-[11px] text-destructive hover:bg-destructive/10 cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {productColors.length > 0 && uploadedImages.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-semibold text-foreground/80">
+                      Assign Uploaded Photos to a Colour:
+                    </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {uploadedImages.map((img, idx) => (
+                        <div
+                          key={`${img.url}-${idx}`}
+                          className="rounded-lg border border-border/70 bg-background p-1.5 space-y-1"
+                        >
+                          <img
+                            src={img.url}
+                            alt={`Photo ${idx + 1}`}
+                            className="w-full h-14 object-cover rounded"
+                          />
+                          <select
+                            value={img.color_name || ""}
+                            onChange={(e) => {
+                              const val = e.target.value || null;
+                              setUploadedImages((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, color_name: val } : item
+                                )
+                              );
+                            }}
+                            className="w-full h-7 rounded border border-border bg-card px-1.5 text-[10px] text-foreground"
+                          >
+                            <option value="">All Colours</option>
+                            {productColors.map((col) => (
+                              <option key={col.name} value={col.name}>
+                                {col.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* FIELD 3: CATEGORY, FIELD 4: SUBCATEGORY & FIELD 5: SUB-SUBCATEGORY (3 Levels) */}
