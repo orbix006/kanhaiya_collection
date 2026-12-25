@@ -740,9 +740,8 @@ export function CheckoutView({
     }
   };
 
-  const handleApplyCoupon = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const code = couponInput.trim();
+  const applyCouponByCode = async (rawCode: string) => {
+    const code = rawCode.trim();
     if (!code || couponBusy) return;
     setCouponBusy(true);
     setCouponFeedback(null);
@@ -771,6 +770,11 @@ export function CheckoutView({
     } finally {
       setCouponBusy(false);
     }
+  };
+
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await applyCouponByCode(couponInput);
   };
 
   const handleRemoveCoupon = async () => {
@@ -818,10 +822,17 @@ export function CheckoutView({
     hasItems: cart.items.length > 0,
     config: {
       ...(rawOffersConfig as OffersConfig),
+      prepaid: {
+        ...(rawOffersConfig as OffersConfig).prepaid,
+        enabled: false,
+        extraPercent: 0,
+      },
       freeDeliveryEnabled: cart.free_delivery_enabled,
       freeDeliveryThreshold: cart.free_shipping_threshold,
     },
   });
+
+  const availableOffers = cart.eligible_coupons || [];
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8">
@@ -1387,6 +1398,54 @@ export function CheckoutView({
                   {couponFeedback && (
                     <p className="text-[11px] font-medium text-[#9E2A47]">{couponFeedback}</p>
                   )}
+
+                  {availableOffers.length > 0 && (
+                    <div className="pt-2 space-y-1.5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2C1810]/70">
+                        Available Offers
+                      </p>
+                      <div className="space-y-1.5">
+                        {availableOffers.map((offer) => {
+                          const isApplied =
+                            activePricing.appliedCoupon?.code?.toUpperCase() ===
+                            offer.code.toUpperCase();
+                          return (
+                            <div
+                              key={offer.code}
+                              className="bg-[#FAF4E8] border border-[#D49B38]/60 rounded-lg px-3 py-2 flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-bold text-[#2C1810] tracking-wider uppercase truncate">
+                                  {offer.code}
+                                </p>
+                                <p className="text-[11px] text-[#2C1810]/70 truncate">
+                                  {offer.description}
+                                </p>
+                              </div>
+                              {isApplied ? (
+                                <span className="text-xs font-semibold text-emerald-700 shrink-0">
+                                  Applied ✓
+                                </span>
+                              ) : offer.eligible ? (
+                                <button
+                                  type="button"
+                                  disabled={couponBusy}
+                                  onClick={() => void applyCouponByCode(offer.code)}
+                                  className="text-xs font-semibold text-[#9E2A47] hover:underline shrink-0 cursor-pointer disabled:opacity-50"
+                                >
+                                  Apply
+                                </button>
+                              ) : (
+                                <span className="text-[10px] font-medium text-[#2C1810]/55 shrink-0">
+                                  Add ₹{offer.amountNeeded.toLocaleString("en-IN")} more
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </form>
               )}
 
@@ -1401,13 +1460,6 @@ export function CheckoutView({
                 </span>
                 <span className="font-semibold text-foreground">
                   {activePricing.shippingFee === 0 ? "₹0" : `₹${activePricing.shippingFee}`}
-                </span>
-              </div>
-
-              <div className="flex justify-between text-muted-foreground">
-                <span>Taxes & Duties</span>
-                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  Inclusive (GST 18%)
                 </span>
               </div>
 

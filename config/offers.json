@@ -5,12 +5,12 @@
   "standardShippingFee": 99,
   "codFee": 49,
   "prepaid": {
-    "enabled": true,
-    "extraPercent": 2,
-    "maxDiscount": 250,
-    "freeGiftName": "Mini Brass Bansuri & Chandan Tilak Set",
+    "enabled": false,
+    "extraPercent": 0,
+    "maxDiscount": 0,
+    "freeGiftName": "",
     "freeGiftMinimumSubtotal": 0,
-    "headline": "Pay online and get a free gift"
+    "headline": ""
   },
   "stacking": {
     "maxCouponsPerOrder": 1,

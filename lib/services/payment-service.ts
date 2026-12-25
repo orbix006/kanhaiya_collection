@@ -862,7 +862,7 @@ export async function createRazorpayOrderService(
       coupon_discount: (cart as any).applied_coupon ? discount : 0,
       coupon_code: (cart as any).applied_coupon?.code || null,
       shipping_fee,
-      tax_total: tax,
+      tax_total: 0,
       total,
       shipping_address: shippingCheck.address as unknown as Json,
       notes: (shippingCheck.address as any).notes || null,

@@ -357,13 +357,6 @@ export function OrderDetailView({
                 </span>
               </div>
 
-              <div className="flex justify-between text-muted-foreground">
-                <span>Taxes & GST</span>
-                <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                  {order.tax > 0 ? `₹${order.tax.toLocaleString("en-IN")}` : "Inclusive (GST 18%)"}
-                </span>
-              </div>
-
               {order.discount > 0 && (
                 <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
                   <span>Discount Applied</span>

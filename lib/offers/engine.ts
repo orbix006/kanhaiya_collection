@@ -435,8 +435,8 @@ export function computeOrderTotals(params: {
     hasItems && subtotal > 0
   );
 
-  // Prepaid incentive (extra % discount + free gift) stacks when online payment is selected
-  let prepaidDiscount = 0;
+  // Prepaid extra discount disabled so Total Payable = max(0, subtotal - discounts + shipping)
+  const prepaidDiscount = 0;
   let freeGiftName: string | null = null;
 
   if (
@@ -447,21 +447,9 @@ export function computeOrderTotals(params: {
   ) {
     const canStackGift =
       !appliedCoupon || config.stacking?.allowPrepaidGiftWithCoupon !== false;
-    const canStackExtraPercent =
-      !appliedCoupon || config.stacking?.allowPrepaidDiscountWithCoupon !== false;
-
     const minGiftSub = Math.max(0, toInr(config.prepaid.freeGiftMinimumSubtotal || 0));
     if (canStackGift && netAfterCoupon >= minGiftSub && config.prepaid.freeGiftName?.trim()) {
       freeGiftName = config.prepaid.freeGiftName.trim();
-    }
-
-    if (canStackExtraPercent && config.prepaid.extraPercent > 0 && netAfterCoupon > 0) {
-      const rawPrepaid = Math.round((netAfterCoupon * config.prepaid.extraPercent) / 100);
-      const cap = config.prepaid.maxDiscount;
-      prepaidDiscount =
-        cap !== null && cap !== undefined && cap > 0
-          ? Math.min(rawPrepaid, toInr(cap), netAfterCoupon)
-          : Math.min(rawPrepaid, netAfterCoupon);
     }
   }
 
@@ -472,7 +460,7 @@ export function computeOrderTotals(params: {
 
   const total = Math.max(
     0,
-    netAfterCoupon - prepaidDiscount + freeDelivery.shippingFee + codFee
+    netAfterCoupon + freeDelivery.shippingFee + codFee
   );
 
   return {
