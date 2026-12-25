@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { X, ShoppingBag, Plus, Minus, Trash2, ArrowRight, Loader2 } from "lucide-react";
+import { X, ShoppingBag, Plus, Minus, Trash2, ArrowRight, Loader2, Tag } from "lucide-react";
 import { useCart } from "@/components/cart/cart-context";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -20,6 +20,7 @@ export function CartDrawer() {
     decrementItem,
     removeItem,
     isBusy,
+    removeCoupon,
   } = useCart();
 
   useEffect(() => {
@@ -280,6 +281,30 @@ export function CartDrawer() {
         {/* Footer Totals & Actions */}
         {items.length > 0 && (
           <div className="p-5 border-t border-[#E6D8C0] bg-[#FAF4E8] space-y-3">
+            {cartDetails?.applied_coupon && Number(cartDetails?.discount ?? 0) > 0 && (
+              <div className="flex items-center justify-between text-xs text-emerald-700">
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Tag className="h-3.5 w-3.5" />
+                  <span>Coupon</span>
+                  <span className="inline-flex items-center text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-sm bg-emerald-500/10 border border-emerald-500/20">
+                    <span>{cartDetails.applied_coupon.code}</span>
+                    <button
+                      type="button"
+                      onClick={() => void removeCoupon()}
+                      aria-label="Remove coupon"
+                      title="Remove coupon"
+                      className="ml-1.5 inline-flex items-center justify-center rounded-full p-0.5 text-emerald-700 hover:bg-[#9E2A47]/15 hover:text-[#9E2A47] transition-colors cursor-pointer"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                </span>
+                <span className="font-semibold">
+                  -₹{Number(cartDetails.discount).toLocaleString("en-IN")}
+                </span>
+              </div>
+            )}
+
             <div className="flex items-center justify-between text-sm">
               <span className="text-[#261A14] font-medium">{t("cart.estimatedSubtotal")}</span>
               <span

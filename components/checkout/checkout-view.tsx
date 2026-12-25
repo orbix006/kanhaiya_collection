@@ -18,7 +18,9 @@ import {
   Building,
   Tag,
   RefreshCw,
+  X,
 } from "lucide-react";
+import { applyCouponAction, removeCouponAction } from "@/app/(public)/cart/actions";
 import type { CartSummary } from "@/lib/data/cart";
 import type { AddressItem } from "@/components/account/address-manager";
 import type { AddressSnapshot } from "@/lib/data/order-types";
@@ -91,6 +93,14 @@ export function CheckoutView({
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [shippingPhoneError, setShippingPhoneError] = useState<string | null>(null);
   const [billingPhoneError, setBillingPhoneError] = useState<string | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState(cart.applied_coupon || null);
+  const [couponInput, setCouponInput] = useState("");
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponFeedback, setCouponFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAppliedCoupon(cart.applied_coupon || null);
+  }, [cart.applied_coupon]);
   const paymentLockRef = useRef(false);
   const shippingPhoneRef = useRef<HTMLInputElement | null>(null);
   const billingPhoneRef = useRef<HTMLInputElement | null>(null);
@@ -535,7 +545,7 @@ export function CheckoutView({
       addAddressAction(null, formData).catch(() => {});
     }
 
-    const appliedCouponCode = cart.applied_coupon?.code || null;
+    const appliedCouponCode = appliedCoupon?.code || null;
 
     // Hardened Razorpay Online Payment Flow
     paymentLockRef.current = true;
@@ -730,9 +740,79 @@ export function CheckoutView({
     }
   };
 
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = couponInput.trim();
+    if (!code || couponBusy) return;
+    setCouponBusy(true);
+    setCouponFeedback(null);
+    try {
+      const res = await applyCouponAction(code);
+      if (res?.error) {
+        setCouponFeedback(res.error);
+      } else if (res?.success && res.coupon) {
+        setAppliedCoupon({
+          ...res.coupon,
+          description: res.coupon.description ?? null,
+        });
+        setCouponInput("");
+        setCouponFeedback(null);
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("cart:updated", { detail: { count: cart.item_count } })
+          );
+        }
+        startTransition(() => {
+          router.refresh();
+        });
+      }
+    } catch {
+      setCouponFeedback("Unable to apply coupon right now.");
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
+  const handleRemoveCoupon = async () => {
+    if (couponBusy) return;
+    setCouponBusy(true);
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponFeedback(null);
+
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.removeItem("kc_coupon");
+        localStorage.removeItem("applied_coupon_code");
+        const url = new URL(window.location.href);
+        if (url.searchParams.has("coupon") || url.searchParams.has("couponCode")) {
+          url.searchParams.delete("coupon");
+          url.searchParams.delete("couponCode");
+          window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+        }
+      } catch {
+        // Ignore URL/storage cleanup errors
+      }
+    }
+
+    try {
+      await removeCouponAction();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("cart:updated", { detail: { count: cart.item_count } })
+        );
+      }
+      startTransition(() => {
+        router.refresh();
+      });
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
   const activePricing = computeOrderTotals({
     subtotal: cart.subtotal,
-    couponCode: cart.applied_coupon?.code || null,
+    couponCode: appliedCoupon?.code || null,
     bundleDiscount: cart.bundle_discount || 0,
     paymentMethod,
     hasItems: cart.items.length > 0,
@@ -1260,14 +1340,24 @@ export function CheckoutView({
                 </div>
               )}
 
-              {activePricing.couponDiscount > 0 && (
+              {activePricing.couponDiscount > 0 ? (
                 <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-400">
                   <span className="flex items-center gap-1.5 font-medium">
                     <Tag className="h-3.5 w-3.5" />
                     <span>Coupon Discount</span>
                     {activePricing.appliedCoupon && (
-                      <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-sm bg-emerald-500/10 border border-emerald-500/20">
-                        {activePricing.appliedCoupon.code}
+                      <span className="inline-flex items-center text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-sm bg-emerald-500/10 border border-emerald-500/20">
+                        <span>{activePricing.appliedCoupon.code}</span>
+                        <button
+                          type="button"
+                          disabled={couponBusy}
+                          onClick={() => void handleRemoveCoupon()}
+                          aria-label="Remove coupon"
+                          title="Remove coupon"
+                          className="ml-1.5 inline-flex items-center justify-center rounded-full p-0.5 text-emerald-700 hover:bg-[#9E2A47]/15 hover:text-[#9E2A47] transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
                       </span>
                     )}
                   </span>
@@ -1275,6 +1365,29 @@ export function CheckoutView({
                     -₹{activePricing.couponDiscount.toLocaleString("en-IN")}
                   </span>
                 </div>
+              ) : (
+                <form onSubmit={(e) => void handleApplyCoupon(e)} className="pt-1 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                      placeholder="Have a coupon code?"
+                      aria-label="Coupon code"
+                      className="h-9 flex-1 rounded-lg border border-border bg-background px-3 text-xs font-medium uppercase placeholder:normal-case focus:border-[#D49B38] focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={couponBusy || !couponInput.trim()}
+                      className="h-9 px-3.5 rounded-lg border border-[#D49B38] bg-[#FAF4E8] text-[#2C1810] text-xs font-semibold hover:bg-[#F3E5CC] transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {couponBusy ? "..." : "Apply"}
+                    </button>
+                  </div>
+                  {couponFeedback && (
+                    <p className="text-[11px] font-medium text-[#9E2A47]">{couponFeedback}</p>
+                  )}
+                </form>
               )}
 
               <div className="flex justify-between text-muted-foreground">

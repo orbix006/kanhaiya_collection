@@ -14,6 +14,7 @@ import {
   updateCartQuantityAction,
   removeCartItemAction,
   getCartAction,
+  removeCouponAction,
 } from "@/app/(public)/cart/actions";
 import { trackOfferEvent } from "@/lib/analytics/events";
 import { SelectSizeSheet, type SelectSizeSheetVariant } from "@/components/product/select-size-sheet";
@@ -71,6 +72,12 @@ interface CartDrawerDetails {
   free_delivery_progress?: number;
   free_delivery_qualified?: boolean;
   free_gift_name?: string | null;
+  applied_coupon?: {
+    code: string;
+    discount_type: string;
+    discount_value: number;
+    description?: string | null;
+  } | null;
 }
 
 interface CartContextType {
@@ -109,6 +116,7 @@ interface CartContextType {
   ) => Promise<boolean>;
   isBusy: (productId: string, variantId?: string | null) => boolean;
   refreshCart: () => Promise<void>;
+  removeCoupon: () => Promise<void>;
 }
 
 const CartContext = createContext<CartContextType | null>(null);
@@ -696,6 +704,41 @@ export function CartProvider({
     setQuickAddProduct(null);
   }, []);
 
+  const removeCoupon = useCallback(async () => {
+    const prev = cartDetailsRef.current;
+    if (prev) {
+      const subtotal = Number(prev.subtotal || 0);
+      const bundleDiscount = Number(prev.bundle_discount || 0);
+      const shippingFee = Number(prev.shipping_fee || 0);
+      const { enabled: freeEnabled, threshold } = freeConfigRef.current;
+      const netAmount = Math.max(0, subtotal - bundleDiscount);
+      const remaining = freeEnabled && threshold > 0 ? Math.max(0, threshold - netAmount) : 0;
+      const progress =
+        freeEnabled && threshold > 0
+          ? Math.min(100, Math.round((netAmount / threshold) * 100))
+          : 0;
+
+      const nextDetails: CartDrawerDetails = {
+        ...prev,
+        applied_coupon: null,
+        discount: 0,
+        total: Math.max(0, subtotal - bundleDiscount + shippingFee),
+        amount_for_free_shipping: remaining,
+        free_delivery_progress: progress,
+        free_delivery_qualified: freeEnabled && threshold > 0 && remaining === 0,
+      };
+      cartDetailsRef.current = nextDetails;
+      setCartDetails(nextDetails);
+      if (freeEnabled && threshold > 0) {
+        setAmountForFreeShipping(remaining);
+      }
+    }
+
+    await removeCouponAction();
+    void refreshCart({ silent: true });
+    showToast("info", "Coupon removed.");
+  }, [refreshCart]);
+
   return (
     <CartContext.Provider
       value={{
@@ -719,6 +762,7 @@ export function CartProvider({
         removeItem,
         isBusy,
         refreshCart,
+        removeCoupon,
       }}
     >
       {children}
@@ -760,6 +804,7 @@ export function useCart(): CartContextType {
       removeItem: async () => false,
       isBusy: () => false,
       refreshCart: async () => {},
+      removeCoupon: async () => {},
     };
   }
   return context;
