@@ -50,7 +50,8 @@ async function runVerification() {
   assert("Response provides 'categories' array (res.categories)", Array.isArray(catData.categories));
   assert("Both res.data and res.categories contain active categories", catData.data.length > 0 && catData.categories.length > 0);
 
-  const catalogRes = await getCatalogHandler();
+  const catalogReq = new NextRequest("http://localhost:3000/api/catalog");
+  const catalogRes = await getCatalogHandler(catalogReq);
   const catalogData = await catalogRes.json();
   assert("GET /api/catalog provides defensive 'data' object", Boolean(catalogData.data && Array.isArray(catalogData.data.categories)));
 

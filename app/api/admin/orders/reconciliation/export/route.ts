@@ -3,19 +3,7 @@ import { resolvePaymentActor } from "@/lib/services/payment-service";
 import { getAdminOrders } from "@/lib/data/orders";
 import { isPaymentSettled } from "@/lib/data/order-types";
 import { maskPhone } from "@/lib/security/logger";
-import { jsonWithCors } from "@/lib/security/payment-guard";
-
-/**
- * Escapes CSV cells safely and neutralizes Excel/Sheets formula injection (=, +, -, @).
- */
-export function escapeCsvCell(raw: unknown): string {
-  const str = raw === null || raw === undefined ? "" : String(raw);
-  const safeStr = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
-  if (/[",\n\r]/.test(safeStr)) {
-    return `"${safeStr.replace(/"/g, '""')}"`;
-  }
-  return safeStr;
-}
+import { escapeCsvCell, jsonWithCors } from "@/lib/security/payment-guard";
 
 export async function GET(req: NextRequest) {
   const actor = await resolvePaymentActor();

@@ -17,11 +17,9 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req?: NextRequest) {
+export async function GET(req: NextRequest) {
   try {
-    const auth = req
-      ? await verifyAdminCaller(req).catch(() => ({ authorized: false }))
-      : await verifyAdminCaller().catch(() => ({ authorized: false }));
+    const auth = await verifyAdminCaller(req).catch(() => ({ authorized: false }));
     const store = loadMockStore();
     const rawProducts = Array.isArray(store?.products) ? store.products : [];
     const categories = Array.isArray(store?.categories) ? store.categories : [];

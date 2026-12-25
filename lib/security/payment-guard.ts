@@ -322,3 +322,15 @@ export function jsonWithCors(
     },
   });
 }
+
+/**
+ * Escapes CSV cells safely and neutralizes Excel/Sheets formula injection (=, +, -, @).
+ */
+export function escapeCsvCell(raw: unknown): string {
+  const str = raw === null || raw === undefined ? "" : String(raw);
+  const safeStr = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  if (/[",\n\r]/.test(safeStr)) {
+    return `"${safeStr.replace(/"/g, '""')}"`;
+  }
+  return safeStr;
+}

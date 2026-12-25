@@ -18,7 +18,6 @@ import {
   Banknote,
   MapPin,
   ChevronDown,
-  Truck,
   ShieldCheck,
   RefreshCw,
   Sparkles,
@@ -35,7 +34,6 @@ import type {
 } from "@/lib/data/products";
 import { addToCartAction } from "@/app/(public)/cart/actions";
 import { useLocation } from "@/components/layout/location-context";
-import { useCart } from "@/components/cart/cart-context";
 import { useI18n } from "@/lib/i18n/client";
 import { buildDescriptiveH1 } from "@/lib/seo/product-seo";
 import {
@@ -130,7 +128,6 @@ export function ProductPurchasePanel({
   const router = useRouter();
   const { t } = useI18n();
   const { location } = useLocation();
-  const { cartDetails, cartCount, refreshCart } = useCart();
   const sizeType = getProductSizeType({
     categoryName: product.category?.name,
     categorySlug: product.category?.slug,
@@ -284,17 +281,8 @@ export function ProductPurchasePanel({
 
   const primaryActionsRef = useRef<HTMLDivElement | null>(null);
   const sizeSectionRef = useRef<HTMLDivElement | null>(null);
-  const hasSyncedCartRef = useRef(false);
 
   const isSubmitting = isBuyingNow || isAddingToCart;
-
-  // Hydrate cart subtotal once if visitor already has bag items so free-delivery threshold is accurate
-  useEffect(() => {
-    if (cartCount > 0 && !cartDetails && !hasSyncedCartRef.current) {
-      hasSyncedCartRef.current = true;
-      void refreshCart();
-    }
-  }, [cartCount, cartDetails, refreshCart]);
 
   // Observe main CTA visibility to show mobile sticky purchase bar cleanly only when off-screen
   useEffect(() => {
@@ -618,18 +606,6 @@ export function ProductPurchasePanel({
     setOpenAccordion((prev) => (prev === key ? null : key));
   };
 
-  // Dynamic complimentary delivery qualification aligned strictly with storeConfig.freeShippingThreshold
-  const freeThreshold = storeConfig.freeShippingThreshold;
-  const cartNetSubtotal = cartDetails
-    ? Math.max(0, Number(cartDetails.subtotal || 0) - Number(cartDetails.discount || 0))
-    : 0;
-  const currentSelectionTotal = activeBasePrice * quantity;
-  const combinedTotal = cartNetSubtotal + currentSelectionTotal;
-  const amountRemaining =
-    typeof freeThreshold === "number" && freeThreshold > 0
-      ? Math.max(0, Math.ceil(freeThreshold - combinedTotal))
-      : 0;
-
   return (
     <>
       <div className="flex flex-col gap-5">
@@ -712,32 +688,6 @@ export function ProductPurchasePanel({
             {t("pdp.inclusiveTaxes")}
           </p>
         </div>
-
-        {/* 1. Complimentary Delivery Message (hidden when disabled or missing threshold in store_settings) */}
-        {typeof freeThreshold === "number" && freeThreshold > 0 && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#E6D8C0] bg-[#FFFFFF] px-3.5 py-2.5 text-xs text-[#261A14] font-sans">
-            <Truck className="h-4 w-4 text-[#261A14] shrink-0 mt-0.5 stroke-[1.75]" />
-            <div className="leading-relaxed">
-              <span className="font-medium text-[#2C1810]">
-                {t("pdp.complimentaryAbove", {
-                  amount: freeThreshold.toLocaleString("en-IN"),
-                })}
-              </span>
-              {cartNetSubtotal >= freeThreshold ? (
-                <span className="text-[#261A14]"> {t("pdp.unlockedInBag")}</span>
-              ) : amountRemaining === 0 ? (
-                <span className="text-[#261A14]"> {t("pdp.qualifiesSelection")}</span>
-              ) : (
-                <span className="text-[#261A14]">
-                  {" "}
-                  {t("pdp.addMoreQualify", {
-                    amount: amountRemaining.toLocaleString("en-IN"),
-                  })}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
 
         {/* 1B. Available Colours Visual Swatch Cards (shown when 2+ colours exist) */}
         {(() => {
