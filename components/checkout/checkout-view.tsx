@@ -814,6 +814,45 @@ export function CheckoutView({
     }
   };
 
+  const availableOffers = cart.eligible_coupons || [];
+
+  const runtimeCoupons = (() => {
+    const map = new Map<string, OffersConfig["coupons"][number]>();
+    for (const c of availableOffers) {
+      map.set(c.code.toUpperCase(), {
+        code: c.code,
+        minCart: c.minCart,
+        percent: c.percent,
+        discountType: c.discountType || "percentage",
+        fixedAmount: c.fixedAmount,
+        maxDiscount: c.maxDiscount,
+        active: true,
+        description: c.description,
+      });
+    }
+    if (appliedCoupon && !map.has(appliedCoupon.code.toUpperCase())) {
+      map.set(appliedCoupon.code.toUpperCase(), {
+        code: appliedCoupon.code,
+        minCart: 0,
+        percent:
+          appliedCoupon.discount_type === "fixed" ? 0 : appliedCoupon.discount_value,
+        discountType: appliedCoupon.discount_type,
+        fixedAmount:
+          appliedCoupon.discount_type === "fixed"
+            ? appliedCoupon.discount_value
+            : undefined,
+        maxDiscount: null,
+        active: true,
+        description: appliedCoupon.description,
+      });
+    }
+    for (const c of (rawOffersConfig as OffersConfig).coupons || []) {
+      const key = c.code.toUpperCase();
+      if (!map.has(key)) map.set(key, c);
+    }
+    return Array.from(map.values());
+  })();
+
   const activePricing = computeOrderTotals({
     subtotal: cart.subtotal,
     couponCode: appliedCoupon?.code || null,
@@ -822,6 +861,7 @@ export function CheckoutView({
     hasItems: cart.items.length > 0,
     config: {
       ...(rawOffersConfig as OffersConfig),
+      coupons: runtimeCoupons,
       prepaid: {
         ...(rawOffersConfig as OffersConfig).prepaid,
         enabled: false,
@@ -831,8 +871,6 @@ export function CheckoutView({
       freeDeliveryThreshold: cart.free_shipping_threshold,
     },
   });
-
-  const availableOffers = cart.eligible_coupons || [];
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8">

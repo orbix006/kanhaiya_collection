@@ -976,8 +976,10 @@ export async function applyCouponAction(couponCode: string) {
     }
 
     const { validateCoupon } = await import("@/lib/data/coupons");
+    const { getDbOffersConfig } = await import("@/lib/offers/config.server");
     const couponBase = Math.max(0, cart.subtotal - (cart.bundle_discount || 0));
-    const result = validateCoupon(couponCode, couponBase, getServerOffersConfig());
+    const offersConfig = await getDbOffersConfig();
+    const result = validateCoupon(couponCode, couponBase, offersConfig);
 
     if (!result.valid || !result.coupon) {
       return { error: result.error || "Invalid coupon code." };

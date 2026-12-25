@@ -36,8 +36,8 @@ function mapCouponsFromConfig(config: OffersConfig): Coupon[] {
   return config.coupons.map((c) => ({
     id: `cpn-${c.code.toLowerCase()}`,
     code: c.code,
-    discount_type: "percentage",
-    discount_value: c.percent,
+    discount_type: c.discountType === "fixed" ? "fixed" : "percentage",
+    discount_value: c.discountType === "fixed" ? Number(c.fixedAmount ?? 0) : c.percent,
     min_order: c.minCart,
     max_discount: c.maxDiscount,
     is_active: c.active,
@@ -88,8 +88,11 @@ export function validateCoupon(
     coupon: {
       id: `cpn-${res.coupon.code.toLowerCase()}`,
       code: res.coupon.code,
-      discount_type: "percentage",
-      discount_value: res.coupon.percent,
+      discount_type: res.coupon.discountType === "fixed" ? "fixed" : "percentage",
+      discount_value:
+        res.coupon.discountType === "fixed"
+          ? Number(res.coupon.fixedAmount ?? 0)
+          : res.coupon.percent,
       min_order: res.coupon.minCart,
       max_discount: res.coupon.maxDiscount,
       is_active: res.coupon.active,

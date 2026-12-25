@@ -2,6 +2,8 @@ export interface OfferCouponConfig {
   code: string;
   minCart: number;
   percent: number;
+  discountType?: "percentage" | "fixed";
+  fixedAmount?: number;
   maxDiscount: number | null;
   startsAt?: string | null;
   endsAt?: string | null;
@@ -66,6 +68,8 @@ export type PaymentMethodOption = "razorpay" | "cod";
 export interface CouponChipStatus {
   code: string;
   percent: number;
+  discountType?: "percentage" | "fixed";
+  fixedAmount?: number;
   minCart: number;
   maxDiscount: number | null;
   description: string;
@@ -239,7 +243,15 @@ export function calculateCouponAmount(
   eligibleSubtotal: number
 ): number {
   const safeSubtotal = Math.max(0, toInr(eligibleSubtotal));
-  if (safeSubtotal <= 0 || coupon.percent <= 0) return 0;
+  if (safeSubtotal <= 0) return 0;
+
+  if (coupon.discountType === "fixed") {
+    const fixed = toInr(coupon.fixedAmount ?? 0);
+    if (fixed <= 0) return 0;
+    return Math.min(safeSubtotal, fixed);
+  }
+
+  if (coupon.percent <= 0) return 0;
   const raw = Math.round((safeSubtotal * coupon.percent) / 100);
   const capped =
     coupon.maxDiscount !== null && coupon.maxDiscount !== undefined && coupon.maxDiscount > 0
@@ -365,11 +377,15 @@ export function getCouponChips(
       return {
         code: coupon.code.toUpperCase(),
         percent: coupon.percent,
+        discountType: coupon.discountType || "percentage",
+        fixedAmount: coupon.fixedAmount,
         minCart,
         maxDiscount: coupon.maxDiscount ?? null,
         description:
           coupon.description ||
-          `${coupon.percent}% off${minCart > 0 ? ` above ₹${minCart.toLocaleString("en-IN")}` : ""}`,
+          (coupon.discountType === "fixed"
+            ? `₹${toInr(coupon.fixedAmount ?? 0).toLocaleString("en-IN")} off${minCart > 0 ? ` above ₹${minCart.toLocaleString("en-IN")}` : ""}`
+            : `${coupon.percent}% off${minCart > 0 ? ` above ₹${minCart.toLocaleString("en-IN")}` : ""}`),
         eligible,
         amountNeeded,
         estimatedSavings,

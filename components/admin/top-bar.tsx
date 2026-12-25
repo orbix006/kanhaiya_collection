@@ -28,6 +28,7 @@ const ROUTE_TITLES: Record<string, { title: string; section: string }> = {
   "/admin/orders": { title: "Customer Orders & Fulfillment", section: "Store" },
   "/admin/products": { title: "Product Catalog Management", section: "Store" },
   "/admin/categories": { title: "Categories & Hierarchy", section: "Store" },
+  "/admin/coupons": { title: "Promo Codes & Coupons", section: "Storefront" },
   "/admin/cms/homepage": { title: "Homepage Sections & Content", section: "Storefront" },
   "/admin/cms/policies": { title: "Site Policies & Legal Documents", section: "Governance" },
   "/admin/inbox": { title: "Leads & Inquiries", section: "Audience" },
