@@ -759,6 +759,18 @@ export function ProductPurchasePanel({
             colorMap.set(name.toLowerCase(), { name, image_url: matchedImg });
           }
 
+          for (const v of product.variants) {
+            const name = v.color_name?.trim();
+            if (!name || colorMap.has(name.toLowerCase())) continue;
+            const matchedImg =
+              product.images.find(
+                (i) => i.color_name?.trim().toLowerCase() === name.toLowerCase()
+              )?.image_url ||
+              v.image_url ||
+              primaryFallbackImg;
+            colorMap.set(name.toLowerCase(), { name, image_url: matchedImg });
+          }
+
           for (const img of product.images) {
             const name = img.color_name?.trim();
             if (name && !colorMap.has(name.toLowerCase())) {

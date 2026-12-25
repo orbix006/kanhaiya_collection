@@ -388,6 +388,7 @@ export function ProductModal({
         alt_text: img.alt_text || product.name,
         display_order: img.display_order ?? idx + 1,
         is_primary: Boolean(img.is_primary),
+        color_name: (img as any).color_name || null,
       }));
       setUploadedImages(initialImgs);
 
@@ -404,13 +405,28 @@ export function ProductModal({
       });
       setActivePresetKey(detectedKey);
       setPoshakSizes(buildFixedColumns(detectedKey, existingVariants));
-      const existingColors = Array.isArray((product as any).product_colors)
-        ? (product as any).product_colors.map((c: any) => ({
-            name: String(c.name || "").trim(),
-            image_url: String(c.image_url || ""),
-          }))
-        : [];
-      setProductColors(existingColors.filter((c: any) => c.name.length > 0));
+      const colorSeedMap = new Map<string, { name: string; image_url: string }>();
+      if (Array.isArray((product as any).product_colors)) {
+        for (const c of (product as any).product_colors) {
+          const cname = String(c?.name || "").trim();
+          if (cname) {
+            colorSeedMap.set(cname.toLowerCase(), {
+              name: cname,
+              image_url: String(c?.image_url || ""),
+            });
+          }
+        }
+      }
+      for (const img of initialImgs) {
+        const cname = String(img.color_name || "").trim();
+        if (cname && !colorSeedMap.has(cname.toLowerCase())) {
+          colorSeedMap.set(cname.toLowerCase(), {
+            name: cname,
+            image_url: img.url || "",
+          });
+        }
+      }
+      setProductColors(Array.from(colorSeedMap.values()));
       setNewColorName("");
     } else {
       // Add Product Mode: Generate fresh unique SKU and Batch Number automatically

@@ -197,6 +197,48 @@ export default async function AdminProductsPage() {
         let prodError: any = prodResInitial?.error ?? null;
 
         // Graceful fallback if product_variants or sub_subcategory_id is not yet in Supabase schema cache
+        if (!prodError && Array.isArray(dbProducts) && dbProducts.length > 0) {
+          // Best-effort enrichment for product_colors and product_images.color_name
+          try {
+            const [prodColRes, imgColRes] = await Promise.all([
+              (queryClient as any)
+                .from("products")
+                .select("id, product_colors, color_group_slug"),
+              (queryClient as any)
+                .from("product_images")
+                .select("id, color_name"),
+            ]);
+            const prodColorMap = new Map<string, any>();
+            if (!prodColRes.error && Array.isArray(prodColRes.data)) {
+              for (const row of prodColRes.data) {
+                prodColorMap.set(String(row.id), row);
+              }
+            }
+            const imgColorMap = new Map<string, string | null>();
+            if (!imgColRes.error && Array.isArray(imgColRes.data)) {
+              for (const row of imgColRes.data) {
+                imgColorMap.set(String(row.id), row.color_name ? String(row.color_name).trim() : null);
+              }
+            }
+            for (const p of dbProducts) {
+              const extra = prodColorMap.get(String(p.id));
+              if (extra) {
+                p.product_colors = Array.isArray(extra.product_colors) ? extra.product_colors : [];
+                p.color_group_slug = extra.color_group_slug || null;
+              }
+              if (Array.isArray(p.images)) {
+                for (const img of p.images) {
+                  if (imgColorMap.has(String(img.id))) {
+                    img.color_name = imgColorMap.get(String(img.id)) || null;
+                  }
+                }
+              }
+            }
+          } catch {
+            // Optional columns not migrated yet; continue cleanly
+          }
+        }
+
         if (prodError) {
           console.error("[AdminProductsPage] Initial products query error:", prodError);
           const msg = String(prodError.message || "").toLowerCase();
@@ -237,7 +279,49 @@ export default async function AdminProductsPage() {
                 .order("created_at", { ascending: false });
               dbProducts = retryNoVariants.data;
               prodError = retryNoVariants.error;
-              if (prodError) {
+              if (!prodError && Array.isArray(dbProducts) && dbProducts.length > 0) {
+          // Best-effort enrichment for product_colors and product_images.color_name
+          try {
+            const [prodColRes, imgColRes] = await Promise.all([
+              (queryClient as any)
+                .from("products")
+                .select("id, product_colors, color_group_slug"),
+              (queryClient as any)
+                .from("product_images")
+                .select("id, color_name"),
+            ]);
+            const prodColorMap = new Map<string, any>();
+            if (!prodColRes.error && Array.isArray(prodColRes.data)) {
+              for (const row of prodColRes.data) {
+                prodColorMap.set(String(row.id), row);
+              }
+            }
+            const imgColorMap = new Map<string, string | null>();
+            if (!imgColRes.error && Array.isArray(imgColRes.data)) {
+              for (const row of imgColRes.data) {
+                imgColorMap.set(String(row.id), row.color_name ? String(row.color_name).trim() : null);
+              }
+            }
+            for (const p of dbProducts) {
+              const extra = prodColorMap.get(String(p.id));
+              if (extra) {
+                p.product_colors = Array.isArray(extra.product_colors) ? extra.product_colors : [];
+                p.color_group_slug = extra.color_group_slug || null;
+              }
+              if (Array.isArray(p.images)) {
+                for (const img of p.images) {
+                  if (imgColorMap.has(String(img.id))) {
+                    img.color_name = imgColorMap.get(String(img.id)) || null;
+                  }
+                }
+              }
+            }
+          } catch {
+            // Optional columns not migrated yet; continue cleanly
+          }
+        }
+
+        if (prodError) {
                 console.error("[AdminProductsPage] Fallback products query error:", prodError);
               }
             }

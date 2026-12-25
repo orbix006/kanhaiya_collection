@@ -38,7 +38,7 @@ export function ProductGallery({
     [images]
   );
 
-  // Filter images by selectedColor when colour-tagged photos exist
+  // Strict colour-to-image filtering: show ONLY matching colour photos when available
   const filteredImages = useMemo(() => {
     const cleanColor = selectedColor?.trim().toLowerCase();
     if (!cleanColor) return sortedImages;
@@ -46,12 +46,12 @@ export function ProductGallery({
     const exactMatches = sortedImages.filter(
       (img) => img.color_name?.trim().toLowerCase() === cleanColor
     );
-    if (exactMatches.length === 0) return sortedImages;
+    if (exactMatches.length > 0) return exactMatches;
 
-    const sharedImages = sortedImages.filter(
+    const untagged = sortedImages.filter(
       (img) => !img.color_name || img.color_name.trim() === ""
     );
-    return [...exactMatches, ...sharedImages];
+    return untagged.length > 0 ? untagged : sortedImages;
   }, [sortedImages, selectedColor]);
 
   const initialImage =

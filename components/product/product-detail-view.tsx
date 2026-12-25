@@ -59,6 +59,7 @@ export function ProductDetailView({
   const { t } = useI18n();
   const initialColor =
     product.product_colors?.[0]?.name ||
+    product.variants.find((v) => v.color_name)?.color_name ||
     product.images.find((img) => img.color_name)?.color_name ||
     null;
   const [selectedColor, setSelectedColor] = useState<string | null>(initialColor);
