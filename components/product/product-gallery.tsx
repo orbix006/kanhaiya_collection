@@ -10,7 +10,11 @@ import {
   ChevronDown,
   ZoomIn,
 } from "lucide-react";
-import type { ProductImage } from "@/lib/data/products";
+import type {
+  ProductColorOption,
+  ProductImage,
+  ProductVariant,
+} from "@/lib/data/products";
 import { SkeletonImage } from "@/components/ui/skeleton-image";
 
 interface ProductGalleryProps {
@@ -18,6 +22,8 @@ interface ProductGalleryProps {
   productName: string;
   selectedVariantImage?: string | null;
   selectedColor?: string | null;
+  productColors?: ProductColorOption[];
+  variants?: ProductVariant[];
   discountPercent?: number | null;
   isTopSeller?: boolean;
 }
@@ -27,6 +33,8 @@ export function ProductGallery({
   productName,
   selectedVariantImage,
   selectedColor,
+  productColors = [],
+  variants = [],
   discountPercent,
   isTopSeller = false,
 }: ProductGalleryProps) {
@@ -38,26 +46,93 @@ export function ProductGallery({
     [images]
   );
 
-  // Strict colour-to-image filtering: show ONLY matching colour photos when available
-  const filteredImages = useMemo(() => {
-    const cleanColor = selectedColor?.trim().toLowerCase();
-    if (!cleanColor) return sortedImages;
+  // Strict colour-to-image filtering: show ONLY matching colour photos + coverUrl, excluding other colours' photos & covers
+  const galleryList = useMemo(() => {
+    const cleanColor = selectedColor?.trim().toLowerCase() || "";
+    if (!cleanColor) {
+      const allUrls = Array.from(
+        new Set(sortedImages.map((img) => img.image_url).filter(Boolean))
+      );
+      if (selectedVariantImage && !allUrls.includes(selectedVariantImage)) {
+        return [selectedVariantImage, ...allUrls];
+      }
+      return allUrls;
+    }
+
+    const otherColorCoverUrls = new Set<string>();
+    let selectedColorCoverUrl: string | null = null;
+
+    for (const c of productColors) {
+      const cname = c.name?.trim().toLowerCase();
+      const curl = c.image_url?.trim();
+      if (!cname || !curl) continue;
+      if (cname === cleanColor) {
+        if (!selectedColorCoverUrl) selectedColorCoverUrl = curl;
+      } else {
+        otherColorCoverUrls.add(curl);
+      }
+    }
+
+    for (const v of variants) {
+      const vname = v.color_name?.trim().toLowerCase();
+      const vurl = v.image_url?.trim();
+      if (!vname || !vurl) continue;
+      if (vname === cleanColor) {
+        if (!selectedColorCoverUrl) selectedColorCoverUrl = vurl;
+      } else {
+        otherColorCoverUrls.add(vurl);
+      }
+    }
 
     const exactMatches = sortedImages.filter(
-      (img) => img.color_name?.trim().toLowerCase() === cleanColor
+      (img) =>
+        img.color_name?.trim().toLowerCase() === cleanColor &&
+        !otherColorCoverUrls.has(img.image_url)
     );
-    if (exactMatches.length > 0) return exactMatches;
 
-    const untagged = sortedImages.filter(
-      (img) => !img.color_name || img.color_name.trim() === ""
-    );
-    return untagged.length > 0 ? untagged : sortedImages;
-  }, [sortedImages, selectedColor]);
+    const urls: string[] = [];
+    if (selectedColorCoverUrl) {
+      urls.push(selectedColorCoverUrl);
+    }
+    for (const img of exactMatches) {
+      if (img.image_url && !urls.includes(img.image_url)) {
+        urls.push(img.image_url);
+      }
+    }
 
-  const initialImage =
-    filteredImages.find((img) => img.is_primary)?.image_url ||
-    filteredImages[0]?.image_url ||
-    null;
+    if (urls.length > 0) {
+      return urls;
+    }
+
+    // Fallback only if selected colour has zero dedicated photos or coverUrl
+    const untagged = sortedImages
+      .filter(
+        (img) =>
+          (!img.color_name || img.color_name.trim() === "") &&
+          !otherColorCoverUrls.has(img.image_url)
+      )
+      .map((img) => img.image_url)
+      .filter(Boolean);
+
+    if (untagged.length > 0) {
+      return Array.from(new Set(untagged));
+    }
+
+    const nonOther = sortedImages
+      .filter(
+        (img) =>
+          (!img.color_name || img.color_name.trim().toLowerCase() === cleanColor) &&
+          !otherColorCoverUrls.has(img.image_url)
+      )
+      .map((img) => img.image_url)
+      .filter(Boolean);
+
+    return nonOther.length > 0
+      ? Array.from(new Set(nonOther))
+      : Array.from(new Set(sortedImages.map((img) => img.image_url).filter(Boolean)));
+  }, [sortedImages, selectedColor, productColors, variants, selectedVariantImage]);
+
+  const initialImage = galleryList[0] || null;
 
   const [selectedImage, setSelectedImage] = useState<string | null>(initialImage);
   const [isTapZoomed, setIsTapZoomed] = useState(false);
@@ -79,16 +154,6 @@ export function ProductGallery({
       setIsTapZoomed(false);
     }
   }, [selectedVariantImage]);
-
-  const galleryList = useMemo(() => {
-    const baseList = Array.from(
-      new Set(filteredImages.map((img) => img.image_url).filter(Boolean))
-    );
-    if (selectedVariantImage && !baseList.includes(selectedVariantImage)) {
-      return [selectedVariantImage, ...baseList];
-    }
-    return baseList;
-  }, [filteredImages, selectedVariantImage]);
 
   const activeImageUrl =
     selectedImage && galleryList.includes(selectedImage)

@@ -167,6 +167,8 @@ export function ProductDetailView({
             productName={product.name}
             selectedVariantImage={selectedVariantImage}
             selectedColor={selectedColor}
+            productColors={product.product_colors}
+            variants={product.variants}
             discountPercent={discountPercent}
             isTopSeller={product.is_featured_top_seller}
           />
