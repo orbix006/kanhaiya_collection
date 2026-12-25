@@ -4,6 +4,12 @@ import { revalidatePath } from "next/cache";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { isUserAdmin } from "@/lib/auth/role-check";
+import { verifyAdminCaller } from "@/lib/auth/admin";
+import {
+  createLocalCoupon,
+  deleteLocalCoupon,
+  toggleLocalCouponActive,
+} from "@/lib/data/local-coupons";
 
 export interface AdminCouponRow {
   id: string;
@@ -35,12 +41,17 @@ export interface CreateCouponInput {
 
 async function verifyAdminAndGetDb(): Promise<{
   ok: boolean;
+  isDemo?: boolean;
   error?: string;
   sessionDb?: any;
   serviceDb?: any;
 }> {
   if (!isSupabaseConfigured()) {
-    return { ok: false, error: "Supabase is not configured." };
+    const adminAuth = await verifyAdminCaller();
+    if (!adminAuth.authorized) {
+      return { ok: false, error: adminAuth.error || "Forbidden: Administrator privileges required." };
+    }
+    return { ok: true, isDemo: true };
   }
   const sessionDb = await createClient();
   const {
@@ -62,13 +73,17 @@ async function verifyAdminAndGetDb(): Promise<{
   const serviceDb = isSupabaseServiceConfigured()
     ? createServiceClient()
     : sessionDb;
-  return { ok: true, sessionDb, serviceDb };
+  return { ok: true, isDemo: false, sessionDb, serviceDb };
 }
 
 function revalidateCouponPaths() {
-  revalidatePath("/admin/coupons");
-  revalidatePath("/checkout");
-  revalidatePath("/cart");
+  try {
+    revalidatePath("/admin/coupons");
+    revalidatePath("/checkout");
+    revalidatePath("/cart");
+  } catch {
+    // Non-fatal outside Next.js request context
+  }
 }
 
 export async function createCouponAction(input: CreateCouponInput): Promise<{
@@ -77,7 +92,7 @@ export async function createCouponAction(input: CreateCouponInput): Promise<{
   error?: string;
 }> {
   const auth = await verifyAdminAndGetDb();
-  if (!auth.ok || !auth.serviceDb) {
+  if (!auth.ok || (!auth.isDemo && !auth.serviceDb)) {
     return { error: auth.error || "Unauthorized." };
   }
 
@@ -88,7 +103,8 @@ export async function createCouponAction(input: CreateCouponInput): Promise<{
     };
   }
 
-  const discountType = input.discount_type === "fixed" ? "fixed" : "percent";
+  const discountType: "percent" | "fixed" =
+    input.discount_type === "fixed" ? "fixed" : "percent";
   const discountValue = Number(input.discount_value || 0);
   if (!Number.isFinite(discountValue) || discountValue <= 0) {
     return { error: "Discount value must be greater than 0." };
@@ -127,6 +143,12 @@ export async function createCouponAction(input: CreateCouponInput): Promise<{
     is_active: input.is_active !== false,
   };
 
+  if (auth.isDemo) {
+    const localRes = createLocalCoupon(payload);
+    if (localRes.success) revalidateCouponPaths();
+    return localRes;
+  }
+
   let db = auth.serviceDb;
   let { data, error } = await db
     .from("coupons")
@@ -163,8 +185,14 @@ export async function toggleCouponActiveAction(
   isActive: boolean
 ): Promise<{ success?: boolean; error?: string }> {
   const auth = await verifyAdminAndGetDb();
-  if (!auth.ok || !auth.serviceDb) {
+  if (!auth.ok || (!auth.isDemo && !auth.serviceDb)) {
     return { error: auth.error || "Unauthorized." };
+  }
+
+  if (auth.isDemo) {
+    const localRes = toggleLocalCouponActive(id, isActive);
+    if (localRes.success) revalidateCouponPaths();
+    return localRes;
   }
 
   let db = auth.serviceDb;
@@ -206,8 +234,14 @@ export async function deleteCouponAction(
   id: string
 ): Promise<{ success?: boolean; error?: string }> {
   const auth = await verifyAdminAndGetDb();
-  if (!auth.ok || !auth.serviceDb) {
+  if (!auth.ok || (!auth.isDemo && !auth.serviceDb)) {
     return { error: auth.error || "Unauthorized." };
+  }
+
+  if (auth.isDemo) {
+    const localRes = deleteLocalCoupon(id);
+    if (localRes.success) revalidateCouponPaths();
+    return localRes;
   }
 
   let db = auth.serviceDb;

@@ -3,6 +3,8 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { getLocalSession } from "@/lib/auth/local-auth";
 import { getUserCart, getDemoCartStore } from "@/lib/data/cart";
+import { getDbOffersConfig } from "@/lib/offers/config.server";
+import { validateOfferCoupon } from "@/lib/offers/engine";
 import {
   getDemoOrdersStore,
   getDemoWebhookEventsStore,
@@ -302,6 +304,23 @@ export async function createCodOrderService(
   };
 }
 
+async function rejectInvalidExplicitCoupon(
+  explicitCoupon: string | null,
+  cart: { subtotal: number; bundle_discount?: number; applied_coupon?: unknown }
+): Promise<PaymentServiceResult<never> | null> {
+  if (!explicitCoupon || cart.applied_coupon) return null;
+  const offersConfig = await getDbOffersConfig();
+  const couponBase = Math.max(0, cart.subtotal - (cart.bundle_discount || 0));
+  const couponCheck = validateOfferCoupon(explicitCoupon, couponBase, offersConfig);
+  return {
+    ok: false,
+    status: 400,
+    error:
+      couponCheck.error ||
+      `Promo code "${explicitCoupon.toUpperCase()}" is invalid or unavailable.`,
+  };
+}
+
 /**
  * Legacy COD order placement body (disabled).
  */
@@ -351,6 +370,11 @@ async function _legacyDisabledCodFlow(
       status: 400,
       error: "Your shopping bag is empty. Please add products to continue.",
     };
+  }
+
+  const couponRejection = await rejectInvalidExplicitCoupon(explicitCoupon, cart);
+  if (couponRejection) {
+    return couponRejection;
   }
 
   for (const item of cart.items) {
@@ -691,6 +715,11 @@ export async function createRazorpayOrderService(
 
   if (cart.items.length === 0) {
     return { ok: false, status: 400, error: "Your shopping bag is empty." };
+  }
+
+  const couponRejection = await rejectInvalidExplicitCoupon(explicitCoupon, cart);
+  if (couponRejection) {
+    return couponRejection;
   }
 
   for (const item of cart.items) {

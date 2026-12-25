@@ -738,7 +738,7 @@ export function CartView({ initialCart }: CartViewProps) {
                       <input
                         id="cart-coupon-input"
                         type="text"
-                        placeholder="e.g. KANHA5 / KANHA10"
+                        placeholder="Enter promo code"
                         value={couponCodeInput}
                         onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
                         className="flex-1 h-9 px-3 rounded-xl border border-input bg-background text-xs uppercase font-mono tracking-wider focus:outline-hidden focus:border-primary"

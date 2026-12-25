@@ -18,49 +18,7 @@
     "allowPrepaidGiftWithCoupon": true,
     "allowPrepaidDiscountWithCoupon": true
   },
-  "coupons": [
-    {
-      "code": "KANHA5",
-      "minCart": 0,
-      "percent": 5,
-      "maxDiscount": 500,
-      "startsAt": "2026-01-01T00:00:00.000Z",
-      "endsAt": "2027-12-31T23:59:59.000Z",
-      "active": true,
-      "description": "5% off on all sacred offerings"
-    },
-    {
-      "code": "KANHA10",
-      "minCart": 1499,
-      "percent": 10,
-      "maxDiscount": 1200,
-      "startsAt": "2026-01-01T00:00:00.000Z",
-      "endsAt": "2027-12-31T23:59:59.000Z",
-      "active": true,
-      "description": "10% off above ₹1,499"
-    },
-    {
-      "code": "KANHA20",
-      "minCart": 2499,
-      "percent": 20,
-      "maxDiscount": 2500,
-      "startsAt": "2026-01-01T00:00:00.000Z",
-      "endsAt": "2027-12-31T23:59:59.000Z",
-      "active": true,
-      "description": "20% off above ₹2,499"
-    },
-    {
-      "code": "FESTIVAL20",
-      "minCart": 1999,
-      "percent": 20,
-      "maxDiscount": 2000,
-      "startsAt": "2026-01-01T00:00:00.000Z",
-      "endsAt": "2027-12-31T23:59:59.000Z",
-      "active": true,
-      "description": "20% festive campaign savings above ₹1,999",
-      "isCampaignCode": true
-    }
-  ],
+  "coupons": [],
   "bundles": [
     {
       "id": "bundle-laddu-gopal-starter-kit",

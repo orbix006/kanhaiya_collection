@@ -8,12 +8,13 @@ import rawBundledOffers from "@/config/offers.json";
 import type { OfferCouponConfig, OffersConfig } from "./engine";
 import { normalizeOffersConfig } from "./config";
 import { getStoreDeliverySettings } from "@/lib/data/cms";
+import { readLocalCoupons } from "@/lib/data/local-coupons";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 
 /**
- * Reads config/offers.json from disk on the server so owner config edits
- * take effect immediately without rebuilding.
+ * Reads config/offers.json from disk on the server for store offer defaults
+ * (shipping fee, COD fee, bundle definitions), without fabricating promo codes.
  */
 export function getServerOffersConfig(): OffersConfig {
   try {
@@ -28,8 +29,49 @@ export function getServerOffersConfig(): OffersConfig {
   return normalizeOffersConfig(rawBundledOffers);
 }
 
+function mapAdminCouponRowToOfferCoupon(row: any): OfferCouponConfig | null {
+  if (!row?.code || !row.is_active) return null;
+  if (
+    row.usage_limit !== null &&
+    row.usage_limit !== undefined &&
+    Number(row.used_count || 0) >= Number(row.usage_limit)
+  ) {
+    return null;
+  }
+
+  const isFixed = String(row.discount_type || "").toLowerCase() === "fixed";
+  const val = Number(row.discount_value || 0);
+  if (!Number.isFinite(val) || val <= 0) return null;
+
+  return {
+    code: String(row.code).trim().toUpperCase(),
+    minCart: Math.max(0, Number(row.min_order_amount || 0)),
+    percent: isFixed ? 0 : Math.min(100, val),
+    discountType: isFixed ? "fixed" : "percentage",
+    fixedAmount: isFixed ? val : undefined,
+    maxDiscount:
+      !isFixed && row.max_discount !== null && row.max_discount !== undefined
+        ? Math.max(0, Number(row.max_discount))
+        : null,
+    usageLimit:
+      row.usage_limit !== null && row.usage_limit !== undefined
+        ? Math.max(1, Math.floor(Number(row.usage_limit)))
+        : null,
+    usedCount: Math.max(0, Math.floor(Number(row.used_count || 0))),
+    startsAt: row.starts_at || null,
+    endsAt: row.expires_at || null,
+    active: Boolean(row.is_active),
+    description: row.description || null,
+  };
+}
+
 async function fetchDbCoupons(): Promise<OfferCouponConfig[]> {
-  if (!isSupabaseConfigured()) return [];
+  if (!isSupabaseConfigured()) {
+    return readLocalCoupons()
+      .map(mapAdminCouponRowToOfferCoupon)
+      .filter((c): c is OfferCouponConfig => c !== null);
+  }
+
   try {
     let db: any = isSupabaseServiceConfigured()
       ? createServiceClient()
@@ -62,44 +104,16 @@ async function fetchDbCoupons(): Promise<OfferCouponConfig[]> {
     if (error || !Array.isArray(data)) return [];
 
     return data
-      .filter((row: any) => {
-        if (!row?.code || !row.is_active) return false;
-        if (
-          row.usage_limit !== null &&
-          row.usage_limit !== undefined &&
-          Number(row.used_count || 0) >= Number(row.usage_limit)
-        ) {
-          return false;
-        }
-        return true;
-      })
-      .map((row: any) => {
-        const isFixed = String(row.discount_type || "").toLowerCase() === "fixed";
-        const val = Number(row.discount_value || 0);
-        return {
-          code: String(row.code).trim().toUpperCase(),
-          minCart: Number(row.min_order_amount || 0),
-          percent: isFixed ? 0 : val,
-          discountType: isFixed ? "fixed" : "percentage",
-          fixedAmount: isFixed ? val : undefined,
-          maxDiscount:
-            row.max_discount !== null && row.max_discount !== undefined
-              ? Number(row.max_discount)
-              : null,
-          startsAt: row.starts_at || null,
-          endsAt: row.expires_at || null,
-          active: Boolean(row.is_active),
-          description: row.description || null,
-        } satisfies OfferCouponConfig;
-      });
+      .map(mapAdminCouponRowToOfferCoupon)
+      .filter((c): c is OfferCouponConfig => c !== null);
   } catch {
     return [];
   }
 }
 
 /**
- * Authoritative server offers loader combining offers config with live DB
- * store_settings free-delivery configuration and active public.coupons rows.
+ * Authoritative server offers loader combining store delivery configuration
+ * with ONLY Admin-configured promo codes from public.coupons (or local Admin fallback store).
  */
 export async function getDbOffersConfig(): Promise<OffersConfig> {
   const [base, delivery, dbCoupons] = await Promise.all([
@@ -108,20 +122,9 @@ export async function getDbOffersConfig(): Promise<OffersConfig> {
     fetchDbCoupons(),
   ]);
 
-  const mergedMap = new Map<string, OfferCouponConfig>();
-  for (const c of dbCoupons) {
-    mergedMap.set(c.code.toUpperCase(), c);
-  }
-  for (const c of base.coupons || []) {
-    const key = c.code.toUpperCase();
-    if (!mergedMap.has(key)) {
-      mergedMap.set(key, c);
-    }
-  }
-
   return {
     ...base,
-    coupons: Array.from(mergedMap.values()),
+    coupons: dbCoupons,
     freeDeliveryEnabled: delivery.freeDeliveryEnabled,
     freeDeliveryThreshold: delivery.freeDeliveryEnabled
       ? delivery.freeDeliveryThreshold

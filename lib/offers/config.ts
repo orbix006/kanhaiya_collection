@@ -7,17 +7,49 @@ import type {
 
 function sanitizeCoupon(entry: Partial<OfferCouponConfig>): OfferCouponConfig | null {
   const code = typeof entry.code === "string" ? entry.code.trim().toUpperCase() : "";
+  if (!code) return null;
+
+  const isFixed = entry.discountType === "fixed";
+  if (isFixed) {
+    const fixedAmount = Number(entry.fixedAmount ?? 0);
+    if (!Number.isFinite(fixedAmount) || fixedAmount <= 0) return null;
+    return {
+      code,
+      minCart: Math.max(0, Math.round(Number(entry.minCart || 0))),
+      percent: 0,
+      discountType: "fixed",
+      fixedAmount: Math.round(fixedAmount),
+      maxDiscount: null,
+      usageLimit:
+        entry.usageLimit !== undefined && entry.usageLimit !== null
+          ? Math.max(1, Math.floor(Number(entry.usageLimit)))
+          : null,
+      usedCount: Math.max(0, Math.floor(Number(entry.usedCount || 0))),
+      startsAt: entry.startsAt || null,
+      endsAt: entry.endsAt || null,
+      active: entry.active !== false,
+      description: entry.description || null,
+      isCampaignCode: Boolean(entry.isCampaignCode),
+    };
+  }
+
   const percent = Number(entry.percent);
-  if (!code || !Number.isFinite(percent) || percent <= 0) return null;
+  if (!Number.isFinite(percent) || percent <= 0) return null;
 
   return {
     code,
     minCart: Math.max(0, Math.round(Number(entry.minCart || 0))),
     percent: Math.min(100, Math.max(0, percent)),
+    discountType: "percentage",
     maxDiscount:
       entry.maxDiscount !== undefined && entry.maxDiscount !== null
         ? Math.max(0, Math.round(Number(entry.maxDiscount)))
         : null,
+    usageLimit:
+      entry.usageLimit !== undefined && entry.usageLimit !== null
+        ? Math.max(1, Math.floor(Number(entry.usageLimit)))
+        : null,
+    usedCount: Math.max(0, Math.floor(Number(entry.usedCount || 0))),
     startsAt: entry.startsAt || null,
     endsAt: entry.endsAt || null,
     active: entry.active !== false,

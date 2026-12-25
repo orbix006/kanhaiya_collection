@@ -15,6 +15,49 @@ const baseConfig: OffersConfig = {
   ...(offersJson as OffersConfig),
   freeDeliveryEnabled: true,
   freeDeliveryThreshold: 999,
+  coupons: [
+    {
+      code: "TEST5",
+      minCart: 0,
+      percent: 5,
+      maxDiscount: 500,
+      startsAt: "2026-01-01T00:00:00.000Z",
+      endsAt: "2027-12-31T23:59:59.000Z",
+      active: true,
+      description: "5% off test fixture",
+    },
+    {
+      code: "TEST10",
+      minCart: 1499,
+      percent: 10,
+      maxDiscount: 1200,
+      startsAt: "2026-01-01T00:00:00.000Z",
+      endsAt: "2027-12-31T23:59:59.000Z",
+      active: true,
+      description: "10% off above ₹1,499",
+    },
+    {
+      code: "TESTFEST20",
+      minCart: 1999,
+      percent: 20,
+      maxDiscount: 2000,
+      startsAt: "2026-01-01T00:00:00.000Z",
+      endsAt: "2027-12-31T23:59:59.000Z",
+      active: true,
+      description: "20% off above ₹1,999",
+      isCampaignCode: true,
+    },
+    {
+      code: "TEST20",
+      minCart: 2499,
+      percent: 20,
+      maxDiscount: 2500,
+      startsAt: "2026-01-01T00:00:00.000Z",
+      endsAt: "2027-12-31T23:59:59.000Z",
+      active: true,
+      description: "20% off above ₹2,499",
+    },
+  ],
 };
 
 describe("Offers System — Free Delivery Threshold (INR)", () => {
@@ -76,10 +119,10 @@ describe("Offers System — Free Delivery Threshold (INR)", () => {
   });
 
   it("evaluates free delivery against post-coupon net amount", () => {
-    // 1050 cart with KANHA5 (53 INR off) drops net to 997 (< 999)
+    // 1050 cart with TEST5 (53 INR off) drops net to 997 (< 999)
     const totals = computeOrderTotals({
       subtotal: 1050,
-      couponCode: "KANHA5",
+      couponCode: "TEST5",
       paymentMethod: "razorpay",
       config: baseConfig,
       nowMs: new Date("2026-06-15T12:00:00Z").getTime(),
@@ -98,7 +141,7 @@ describe("Offers System — Coupon Discount Ladder & Validation", () => {
     assert.equal(validateOfferCoupon("", 1500, baseConfig, fixedNow).reason, "empty");
     assert.equal(validateOfferCoupon("UNKNOWN99", 1500, baseConfig, fixedNow).reason, "invalid");
 
-    const belowMin = validateOfferCoupon("KANHA10", 1200, baseConfig, fixedNow);
+    const belowMin = validateOfferCoupon("TEST10", 1200, baseConfig, fixedNow);
     assert.equal(belowMin.valid, false);
     assert.equal(belowMin.reason, "below_min");
     assert.match(belowMin.error || "", /299/);
@@ -140,20 +183,20 @@ describe("Offers System — Coupon Discount Ladder & Validation", () => {
     assert.equal(validateOfferCoupon("PAUSED5", 1000, customConfig, fixedNow).reason, "inactive");
   });
 
-  it("applies KANHA5, KANHA10, KANHA20, and existing 20% FESTIVAL20 campaign with maxDiscount caps", () => {
-    const k5 = validateOfferCoupon("kanha5", 800, baseConfig, fixedNow);
+  it("applies TEST5, TEST10, TEST20, and existing 20% TESTFEST20 campaign with maxDiscount caps", () => {
+    const k5 = validateOfferCoupon("test5", 800, baseConfig, fixedNow);
     assert.equal(k5.valid, true);
     assert.equal(k5.discount, 40);
 
-    const k10 = validateOfferCoupon("KANHA10", 1600, baseConfig, fixedNow);
+    const k10 = validateOfferCoupon("TEST10", 1600, baseConfig, fixedNow);
     assert.equal(k10.valid, true);
     assert.equal(k10.discount, 160);
 
-    const fest20 = validateOfferCoupon("FESTIVAL20", 2000, baseConfig, fixedNow);
+    const fest20 = validateOfferCoupon("TESTFEST20", 2000, baseConfig, fixedNow);
     assert.equal(fest20.valid, true);
     assert.equal(fest20.discount, 400);
 
-    const k20Capped = validateOfferCoupon("KANHA20", 20000, baseConfig, fixedNow);
+    const k20Capped = validateOfferCoupon("TEST20", 20000, baseConfig, fixedNow);
     assert.equal(k20Capped.valid, true);
     assert.equal(k20Capped.discount, 2500);
   });
@@ -161,12 +204,12 @@ describe("Offers System — Coupon Discount Ladder & Validation", () => {
   it("surfaces eligible chips accurately per cart subtotal", () => {
     const chips = getCouponChips(1600, baseConfig, fixedNow);
     const byCode = new Map(chips.map((c) => [c.code, c]));
-    assert.equal(byCode.get("KANHA5")?.eligible, true);
-    assert.equal(byCode.get("KANHA10")?.eligible, true);
-    assert.equal(byCode.get("FESTIVAL20")?.eligible, false);
-    assert.equal(byCode.get("FESTIVAL20")?.amountNeeded, 399);
-    assert.equal(byCode.get("KANHA20")?.eligible, false);
-    assert.equal(byCode.get("KANHA20")?.amountNeeded, 899);
+    assert.equal(byCode.get("TEST5")?.eligible, true);
+    assert.equal(byCode.get("TEST10")?.eligible, true);
+    assert.equal(byCode.get("TESTFEST20")?.eligible, false);
+    assert.equal(byCode.get("TESTFEST20")?.amountNeeded, 399);
+    assert.equal(byCode.get("TEST20")?.eligible, false);
+    assert.equal(byCode.get("TEST20")?.amountNeeded, 899);
   });
 });
 
@@ -176,7 +219,7 @@ describe("Offers System — Stacking Rules, Prepaid Gift, COD Fee & Bundles", ()
   it("allows only one coupon at a time while stacking free delivery and prepaid extra 2% + free gift", () => {
     const razorpayTotals = computeOrderTotals({
       subtotal: 2000,
-      couponCode: "KANHA10",
+      couponCode: "TEST10",
       paymentMethod: "razorpay",
       config: baseConfig,
       nowMs: fixedNow,
@@ -185,7 +228,7 @@ describe("Offers System — Stacking Rules, Prepaid Gift, COD Fee & Bundles", ()
     // Coupon: 10% of 2000 = 200 -> Net = 1800 (>= 999 free delivery -> shipping 0)
     // Prepaid 2% of 1800 = 36 -> Total = 1764 + Free Gift stacked
     assert.equal(razorpayTotals.couponDiscount, 200);
-    assert.equal(razorpayTotals.appliedCoupon?.code, "KANHA10");
+    assert.equal(razorpayTotals.appliedCoupon?.code, "TEST10");
     assert.equal(razorpayTotals.shippingFee, 0);
     assert.equal(razorpayTotals.freeDelivery.qualified, true);
     assert.equal(razorpayTotals.prepaidDiscount, 36);
@@ -197,7 +240,7 @@ describe("Offers System — Stacking Rules, Prepaid Gift, COD Fee & Bundles", ()
   it("charges transparent COD fee when COD is chosen and omits prepaid incentives", () => {
     const codTotals = computeOrderTotals({
       subtotal: 2000,
-      couponCode: "KANHA10",
+      couponCode: "TEST10",
       paymentMethod: "cod",
       config: baseConfig,
       nowMs: fixedNow,

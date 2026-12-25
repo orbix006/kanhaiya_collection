@@ -1,6 +1,7 @@
 import React from "react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
+import { readLocalCoupons } from "@/lib/data/local-coupons";
 import { CouponsManager } from "@/components/admin/coupons-manager";
 import type { AdminCouponRow } from "@/app/(admin)/admin/coupons/actions";
 
@@ -10,7 +11,11 @@ export default async function AdminCouponsPage() {
   let initialCoupons: AdminCouponRow[] = [];
   let loadError: string | null = null;
 
-  if (isSupabaseConfigured()) {
+  if (!isSupabaseConfigured()) {
+    initialCoupons = readLocalCoupons().sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  } else {
     try {
       let db: any = isSupabaseServiceConfigured()
         ? createServiceClient()

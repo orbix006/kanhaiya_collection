@@ -5,6 +5,8 @@ export interface OfferCouponConfig {
   discountType?: "percentage" | "fixed";
   fixedAmount?: number;
   maxDiscount: number | null;
+  usageLimit?: number | null;
+  usedCount?: number;
   startsAt?: string | null;
   endsAt?: string | null;
   active: boolean;
@@ -83,7 +85,14 @@ export interface CouponEvaluationResult {
   valid: boolean;
   coupon?: OfferCouponConfig;
   discount: number;
-  reason?: "empty" | "invalid" | "inactive" | "not_started" | "expired" | "below_min";
+  reason?:
+    | "empty"
+    | "invalid"
+    | "inactive"
+    | "not_started"
+    | "expired"
+    | "usage_limit"
+    | "below_min";
   error?: string;
 }
 
@@ -325,6 +334,19 @@ export function validateOfferCoupon(
     }
   }
 
+  if (
+    found.usageLimit !== null &&
+    found.usageLimit !== undefined &&
+    Number(found.usedCount || 0) >= Number(found.usageLimit)
+  ) {
+    return {
+      valid: false,
+      discount: 0,
+      reason: "usage_limit",
+      error: `Coupon "${found.code}" has reached its usage limit.`,
+    };
+  }
+
   const safeSubtotal = Math.max(0, toInr(cartSubtotal));
   const minCart = Math.max(0, toInr(found.minCart));
   if (safeSubtotal < minCart) {
@@ -365,6 +387,13 @@ export function getCouponChips(
       if (coupon.endsAt) {
         const endMs = new Date(coupon.endsAt).getTime();
         if (Number.isFinite(endMs) && nowMs > endMs) return false;
+      }
+      if (
+        coupon.usageLimit !== null &&
+        coupon.usageLimit !== undefined &&
+        Number(coupon.usedCount || 0) >= Number(coupon.usageLimit)
+      ) {
+        return false;
       }
       return true;
     })

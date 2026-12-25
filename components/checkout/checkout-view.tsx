@@ -28,7 +28,6 @@ import {
   recordFailedRazorpayPaymentAction,
 } from "@/app/(public)/checkout/actions";
 import { addAddressAction } from "@/app/(public)/account/actions";
-import rawOffersConfig from "@/config/offers.json";
 import { computeOrderTotals, type OffersConfig } from "@/lib/offers/engine";
 import { resolveCountryIso, validateAndNormalizePhone } from "@/lib/utils/phone";
 import { useI18n } from "@/lib/i18n/client";
@@ -816,42 +815,17 @@ export function CheckoutView({
 
   const availableOffers = cart.eligible_coupons || [];
 
-  const runtimeCoupons = (() => {
-    const map = new Map<string, OffersConfig["coupons"][number]>();
-    for (const c of availableOffers) {
-      map.set(c.code.toUpperCase(), {
-        code: c.code,
-        minCart: c.minCart,
-        percent: c.percent,
-        discountType: c.discountType || "percentage",
-        fixedAmount: c.fixedAmount,
-        maxDiscount: c.maxDiscount,
-        active: true,
-        description: c.description,
-      });
-    }
-    if (appliedCoupon && !map.has(appliedCoupon.code.toUpperCase())) {
-      map.set(appliedCoupon.code.toUpperCase(), {
-        code: appliedCoupon.code,
-        minCart: 0,
-        percent:
-          appliedCoupon.discount_type === "fixed" ? 0 : appliedCoupon.discount_value,
-        discountType: appliedCoupon.discount_type,
-        fixedAmount:
-          appliedCoupon.discount_type === "fixed"
-            ? appliedCoupon.discount_value
-            : undefined,
-        maxDiscount: null,
-        active: true,
-        description: appliedCoupon.description,
-      });
-    }
-    for (const c of (rawOffersConfig as OffersConfig).coupons || []) {
-      const key = c.code.toUpperCase();
-      if (!map.has(key)) map.set(key, c);
-    }
-    return Array.from(map.values());
-  })();
+  const runtimeCoupons: OffersConfig["coupons"] = availableOffers.map((c) => ({
+    code: c.code,
+    minCart: c.minCart,
+    percent: c.percent,
+    discountType: c.discountType || "percentage",
+    fixedAmount: c.fixedAmount,
+    maxDiscount: c.maxDiscount,
+    active: true,
+    description: c.description,
+    isCampaignCode: c.isCampaignCode,
+  }));
 
   const activePricing = computeOrderTotals({
     subtotal: cart.subtotal,
@@ -860,12 +834,24 @@ export function CheckoutView({
     paymentMethod,
     hasItems: cart.items.length > 0,
     config: {
-      ...(rawOffersConfig as OffersConfig),
+      currency: "INR",
       coupons: runtimeCoupons,
+      bundles: [],
+      standardShippingFee: cart.shipping_fee ?? 99,
+      codFee: cart.configured_cod_fee ?? 49,
+      stacking: {
+        maxCouponsPerOrder: 1,
+        allowFreeDeliveryWithCoupon: true,
+        allowPrepaidGiftWithCoupon: true,
+        allowPrepaidDiscountWithCoupon: true,
+      },
       prepaid: {
-        ...(rawOffersConfig as OffersConfig).prepaid,
         enabled: false,
         extraPercent: 0,
+        maxDiscount: 0,
+        freeGiftName: "",
+        freeGiftMinimumSubtotal: 0,
+        headline: "",
       },
       freeDeliveryEnabled: cart.free_delivery_enabled,
       freeDeliveryThreshold: cart.free_shipping_threshold,
@@ -1437,11 +1423,11 @@ export function CheckoutView({
                     <p className="text-[11px] font-medium text-[#9E2A47]">{couponFeedback}</p>
                   )}
 
-                  {availableOffers.length > 0 && (
-                    <div className="pt-2 space-y-1.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2C1810]/70">
-                        Available Offers
-                      </p>
+                  <div className="pt-2 space-y-1.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2C1810]/70">
+                      Available Offers
+                    </p>
+                    {availableOffers.length > 0 ? (
                       <div className="space-y-1.5">
                         {availableOffers.map((offer) => {
                           const isApplied =
@@ -1482,8 +1468,12 @@ export function CheckoutView({
                           );
                         })}
                       </div>
-                    </div>
-                  )}
+                    ) : (
+                      <p className="text-xs text-[#2C1810]/60 py-1">
+                        No promo codes available right now.
+                      </p>
+                    )}
+                  </div>
                 </form>
               )}
 

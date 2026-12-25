@@ -606,8 +606,12 @@ export function calculateCartTotals(
     ? {
         code: pricing.appliedCoupon.code,
         discount: pricing.couponDiscount,
-        discount_type: "percentage",
-        discount_value: pricing.appliedCoupon.percent,
+        discount_type:
+          pricing.appliedCoupon.discountType === "fixed" ? "fixed" : "percentage",
+        discount_value:
+          pricing.appliedCoupon.discountType === "fixed"
+            ? Number(pricing.appliedCoupon.fixedAmount ?? 0)
+            : pricing.appliedCoupon.percent,
         description: pricing.appliedCoupon.description || null,
       }
     : undefined;
