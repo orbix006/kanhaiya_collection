@@ -554,6 +554,9 @@ export function CheckoutView({
       const createRes = await postJsonWithTimeout<{
         success?: boolean;
         error?: string;
+        invoice_id?: string;
+        order_id?: string;
+        short_url?: string | null;
         orderId?: string;
         razorpayOrderId?: string;
         amount?: number;
@@ -576,8 +579,8 @@ export function CheckoutView({
         return;
       }
 
-      const { orderId, razorpayOrderId, amount, currency, keyId, prefill, isTestMode } =
-        createRes.data;
+      const { orderId, amount, currency, keyId, prefill, isTestMode } = createRes.data;
+      const razorpayOrderId = createRes.data.order_id || createRes.data.razorpayOrderId;
 
       if (!orderId || !razorpayOrderId || !keyId) {
         setErrorMessage("Received an incomplete payment session from server. Please retry.");

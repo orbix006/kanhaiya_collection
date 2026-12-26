@@ -434,7 +434,7 @@ export function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-[#FAF4E8]/95 backdrop-blur-md shadow-[0_1px_12px_rgba(30,46,59,0.06)] border-b border-[#E6D8C0] transition-colors">
+      <header className="sticky top-0 z-40 w-full bg-[#FAF4E8]/95 backdrop-blur-md shadow-[0_1px_12px_rgba(30,46,59,0.06)] border-b border-[#E6D8C0] transition-colors print:hidden">
         {/* Announcement Strip (rendered only when DB announcements exist) */}
         <AnnouncementRibbon initialAnnouncements={announcements} />
 

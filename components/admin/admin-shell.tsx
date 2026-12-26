@@ -29,7 +29,7 @@ export function AdminShell({
     <div className="flex min-h-screen bg-background text-foreground font-sans w-full max-w-full overflow-x-clip">
       {/* Desktop Sidebar */}
       <div
-        className={`hidden lg:block shrink-0 transition-all duration-200 ${
+        className={`hidden lg:block print:hidden shrink-0 transition-all duration-200 ${
           isCollapsed ? "lg:w-20" : "lg:w-64"
         }`}
       >
@@ -48,7 +48,7 @@ export function AdminShell({
 
       {/* Mobile Drawer Backdrop & Sidebar */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden print:hidden">
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
@@ -73,12 +73,14 @@ export function AdminShell({
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0 w-full">
-        <AdminTopBar
-          userEmail={userEmail}
-          profile={profile}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-        />
-        <main className="flex-1 p-3 sm:p-6 lg:p-8 max-w-7xl w-full min-w-0 mx-auto">
+        <div className="print:hidden">
+          <AdminTopBar
+            userEmail={userEmail}
+            profile={profile}
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          />
+        </div>
+        <main className="flex-1 p-3 sm:p-6 lg:p-8 max-w-7xl w-full min-w-0 mx-auto print:p-0 print:max-w-none">
           {children}
         </main>
       </div>

@@ -29,7 +29,13 @@ import {
   Trash2,
   RefreshCw,
   History,
+  FileText,
+  ExternalLink,
 } from "lucide-react";
+import {
+  InvoicePreviewModal,
+  RazorpayStyleInvoice,
+} from "@/components/orders/razorpay-style-invoice";
 import type {
   OrderDetails,
   OrderStatus,
@@ -172,6 +178,7 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
   const router = useRouter();
   const [order, setOrder] = useState<OrderDetails>(initialOrder);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
 
   // Status Change State
   const [selectedNextStatus, setSelectedNextStatus] = useState<OrderStatus | null>(null);
@@ -552,7 +559,18 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
   const items = order.items || [];
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto pb-16">
+    <>
+      <div className="hidden print:block">
+        <RazorpayStyleInvoice order={order} />
+      </div>
+
+      <InvoicePreviewModal
+        order={order}
+        isOpen={invoiceOpen}
+        onClose={() => setInvoiceOpen(false)}
+      />
+
+      <div className="print:hidden space-y-8 max-w-6xl mx-auto pb-16">
       {/* Top Breadcrumb & Actions (Hidden on Print) */}
       <div className="print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/70">
         <Link
@@ -566,13 +584,36 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={() => setInvoiceOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground transition-colors shadow-2xs cursor-pointer"
+            title="Preview Razorpay-style Invoice"
+          >
+            <FileText className="h-3.5 w-3.5 text-primary" />
+            <span>View Invoice</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground transition-colors shadow-2xs"
-            title="Print Official Order Invoice / Receipt"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground transition-colors shadow-2xs cursor-pointer"
+            title="Print or Save Official Invoice as PDF"
           >
             <Printer className="h-3.5 w-3.5 text-primary" />
-            <span>Print Invoice</span>
+            <span>Print / Save PDF</span>
           </button>
+
+          {order.invoice_url && (
+            <a
+              href={order.invoice_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-primary/30 bg-primary/5 hover:bg-primary/10 text-xs font-semibold text-primary transition-colors shadow-2xs"
+              title="Open Razorpay Hosted Invoice / Receipt"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>Razorpay Invoice</span>
+            </a>
+          )}
 
           <span className="text-xs text-muted-foreground font-mono">
             ID: {order.id}
@@ -592,44 +633,7 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
         </div>
       </div>
 
-      {/* PRINT-ONLY INVOICE HEADER (Visible only during window.print()) */}
-      <div className="hidden print:block mb-8 pb-6 border-b-2 border-black space-y-4">
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-2xl font-black tracking-tight text-black">
-              KANHAIYA COLLECTION
-            </h1>
-            <p className="text-xs text-gray-700">
-              Handcrafted Sacred Brass Murtis, Pooja Thalis & Spiritual Artifacts
-            </p>
-            <p className="text-xs text-gray-600">
-              Liluah, Howrah · Tel: +91 8240262142
-            </p>
-            <p className="text-[11px] text-gray-500 font-mono mt-0.5">
-              Official Storefront Invoice · Kanhaiya Collection
-            </p>
-          </div>
-          <div className="text-right">
-            <div className="inline-block px-3 py-1 bg-black text-white text-xs font-black uppercase tracking-wider mb-1">
-              Retail Tax Invoice
-            </div>
-            <p className="text-sm font-bold font-mono text-black">
-              Invoice #{order.order_number}
-            </p>
-            <p className="text-xs text-gray-700">
-              Date: {new Date(order.placed_at).toLocaleDateString("en-IN", {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              })}
-            </p>
-            <p className="text-xs text-gray-700">
-              Status: <span className="font-bold uppercase">{order.status}</span> · Payment:{" "}
-              <span className="font-bold uppercase">{order.payment_status}</span>
-            </p>
-          </div>
-        </div>
-      </div>
+      {/* Legacy Print Header Removed — Replaced by Shared RazorpayStyleInvoice */}
 
       {/* Screen Order Header Banner (Hidden on Print) */}
       <div className="print:hidden p-6 rounded-3xl border border-border/80 bg-card shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -1576,6 +1580,7 @@ export function OrderDetailView({ order: initialOrder }: OrderDetailViewProps) {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

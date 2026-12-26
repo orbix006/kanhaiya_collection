@@ -242,6 +242,8 @@ function mapDbOrderToOrderDetails(o: any): OrderDetails {
     payment_status: o.payment_status as PaymentStatus,
     payment_method: o.payment_method,
     razorpay_order_id: succeededPayment?.provider_order_id || o.razorpay_order_id || null,
+    razorpay_invoice_id: o.razorpay_invoice_id || null,
+    invoice_url: o.invoice_url || null,
     razorpay_payment_id: succeededPayment?.provider_payment_id || o.razorpay_payment_id || null,
     razorpay_signature: o.razorpay_signature || null,
     razorpay_refund_ids: Array.isArray(o.razorpay_refund_ids) ? o.razorpay_refund_ids : [],
@@ -485,7 +487,42 @@ export async function getUserOrders(userId: string): Promise<OrderDetails[]> {
     return [];
   }
 
-  return orders.map(mapDbOrderToOrderDetails);
+  return attachRazorpayInvoiceColumns(supabase, orders.map(mapDbOrderToOrderDetails));
+}
+
+async function attachRazorpayInvoiceColumns(
+  supabase: any,
+  list: OrderDetails[]
+): Promise<OrderDetails[]> {
+  if (list.length === 0) return list;
+  try {
+    const ids = list.map((o) => o.id).filter(Boolean);
+    const { data, error } = await supabase
+      .from("orders")
+      .select("id, razorpay_invoice_id, invoice_url")
+      .in("id", ids);
+
+    if (error || !Array.isArray(data)) {
+      return list;
+    }
+
+    const byId = new Map<string, { razorpay_invoice_id?: string | null; invoice_url?: string | null }>();
+    for (const row of data) {
+      if (row?.id) byId.set(row.id, row);
+    }
+
+    return list.map((o) => {
+      const extra = byId.get(o.id);
+      if (!extra) return o;
+      return {
+        ...o,
+        razorpay_invoice_id: extra.razorpay_invoice_id ?? o.razorpay_invoice_id ?? null,
+        invoice_url: extra.invoice_url ?? o.invoice_url ?? null,
+      };
+    });
+  } catch {
+    return list;
+  }
 }
 
 /**
@@ -527,7 +564,10 @@ export async function getOrderById(
     return null;
   }
 
-  return mapDbOrderToOrderDetails(order);
+  const [enriched] = await attachRazorpayInvoiceColumns(supabase, [
+    mapDbOrderToOrderDetails(order),
+  ]);
+  return enriched || null;
 }
 
 /**
@@ -909,7 +949,10 @@ export async function getAdminOrderById(orderId: string): Promise<OrderDetails |
     return null;
   }
 
-  return mapDbOrderToOrderDetails(order);
+  const [enriched] = await attachRazorpayInvoiceColumns(supabase, [
+    mapDbOrderToOrderDetails(order),
+  ]);
+  return enriched || null;
 }
 
 /**
@@ -943,6 +986,8 @@ function sanitizePublicTrackingOrder(order: OrderDetails): OrderDetails {
   return {
     ...order,
     user_id: "",
+    razorpay_invoice_id: null,
+    invoice_url: null,
     razorpay_payment_id: null,
     razorpay_signature: null,
     payment_audit_log: [],

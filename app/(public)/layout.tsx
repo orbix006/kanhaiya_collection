@@ -189,17 +189,19 @@ export default async function PublicLayout({
             >
               <ScrollToTop />
               {ambientEnabled ? (
-                <AmbientBackground
-                  initialCalmMode={initialCalmMode}
-                  activeFestivalName={activeFestivalName}
-                />
+                <div className="print:hidden">
+                  <AmbientBackground
+                    initialCalmMode={initialCalmMode}
+                    activeFestivalName={activeFestivalName}
+                  />
+                </div>
               ) : null}
               <Header user={user} profile={profile} categories={categories} announcements={announcements} />
               <main className="relative z-10 flex-1 min-w-0 w-full">
                 <PageTransition>{children}</PageTransition>
               </main>
               {/* Dedicated Visual Brand Section Immediately Before Footer */}
-              <div className="relative z-10">
+              <div className="relative z-10 print:hidden">
                 <BrandStatement />
                 <Footer />
               </div>

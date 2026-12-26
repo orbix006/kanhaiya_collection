@@ -46,7 +46,7 @@ export async function Footer() {
 
   return (
     <footer
-      className="relative w-full overflow-hidden bg-[#2C1810] border-t border-[#E6D8C0]/35 transition-colors text-[#FAF4E8] font-sans"
+      className="relative w-full overflow-hidden bg-[#2C1810] border-t border-[#E6D8C0]/35 transition-colors text-[#FAF4E8] font-sans print:hidden"
     >
       <FooterBackgroundVideo />
       <div className="temple-hairline relative z-10 w-full opacity-40" aria-hidden="true" />

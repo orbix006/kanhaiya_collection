@@ -30,6 +30,9 @@ export interface CreateRazorpayOrderActionResult {
   success?: boolean;
   error?: string;
   requiresAuth?: boolean;
+  invoice_id?: string;
+  order_id?: string;
+  short_url?: string | null;
   orderId?: string;
   orderNumber?: string;
   razorpayOrderId?: string;

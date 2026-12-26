@@ -30,7 +30,8 @@ import {
   tryReserveDemoInventoryForOrder,
 } from "./admin-refund-service";
 import {
-  createRazorpayOrder,
+  buildRazorpayInvoiceLineItems,
+  createRazorpayInvoice,
   fetchRazorpayOrderPayments,
   fetchRazorpayPayment,
   generateDevSandboxSignature,
@@ -671,6 +672,9 @@ export async function createRazorpayOrderService(
   rateLimitIdentifier?: string
 ): Promise<
   PaymentServiceResult<{
+    invoice_id: string;
+    order_id: string;
+    short_url: string | null;
     orderId: string;
     orderNumber: string;
     razorpayOrderId: string;
@@ -770,10 +774,32 @@ export async function createRazorpayOrderService(
   const expiresAt = new Date(Date.now() + ORDER_PAYMENT_TTL_MS).toISOString();
 
   try {
-    const rzpOrder = await createRazorpayOrder({
-      amount: amountPaise,
+    const invoiceLineItems = buildRazorpayInvoiceLineItems({
+      items: cart.items.map((it) => ({
+        name: it.variant
+          ? `${it.product.name} (${it.variant.variant_name})`
+          : it.product.name,
+        unitPriceInr: it.unit_price,
+        quantity: it.quantity,
+      })),
+      shippingFeeInr: shipping_fee,
+      taxInr: tax,
+      totalPayablePaise: amountPaise,
+      orderNumber,
+    });
+
+    const rzpInvoice = await createRazorpayInvoice({
+      amountPaise,
       currency: "INR",
       receipt: orderNumber,
+      description: `Kanhaiya Collection Order ${orderNumber}`,
+      customer: {
+        name: shippingCheck.address.full_name,
+        email: actor.email || undefined,
+        contact: shippingCheck.address.phone,
+      },
+      lineItems: invoiceLineItems,
+      smsNotify: false,
       notes: {
         user_id: actor.userId,
         order_number: orderNumber,
@@ -785,7 +811,7 @@ export async function createRazorpayOrderService(
       from_status: null,
       to_status: "pending",
       actor: "system",
-      note: `Created Razorpay order ${rzpOrder.id} for ${amountPaise} paise`,
+      note: `Created Razorpay invoice ${rzpInvoice.invoice_id} (order ${rzpInvoice.order_id}) for ${amountPaise} paise`,
     });
 
     if (!isSupabaseConfigured()) {
@@ -811,7 +837,9 @@ export async function createRazorpayOrderService(
         shipping_status: "not_shipped",
         payment_status: "pending",
         payment_method: "razorpay",
-        razorpay_order_id: rzpOrder.id,
+        razorpay_order_id: rzpInvoice.order_id,
+        razorpay_invoice_id: rzpInvoice.invoice_id,
+        invoice_url: rzpInvoice.short_url,
         razorpay_payment_id: null,
         razorpay_signature: null,
         razorpay_refund_ids: [],
@@ -856,23 +884,31 @@ export async function createRazorpayOrderService(
         event: "razorpay_order_created",
         orderId: demoOrder.id,
         orderNumber: demoOrder.order_number,
-        razorpayOrderId: rzpOrder.id,
+        razorpayOrderId: rzpInvoice.order_id,
         userId: actor.userId,
-        meta: { amountPaise, currency: "INR", isTestMode: Boolean(rzpOrder.isTestMode) },
+        meta: {
+          invoiceId: rzpInvoice.invoice_id,
+          amountPaise,
+          currency: "INR",
+          isTestMode: Boolean(rzpInvoice.isTestMode),
+        },
       });
 
       return {
         ok: true,
         status: 201,
         data: {
+          invoice_id: rzpInvoice.invoice_id,
+          order_id: rzpInvoice.order_id,
+          short_url: rzpInvoice.short_url,
           orderId: demoOrder.id,
           orderNumber: demoOrder.order_number,
-          razorpayOrderId: rzpOrder.id,
-          amount: rzpOrder.amount,
+          razorpayOrderId: rzpInvoice.order_id,
+          amount: rzpInvoice.amount,
           currency: "INR",
           keyId: getPublicRazorpayKeyId(),
           mode: getRazorpayMode(),
-          isTestMode: Boolean(rzpOrder.isTestMode),
+          isTestMode: Boolean(rzpInvoice.isTestMode),
           expiresAt,
           prefill: {
             name: shippingCheck.address.full_name,
@@ -894,7 +930,7 @@ export async function createRazorpayOrderService(
       status: "pending" as const,
       payment_status: "pending" as const,
       payment_method: "online",
-      razorpay_order_id: rzpOrder.id,
+      razorpay_order_id: rzpInvoice.order_id,
       subtotal,
       discount_total: discount,
       coupon_discount: (cart as any).applied_coupon ? discount : 0,
@@ -908,6 +944,8 @@ export async function createRazorpayOrderService(
 
     const hardenedInsert = {
       ...baseInsert,
+      razorpay_invoice_id: rzpInvoice.invoice_id,
+      invoice_url: rzpInvoice.short_url,
       fulfillment_status: "pending" as const,
       shipping_status: "not_shipped" as const,
       amount_paise: amountPaise,
@@ -1007,14 +1045,17 @@ export async function createRazorpayOrderService(
       ok: true,
       status: 201,
       data: {
+        invoice_id: rzpInvoice.invoice_id,
+        order_id: rzpInvoice.order_id,
+        short_url: rzpInvoice.short_url,
         orderId: insertRes.data.id,
         orderNumber: insertRes.data.order_number,
-        razorpayOrderId: rzpOrder.id,
-        amount: rzpOrder.amount,
+        razorpayOrderId: rzpInvoice.order_id,
+        amount: rzpInvoice.amount,
         currency: "INR",
         keyId: getPublicRazorpayKeyId(),
         mode: getRazorpayMode(),
-        isTestMode: Boolean(rzpOrder.isTestMode),
+        isTestMode: Boolean(rzpInvoice.isTestMode),
         expiresAt,
         prefill: {
           name: shippingCheck.address.full_name,

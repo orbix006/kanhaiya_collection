@@ -19,11 +19,17 @@ import {
   Loader2,
   Sparkles,
   Printer,
+  FileText,
+  ExternalLink,
 } from "lucide-react";
 import type { OrderDetails } from "@/lib/data/order-types";
 import { isOrderCancellableByCustomer } from "@/lib/data/order-types";
 import { cancelOrderAction } from "@/app/(public)/account/orders/actions";
 import { CONTACT_CONFIG } from "@/lib/constants";
+import {
+  InvoicePreviewModal,
+  RazorpayStyleInvoice,
+} from "@/components/orders/razorpay-style-invoice";
 
 interface OrderDetailViewProps {
   order: OrderDetails;
@@ -41,6 +47,7 @@ export function OrderDetailView({
   const [isPending, startTransition] = useTransition();
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
 
   const formattedDate = new Date(order.placed_at).toLocaleString("en-IN", {
     day: "numeric",
@@ -96,7 +103,18 @@ export function OrderDetailView({
   const isCancelled = order.status === "cancelled";
 
   return (
-    <div className="container mx-auto max-w-5xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8 space-y-8">
+    <>
+      <div className="hidden print:block">
+        <RazorpayStyleInvoice order={order} />
+      </div>
+
+      <InvoicePreviewModal
+        order={order}
+        isOpen={invoiceOpen}
+        onClose={() => setInvoiceOpen(false)}
+      />
+
+      <div className="print:hidden container mx-auto max-w-5xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8 space-y-8">
       {/* Top Back Navigation */}
       <div className="flex items-center justify-between">
         <Link
@@ -198,16 +216,37 @@ export function OrderDetailView({
             </p>
           </div>
 
-          {/* Cancellation & Print Invoice Controls */}
+          {/* Cancellation & Invoice Controls */}
           <div className="flex items-center gap-2.5 flex-wrap print:hidden">
             <button
               type="button"
+              onClick={() => setInvoiceOpen(true)}
+              className="px-3.5 py-2 rounded-xl border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <FileText className="h-3.5 w-3.5 text-primary" />
+              <span>View Invoice</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => typeof window !== "undefined" && window.print()}
-              className="px-3.5 py-2 rounded-xl border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-xl border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
-              <span>Print Tax Summary</span>
+              <span>Print / Save PDF</span>
             </button>
+
+            {order.invoice_url && (
+              <a
+                href={order.invoice_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2 rounded-xl border border-primary/30 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Razorpay Receipt</span>
+              </a>
+            )}
 
             {order.can_cancel && isOrderCancellableByCustomer(order) && (
               <button
@@ -458,6 +497,7 @@ export function OrderDetailView({
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

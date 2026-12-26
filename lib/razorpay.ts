@@ -261,6 +261,197 @@ export interface RazorpayOrderResult {
   isTestMode?: boolean;
 }
 
+export interface CreateInvoiceCustomerInput {
+  name?: string | null;
+  email?: string | null;
+  contact?: string | null;
+}
+
+export interface RazorpayInvoiceLineItemInput {
+  name: string;
+  amount: number; // integer paise per unit
+  currency: "INR";
+  quantity: number;
+}
+
+export interface CreateInvoiceParams {
+  amountPaise: number;
+  currency?: "INR";
+  receipt: string;
+  description?: string;
+  customer: CreateInvoiceCustomerInput;
+  lineItems: RazorpayInvoiceLineItemInput[];
+  smsNotify?: boolean;
+  emailNotify?: boolean;
+  notes?: Record<string, string>;
+  requireConfigured?: boolean;
+}
+
+export interface RazorpayInvoiceResult {
+  invoice_id: string;
+  order_id: string;
+  short_url: string | null;
+  amount: number;
+  currency: "INR";
+  receipt: string | null;
+  status: string;
+  isTestMode?: boolean;
+}
+
+/**
+ * Normalizes a customer name to satisfy Razorpay Invoices API rules (3-50 chars, limited punctuation).
+ */
+export function sanitizeInvoiceCustomerName(raw?: string | null): string {
+  const cleaned = String(raw || "")
+    .replace(/[^a-zA-Z0-9 .'\-()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 50)
+    .trim();
+  if (cleaned.length >= 3) return cleaned;
+  return "Kanhaiya Customer";
+}
+
+/**
+ * Validates and bounds email to Razorpay's max 64-char limit. Returns undefined if invalid.
+ */
+export function sanitizeInvoiceEmail(raw?: string | null): string | undefined {
+  const trimmed = String(raw || "").trim().toLowerCase();
+  if (!trimmed || trimmed.length > 64) return undefined;
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(trimmed) ? trimmed : undefined;
+}
+
+/**
+ * Normalizes contact number for Razorpay Invoices API (max 15 chars, valid digits/country code).
+ * Returns undefined if too short/invalid rather than causing a gateway 400.
+ */
+export function sanitizeInvoiceContact(raw?: string | null): string | undefined {
+  const digits = String(raw || "").replace(/\D/g, "");
+  if (!digits) return undefined;
+  if (digits.length === 10) {
+    return `+91${digits}`;
+  }
+  if (digits.length >= 11 && digits.length <= 14) {
+    return `+${digits}`;
+  }
+  return undefined;
+}
+
+/**
+ * Builds non-GST integer-paise line items whose sum(amount * quantity) strictly equals totalPayablePaise.
+ * Reconciles discounts, shipping, taxes, and any rounding remainder onto valid positive integer line items.
+ */
+export function buildRazorpayInvoiceLineItems(params: {
+  items: Array<{ name: string; unitPriceInr: number; quantity: number }>;
+  shippingFeeInr: number;
+  taxInr: number;
+  totalPayablePaise: number;
+  orderNumber: string;
+}): RazorpayInvoiceLineItemInput[] {
+  const totalPayablePaise = Math.round(Number(params.totalPayablePaise));
+  if (!Number.isSafeInteger(totalPayablePaise) || totalPayablePaise < 100) {
+    throw new RazorpayIntegrationError(
+      "Invalid invoice amount (minimum ₹1.00 / 100 paise).",
+      400
+    );
+  }
+
+  const shippingPaise = Math.max(0, Math.round(Number(params.shippingFeeInr || 0) * 100));
+  const taxPaise = Math.max(0, Math.round(Number(params.taxInr || 0) * 100));
+
+  const rawItems = params.items
+    .map((it) => ({
+      name: String(it.name || "Sacred Item").trim().slice(0, 120) || "Sacred Item",
+      quantity: Math.max(1, Math.round(Number(it.quantity || 1))),
+      unitPaise: Math.max(0, Math.round(Number(it.unitPriceInr || 0) * 100)),
+    }))
+    .filter((it) => it.unitPaise > 0);
+
+  const rawProductsSum = rawItems.reduce((acc, it) => acc + it.unitPaise * it.quantity, 0);
+  const targetProductsPaise = totalPayablePaise - shippingPaise - taxPaise;
+
+  const built: RazorpayInvoiceLineItemInput[] = [];
+
+  if (rawItems.length > 0 && targetProductsPaise > 0) {
+    if (rawProductsSum === targetProductsPaise && rawItems.length <= 47) {
+      for (const it of rawItems) {
+        built.push({
+          name: it.name,
+          amount: it.unitPaise,
+          currency: "INR",
+          quantity: it.quantity,
+        });
+      }
+    } else if (rawItems.length <= 47) {
+      // Scale product line subtotals cleanly (each with quantity 1 so paise always reconcile cleanly)
+      let allocated = 0;
+      const lineSubtotals = rawItems.map((it, idx) => {
+        if (idx === rawItems.length - 1) {
+          return Math.max(0, targetProductsPaise - allocated);
+        }
+        const share =
+          rawProductsSum > 0
+            ? Math.round(((it.unitPaise * it.quantity) / rawProductsSum) * targetProductsPaise)
+            : 0;
+        allocated += share;
+        return share;
+      });
+
+      rawItems.forEach((it, idx) => {
+        const linePaise = lineSubtotals[idx];
+        if (linePaise > 0) {
+          built.push({
+            name: it.quantity > 1 ? `${it.name} (x${it.quantity})` : it.name,
+            amount: linePaise,
+            currency: "INR",
+            quantity: 1,
+          });
+        }
+      });
+    } else {
+      built.push({
+        name: `Order ${params.orderNumber} (${rawItems.length} items)`.slice(0, 120),
+        amount: targetProductsPaise,
+        currency: "INR",
+        quantity: 1,
+      });
+    }
+
+    if (shippingPaise > 0) {
+      built.push({
+        name: "Shipping & Handling",
+        amount: shippingPaise,
+        currency: "INR",
+        quantity: 1,
+      });
+    }
+
+    if (taxPaise > 0) {
+      built.push({
+        name: "Estimated Charges",
+        amount: taxPaise,
+        currency: "INR",
+        quantity: 1,
+      });
+    }
+  }
+
+  const finalSum = built.reduce((acc, it) => acc + it.amount * it.quantity, 0);
+  if (built.length === 0 || finalSum !== totalPayablePaise) {
+    return [
+      {
+        name: `Kanhaiya Collection Order ${params.orderNumber}`.slice(0, 120),
+        amount: totalPayablePaise,
+        currency: "INR",
+        quantity: 1,
+      },
+    ];
+  }
+
+  return built;
+}
+
 export interface RazorpayRemotePayment {
   id: string;
   order_id: string;
@@ -358,6 +549,130 @@ export async function createRazorpayOrder(
     currency: "INR",
     receipt: receipt || null,
     status: "created",
+    isTestMode: true,
+  };
+}
+
+/**
+ * Creates a Razorpay non-GST Invoice (type: "invoice") strictly server-side in INR paise.
+ * Razorpay automatically provisions an underlying `order_id` and `short_url` receipt link.
+ * Note: Razorpay's Invoices API is non-GST only; line item amounts must be integer paise.
+ */
+export async function createRazorpayInvoice(
+  params: CreateInvoiceParams
+): Promise<RazorpayInvoiceResult> {
+  const {
+    amountPaise: rawAmount,
+    currency = "INR",
+    receipt,
+    description,
+    customer,
+    lineItems,
+    smsNotify = false,
+    emailNotify = process.env.RAZORPAY_INVOICE_EMAIL_NOTIFY === "1" ||
+      process.env.RAZORPAY_INVOICE_EMAIL_NOTIFY === "true",
+    notes,
+    requireConfigured = false,
+  } = params;
+
+  if (currency !== "INR") {
+    throw new RazorpayIntegrationError("Only INR currency is supported.", 400);
+  }
+
+  const amountPaise = Math.round(Number(rawAmount));
+  if (!Number.isSafeInteger(amountPaise) || amountPaise < 100) {
+    throw new RazorpayIntegrationError(
+      "Invalid invoice amount for Razorpay payment (minimum ₹1.00 / 100 paise).",
+      400
+    );
+  }
+
+  const normalizedItems = lineItems.map((it) => ({
+    name: String(it.name || "Order Item").trim().slice(0, 120) || "Order Item",
+    amount: Math.round(Number(it.amount)),
+    currency: "INR" as const,
+    quantity: Math.max(1, Math.round(Number(it.quantity || 1))),
+  }));
+
+  const safeName = sanitizeInvoiceCustomerName(customer?.name);
+  const safeEmail = sanitizeInvoiceEmail(customer?.email);
+  const safeContact = sanitizeInvoiceContact(customer?.contact);
+
+  const client = getRazorpayClient();
+
+  if (client) {
+    try {
+      const invoice = await withRazorpayResilience(
+        "invoices.create",
+        () =>
+          client.invoices.create({
+            type: "invoice",
+            currency: "INR",
+            receipt: receipt.slice(0, 40),
+            description: (description || `Order ${receipt}`).slice(0, 255),
+            customer: {
+              name: safeName,
+              ...(safeEmail ? { email: safeEmail } : {}),
+              ...(safeContact ? { contact: safeContact } : {}),
+            },
+            line_items: normalizedItems,
+            sms_notify: smsNotify ? 1 : 0,
+            email_notify: emailNotify ? 1 : 0,
+            partial_payment: 0,
+            notes: notes || {},
+          }),
+        { retryable: false }
+      );
+
+      if (!invoice.order_id) {
+        throw new Error("Razorpay invoice response did not include an order_id.");
+      }
+
+      return {
+        invoice_id: invoice.id,
+        order_id: invoice.order_id,
+        short_url: invoice.short_url || null,
+        amount: Number(invoice.amount || amountPaise),
+        currency: "INR",
+        receipt: invoice.receipt || receipt || null,
+        status: invoice.status || "issued",
+      };
+    } catch (err: unknown) {
+      logPaymentEvent({
+        level: "error",
+        event: "razorpay_invoice_create_error",
+        meta: {
+          receipt,
+          message: err instanceof Error ? err.message : "unknown_error",
+        },
+      });
+      throw new RazorpayIntegrationError(
+        "Failed to generate payment invoice with Razorpay.",
+        502
+      );
+    }
+  }
+
+  if (process.env.NODE_ENV === "production" || requireConfigured) {
+    throw new RazorpayIntegrationError(
+      "Payment gateway authentication is not configured.",
+      requireConfigured ? 401 : 503
+    );
+  }
+
+  // Non-production dev sandbox fallback when live/test SDK keys are omitted
+  const randSuffix = crypto.randomBytes(4).toString("hex");
+  const ts = Date.now();
+  const mockInvoiceId = `inv_test_${ts}_${randSuffix}`;
+  const mockOrderId = `order_test_${ts}_${randSuffix}`;
+  return {
+    invoice_id: mockInvoiceId,
+    order_id: mockOrderId,
+    short_url: `https://rzp.io/i/${randSuffix}`,
+    amount: amountPaise,
+    currency: "INR",
+    receipt: receipt || null,
+    status: "issued",
     isTestMode: true,
   };
 }

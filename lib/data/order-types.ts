@@ -142,6 +142,8 @@ export interface OrderDetails {
   payment_status: PaymentStatus;
   payment_method: string | null;
   razorpay_order_id: string | null;
+  razorpay_invoice_id?: string | null;
+  invoice_url?: string | null;
   razorpay_payment_id: string | null;
   razorpay_signature: string | null;
   razorpay_refund_ids?: string[];
