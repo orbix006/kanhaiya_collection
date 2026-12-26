@@ -1,8 +1,75 @@
 "use server";
 
+import { revalidatePath as nextRevalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { headers } from "next/headers";
 import crypto from "crypto";
+
+function safeRevalidateInbox() {
+  try {
+    nextRevalidatePath("/admin/inbox");
+    nextRevalidatePath("/admin/inbox/leads");
+    nextRevalidatePath("/admin/inbox/contact");
+  } catch {
+    // Ignore outside Next.js request context (e.g. unit tests)
+  }
+}
+
+async function persistLeadToSupabase(payload: {
+  name: string;
+  email: string;
+  phone: string | null;
+  message: string;
+  ipHash?: string | null;
+  userAgent?: string | null;
+}): Promise<{ ok: boolean; isDuplicate?: boolean; error?: string }> {
+  const client = isSupabaseServiceConfigured()
+    ? createServiceClient()
+    : await createClient();
+
+  const { error: insertError } = await (client as any).from("leads").insert({
+    name: payload.name,
+    email: payload.email,
+    phone: payload.phone,
+    message: payload.message,
+    status: "unread",
+    ...(payload.ipHash ? { ip_hash: payload.ipHash } : {}),
+    ...(payload.userAgent ? { user_agent: payload.userAgent } : {}),
+  });
+
+  if (!insertError) {
+    safeRevalidateInbox();
+    return { ok: true };
+  }
+
+  if (
+    insertError.code === "23505" ||
+    insertError.message?.toLowerCase().includes("unique") ||
+    insertError.message?.toLowerCase().includes("duplicate")
+  ) {
+    return { ok: false, isDuplicate: true, error: insertError.message };
+  }
+
+  // Fallback to submit_lead RPC if direct insert encountered schema/policy rejection
+  const { error: rpcError } = await (client as any).rpc("submit_lead", {
+    p_type: "contact",
+    p_name: payload.name,
+    p_email: payload.email,
+    p_phone: payload.phone,
+    p_message: payload.message,
+  });
+
+  if (!rpcError) {
+    safeRevalidateInbox();
+    return { ok: true };
+  }
+
+  return {
+    ok: false,
+    error: `insert=${insertError.code || ""} ${insertError.message || ""}; rpc=${rpcError.code || ""} ${rpcError.message || ""}`,
+  };
+}
 
 export interface ContactFormState {
   success?: boolean;
@@ -137,8 +204,6 @@ export async function submitContactAction(
   }
 
   try {
-    const supabase = await createClient();
-
     // Determine client IP and create hash for rate limiting & audit
     let ipHash = "direct-form";
     let userAgent = "Next.js Form";
@@ -147,65 +212,29 @@ export async function submitContactAction(
       const forwardedFor = headerList.get("x-forwarded-for") || headerList.get("x-real-ip") || "127.0.0.1";
       const clientIp = forwardedFor.split(",")[0].trim();
       ipHash = crypto.createHash("sha256").update(clientIp).digest("hex").slice(0, 32);
-      userAgent = headerList.get("user-agent") || "Next.js Form";
+      userAgent = (headerList.get("user-agent") || "Next.js Form").slice(0, 500);
     } catch {}
 
-    // Call schema-compliant submit_lead RPC first
-    const { data: rpcData, error: rpcError } = await (supabase as any).rpc("submit_lead", {
-      p_name: name,
-      p_email: email,
-      p_phone: phone || null,
-      p_message: message || null,
-      p_ip_hash: ipHash,
-      p_user_agent: userAgent,
+    const result = await persistLeadToSupabase({
+      name,
+      email,
+      phone: phone || null,
+      message,
+      ipHash,
+      userAgent,
     });
 
-    if (rpcError) {
-      // Fallback direct insert to leads table with full schema columns
-      const { error: insertError } = await (supabase as any).from("leads").insert({
-        name,
-        email,
-        phone: phone || null,
-        message: message || null,
-        status: "unread",
-        ip_hash: ipHash,
-        user_agent: userAgent,
-      });
-
-      if (insertError) {
-        // As a resilient fallback, record in local store so no customer inquiry is ever lost
-        try {
-          const { loadMockStore, saveMockStore } = await import("@/lib/mock-data/admin-store");
-          const store = loadMockStore();
-          if (!store.contactSubmissions) store.contactSubmissions = [];
-          store.contactSubmissions.unshift({
-            id: `sub_${Date.now()}`,
-            name,
-            email,
-            phone: phone || null,
-            message,
-            status: "new" as const,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          });
-          saveMockStore(store);
-          return {
-            success: true,
-            message: "Thank you! Your inquiry has been received by our concierge team and will be responded to within 24 business hours.",
-          };
-        } catch {
-          console.error("Lead submission error:", rpcError?.message || insertError.message);
-          return {
-            success: false,
-            error: "Unable to submit your message at this time. Please try again or reach out to our concierge directly.",
-          };
-        }
-      }
+    if (!result.ok) {
+      console.error("[submitContactAction] Lead persistence failed:", result.error);
+      return {
+        success: false,
+        error: "Unable to submit your message at this time. Please try again or reach out to us on WhatsApp.",
+      };
     }
 
     return {
       success: true,
-      message: "Thank you! Your message has been sent to our royal concierge team. We will respond within 24 business hours.",
+      message: "Thank you! Your message has been sent to our concierge team. We will respond within 24 business hours.",
     };
   } catch (err) {
     console.error("Unexpected error in contact submission:", err);
@@ -282,39 +311,26 @@ export async function submitNewsletterAction(
   }
 
   try {
-    const supabase = await createClient();
-
-    // Call schema-compliant submit_lead RPC
-    const { error: rpcError } = await (supabase as any).rpc("submit_lead", {
-      p_name: name || "Newsletter Subscriber",
-      p_email: email,
-      p_phone: null,
-      p_message: "Subscribed to storefront newsletter updates.",
+    const result = await persistLeadToSupabase({
+      name: name || "Newsletter Subscriber",
+      email,
+      phone: null,
+      message: "Subscribed to storefront newsletter updates.",
     });
 
-    if (rpcError) {
-      const { error } = await (supabase as any).from("leads").insert({
-        name: name || "Newsletter Subscriber",
-        email,
-        phone: null,
-        message: "Subscribed to storefront newsletter updates.",
-        status: "unread",
-      });
-
-      if (error) {
-        if (error.code === "23505" || error.message?.toLowerCase().includes("unique") || error.message?.toLowerCase().includes("duplicate")) {
-          return {
-            success: true,
-            message: genericSuccessMessage,
-          };
-        }
-
-        console.error("Newsletter submission error:", rpcError?.message || error.message);
+    if (!result.ok) {
+      if (result.isDuplicate) {
         return {
-          success: false,
-          error: "Subscription could not be processed. Please try again later.",
+          success: true,
+          message: genericSuccessMessage,
         };
       }
+
+      console.error("[submitNewsletterAction] Lead persistence failed:", result.error);
+      return {
+        success: false,
+        error: "Subscription could not be processed. Please try again later.",
+      };
     }
 
     return {

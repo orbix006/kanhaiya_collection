@@ -931,7 +931,11 @@ export async function getLeadsAdmin(): Promise<Lead[]> {
       .select("*")
       .order("received_at", { ascending: false });
 
-    if (error || !Array.isArray(data)) {
+    if (error) {
+      console.error("[getLeadsAdmin] Failed to fetch leads:", error.message);
+      return [];
+    }
+    if (!Array.isArray(data)) {
       return [];
     }
 
