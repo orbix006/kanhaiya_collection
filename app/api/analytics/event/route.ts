@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "node:fs";
 import path from "node:path";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+import { sanitizeInputValue } from "@/lib/security/payment-guard";
 
 const ALLOWED_EVENTS = new Set([
   "coupon_applied",
@@ -17,6 +19,20 @@ interface StoredOfferEvent {
 
 export async function POST(request: NextRequest) {
   try {
+    const forwardedFor = request.headers.get("x-forwarded-for") || "";
+    const clientIp = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    const rl = checkRateLimit({
+      key: `api-analytics:${clientIp}`,
+      limit: 60,
+      windowMs: 60_000,
+    });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { ok: false, error: "Too many events." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+      );
+    }
+
     const body = (await request.json().catch(() => null)) as {
       event?: unknown;
       properties?: unknown;
@@ -32,19 +48,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const sanitizedProps =
+      body?.properties && typeof body.properties === "object"
+        ? (sanitizeInputValue(body.properties) as Record<string, unknown>)
+        : {};
+    if (JSON.stringify(sanitizedProps).length > 2048) {
+      return NextResponse.json(
+        { ok: false, error: "Analytics properties payload too large." },
+        { status: 400 }
+      );
+    }
+
     const eventRecord: StoredOfferEvent = {
       event: eventName,
-      properties:
-        body?.properties && typeof body.properties === "object"
-          ? (body.properties as Record<string, unknown>)
-          : {},
+      properties: sanitizedProps,
       path:
         typeof body?.path === "string"
           ? body.path.slice(0, 200)
           : "/",
       timestamp:
         typeof body?.timestamp === "string"
-          ? body.timestamp
+          ? body.timestamp.slice(0, 40)
           : new Date().toISOString(),
     };
 

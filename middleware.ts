@@ -39,9 +39,18 @@ export async function middleware(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  // 1. Local Development Mode Authorization Guard
+  // 1. Local Development Mode Authorization Guard (never honors demo_user in production)
   if (!isConfigured) {
     const protectedRoutes = ["/admin", "/account", "/my-account", "/checkout"];
+    if (process.env.NODE_ENV === "production") {
+      if (protectedRoutes.some((route) => pathname.startsWith(route))) {
+        const loginUrl = new URL("/login", request.url);
+        loginUrl.searchParams.set("redirect", pathname);
+        return NextResponse.redirect(loginUrl);
+      }
+      return applySecurityHeaders(request, supabaseResponse);
+    }
+
     const demoCookieRaw = request.cookies.get("demo_user")?.value;
     let demoUser: { email?: string; role?: string; id?: string } | null = null;
     if (demoCookieRaw) {

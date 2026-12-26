@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { maskEmail, maskPhone } from "@/lib/security/logger";
 
 export type {
   OrderStatus,
@@ -916,14 +917,86 @@ export async function getAdminOrderById(orderId: string): Promise<OrderDetails |
  * Allows a patron to look up order status and milestone progression by order_number and phone/email verification.
  * Verifies contact against shipping_address phone or email to prevent unauthorized data exposure.
  */
+function sanitizePublicTrackingOrder(order: OrderDetails): OrderDetails {
+  const safeAddr: AddressSnapshot = order.shipping_address
+    ? {
+        full_name: order.shipping_address.full_name,
+        phone: maskPhone(order.shipping_address.phone),
+        address_line1: "",
+        address_line2: null,
+        city: order.shipping_address.city,
+        state: order.shipping_address.state,
+        postal_code: order.shipping_address.postal_code,
+        country: order.shipping_address.country || "India",
+      }
+    : {
+        full_name: "",
+        phone: "",
+        address_line1: "",
+        address_line2: null,
+        city: "",
+        state: "",
+        postal_code: "",
+        country: "India",
+      };
+
+  return {
+    ...order,
+    user_id: "",
+    razorpay_payment_id: null,
+    razorpay_signature: null,
+    payment_audit_log: [],
+    shipping_address: safeAddr,
+    billing_address: null,
+    customer: order.customer
+      ? {
+          id: "",
+          full_name: order.customer.full_name,
+          email: maskEmail(order.customer.email),
+          phone: maskPhone(order.customer.phone),
+          avatar_url: null,
+        }
+      : null,
+  };
+}
+
+function isContactAuthorizedForOrder(
+  rawInputContact: string,
+  phoneCandidates: Array<string | null | undefined>,
+  emailCandidates: Array<string | null | undefined>
+): boolean {
+  const trimmed = rawInputContact.trim();
+  const normalizedEmail = trimmed.toLowerCase();
+  const isEmailInput = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
+
+  if (isEmailInput) {
+    return emailCandidates.some(
+      (e) => Boolean(e) && e!.trim().toLowerCase() === normalizedEmail
+    );
+  }
+
+  const inputDigits = trimmed.replace(/\D/g, "");
+  // Require at least 10 digits so partial suffixes like "0" or "91" cannot brute-force orders
+  if (inputDigits.length < 10) {
+    return false;
+  }
+  const inputLast10 = inputDigits.slice(-10);
+
+  return phoneCandidates.some((rawPhone) => {
+    const storedDigits = (rawPhone || "").replace(/\D/g, "");
+    if (storedDigits.length < 10) return false;
+    return storedDigits === inputDigits || storedDigits.slice(-10) === inputLast10;
+  });
+}
+
 export async function trackPublicOrder(
   orderNumber: string,
   contact: string
 ): Promise<OrderDetails | null> {
   const cleanOrderNumber = orderNumber.trim().toUpperCase();
-  const cleanContact = contact.trim().toLowerCase().replace(/[\s\-\(\)\+]/g, "");
+  const trimmedContact = contact.trim();
 
-  if (!cleanOrderNumber || !cleanContact) {
+  if (!cleanOrderNumber || !trimmedContact) {
     return null;
   }
 
@@ -944,18 +1017,16 @@ export async function trackPublicOrder(
 
     if (!found) return null;
 
-    // Contact verification
-    const phone = (found.shipping_address?.phone || "").replace(/[\s\-\(\)\+]/g, "");
-    const email = (found.customer?.email || "").toLowerCase();
-    const phoneMatches = phone && (phone.endsWith(cleanContact) || cleanContact.endsWith(phone));
-    const emailMatches = email && email === contact.trim().toLowerCase();
-
-    // If contact is roughly matching or demo phone is present
-    if (!phoneMatches && !emailMatches && !phone.includes(cleanContact)) {
+    const authorized = isContactAuthorizedForOrder(
+      trimmedContact,
+      [found.shipping_address?.phone, found.customer?.phone],
+      [found.customer?.email]
+    );
+    if (!authorized) {
       return null;
     }
 
-    return found;
+    return sanitizePublicTrackingOrder(found);
   }
 
   const supabase = await createClient();
@@ -970,31 +1041,26 @@ export async function trackPublicOrder(
   }
 
   const shippingAddr = order.shipping_address as any;
-  const phone = (shippingAddr?.phone || (order as any).customer_phone || "").replace(/[\s\-\(\)\+]/g, "");
-  const shippingEmail = (shippingAddr?.email || (order as any).customer_email || "").trim().toLowerCase();
-  const phoneMatches = phone && (phone.endsWith(cleanContact) || cleanContact.endsWith(phone));
-  const emailMatches = shippingEmail && shippingEmail === contact.trim().toLowerCase();
-
-  if (!phoneMatches && !emailMatches) {
-    if (order.user_id) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("phone")
-        .eq("id", order.user_id)
-        .maybeSingle();
-
-      const profilePhone = (profile?.phone || "").replace(/[\s\-\(\)\+]/g, "");
-      const profilePhoneMatches = profilePhone && (profilePhone.endsWith(cleanContact) || cleanContact.endsWith(profilePhone));
-
-      if (!profilePhoneMatches) {
-        return null;
-      }
-    } else {
-      return null;
-    }
+  let profilePhone: string | null = null;
+  if (order.user_id) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("phone")
+      .eq("id", order.user_id)
+      .maybeSingle();
+    profilePhone = profile?.phone || null;
   }
 
-  return mapDbOrderToOrderDetails(order);
+  const authorized = isContactAuthorizedForOrder(
+    trimmedContact,
+    [shippingAddr?.phone, (order as any).customer_phone, profilePhone],
+    [shippingAddr?.email, (order as any).customer_email]
+  );
+  if (!authorized) {
+    return null;
+  }
+
+  return sanitizePublicTrackingOrder(mapDbOrderToOrderDetails(order));
 }
 
 export function getDemoOrdersStore() {

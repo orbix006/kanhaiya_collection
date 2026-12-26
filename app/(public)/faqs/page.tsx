@@ -35,7 +35,9 @@ export default async function FaqsPage() {
     <main className="flex flex-col min-h-screen">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c"),
+        }}
       />
       {/* Hero Header */}
       <section className="relative overflow-hidden border-b border-border/60 bg-linear-to-b from-muted/30 to-background py-16 sm:py-20">

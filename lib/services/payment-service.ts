@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
 import { getLocalSession } from "@/lib/auth/local-auth";
+import { isUserAdmin } from "@/lib/auth/role-check";
 import { getUserCart, getDemoCartStore } from "@/lib/data/cart";
 import { getDbOffersConfig } from "@/lib/offers/config.server";
 import { validateOfferCoupon } from "@/lib/offers/engine";
@@ -174,22 +175,32 @@ export async function resolvePaymentActor(): Promise<AuthenticatedPaymentActor |
         data: { user },
       } = await supabase.auth.getUser();
       if (user?.id) {
-        const appRole = (user.app_metadata as Record<string, unknown> | undefined)?.role;
-        const userRole = (user.user_metadata as Record<string, unknown> | undefined)?.role;
+        let profile: { id?: string; role?: string } | null = null;
+        try {
+          const { data } = await supabase
+            .from("profiles")
+            .select("id, role")
+            .eq("id", user.id)
+            .maybeSingle();
+          profile = data;
+        } catch {
+          profile = null;
+        }
         return {
           userId: user.id,
           email: user.email || null,
-          isAdmin: appRole === "admin" || userRole === "admin",
+          isAdmin: isUserAdmin(user, profile),
           isDemoActor: false,
         };
       }
     } catch {
-      // Fall through to local/demo check below
+      return null;
     }
+    return null;
   }
 
-  // Local development auth fallback (non-production or unconfigured Supabase)
-  if (!supabaseReady || process.env.NODE_ENV !== "production") {
+  // Local development auth fallback (strictly when Supabase is unconfigured and non-production)
+  if (!supabaseReady && process.env.NODE_ENV !== "production") {
     try {
       const localUser = await getLocalSession();
       if (localUser?.id) {
@@ -197,21 +208,19 @@ export async function resolvePaymentActor(): Promise<AuthenticatedPaymentActor |
           userId: localUser.id,
           email: localUser.email || null,
           isAdmin: localUser.role === "admin",
-          isDemoActor: !supabaseReady,
+          isDemoActor: true,
         };
       }
     } catch {
       // Ignore outside request context
     }
 
-    if (!supabaseReady && process.env.NODE_ENV !== "production") {
-      return {
-        userId: "demo-user-id",
-        email: "customer@example.com",
-        isAdmin: false,
-        isDemoActor: true,
-      };
-    }
+    return {
+      userId: "demo-user-id",
+      email: "customer@example.com",
+      isAdmin: false,
+      isDemoActor: true,
+    };
   }
 
   return null;

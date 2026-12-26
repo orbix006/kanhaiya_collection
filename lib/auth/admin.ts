@@ -66,9 +66,26 @@ export async function verifyToken(req?: NextRequest | Request | any): Promise<Us
           },
         };
       }
+      return {
+        authenticated: false,
+        user: null,
+        error: "Unauthorized: Authentication required.",
+      };
     } catch {
-      // Continue to local session check
+      return {
+        authenticated: false,
+        user: null,
+        error: "Unauthorized: Authentication required.",
+      };
     }
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    return {
+      authenticated: false,
+      user: null,
+      error: "Unauthorized: Authentication required.",
+    };
   }
 
   // Local / Offline authentication & cookie fallback
@@ -161,9 +178,27 @@ const getCachedServerAdminAuth = cache(async (): Promise<AdminAuthResult> => {
 
         return { authorized: true, isDemo: false, user, profile: profile || null, supabase };
       }
+
+      return {
+        authorized: false,
+        error: "Unauthorized: You must be logged in as an administrator.",
+        supabase,
+      };
     } catch {
-      // Continue to local session fallback
+      return {
+        authorized: false,
+        error: "Unauthorized: You must be logged in as an administrator.",
+        supabase,
+      };
     }
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    return {
+      authorized: false,
+      error: "Forbidden: Local fallback authentication is disabled in production.",
+      supabase,
+    };
   }
 
   // Local / Offline development authorization check
@@ -236,9 +271,27 @@ export async function verifyAdminCaller(
 
         return { authorized: true, isDemo: false, user, profile: profile || null, supabase };
       }
+
+      return {
+        authorized: false,
+        error: "Unauthorized: You must be logged in as an administrator.",
+        supabase,
+      };
     } catch {
-      // Continue to local session fallback
+      return {
+        authorized: false,
+        error: "Unauthorized: You must be logged in as an administrator.",
+        supabase,
+      };
     }
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    return {
+      authorized: false,
+      error: "Forbidden: Local fallback authentication is disabled in production.",
+      supabase,
+    };
   }
 
   // Local / Offline development authorization check

@@ -67,16 +67,13 @@ export async function POST(req: NextRequest) {
       result.status,
       extraHeaders
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[payments/verify]", err);
-    const detail = [err?.message, err?.code, err?.details, err?.hint]
-      .filter((v) => typeof v === "string" && v.trim().length > 0)
-      .join(" | ");
     return jsonWithCors(
       req,
       {
         ok: false,
-        error: detail || formatSafeError(err, "Payment verification error."),
+        error: formatSafeError(err, "Payment verification error."),
       },
       500
     );

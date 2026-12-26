@@ -1,6 +1,8 @@
 "use server";
 
+import { headers } from "next/headers";
 import { trackPublicOrder } from "@/lib/data/orders";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import type { OrderDetails } from "@/lib/data/order-types";
 
 export async function trackOrderLookupAction(
@@ -15,7 +17,20 @@ export async function trackOrderLookupAction(
       return { error: "Order number is required." };
     }
     if (!cleanContact) {
-      return { error: "Registered phone or email is required for verification." };
+      return { error: "Registered 10-digit phone number or email is required for verification." };
+    }
+
+    const reqHeaders = await headers();
+    const ip = (reqHeaders.get("x-forwarded-for") || "127.0.0.1").split(",")[0].trim();
+    const rl = checkRateLimit({
+      key: `track-order:${ip}`,
+      limit: 12,
+      windowMs: 5 * 60_000,
+    });
+    if (!rl.allowed) {
+      return {
+        error: `Too many order tracking attempts. Please try again in ${rl.retryAfterSeconds} seconds.`,
+      };
     }
 
     const order = await trackPublicOrder(cleanNum, cleanContact);

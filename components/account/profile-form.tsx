@@ -192,6 +192,20 @@ function ChangePasswordSection() {
       )}
 
       <form action={pwAction} className="space-y-4 pt-2">
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-foreground" htmlFor="currentPassword">
+            Current Password
+          </label>
+          <input
+            id="currentPassword"
+            name="currentPassword"
+            type="password"
+            required
+            placeholder="Enter your current password"
+            className="w-full h-11 px-3.5 rounded-lg border border-input bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+          />
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground" htmlFor="newPassword">

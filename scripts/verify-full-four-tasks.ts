@@ -1,4 +1,5 @@
 import * as dotenv from "dotenv";
+dotenv.config({ path: ".env.local" });
 dotenv.config({ path: ".env" });
 
 import { GET as getCategoriesHandler } from "../app/api/categories/route";

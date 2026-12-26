@@ -102,6 +102,10 @@ export async function updateOrderStatusAction(
     process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co";
 
   if (!isConfigured) {
+    const adminAuth = await verifyAdminCaller();
+    if (!adminAuth.authorized) {
+      return { error: adminAuth.error || "Forbidden: Administrator privileges required." };
+    }
     const store = getDemoOrdersStore();
     let targetOrder: any = null;
     for (const list of store.values()) {
@@ -282,6 +286,10 @@ export async function updateOrderPaymentStatusAction(
     process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co";
 
   if (!isConfigured) {
+    const adminAuth = await verifyAdminCaller();
+    if (!adminAuth.authorized) {
+      return { error: adminAuth.error || "Forbidden: Administrator privileges required." };
+    }
     const store = getDemoOrdersStore();
     let targetOrder: any = null;
     for (const list of store.values()) {
@@ -404,6 +412,10 @@ export async function markOrderAsReadAction(orderId: string): Promise<{
     process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co";
 
   if (!isConfigured) {
+    const adminAuth = await verifyAdminCaller();
+    if (!adminAuth.authorized) {
+      return { error: adminAuth.error || "Forbidden: Administrator privileges required." };
+    }
     const store = getDemoOrdersStore();
     for (const list of store.values()) {
       const found = list.find((o) => o.id === orderId || o.order_number === orderId);
@@ -477,6 +489,10 @@ export async function archiveOrderAction(orderId: string): Promise<{
     process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co";
 
   if (!isConfigured) {
+    const adminAuth = await verifyAdminCaller();
+    if (!adminAuth.authorized) {
+      return { error: adminAuth.error || "Forbidden: Administrator privileges required." };
+    }
     const store = getDemoOrdersStore();
     for (const [uid, list] of store.entries()) {
       const idx = list.findIndex((o) => o.id === orderId || o.order_number === orderId);
@@ -613,6 +629,10 @@ export async function deleteOrderAction(orderId: string): Promise<{
     process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co";
 
   if (!isConfigured) {
+    const adminAuth = await verifyAdminCaller();
+    if (!adminAuth.authorized) {
+      return { error: adminAuth.error || "Forbidden: Administrator privileges required." };
+    }
     const store = getDemoOrdersStore();
     for (const [uid, list] of store.entries()) {
       const ord = list.find((o) => o.id === orderId || o.order_number === orderId);

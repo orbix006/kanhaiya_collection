@@ -1,9 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/service";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import crypto from "crypto";
 
 export async function POST(request: NextRequest) {
   try {
+    const forwardedFor = request.headers.get("x-forwarded-for") || "";
+    const clientIp = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    const rl = checkRateLimit({
+      key: `api-track:${clientIp}`,
+      limit: 120,
+      windowMs: 60_000,
+    });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { ok: false, error: "Too many tracking requests." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+      );
+    }
+
     const isConfigured =
       Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
       process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder-project.supabase.co" &&
@@ -35,8 +50,6 @@ export async function POST(request: NextRequest) {
 
     // 3. Anonymized IP hash (never store raw client IP)
     const userAgent = (request.headers.get("user-agent") || "unknown").slice(0, 500);
-    const forwardedFor = request.headers.get("x-forwarded-for") || "";
-    const clientIp = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
     const ipSalt = process.env.TRACK_SALT || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
     const ipHash = crypto
       .createHash("sha256")

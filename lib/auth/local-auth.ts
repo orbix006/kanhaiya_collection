@@ -2,7 +2,8 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { cookies } from "next/headers";
-import { resolveUserRole } from "@/lib/auth/role-check";
+import { isAdminEmail, isAdminUid, resolveUserRole } from "@/lib/auth/role-check";
+import { isSupabaseConfigured } from "@/lib/supabase/server";
 
 export interface LocalUser {
   id: string;
@@ -173,25 +174,34 @@ export async function setLocalUserRole(
 }
 
 export function ensureDefaultAdminUsers(): void {
+  if (process.env.NODE_ENV === "production" || isSupabaseConfigured()) {
+    return;
+  }
+
+  const fallbackDevPass =
+    process.env.ADMIN_PASSWORD ||
+    process.env.ADMIN_INITIAL_PASSWORD ||
+    crypto.randomBytes(16).toString("hex");
+
   const admins = [
     {
       id: "usr_dev_admin_preview",
       email: "admin@kanhaiya.local",
       fullName: "Local Dev Administrator",
-      defaultPassword: "AdminPreviewPass2026!",
+      defaultPassword: fallbackDevPass,
     },
     {
       id: "8ccd5c84-1b51-4bed-a3b7-7727387cbaa2",
       email: "avaatdesigns.info@gmail.com",
       fullName: "Avaat Designs Admin",
-      defaultPassword: "AdminPreviewPass2026!",
+      defaultPassword: fallbackDevPass,
     },
   ];
 
   // Dynamically provision administrator configured via environment variables
   if (process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.trim() !== "") {
     const envEmail = process.env.ADMIN_EMAIL.trim().toLowerCase();
-    const envPass = process.env.ADMIN_PASSWORD || process.env.ADMIN_INITIAL_PASSWORD || "AdminPreviewPass2026!";
+    const envPass = process.env.ADMIN_PASSWORD || process.env.ADMIN_INITIAL_PASSWORD || fallbackDevPass;
     const envName = process.env.ADMIN_NAME || "System Administrator";
     const envId = `usr_admin_${crypto.createHash("md5").update(envEmail).digest("hex").slice(0, 12)}`;
     admins.unshift({
@@ -408,6 +418,9 @@ export async function getLocalSession(
   full_name: string | null;
   role: "admin" | "user";
 } | null> {
+  if (process.env.NODE_ENV === "production" || isSupabaseConfigured()) {
+    return null;
+  }
   try {
     let rawCookie: string | undefined = undefined;
 
@@ -458,9 +471,9 @@ export async function getLocalSession(
     }
 
     if (!parsed || !parsed.email) return null;
-    const userId = parsed.id || "usr_demo_admin";
+    const userId = parsed.id || "usr_demo_user";
 
-    // Authoritatively verify against database store and centralized RBAC
+    // Authoritatively verify against server user store and centralized RBAC — never trust client-claimed role
     const storedUser = findLocalUserById(userId) || findLocalUserByEmail(parsed.email);
     if (storedUser) {
       const role = resolveUserRole(storedUser);
@@ -472,12 +485,12 @@ export async function getLocalSession(
       };
     }
 
-    const role = resolveUserRole(parsed);
+    const verifiedAdmin = isAdminEmail(parsed.email) || isAdminUid(userId);
     return {
       id: userId,
       email: parsed.email,
-      full_name: parsed.full_name || "Demo Administrator",
-      role: role as "admin" | "user",
+      full_name: parsed.full_name || "Customer",
+      role: verifiedAdmin ? "admin" : "user",
     };
   } catch {
     return null;

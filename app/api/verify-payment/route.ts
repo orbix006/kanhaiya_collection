@@ -5,6 +5,7 @@ import {
   verifyRazorpaySignature,
 } from "@/lib/razorpay";
 import { verifyRazorpayPaymentAction } from "@/app/(public)/checkout/actions";
+import { verifyCsrfAndOrigin } from "@/lib/security/payment-guard";
 
 interface VerifyPaymentBody {
   razorpay_order_id?: unknown;
@@ -14,6 +15,14 @@ interface VerifyPaymentBody {
 }
 
 export async function POST(request: NextRequest) {
+  const csrf = verifyCsrfAndOrigin(request);
+  if (!csrf.ok) {
+    return NextResponse.json(
+      { verified: false, error: csrf.error || "Forbidden" },
+      { status: 403 }
+    );
+  }
+
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
@@ -60,12 +69,12 @@ export async function POST(request: NextRequest) {
   const internalOrderId =
     typeof body?.order_id === "string" ? body.order_id.trim() : "";
 
-  if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+  if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature || !internalOrderId) {
     return NextResponse.json(
       {
         verified: false,
         error:
-          "Missing required fields: razorpay_order_id, razorpay_payment_id, and razorpay_signature are required.",
+          "Missing required fields: order_id, razorpay_order_id, razorpay_payment_id, and razorpay_signature are required.",
       },
       { status: 400 }
     );

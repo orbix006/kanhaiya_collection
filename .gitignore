@@ -34,6 +34,10 @@ yarn-error.log*
 .env*
 !.env.example
 
+# runtime local dev stores (may contain test accounts/events)
+data/local_auth.json
+data/offer_analytics.json
+
 # vercel
 .vercel
 

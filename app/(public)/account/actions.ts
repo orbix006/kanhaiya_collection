@@ -90,6 +90,20 @@ export async function changePasswordAction(prevState: any, formData: FormData) {
         return { error: "Authentication required to change password." };
       }
 
+      if (!currentPassword) {
+        return { error: "Please enter your current password to verify your identity." };
+      }
+
+      if (user.email) {
+        const { error: verifyErr } = await supabase.auth.signInWithPassword({
+          email: user.email,
+          password: currentPassword,
+        });
+        if (verifyErr) {
+          return { error: "Current password is incorrect." };
+        }
+      }
+
       const { error } = await supabase.auth.updateUser({
         password: newPassword,
       });

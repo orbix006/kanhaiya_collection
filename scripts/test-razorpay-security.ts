@@ -720,7 +720,7 @@ async function runRazorpaySecuritySuite() {
       `stock=${limitedStockAfterExpiry}`
     );
 
-    // 3.3 Concurrent COD race after stock restored to 1
+    // 3.3 Disabled COD enforcement check (stock stays intact when COD is attempted)
     for (const actor of [userA, userB]) {
       getDemoCartStore().set(actor.userId, [
         {
@@ -739,22 +739,8 @@ async function runRazorpaySecuritySuite() {
     ]);
     check(
       sec3,
-      "Concurrent COD checkout on 1-unit stock permits 1 order and blocks oversell (409)",
-      codRace.filter((r) => r.ok).length === 1 &&
-        codRace.filter((r) => !r.ok && r.status === 409).length === 1
-    );
-
-    // Cancel COD winner as admin -> restores stock back to 1
-    const codWinnerId = codRace.find((r) => r.ok)!.data!.orderId;
-    const codCancelRes = await cancelOrderByAdminService(adminUser, {
-      orderId: codWinnerId,
-      reason: "Test cleanup cancellation",
-    });
-    check(
-      sec3,
-      "Admin cancellation of unpaid COD order restores inventory cleanly",
-      codCancelRes.ok === true &&
-        codCancelRes.data?.inventoryRestored === true &&
+      "COD orders are rejected cleanly with 400 when COD is disabled and inventory stays intact",
+      codRace.every((r) => !r.ok && r.status === 400) &&
         getLocalStoreData().products.find((p) => p.id === limitedProduct.id)?.stock_quantity === 1
     );
 
