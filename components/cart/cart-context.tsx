@@ -22,6 +22,7 @@ import { SelectSizeSheet, type SelectSizeSheetVariant } from "@/components/produ
 export interface QuickAddProductInput {
   id: string;
   name: string;
+  base_price?: number | null;
   image_url?: string | null;
   variants: SelectSizeSheetVariant[];
 }
@@ -773,6 +774,7 @@ export function CartProvider({
           productId={quickAddProduct.id}
           productName={quickAddProduct.name}
           productImage={quickAddProduct.image_url || null}
+          basePrice={quickAddProduct.base_price ?? null}
           variants={quickAddProduct.variants}
         />
       )}

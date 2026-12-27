@@ -15,12 +15,17 @@ import {
   readAppliedBundlesCookie,
   writeAppliedBundlesCookie,
   mergeGuestCartToAuthenticatedUser,
+  readCartCustomNotesCookie,
   writeCartCustomNoteCookie,
   GUEST_ID_COOKIE,
   type AddToCartInput,
   type UpdateQuantityInput,
 } from "@/lib/data/cart";
 import { getProductById } from "@/lib/store";
+import {
+  isCustomCartNote,
+  isCustomizationVariantName,
+} from "@/lib/catalog/poshak-sizes";
 import { getResolvedBundles } from "@/lib/offers/bundles";
 import { getServerOffersConfig } from "@/lib/offers/config.server";
 
@@ -145,6 +150,13 @@ export async function addToCartAction(input: AddToCartInput): Promise<{
       );
       let availableStock = Number.isFinite(parsedStock) ? Math.max(0, parsedStock) : 0;
       const basePrice = Number((prod as any).base_price ?? (prod as any).price ?? 0);
+      const isCustomRequest = isCustomCartNote(customSizeNote);
+      const hasPositiveVariantPrice =
+        Array.isArray((prod as any).variants) &&
+        (prod as any).variants.some(
+          (v: any) => v.is_active !== false && Number(v.price ?? 0) > 0
+        );
+
       if (variantId && Array.isArray((prod as any).variants)) {
         const matchedVariant = (prod as any).variants.find(
           (v: any) => String(v.id) === String(variantId) && v.is_active !== false
@@ -152,10 +164,34 @@ export async function addToCartAction(input: AddToCartInput): Promise<{
         if (!matchedVariant) {
           return { error: "Selected size option is no longer available." };
         }
+        const isCustomVariant =
+          isCustomRequest || isCustomizationVariantName(matchedVariant.variant_name);
         const parsedVarStock = Number(matchedVariant.stock_quantity ?? 0);
-        availableStock = Number.isFinite(parsedVarStock) ? Math.max(0, parsedVarStock) : 0;
-      } else if (!variantId && (!Number.isFinite(basePrice) || basePrice <= 0)) {
-        return { error: "This item is currently out of stock." };
+        const safeVarStock = Number.isFinite(parsedVarStock) ? Math.max(0, parsedVarStock) : 0;
+        if (isCustomVariant) {
+          const hasAnyPrice =
+            Number(matchedVariant.price ?? 0) > 0 ||
+            basePrice > 0 ||
+            hasPositiveVariantPrice;
+          if (!hasAnyPrice) {
+            return { error: "This item is currently out of stock." };
+          }
+          availableStock = Math.max(safeVarStock, 10);
+        } else {
+          if (Number(matchedVariant.price ?? 0) <= 0) {
+            return { error: "Selected size option is no longer available." };
+          }
+          availableStock = safeVarStock;
+        }
+      } else if (!variantId) {
+        if (isCustomRequest) {
+          if ((!Number.isFinite(basePrice) || basePrice <= 0) && !hasPositiveVariantPrice) {
+            return { error: "This item is currently out of stock." };
+          }
+          availableStock = Math.max(availableStock, 10);
+        } else if (!Number.isFinite(basePrice) || basePrice <= 0) {
+          return { error: "This item is currently out of stock." };
+        }
       }
       if (availableStock <= 0) {
         return { error: "This item is currently out of stock." };
@@ -246,20 +282,63 @@ export async function addToCartAction(input: AddToCartInput): Promise<{
     }
     const parsedProdStock = Number(product.stock ?? 0);
     let availableStock = Number.isFinite(parsedProdStock) ? Math.max(0, parsedProdStock) : 0;
+    const isCustomRequest = isCustomCartNote(customSizeNote);
 
     if (variantId) {
       const { data: variantRow } = await supabase
         .from("product_variants")
-        .select("stock_quantity, price, is_active")
+        .select("variant_name, stock_quantity, price, is_active")
         .eq("id", variantId)
         .eq("product_id", productId)
         .maybeSingle();
 
-      if (!variantRow || variantRow.is_active === false || Number(variantRow.price ?? 0) <= 0) {
+      if (!variantRow || variantRow.is_active === false) {
         return { error: "Selected size option is no longer available." };
       }
+      const isCustomVariant =
+        isCustomRequest || isCustomizationVariantName(variantRow.variant_name);
       const parsedVarStock = Number(variantRow.stock_quantity ?? 0);
-      availableStock = Number.isFinite(parsedVarStock) ? Math.max(0, parsedVarStock) : 0;
+      const safeVarStock = Number.isFinite(parsedVarStock) ? Math.max(0, parsedVarStock) : 0;
+
+      if (isCustomVariant) {
+        let hasPositivePrice =
+          Number(variantRow.price ?? 0) > 0 || Number(product.price ?? 0) > 0;
+        if (!hasPositivePrice) {
+          const { data: pricedVariants } = await supabase
+            .from("product_variants")
+            .select("id")
+            .eq("product_id", productId)
+            .eq("is_active", true)
+            .gt("price", 0)
+            .limit(1);
+          hasPositivePrice = Boolean(pricedVariants && pricedVariants.length > 0);
+        }
+        if (!hasPositivePrice) {
+          return { error: "This item is currently out of stock." };
+        }
+        availableStock = Math.max(safeVarStock, 10);
+      } else {
+        if (Number(variantRow.price ?? 0) <= 0) {
+          return { error: "Selected size option is no longer available." };
+        }
+        availableStock = safeVarStock;
+      }
+    } else if (isCustomRequest) {
+      let hasPositivePrice = Number(product.price ?? 0) > 0;
+      if (!hasPositivePrice) {
+        const { data: pricedVariants } = await supabase
+          .from("product_variants")
+          .select("id")
+          .eq("product_id", productId)
+          .eq("is_active", true)
+          .gt("price", 0)
+          .limit(1);
+        hasPositivePrice = Boolean(pricedVariants && pricedVariants.length > 0);
+      }
+      if (!hasPositivePrice) {
+        return { error: "This item is currently out of stock." };
+      }
+      availableStock = Math.max(availableStock, 10);
     } else if (Number(product.price ?? 0) <= 0) {
       return { error: "This item is currently out of stock." };
     }
@@ -567,6 +646,9 @@ export async function updateCartQuantityAction(input: UpdateQuantityInput) {
   const userId = await getCartUserId();
   const isGuestOrLocal =
     !isConfigured || userId.startsWith("guest_") || userId === "demo-user-id";
+  const customNotes = await readCartCustomNotesCookie();
+  const hasCustomNoteFor = (prodId: string, varId?: string | null) =>
+    isCustomCartNote(customNotes[`${prodId}__${varId || "base"}`]);
 
   try {
     if (isGuestOrLocal) {
@@ -606,13 +688,19 @@ export async function updateCartQuantityAction(input: UpdateQuantityInput) {
       let availableStock = Number(
         (prod as any).stock_quantity ?? (prod as any).stock ?? 0
       );
+      let isCustomItem = hasCustomNoteFor(item.product_id, item.variant_id);
       if (item.variant_id && Array.isArray((prod as any).variants)) {
         const matchedVariant = (prod as any).variants.find(
           (v: any) => String(v.id) === String(item.variant_id)
         );
         if (matchedVariant) {
           availableStock = Number(matchedVariant.stock_quantity ?? 0);
+          isCustomItem =
+            isCustomItem || isCustomizationVariantName(matchedVariant.variant_name);
         }
+      }
+      if (isCustomItem) {
+        availableStock = Math.max(availableStock, 10);
       }
       if (quantity > availableStock) {
         return {
@@ -656,16 +744,18 @@ export async function updateCartQuantityAction(input: UpdateQuantityInput) {
       }
 
       let availableStock = 0;
+      let isCustomItem = hasCustomNoteFor(cartRow.product_id, cartRow.variant_id);
       if (cartRow.variant_id) {
         const { data: vRow } = await supabase
           .from("product_variants")
-          .select("stock_quantity, is_active")
+          .select("variant_name, stock_quantity, is_active")
           .eq("id", cartRow.variant_id)
           .maybeSingle();
         if (!vRow || vRow.is_active === false) {
           return { error: "Selected size option is no longer available." };
         }
         availableStock = Number(vRow.stock_quantity ?? 0);
+        isCustomItem = isCustomItem || isCustomizationVariantName(vRow.variant_name);
       } else {
         const { data: prod, error: fetchErr } = await supabase
           .from("products")
@@ -676,6 +766,9 @@ export async function updateCartQuantityAction(input: UpdateQuantityInput) {
           return { error: "Product not found or unavailable." };
         }
         availableStock = Number(prod.stock ?? 0);
+      }
+      if (isCustomItem) {
+        availableStock = Math.max(availableStock, 10);
       }
 
       if (quantity > availableStock) {
@@ -696,17 +789,35 @@ export async function updateCartQuantityAction(input: UpdateQuantityInput) {
       }
     } else {
       const targetProductId = parsed.productId;
-      const { data: prod, error: fetchErr } = await supabase
-        .from("products")
-        .select("stock, is_active")
-        .eq("id", targetProductId)
-        .maybeSingle();
+      let availableStock = 0;
+      let isCustomItem = hasCustomNoteFor(targetProductId, parsed.variantId);
+      if (parsed.variantId) {
+        const { data: vRow } = await supabase
+          .from("product_variants")
+          .select("variant_name, stock_quantity, is_active")
+          .eq("id", parsed.variantId)
+          .maybeSingle();
+        if (!vRow || vRow.is_active === false) {
+          return { error: "Selected size option is no longer available." };
+        }
+        availableStock = Number(vRow.stock_quantity ?? 0);
+        isCustomItem = isCustomItem || isCustomizationVariantName(vRow.variant_name);
+      } else {
+        const { data: prod, error: fetchErr } = await supabase
+          .from("products")
+          .select("stock, is_active")
+          .eq("id", targetProductId)
+          .maybeSingle();
 
-      if (fetchErr || !prod || !prod.is_active) {
-        return { error: "Product not found or unavailable." };
+        if (fetchErr || !prod || !prod.is_active) {
+          return { error: "Product not found or unavailable." };
+        }
+
+        availableStock = Number(prod.stock ?? 0);
       }
-
-      const availableStock = prod.stock;
+      if (isCustomItem) {
+        availableStock = Math.max(availableStock, 10);
+      }
       if (quantity > availableStock) {
         return {
           error:
@@ -758,6 +869,9 @@ export async function removeCartItemAction(
   const userId = await getCartUserId();
   const isGuestOrLocal =
     !isConfigured || userId.startsWith("guest_") || userId === "demo-user-id";
+  const customNotes = await readCartCustomNotesCookie();
+  const hasCustomNoteFor = (prodId: string, varId?: string | null) =>
+    isCustomCartNote(customNotes[`${prodId}__${varId || "base"}`]);
 
   try {
     const parsed = parseCompositeCartItemId(cartItemId);
@@ -920,6 +1034,9 @@ export async function clearCartAction() {
   const userId = await getCartUserId();
   const isGuestOrLocal =
     !isConfigured || userId.startsWith("guest_") || userId === "demo-user-id";
+  const customNotes = await readCartCustomNotesCookie();
+  const hasCustomNoteFor = (prodId: string, varId?: string | null) =>
+    isCustomCartNote(customNotes[`${prodId}__${varId || "base"}`]);
 
   try {
     if (isGuestOrLocal) {

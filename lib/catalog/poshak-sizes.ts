@@ -283,3 +283,28 @@ export function sortVariantsByPoshakSize<
     return Number(a.price ?? 0) - Number(b.price ?? 0);
   });
 }
+
+export const CUSTOMIZATION_DISPLAY_LABEL = "Sizes can be Customized";
+
+export function isCustomizationVariantName(label?: string | null): boolean {
+  const normalized = String(label || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+  return (
+    normalized === "custom size" ||
+    normalized === "sizes can be customized" ||
+    normalized === "custom"
+  );
+}
+
+export function isCustomCartNote(note?: string | null): boolean {
+  const normalized = String(note || "")
+    .trim()
+    .toLowerCase();
+  return (
+    normalized.startsWith("custom size:") ||
+    normalized.startsWith("sizes can be customized:") ||
+    normalized.includes("custom size")
+  );
+}

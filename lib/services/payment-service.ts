@@ -7,6 +7,10 @@ import { getUserCart, getDemoCartStore } from "@/lib/data/cart";
 import { getDbOffersConfig } from "@/lib/offers/config.server";
 import { validateOfferCoupon } from "@/lib/offers/engine";
 import {
+  isCustomCartNote,
+  isCustomizationVariantName,
+} from "@/lib/catalog/poshak-sizes";
+import {
   getDemoOrdersStore,
   getDemoWebhookEventsStore,
   canTransitionPaymentStatus,
@@ -620,7 +624,10 @@ async function _legacyDisabledCodFlow(
 
     // Deduct variant-level stock safely via RPC (security definer) or direct update
     for (const item of cart.items) {
-      if (item.variant_id) {
+      const isCustomItem =
+        isCustomizationVariantName(item.variant?.variant_name) ||
+        isCustomCartNote(item.custom_size_note);
+      if (item.variant_id && !isCustomItem) {
         const { error: rpcErr } = await (db.rpc as any)("decrement_variant_stock", {
           p_variant_id: item.variant_id,
           p_qty: item.quantity,

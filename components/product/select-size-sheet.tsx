@@ -8,6 +8,10 @@ import { useCart } from "@/components/cart/cart-context";
 import { addToCartAction } from "@/app/(public)/cart/actions";
 import { CONTACT_CONFIG } from "@/lib/constants";
 import { MorpankhButton } from "@/components/ui/morpankh-button";
+import {
+  CUSTOMIZATION_DISPLAY_LABEL,
+  isCustomizationVariantName,
+} from "@/lib/catalog/poshak-sizes";
 
 export interface SelectSizeSheetVariant {
   id: string;
@@ -25,6 +29,7 @@ interface SelectSizeSheetProps {
   productId: string;
   productName: string;
   productImage?: string | null;
+  basePrice?: number | null;
   variants: SelectSizeSheetVariant[];
 }
 
@@ -34,6 +39,7 @@ export function SelectSizeSheet({
   productId,
   productName,
   productImage,
+  basePrice,
   variants,
 }: SelectSizeSheetProps) {
   const { incrementItem, refreshCart } = useCart();
@@ -43,18 +49,46 @@ export function SelectSizeSheet({
   const [customMeasurement, setCustomMeasurement] = useState("");
   const [isCustomSelected, setIsCustomSelected] = useState(false);
 
-  const isCustomLabel = (label: string) =>
-    label.trim().toLowerCase() === "custom size";
+  const customVariants = useMemo(
+    () => variants.filter((v) => isCustomizationVariantName(v.variant_name)),
+    [variants]
+  );
 
   const customVariant = useMemo(
-    () => variants.find((v) => isCustomLabel(v.variant_name)) || null,
-    [variants]
+    () =>
+      customVariants.find(
+        (v) =>
+          v.variant_name.trim().toLowerCase() === "sizes can be customized" &&
+          Number(v.price ?? 0) > 0
+      ) ||
+      customVariants.find((v) => Number(v.price ?? 0) > 0) ||
+      customVariants.find(
+        (v) =>
+          v.variant_name.trim().toLowerCase() === "sizes can be customized"
+      ) ||
+      customVariants[0] ||
+      null,
+    [customVariants]
   );
 
   const standardVariants = useMemo(
-    () => variants.filter((v) => !isCustomLabel(v.variant_name)),
+    () => variants.filter((v) => !isCustomizationVariantName(v.variant_name)),
     [variants]
   );
+
+  const lowestPositiveStandardPrice = useMemo(() => {
+    const prices = standardVariants
+      .map((v) => Number(v.price ?? 0))
+      .filter((p) => Number.isFinite(p) && p > 0);
+    return prices.length > 0 ? Math.min(...prices) : 0;
+  }, [standardVariants]);
+
+  const customBasePrice =
+    Number(customVariant?.price ?? 0) > 0
+      ? Number(customVariant!.price)
+      : Number(basePrice ?? 0) > 0
+      ? Number(basePrice)
+      : lowestPositiveStandardPrice;
 
   const isVariantAvailable = (v: SelectSizeSheetVariant | null | undefined): boolean =>
     Boolean(
@@ -63,13 +97,12 @@ export function SelectSizeSheet({
         Number(v.price ?? 0) > 0
     );
 
-  const customAvailable = isVariantAvailable(customVariant);
+  const customAvailable = true;
 
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(() => {
     const firstStandard = standardVariants.find(isVariantAvailable);
     if (firstStandard) return firstStandard.id;
-    if (customAvailable && customVariant) return customVariant.id;
-    return null;
+    return customVariant?.id || null;
   });
 
   // Reset selection & lock body scroll when opened
@@ -84,8 +117,8 @@ export function SelectSizeSheet({
     if (firstStandard) {
       setSelectedVariantId(firstStandard.id);
       setIsCustomSelected(false);
-    } else if (customAvailable && customVariant) {
-      setSelectedVariantId(customVariant.id);
+    } else if (customBasePrice > 0) {
+      setSelectedVariantId(customVariant?.id || null);
       setIsCustomSelected(true);
     } else {
       setSelectedVariantId(null);
@@ -97,33 +130,38 @@ export function SelectSizeSheet({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, standardVariants, customAvailable, customVariant, onClose]);
+  }, [isOpen, standardVariants, customVariant, customBasePrice, onClose]);
 
   const selectedVariant = useMemo(
     () => variants.find((v) => v.id === selectedVariantId) || null,
     [variants, selectedVariantId]
   );
 
-  const canAddToCart =
-    isVariantAvailable(selectedVariant) &&
-    (!isCustomSelected || customAvailable);
+  const canAddToCart = isCustomSelected
+    ? customBasePrice > 0
+    : isVariantAvailable(selectedVariant);
 
-  const selectedPrice =
-    selectedVariant && Number(selectedVariant.price ?? 0) > 0
-      ? Number(selectedVariant.price)
-      : null;
+  const selectedPrice = isCustomSelected
+    ? customBasePrice > 0
+      ? customBasePrice
+      : null
+    : selectedVariant && Number(selectedVariant.price ?? 0) > 0
+    ? Number(selectedVariant.price)
+    : null;
 
   const handleConfirmAdd = async () => {
-    if (!selectedVariant || !canAddToCart || isSubmitting) return;
+    if (!canAddToCart || isSubmitting) return;
     setIsSubmitting(true);
     setErrorMsg(null);
     try {
-      if (isCustomSelected && customMeasurement.trim()) {
+      if (isCustomSelected) {
         const res = await addToCartAction({
           productId,
-          variantId: selectedVariant.id,
+          variantId: customVariant?.id || null,
           quantity: 1,
-          customSizeNote: `Custom Size: ${customMeasurement.trim()}`,
+          customSizeNote: customMeasurement.trim()
+            ? `Custom Size: ${customMeasurement.trim()}`
+            : "Custom Size: Custom measurements requested",
         });
         if (res.error) {
           setErrorMsg(res.error);
@@ -131,7 +169,7 @@ export function SelectSizeSheet({
           return;
         }
         await refreshCart();
-      } else {
+      } else if (selectedVariant) {
         await incrementItem(
           productId,
           productName,
@@ -243,23 +281,24 @@ export function SelectSizeSheet({
             );
           })}
 
-          {customVariant && customAvailable && (
-            <button
-              type="button"
-              onClick={() => {
-                setIsCustomSelected(true);
-                setSelectedVariantId(customVariant.id);
-                setErrorMsg(null);
-              }}
-              aria-pressed={isCustomSelected}
-              className={`rounded-full px-3.5 py-2 text-xs font-medium border transition-all inline-flex items-center gap-1.5 cursor-pointer ${
-                isCustomSelected
-                  ? "bg-[#2C1810] text-[#FAF4E8] border-[#D49B38] ring-1 ring-[#D49B38] shadow-xs"
-                  : "bg-white text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
-              }`}
-            >
-              <span>Custom Size</span>
-              {Number(customVariant.price ?? 0) > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setIsCustomSelected(true);
+              setSelectedVariantId(customVariant?.id || null);
+              setErrorMsg(null);
+            }}
+            aria-pressed={isCustomSelected}
+            className={`rounded-full px-3.5 py-2 text-xs font-medium border transition-all inline-flex items-center gap-1.5 cursor-pointer ${
+              isCustomSelected
+                ? "bg-[#2C1810] text-[#FAF4E8] border-[#D49B38] ring-1 ring-[#D49B38] shadow-xs"
+                : "bg-white text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
+            }`}
+          >
+            <span>{CUSTOMIZATION_DISPLAY_LABEL}</span>
+            {customVariant?.price !== null &&
+              customVariant?.price !== undefined &&
+              Number(customVariant.price) > 0 && (
                 <span
                   className={`text-[11px] font-semibold tabular-nums ${
                     isCustomSelected ? "text-[#F6C463]" : "text-[#261A14]"
@@ -268,12 +307,11 @@ export function SelectSizeSheet({
                   · ₹{Number(customVariant.price).toLocaleString("en-IN")}
                 </span>
               )}
-            </button>
-          )}
+          </button>
         </div>
 
-        {/* Custom Size Input (only when customization is enabled & in stock for this product) */}
-        {customAvailable && isCustomSelected && (
+        {/* Custom Size Input */}
+        {isCustomSelected && (
           <div className="rounded-xl border border-[#D49B38]/50 bg-white p-3 space-y-2">
             <label className="block text-[11px] font-semibold text-[#2C1810]">
               Customization available for {productName} (Optional details)

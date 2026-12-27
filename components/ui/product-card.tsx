@@ -9,7 +9,10 @@ import { useCart } from "@/components/cart/cart-context";
 import { isSizedCategory } from "@/lib/sizing";
 import { useLovedProducts } from "@/components/loved/loved-context";
 import { useI18n } from "@/lib/i18n/client";
-import { sortVariantsByPoshakSize } from "@/lib/catalog/poshak-sizes";
+import {
+  isCustomizationVariantName,
+  sortVariantsByPoshakSize,
+} from "@/lib/catalog/poshak-sizes";
 
 interface ProductCardVariant {
   id: string;
@@ -503,13 +506,14 @@ export function ProductCard<T extends ProductCardItem>({
               onSelectSizeClick={
                 !isOutOfStock &&
                 (activeVariants.length > 1 ||
-                  activeVariants.some(
-                    (v) => v.variant_name.trim().toLowerCase() === "custom size"
+                  activeVariants.some((v) =>
+                    isCustomizationVariantName(v.variant_name)
                   ))
                   ? () =>
                       openQuickAdd({
                         id: product.id,
                         name: product.name,
+                        base_price: product.base_price,
                         image_url: imageUrls[0] || product.image_url || null,
                         variants: activeVariants,
                       })

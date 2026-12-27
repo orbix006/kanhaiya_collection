@@ -38,8 +38,10 @@ import { useI18n } from "@/lib/i18n/client";
 import { buildDescriptiveH1 } from "@/lib/seo/product-seo";
 import {
   CHITRAPATT_PRESET_SIZES,
+  CUSTOMIZATION_DISPLAY_LABEL,
   GOPAL_JI_PRESET_SIZES,
   LENGHA_PATKA_PRESET_SIZES,
+  isCustomizationVariantName,
   isPhotoframeCategoryOrProduct,
   parseStyleCutVariant,
 } from "@/lib/catalog/poshak-sizes";
@@ -139,22 +141,49 @@ export function ProductPurchasePanel({
   const activeProductVariants = product.variants.filter((v) => v.is_active !== false);
   const hasVariants = activeProductVariants.length > 0;
   const isPhotoframe = sizeType === "photoframes";
-  const showSizeGuide = hasSizing;
+  const showSizeGuide = hasSizing || hasVariants;
 
-  // Keep Custom Size strictly tied to whether this exact product has an active, in-stock Custom Size variant
-  const isCustomSizeLabel = (label: string) =>
-    label.trim().toLowerCase() === "custom size";
+  const customSizeVariants = activeProductVariants.filter((v) =>
+    isCustomizationVariantName(v.variant_name)
+  );
   const customSizeVariant =
-    activeProductVariants.find((v) => isCustomSizeLabel(v.variant_name)) || null;
+    customSizeVariants.find(
+      (v) =>
+        v.variant_name.trim().toLowerCase() === "sizes can be customized" &&
+        Number(v.price ?? 0) > 0
+    ) ||
+    customSizeVariants.find((v) => Number(v.price ?? 0) > 0) ||
+    customSizeVariants.find(
+      (v) => v.variant_name.trim().toLowerCase() === "sizes can be customized"
+    ) ||
+    customSizeVariants[0] ||
+    null;
   const standardVariants = activeProductVariants.filter(
-    (v) => !isCustomSizeLabel(v.variant_name)
+    (v) => !isCustomizationVariantName(v.variant_name)
   );
-  const customSizeAvailable = Boolean(
-    customSizeVariant &&
-      (customSizeVariant.in_stock ?? customSizeVariant.stock_quantity > 0) &&
-      Number(customSizeVariant.price ?? 0) > 0
+  const positiveStandardVariants = standardVariants.filter(
+    (v) => Number(v.price ?? 0) > 0
   );
-  const showCustomSizeOption = customSizeAvailable;
+  const lowestPositiveStandardVariant =
+    positiveStandardVariants.length > 0
+      ? [...positiveStandardVariants].sort(
+          (a, b) => Number(a.price ?? 0) - Number(b.price ?? 0)
+        )[0]
+      : null;
+  const customBasePrice =
+    Number(customSizeVariant?.price ?? 0) > 0
+      ? Number(customSizeVariant!.price)
+      : Number(product.base_price ?? 0) > 0
+      ? Number(product.base_price)
+      : Number(lowestPositiveStandardVariant?.price ?? 0);
+  const customComparePrice =
+    Number(customSizeVariant?.price ?? 0) > 0
+      ? customSizeVariant?.compare_at_price ?? product.compare_at_price
+      : product.compare_at_price ??
+        lowestPositiveStandardVariant?.compare_at_price ??
+        null;
+  const customSizeAvailable = true;
+  const showCustomSizeOption = true;
 
   const fallbackSizeLabels: readonly string[] = (() => {
     if (hasVariants || !hasSizing) return [];
@@ -203,7 +232,7 @@ export function ProductPurchasePanel({
 
   // Match initial ?size= URL query, or default to the first in-stock variant
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
-    const pool = standardVariants.length > 0 ? standardVariants : product.variants;
+    const pool = standardVariants;
     if (initialSize && pool.length > 0) {
       const target = initialSize
         .toLowerCase()
@@ -302,9 +331,12 @@ export function ProductPurchasePanel({
   }, []);
 
   // Pricing & stock update dynamically with selected size/variant
-  const activeBasePrice = selectedVariant?.price ?? product.base_price;
-  const activeComparePrice =
-    selectedVariant?.compare_at_price ?? product.compare_at_price;
+  const activeBasePrice = isCustomSizeSelected
+    ? customBasePrice
+    : selectedVariant?.price ?? product.base_price;
+  const activeComparePrice = isCustomSizeSelected
+    ? customComparePrice
+    : selectedVariant?.compare_at_price ?? product.compare_at_price;
 
   const discountPercent =
     activeComparePrice && activeComparePrice > activeBasePrice
@@ -323,12 +355,12 @@ export function ProductPurchasePanel({
     ? Math.max(0, parsedNonSizedStock)
     : 0;
 
-  const isInStock = !hasSizing
+  const isInStock = isCustomSizeSelected
+    ? Number(customBasePrice ?? 0) > 0
+    : !hasSizing
     ? nonSizedNumericStock > 0 &&
       Number(product.base_price ?? 0) > 0 &&
       product.in_stock !== false
-    : isCustomSizeSelected
-    ? customSizeAvailable
     : selectedVariant
     ? Boolean(selectedVariant.in_stock ?? selectedVariant.stock_quantity > 0) &&
       Number(selectedVariant.price ?? 0) > 0
@@ -338,6 +370,11 @@ export function ProductPurchasePanel({
 
   const maxAllowedQuantity = !isInStock
     ? 0
+    : isCustomSizeSelected
+    ? Math.max(
+        1,
+        customSizeVariant?.max_order_quantity ?? product.max_order_quantity ?? 10
+      )
     : !hasSizing
     ? Math.min(10, nonSizedNumericStock)
     : selectedVariant
@@ -469,7 +506,9 @@ export function ProductPurchasePanel({
     try {
       const res = await addToCartAction({
         productId: product.id,
-        variantId: selectedVariant?.id || null,
+        variantId: isCustomSizeSelected
+          ? customSizeVariant?.id || null
+          : selectedVariant?.id || null,
         quantity,
         customSizeNote: buildCartNote(),
       });
@@ -518,7 +557,9 @@ export function ProductPurchasePanel({
     try {
       const res = await addToCartAction({
         productId: product.id,
-        variantId: selectedVariant?.id || null,
+        variantId: isCustomSizeSelected
+          ? customSizeVariant?.id || null
+          : selectedVariant?.id || null,
         quantity,
         customSizeNote: buildCartNote(),
       });
@@ -848,7 +889,7 @@ export function ProductPurchasePanel({
               <div className="flex flex-wrap items-center gap-2">
                 {isCustomSizeSelected ? (
                   <span className="text-xs font-semibold text-[#9E2A47] font-sans">
-                    Selected: Custom Size
+                    Selected: {CUSTOMIZATION_DISPLAY_LABEL}
                   </span>
                 ) : selectedVariant ? (
                   <span className="text-xs font-semibold text-[#2C1810] font-sans">
@@ -863,30 +904,32 @@ export function ProductPurchasePanel({
                     {t("pdp.chooseSize")}
                   </span>
                 ) : null}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setIsSizeGuideOpen(true);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#D49B38]/50 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#2C1810] hover:bg-[#FAF4E8] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
-                >
-                  <Ruler className="h-3 w-3 text-[#9E2A47]" aria-hidden="true" />
-                  <span>View Size Chart</span>
-                </button>
                 {showSizeGuide && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setIsSizeGuideOpen(true);
-                    }}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#9E2A47]/55 bg-[#FAF4E8] px-2.5 py-1 text-[11px] font-semibold text-[#2C1810] hover:bg-[#E6D8C0] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
-                  >
-                    <span>Size Guide</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setIsSizeGuideOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#D49B38]/50 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#2C1810] hover:bg-[#FAF4E8] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
+                    >
+                      <Ruler className="h-3 w-3 text-[#9E2A47]" aria-hidden="true" />
+                      <span>View Size Chart</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setIsSizeGuideOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#9E2A47]/55 bg-[#FAF4E8] px-2.5 py-1 text-[11px] font-semibold text-[#2C1810] hover:bg-[#E6D8C0] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
+                    >
+                      <span>Size Guide</span>
+                    </button>
+                  </>
                 )}
               </div>
             </div>
@@ -949,39 +992,31 @@ export function ProductPurchasePanel({
                     aria-pressed={isCustomSizeSelected}
                     onClick={() => {
                       setIsCustomSizeSelected(true);
-                      setSelectedVariant(customSizeAvailable ? customSizeVariant : null);
+                      setSelectedVariant(customSizeVariant);
                       setErrorMessage(null);
+                      setSuccessFeedback(null);
+                      if (onVariantChange) {
+                        onVariantChange(customSizeVariant);
+                      }
                     }}
                     className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer inline-flex items-center gap-1.5 ${
                       isCustomSizeSelected
-                        ? customSizeAvailable
-                          ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
-                          : "bg-[#2C1810]/80 text-[#FAF4E8] border-[#2C1810] shadow-sm"
-                        : customSizeAvailable
-                        ? "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
-                        : "bg-[#E6D8C0]/70 text-[#261A14] border-[#E6D8C0] opacity-65 hover:opacity-90"
+                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
+                        : "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
                     }`}
                   >
-                    <span className={!customSizeAvailable ? "line-through" : undefined}>
-                      Custom Size
-                    </span>
-                    {customSizeAvailable && customSizeVariant?.price ? (
-                      <span
-                        className={`text-[11px] font-semibold tabular-nums ${
-                          isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#261A14]"
-                        }`}
-                      >
-                        · ₹{Number(customSizeVariant.price).toLocaleString("en-IN")}
-                      </span>
-                    ) : (
-                      <span
-                        className={`text-[10px] font-medium ${
-                          isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#9E2A47]"
-                        }`}
-                      >
-                        · Out of Stock
-                      </span>
-                    )}
+                    <span>{CUSTOMIZATION_DISPLAY_LABEL}</span>
+                    {customSizeVariant?.price !== null &&
+                      customSizeVariant?.price !== undefined &&
+                      Number(customSizeVariant.price) > 0 && (
+                        <span
+                          className={`text-[11px] font-semibold tabular-nums ${
+                            isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#261A14]"
+                          }`}
+                        >
+                          · ₹{Number(customSizeVariant.price).toLocaleString("en-IN")}
+                        </span>
+                      )}
                   </button>
                 )}
               </div>
@@ -1030,39 +1065,31 @@ export function ProductPurchasePanel({
                     aria-pressed={isCustomSizeSelected}
                     onClick={() => {
                       setIsCustomSizeSelected(true);
-                      setSelectedVariant(customSizeAvailable ? customSizeVariant : null);
+                      setSelectedVariant(customSizeVariant);
                       setErrorMessage(null);
+                      setSuccessFeedback(null);
+                      if (onVariantChange) {
+                        onVariantChange(customSizeVariant);
+                      }
                     }}
                     className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer inline-flex items-center gap-1.5 ${
                       isCustomSizeSelected
-                        ? customSizeAvailable
-                          ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
-                          : "bg-[#2C1810]/80 text-[#FAF4E8] border-[#2C1810] shadow-sm"
-                        : customSizeAvailable
-                        ? "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
-                        : "bg-[#E6D8C0]/70 text-[#261A14] border-[#E6D8C0] opacity-65 hover:opacity-90"
+                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
+                        : "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
                     }`}
                   >
-                    <span className={!customSizeAvailable ? "line-through" : undefined}>
-                      Custom Size
-                    </span>
-                    {customSizeAvailable && customSizeVariant?.price ? (
-                      <span
-                        className={`text-[11px] font-semibold tabular-nums ${
-                          isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#261A14]"
-                        }`}
-                      >
-                        · ₹{Number(customSizeVariant.price).toLocaleString("en-IN")}
-                      </span>
-                    ) : (
-                      <span
-                        className={`text-[10px] font-medium ${
-                          isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#9E2A47]"
-                        }`}
-                      >
-                        · Out of Stock
-                      </span>
-                    )}
+                    <span>{CUSTOMIZATION_DISPLAY_LABEL}</span>
+                    {customSizeVariant?.price !== null &&
+                      customSizeVariant?.price !== undefined &&
+                      Number(customSizeVariant.price) > 0 && (
+                        <span
+                          className={`text-[11px] font-semibold tabular-nums ${
+                            isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#261A14]"
+                          }`}
+                        >
+                          · ₹{Number(customSizeVariant.price).toLocaleString("en-IN")}
+                        </span>
+                      )}
                   </button>
                 )}
               </div>
@@ -1452,11 +1479,15 @@ export function ProductPurchasePanel({
                 <span className={`text-base font-semibold ${isOutOfStock || activeBasePrice <= 0 ? "text-[#B91C1C]" : "text-[#2C1810]"}`}>
                   {isOutOfStock || activeBasePrice <= 0 ? t("product.outOfStock") : formattedPrice}
                 </span>
-                {selectedVariant && (
+                {isCustomSizeSelected ? (
+                  <span className="text-[11px] text-[#9E2A47] truncate">
+                    · {CUSTOMIZATION_DISPLAY_LABEL}
+                  </span>
+                ) : selectedVariant ? (
                   <span className="text-[11px] text-[#9E2A47] truncate">
                     · {selectedVariant.variant_name}
                   </span>
-                )}
+                ) : null}
               </div>
             </div>
 

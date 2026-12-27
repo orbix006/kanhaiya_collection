@@ -5,6 +5,10 @@ import { getLocalSession } from "@/lib/auth/local-auth";
 import { getProductById } from "@/lib/store";
 import { getDbOffersConfig, getServerOffersConfig } from "@/lib/offers/config.server";
 import {
+  isCustomCartNote,
+  isCustomizationVariantName,
+} from "@/lib/catalog/poshak-sizes";
+import {
   computeOrderTotals,
   type CouponChipStatus,
   type OffersConfig,
@@ -241,6 +245,80 @@ export interface CartVariantSnapshot {
   compare_at_price: number | null;
   stock_quantity: number;
   is_active: boolean;
+}
+
+export function resolveCartItemPricingAndStock(params: {
+  productPrice?: number | null;
+  productStock?: number | null;
+  variant?: {
+    variant_name?: string | null;
+    price?: number | null;
+    stock_quantity?: number | null;
+  } | null;
+  fallbackVariantPrice?: number | null;
+  customSizeNote?: string | null;
+}): {
+  unitPrice: number;
+  availableStock: number;
+  isOutOfStock: boolean;
+  isCustomizationItem: boolean;
+} {
+  const isCustomizationItem =
+    isCustomizationVariantName(params.variant?.variant_name) ||
+    isCustomCartNote(params.customSizeNote);
+
+  if (isCustomizationItem) {
+    const vPrice = Number(params.variant?.price ?? 0);
+    const pPrice = Number(params.productPrice ?? 0);
+    const fPrice = Number(params.fallbackVariantPrice ?? 0);
+    const unitPrice =
+      Number.isFinite(vPrice) && vPrice > 0
+        ? vPrice
+        : Number.isFinite(pPrice) && pPrice > 0
+        ? pPrice
+        : Number.isFinite(fPrice) && fPrice > 0
+        ? fPrice
+        : 0;
+    const rawStock =
+      params.variant &&
+      params.variant.stock_quantity !== undefined &&
+      params.variant.stock_quantity !== null
+        ? Number(params.variant.stock_quantity)
+        : Number(params.productStock ?? 0);
+    const safeStock = Number.isFinite(rawStock) ? Math.max(0, rawStock) : 0;
+    const availableStock = Math.max(safeStock, 10);
+
+    return {
+      unitPrice,
+      availableStock,
+      isOutOfStock: unitPrice <= 0,
+      isCustomizationItem: true,
+    };
+  }
+
+  const rawUnitPrice =
+    params.variant &&
+    params.variant.price !== null &&
+    params.variant.price !== undefined
+      ? Number(params.variant.price)
+      : Number(params.productPrice ?? 0);
+  const unitPrice = Number.isFinite(rawUnitPrice) ? Math.max(0, rawUnitPrice) : 0;
+  const rawAvailableStock =
+    params.variant &&
+    params.variant.stock_quantity !== undefined &&
+    params.variant.stock_quantity !== null
+      ? Number(params.variant.stock_quantity)
+      : Number(params.productStock ?? 0);
+  const availableStock = Number.isFinite(rawAvailableStock)
+    ? Math.max(0, rawAvailableStock)
+    : 0;
+
+  return {
+    unitPrice,
+    availableStock,
+    isOutOfStock: availableStock <= 0 || unitPrice <= 0,
+    isCustomizationItem: false,
+  };
 }
 
 export interface AddToCartInput {
@@ -712,10 +790,11 @@ export async function getUserCart(
 
   // Guest / local fallback (durable HTTP cookie backed + memory mirror)
   if (!isConfigured || isGuestUser) {
-    const [dbOffersConfig, bundleEntries, cookieItems] = await Promise.all([
+    const [dbOffersConfig, bundleEntries, cookieItems, customNotes] = await Promise.all([
       getDbOffersConfig(),
       readAppliedBundlesCookie(),
       isGuestUser ? readGuestCartCookie() : Promise.resolve([]),
+      readCartCustomNotesCookie(),
     ]);
 
     let rawItems: DemoCartRow[] = [];
@@ -770,18 +849,24 @@ export async function getUserCart(
         }
       }
 
-      const rawUnitPrice =
-        variantObj && variantObj.price !== null
-          ? Number(variantObj.price)
-          : Number((prod as any).base_price ?? (prod as any).price ?? 0);
-      const unitPrice = Number.isFinite(rawUnitPrice) ? Math.max(0, rawUnitPrice) : 0;
-      const rawAvailableStock =
-        variantObj && variantObj.stock_quantity !== undefined
-          ? Number(variantObj.stock_quantity)
-          : Number((prod as any).stock_quantity ?? (prod as any).stock ?? 0);
-      const availableStock = Number.isFinite(rawAvailableStock)
-        ? Math.max(0, rawAvailableStock)
-        : 0;
+      const customSizeNote =
+        customNotes[`${raw.product_id}__${raw.variant_id || "base"}`] || null;
+      const positiveProdVariants = Array.isArray((prod as any).variants)
+        ? (prod as any).variants
+            .filter((v: any) => v.is_active !== false && Number(v.price ?? 0) > 0)
+            .map((v: any) => Number(v.price))
+        : [];
+      const fallbackVariantPrice =
+        positiveProdVariants.length > 0 ? Math.min(...positiveProdVariants) : 0;
+
+      const { unitPrice, availableStock, isOutOfStock } =
+        resolveCartItemPricingAndStock({
+          productPrice: (prod as any).base_price ?? (prod as any).price ?? 0,
+          productStock: (prod as any).stock_quantity ?? (prod as any).stock ?? 0,
+          variant: variantObj,
+          fallbackVariantPrice,
+          customSizeNote,
+        });
       const primaryImg =
         variantObj?.image_url ||
         (prod as any).primary_image ||
@@ -799,6 +884,7 @@ export async function getUserCart(
         variant_id: raw.variant_id || null,
         quantity: raw.quantity,
         added_at: raw.added_at,
+        custom_size_note: customSizeNote,
         product: {
           id: prod.id,
           name: prod.name,
@@ -813,7 +899,7 @@ export async function getUserCart(
         unit_price: unitPrice,
         subtotal: unitPrice * raw.quantity,
         available_stock: availableStock,
-        is_out_of_stock: availableStock <= 0 || unitPrice <= 0,
+        is_out_of_stock: isOutOfStock,
         exceeds_stock: raw.quantity > availableStock,
       });
     }
@@ -936,7 +1022,50 @@ export async function getUserCart(
     };
   }
 
+  const customNotes = await readCartCustomNotesCookie();
   const detailedItems: CartItemWithDetails[] = [];
+
+  const needsFallbackPriceIds = Array.from(
+    new Set(
+      (cartRows as any[])
+        .filter((row) => {
+          const prod = row.products;
+          if (!prod) return false;
+          const rawVar = Array.isArray(row.product_variants)
+            ? row.product_variants[0]
+            : row.product_variants || null;
+          const customNote =
+            customNotes[`${row.product_id}__${row.variant_id || "base"}`] || null;
+          const isCustom =
+            isCustomizationVariantName(rawVar?.variant_name) ||
+            isCustomCartNote(customNote);
+          const vPrice = Number(rawVar?.price ?? 0);
+          const pPrice = Number(prod.price ?? 0);
+          return isCustom && vPrice <= 0 && pPrice <= 0;
+        })
+        .map((row) => String(row.product_id))
+    )
+  );
+
+  const fallbackPriceByProductId = new Map<string, number>();
+  if (needsFallbackPriceIds.length > 0) {
+    const { data: fallbackVariants } = await supabase
+      .from("product_variants")
+      .select("product_id, price, is_active")
+      .in("product_id", needsFallbackPriceIds)
+      .gt("price", 0);
+    for (const fv of fallbackVariants || []) {
+      if (fv.is_active === false) continue;
+      const pid = String(fv.product_id);
+      const priceVal = Number(fv.price ?? 0);
+      if (Number.isFinite(priceVal) && priceVal > 0) {
+        const existing = fallbackPriceByProductId.get(pid);
+        if (existing === undefined || priceVal < existing) {
+          fallbackPriceByProductId.set(pid, priceVal);
+        }
+      }
+    }
+  }
 
   for (const row of cartRows as any[]) {
     const prod = row.products;
@@ -966,18 +1095,16 @@ export async function getUserCart(
         }
       : null;
 
-    const rawUnitPrice =
-      variantObj && variantObj.price !== null
-        ? Number(variantObj.price)
-        : Number(prod.price ?? 0);
-    const unitPrice = Number.isFinite(rawUnitPrice) ? Math.max(0, rawUnitPrice) : 0;
-    const rawAvailableStock =
-      variantObj && variantObj.stock_quantity !== undefined
-        ? Number(variantObj.stock_quantity)
-        : Number(prod.stock ?? 0);
-    const availableStock = Number.isFinite(rawAvailableStock)
-      ? Math.max(0, rawAvailableStock)
-      : 0;
+    const customSizeNote =
+      customNotes[`${row.product_id}__${row.variant_id || "base"}`] || null;
+    const { unitPrice, availableStock, isOutOfStock } =
+      resolveCartItemPricingAndStock({
+        productPrice: prod.price ?? 0,
+        productStock: prod.stock ?? 0,
+        variant: variantObj,
+        fallbackVariantPrice: fallbackPriceByProductId.get(String(row.product_id)) ?? 0,
+        customSizeNote,
+      });
 
     const images = (prod.product_images || []) as {
       url: string;
@@ -1004,6 +1131,7 @@ export async function getUserCart(
       variant_id: row.variant_id || null,
       quantity: qty,
       added_at: row.added_at,
+      custom_size_note: customSizeNote,
       product: {
         id: prod.id,
         name: prod.name,
@@ -1018,7 +1146,7 @@ export async function getUserCart(
       unit_price: unitPrice,
       subtotal: unitPrice * qty,
       available_stock: availableStock,
-      is_out_of_stock: availableStock <= 0 || unitPrice <= 0,
+      is_out_of_stock: isOutOfStock,
       exceeds_stock: qty > availableStock,
     });
   }
