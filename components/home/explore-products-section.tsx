@@ -58,9 +58,13 @@ function CarouselProductCard({
   const activeVariants = useMemo(
     () =>
       hasSizing
-        ? (Array.isArray(product.variants) ? product.variants : []).filter(
-            (v) => v && v.is_active !== false
-          )
+        ? (Array.isArray(product.variants) ? product.variants : []).filter((v) => {
+            if (!v || v.is_active === false) return false;
+            if (v.variant_name.trim().toLowerCase() === "custom size") {
+              return Number(v.price ?? 0) > 0 && Number(v.stock_quantity ?? 0) > 0;
+            }
+            return true;
+          })
         : [],
     [hasSizing, product.variants]
   );

@@ -136,24 +136,26 @@ export function ProductPurchasePanel({
     deity: product.deity,
   });
   const hasSizing = sizeType !== null;
-  const activeProductVariants = product.variants.filter((v) => v.is_active !== false);
+  const isCustomSizeLabel = (label: string) =>
+    label.trim().toLowerCase() === "custom size";
+  const activeProductVariants = product.variants.filter((v) => {
+    if (v.is_active === false) return false;
+    if (isCustomSizeLabel(v.variant_name)) {
+      return (v.in_stock ?? v.stock_quantity > 0) && Number(v.price ?? 0) > 0;
+    }
+    return true;
+  });
   const hasVariants = activeProductVariants.length > 0;
   const isPhotoframe = sizeType === "photoframes";
   const showSizeGuide = hasSizing;
 
   // Keep Custom Size strictly tied to whether this exact product has an active, in-stock Custom Size variant
-  const isCustomSizeLabel = (label: string) =>
-    label.trim().toLowerCase() === "custom size";
   const customSizeVariant =
     activeProductVariants.find((v) => isCustomSizeLabel(v.variant_name)) || null;
   const standardVariants = activeProductVariants.filter(
     (v) => !isCustomSizeLabel(v.variant_name)
   );
-  const customSizeAvailable = Boolean(
-    customSizeVariant &&
-      (customSizeVariant.in_stock ?? customSizeVariant.stock_quantity > 0) &&
-      Number(customSizeVariant.price ?? 0) > 0
-  );
+  const customSizeAvailable = Boolean(customSizeVariant);
   const showCustomSizeOption = customSizeAvailable;
 
   const fallbackSizeLabels: readonly string[] = (() => {
@@ -943,43 +945,29 @@ export function ProductPurchasePanel({
                     );
                   })}
 
-                {showCustomSizeOption && (
+                {showCustomSizeOption && customSizeVariant && (
                   <button
                     type="button"
                     aria-pressed={isCustomSizeSelected}
                     onClick={() => {
                       setIsCustomSizeSelected(true);
-                      setSelectedVariant(customSizeAvailable ? customSizeVariant : null);
+                      setSelectedVariant(customSizeVariant);
                       setErrorMessage(null);
                     }}
                     className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer inline-flex items-center gap-1.5 ${
                       isCustomSizeSelected
-                        ? customSizeAvailable
-                          ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
-                          : "bg-[#2C1810]/80 text-[#FAF4E8] border-[#2C1810] shadow-sm"
-                        : customSizeAvailable
-                        ? "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
-                        : "bg-[#E6D8C0]/70 text-[#261A14] border-[#E6D8C0] opacity-65 hover:opacity-90"
+                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
+                        : "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
                     }`}
                   >
-                    <span className={!customSizeAvailable ? "line-through" : undefined}>
-                      Custom Size
-                    </span>
-                    {customSizeAvailable && customSizeVariant?.price ? (
+                    <span>Custom Size</span>
+                    {Number(customSizeVariant.price ?? 0) > 0 && (
                       <span
                         className={`text-[11px] font-semibold tabular-nums ${
                           isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#261A14]"
                         }`}
                       >
                         · ₹{Number(customSizeVariant.price).toLocaleString("en-IN")}
-                      </span>
-                    ) : (
-                      <span
-                        className={`text-[10px] font-medium ${
-                          isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#9E2A47]"
-                        }`}
-                      >
-                        · Out of Stock
                       </span>
                     )}
                   </button>
@@ -1024,43 +1012,29 @@ export function ProductPurchasePanel({
                     {product.size_label}
                   </span>
                 ) : null}
-                {showCustomSizeOption && (
+                {showCustomSizeOption && customSizeVariant && (
                   <button
                     type="button"
                     aria-pressed={isCustomSizeSelected}
                     onClick={() => {
                       setIsCustomSizeSelected(true);
-                      setSelectedVariant(customSizeAvailable ? customSizeVariant : null);
+                      setSelectedVariant(customSizeVariant);
                       setErrorMessage(null);
                     }}
                     className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all font-sans cursor-pointer inline-flex items-center gap-1.5 ${
                       isCustomSizeSelected
-                        ? customSizeAvailable
-                          ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
-                          : "bg-[#2C1810]/80 text-[#FAF4E8] border-[#2C1810] shadow-sm"
-                        : customSizeAvailable
-                        ? "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
-                        : "bg-[#E6D8C0]/70 text-[#261A14] border-[#E6D8C0] opacity-65 hover:opacity-90"
+                        ? "bg-[#2C1810] text-[#FAF4E8] border-[#2C1810] shadow-sm"
+                        : "bg-[#FFFDF8] text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
                     }`}
                   >
-                    <span className={!customSizeAvailable ? "line-through" : undefined}>
-                      Custom Size
-                    </span>
-                    {customSizeAvailable && customSizeVariant?.price ? (
+                    <span>Custom Size</span>
+                    {Number(customSizeVariant.price ?? 0) > 0 && (
                       <span
                         className={`text-[11px] font-semibold tabular-nums ${
                           isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#261A14]"
                         }`}
                       >
                         · ₹{Number(customSizeVariant.price).toLocaleString("en-IN")}
-                      </span>
-                    ) : (
-                      <span
-                        className={`text-[10px] font-medium ${
-                          isCustomSizeSelected ? "text-[#F8E2AA]" : "text-[#9E2A47]"
-                        }`}
-                      >
-                        · Out of Stock
                       </span>
                     )}
                   </button>

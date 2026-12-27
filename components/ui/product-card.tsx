@@ -98,7 +98,17 @@ export function ProductCard<T extends ProductCardItem>({
   const activeVariants = React.useMemo(() => {
     if (!hasSizing) return [];
     const raw = Array.isArray(product.variants) ? product.variants : [];
-    return sortVariantsByPoshakSize(raw.filter((v) => v && v.is_active !== false));
+    return sortVariantsByPoshakSize(
+      raw.filter((v) => {
+        if (!v || v.is_active === false) return false;
+        if (v.variant_name.trim().toLowerCase() === "custom size") {
+          const isAvail =
+            (v.in_stock ?? (v.stock_quantity ?? 0) > 0) && Number(v.price ?? 0) > 0;
+          return isAvail;
+        }
+        return true;
+      })
+    );
   }, [hasSizing, product.variants]);
 
   const [hasUserSelectedSize, setHasUserSelectedSize] = React.useState<boolean>(
