@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -100,11 +101,16 @@ export function CheckoutView({
 
   useEffect(() => {
     if (!(errorMessage || statusNotice) || alertPopupDismissed) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setAlertPopupDismissed(true);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [errorMessage, statusNotice, alertPopupDismissed]);
   const [shippingPhoneError, setShippingPhoneError] = useState<string | null>(null);
   const [billingPhoneError, setBillingPhoneError] = useState<string | null>(null);
@@ -920,80 +926,84 @@ export function CheckoutView({
         </div>
       )}
 
-      {/* Checkout Alert & Status Popup Modal */}
-      {(errorMessage || statusNotice) && !alertPopupDismissed && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 backdrop-blur-xs p-4 animate-in fade-in duration-150"
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="checkout-alert-popup-title"
-          onClick={() => setAlertPopupDismissed(true)}
-        >
+      {/* Checkout Alert & Status Popup Modal (Portaled to body to bypass PageTransition transform on mobile scroll) */}
+      {typeof document !== "undefined" &&
+        (errorMessage || statusNotice) &&
+        !alertPopupDismissed &&
+        createPortal(
           <div
-            className="relative w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[120] h-dvh w-screen overflow-y-auto bg-card sm:bg-black/60 sm:backdrop-blur-xs flex items-center justify-center p-6 sm:p-4 animate-in fade-in duration-150"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="checkout-alert-popup-title"
+            onClick={() => setAlertPopupDismissed(true)}
           >
-            <button
-              type="button"
-              onClick={() => setAlertPopupDismissed(true)}
-              aria-label="Close checkout alert"
-              className="absolute top-3.5 right-3.5 flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+            <div
+              className="relative w-full max-w-md sm:rounded-2xl sm:border sm:border-border bg-card sm:p-6 sm:shadow-2xl space-y-5 animate-in zoom-in-95 duration-150"
+              onClick={(e) => e.stopPropagation()}
             >
-              <X className="h-4 w-4" />
-            </button>
-
-            <div className="flex items-start gap-3.5 pr-6">
-              <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                  errorMessage
-                    ? "bg-destructive/15 text-destructive"
-                    : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                }`}
-              >
-                {errorMessage ? (
-                  <AlertCircle className="h-5 w-5" />
-                ) : (
-                  <CheckCircle2 className="h-5 w-5" />
-                )}
-              </div>
-
-              <div className="space-y-1 min-w-0">
-                <h3
-                  id="checkout-alert-popup-title"
-                  className="text-base font-bold text-foreground"
-                >
-                  {errorMessage ? t("checkout.checkoutAlert") : "Payment Status Update"}
-                </h3>
-                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  {errorMessage || statusNotice}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-border/70">
-              {pendingOrderId && (
-                <button
-                  type="button"
-                  disabled={isReconciling}
-                  onClick={() => handleReconcilePendingOrder(pendingOrderId)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${isReconciling ? "animate-spin" : ""}`} />
-                  <span>{isReconciling ? "Checking..." : "Check Payment Status"}</span>
-                </button>
-              )}
-
               <button
                 type="button"
                 onClick={() => setAlertPopupDismissed(true)}
-                className="px-4 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold transition-colors cursor-pointer"
+                aria-label="Close checkout alert"
+                className="fixed sm:absolute top-4 right-4 flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-muted/70 sm:bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
               >
-                Okay, Got It
+                <X className="h-5 w-5 sm:h-4 sm:w-4" />
               </button>
+
+              <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-4 sm:gap-3.5 sm:pr-6">
+                <div
+                  className={`flex h-14 w-14 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-2xl sm:rounded-xl ${
+                    errorMessage
+                      ? "bg-destructive/15 text-destructive"
+                      : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                  }`}
+                >
+                  {errorMessage ? (
+                    <AlertCircle className="h-7 w-7 sm:h-5 sm:w-5" />
+                  ) : (
+                    <CheckCircle2 className="h-7 w-7 sm:h-5 sm:w-5" />
+                  )}
+                </div>
+
+                <div className="space-y-2 sm:space-y-1 min-w-0">
+                  <h3
+                    id="checkout-alert-popup-title"
+                    className="text-lg sm:text-base font-bold text-foreground"
+                  >
+                    {errorMessage ? t("checkout.checkoutAlert") : "Payment Status Update"}
+                  </h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    {errorMessage || statusNotice}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-border/70">
+                {pendingOrderId && (
+                  <button
+                    type="button"
+                    disabled={isReconciling}
+                    onClick={() => handleReconcilePendingOrder(pendingOrderId)}
+                    className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-4 py-3 sm:py-2 rounded-xl border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${isReconciling ? "animate-spin" : ""}`} />
+                    <span>{isReconciling ? "Checking..." : "Check Payment Status"}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setAlertPopupDismissed(true)}
+                  className="w-full sm:w-auto px-5 py-3 sm:py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  Okay, Got It
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {statusNotice && (
         <div className="mt-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 text-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
