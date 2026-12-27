@@ -90,6 +90,22 @@ export function CheckoutView({
   const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [alertPopupDismissed, setAlertPopupDismissed] = useState(false);
+
+  useEffect(() => {
+    if (errorMessage || statusNotice) {
+      setAlertPopupDismissed(false);
+    }
+  }, [errorMessage, statusNotice]);
+
+  useEffect(() => {
+    if (!(errorMessage || statusNotice) || alertPopupDismissed) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAlertPopupDismissed(true);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [errorMessage, statusNotice, alertPopupDismissed]);
   const [shippingPhoneError, setShippingPhoneError] = useState<string | null>(null);
   const [billingPhoneError, setBillingPhoneError] = useState<string | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState(cart.applied_coupon || null);
@@ -901,6 +917,81 @@ export function CheckoutView({
               <span>{isReconciling ? "Checking..." : "Check Payment Status"}</span>
             </button>
           )}
+        </div>
+      )}
+
+      {/* Checkout Alert & Status Popup Modal */}
+      {(errorMessage || statusNotice) && !alertPopupDismissed && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="checkout-alert-popup-title"
+          onClick={() => setAlertPopupDismissed(true)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setAlertPopupDismissed(true)}
+              aria-label="Close checkout alert"
+              className="absolute top-3.5 right-3.5 flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="flex items-start gap-3.5 pr-6">
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                  errorMessage
+                    ? "bg-destructive/15 text-destructive"
+                    : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                }`}
+              >
+                {errorMessage ? (
+                  <AlertCircle className="h-5 w-5" />
+                ) : (
+                  <CheckCircle2 className="h-5 w-5" />
+                )}
+              </div>
+
+              <div className="space-y-1 min-w-0">
+                <h3
+                  id="checkout-alert-popup-title"
+                  className="text-base font-bold text-foreground"
+                >
+                  {errorMessage ? t("checkout.checkoutAlert") : "Payment Status Update"}
+                </h3>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  {errorMessage || statusNotice}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-border/70">
+              {pendingOrderId && (
+                <button
+                  type="button"
+                  disabled={isReconciling}
+                  onClick={() => handleReconcilePendingOrder(pendingOrderId)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${isReconciling ? "animate-spin" : ""}`} />
+                  <span>{isReconciling ? "Checking..." : "Check Payment Status"}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setAlertPopupDismissed(true)}
+                className="px-4 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold transition-colors cursor-pointer"
+              >
+                Okay, Got It
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

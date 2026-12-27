@@ -484,7 +484,7 @@ export function Header({
                 </div>
 
                 <div className="flex flex-col min-w-0">
-                  <span className="font-serif text-[15px] min-[360px]:text-[16px] sm:text-lg md:text-xl lg:text-[22px] font-bold tracking-tight text-[#2C1810] group-hover:text-[#9E2A47] transition-colors leading-[1.2] md:leading-[1.25] py-0.5 whitespace-normal break-words md:whitespace-nowrap">
+                  <span className="font-serif text-[13.5px] min-[375px]:text-[15px] sm:text-lg md:text-xl lg:text-[22px] font-bold tracking-tight text-[#2C1810] group-hover:text-[#9E2A47] transition-colors leading-[1.15] md:leading-[1.25] py-0.5 whitespace-normal break-normal md:whitespace-nowrap">
                     {t("brand.name")}
                   </span>
                   <span className="hidden lg:block font-devanagari text-xs sm:text-sm tracking-normal text-[#9E2A47] font-medium">
@@ -716,7 +716,7 @@ export function Header({
                 <Search className="h-[18px] w-[18px] stroke-[1.75]" aria-hidden="true" />
               </button>
 
-              {/* Location Pin Icon (opens LocationModal) */}
+              {/* Location Pin Icon (opens LocationModal — tablet/desktop; inside drawer on mobile) */}
               <button
                 type="button"
                 onClick={() => openModal(false)}
@@ -726,27 +726,27 @@ export function Header({
                     ? `${t("header.deliveryPrefix", { location })}`
                     : t("header.selectLocation")
                 }
-                className="relative hidden min-[400px]:flex items-center justify-center h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 rounded-full text-[#2C1810] hover:bg-[#E6D8C0] hover:text-[#2C1810] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
+                className="relative hidden md:flex items-center justify-center h-9.5 w-9.5 rounded-full text-[#2C1810] hover:bg-[#E6D8C0] hover:text-[#2C1810] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
               >
                 <MapPin className="h-[18px] w-[18px] stroke-[1.75]" aria-hidden="true" />
                 {location && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-2 right-2 md:top-1.5 md:right-1.5 h-1.5 w-1.5 rounded-full bg-[#9E2A47]"
+                    className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#9E2A47]"
                   />
                 )}
               </button>
 
-              {/* Wishlist Heart Link + Badge */}
+              {/* Wishlist Heart Link + Badge (tablet/desktop; inside drawer on mobile) */}
               <Link
                 href="/wishlist"
                 aria-label="Saved Wishlist"
                 title="Saved Wishlist"
-                className="relative hidden min-[380px]:flex items-center justify-center h-10 w-9.5 min-h-[44px] min-w-[38px] md:h-9.5 md:w-9.5 md:min-h-0 md:min-w-0 rounded-full text-[#2C1810] hover:bg-[#E6D8C0] hover:text-[#2C1810] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
+                className="relative hidden md:flex items-center justify-center h-9.5 w-9.5 rounded-full text-[#2C1810] hover:bg-[#E6D8C0] hover:text-[#2C1810] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
               >
                 <Heart className="h-[18px] w-[18px] stroke-[1.75]" aria-hidden="true" />
                 {mounted && wishlistCount > 0 && (
-                  <span className="pointer-events-none absolute top-1 right-0.5 md:top-0.5 md:right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#9E2A47] px-1 text-[9px] font-bold text-[#2C1810] shadow-xs">
+                  <span className="pointer-events-none absolute top-0.5 right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#9E2A47] px-1 text-[9px] font-bold text-white shadow-xs">
                     {wishlistCount > 99 ? "99+" : wishlistCount}
                   </span>
                 )}
@@ -1160,6 +1160,22 @@ export function Header({
                   mobileMenuOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-3"
                 }`}
               >
+                <Link
+                  href="/wishlist"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full min-h-[44px] flex items-center justify-between gap-2.5 text-sm font-medium text-[#2C1810] py-2 px-1 rounded-lg hover:bg-[#FAF4E8] transition-colors"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Heart className="h-4 w-4 text-[#9E2A47] shrink-0" />
+                    <span>Saved Wishlist</span>
+                  </span>
+                  {mounted && wishlistCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#9E2A47] text-white text-[10px] font-bold">
+                      {wishlistCount}
+                    </span>
+                  )}
+                </Link>
+
                 <button
                   type="button"
                   onClick={() => {
