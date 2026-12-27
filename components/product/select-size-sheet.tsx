@@ -243,27 +243,23 @@ export function SelectSizeSheet({
             );
           })}
 
-          {customVariant && (
+          {customVariant && customAvailable && (
             <button
               type="button"
               onClick={() => {
                 setIsCustomSelected(true);
-                setSelectedVariantId(customAvailable ? customVariant.id : null);
+                setSelectedVariantId(customVariant.id);
                 setErrorMsg(null);
               }}
               aria-pressed={isCustomSelected}
               className={`rounded-full px-3.5 py-2 text-xs font-medium border transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                 isCustomSelected
                   ? "bg-[#2C1810] text-[#FAF4E8] border-[#D49B38] ring-1 ring-[#D49B38] shadow-xs"
-                  : customAvailable
-                  ? "bg-white text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
-                  : "bg-[#E6D8C0]/60 text-[#261A14] border-[#E6D8C0] opacity-75 hover:opacity-100"
+                  : "bg-white text-[#2C1810] border-[#D49B38]/40 hover:border-[#2C1810]"
               }`}
             >
-              <span className={!customAvailable ? "line-through" : undefined}>
-                Custom Size
-              </span>
-              {customAvailable && Number(customVariant.price ?? 0) > 0 ? (
+              <span>Custom Size</span>
+              {Number(customVariant.price ?? 0) > 0 && (
                 <span
                   className={`text-[11px] font-semibold tabular-nums ${
                     isCustomSelected ? "text-[#F6C463]" : "text-[#261A14]"
@@ -271,53 +267,24 @@ export function SelectSizeSheet({
                 >
                   · ₹{Number(customVariant.price).toLocaleString("en-IN")}
                 </span>
-              ) : (
-                <span
-                  className={`text-[10px] font-medium ${
-                    isCustomSelected ? "text-[#F6C463]" : "text-[#9E2A47]"
-                  }`}
-                >
-                  · Out of Stock
-                </span>
               )}
             </button>
           )}
         </div>
 
-        {/* Custom Size Input / WhatsApp Inquiry */}
-        {isCustomSelected && (
+        {/* Custom Size Input (only when customization is enabled & in stock for this product) */}
+        {customAvailable && isCustomSelected && (
           <div className="rounded-xl border border-[#D49B38]/50 bg-white p-3 space-y-2">
-            {customAvailable ? (
-              <>
-                <label className="block text-[11px] font-semibold text-[#2C1810]">
-                  Custom Measurements (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={customMeasurement}
-                  onChange={(e) => setCustomMeasurement(e.target.value)}
-                  placeholder="Enter deity height / frame dimensions in inches"
-                  className="w-full h-9 px-3 rounded-lg border border-[#D49B38]/40 bg-[#FAF4E8]/50 text-xs text-[#2C1810] focus:border-[#2C1810] focus:outline-hidden"
-                />
-              </>
-            ) : (
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-[11px] text-[#2C1810]/80">
-                  Custom sizing is available on request via WhatsApp.
-                </p>
-                <a
-                  href={`${CONTACT_CONFIG.whatsappUrl}?text=${encodeURIComponent(
-                    `Namaste Kanhaiya Collection, I would like to inquire about a custom size for "${productName}".`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2C1810] px-3 py-1.5 text-[11px] font-semibold text-[#FAF4E8] shrink-0"
-                >
-                  <MessageCircle className="h-3.5 w-3.5 text-[#F6C463]" />
-                  <span>WhatsApp</span>
-                </a>
-              </div>
-            )}
+            <label className="block text-[11px] font-semibold text-[#2C1810]">
+              Customization available for {productName} (Optional details)
+            </label>
+            <input
+              type="text"
+              value={customMeasurement}
+              onChange={(e) => setCustomMeasurement(e.target.value)}
+              placeholder={`Enter custom size / measurements for ${productName}`}
+              className="w-full h-9 px-3 rounded-lg border border-[#D49B38]/40 bg-[#FAF4E8]/50 text-xs text-[#2C1810] focus:border-[#2C1810] focus:outline-hidden"
+            />
           </div>
         )}
 

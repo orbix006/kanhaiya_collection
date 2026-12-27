@@ -272,27 +272,27 @@ export const FALLBACK_TESTIMONIALS: Testimonial[] = [];
 export const FALLBACK_ABOUT_SECTIONS: AboutSection[] = [
   {
     id: "about-1",
-    heading: "Our Rich Heritage",
-    subheading: "Crafting Timeless Indian Elegance Since 1998",
-    body: "Founded over two decades ago in the historic heart of Rajasthan, Kanhaiya Collection began with a singular mission: to preserve and elevate India's finest handloom and artisanal traditions for modern connoisseurs. What started as a bespoke atelier has flourished into a nationally celebrated luxury label.",
+    heading: "Our Devotional Heritage",
+    subheading: "Rooted in the Sacred Tradition of Braj Seva",
+    body: "Kanhaiya Collection began with a singular purpose: to bring thoughtfully crafted Laddu Gopal poshaks, shringar sets, and home mandir essentials to devotees across India with transparent sizing and dependable service.",
     image_url: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1000&q=80",
     display_order: 1,
     is_active: true,
   },
   {
     id: "about-2",
-    heading: "Master Craftsmanship",
-    subheading: "Uncompromising Attention to Fabric, Fit, and Detail",
-    body: "Every Kanhaiya garment passes through the hands of master artisans whose lineages represent generations of weaving, embroidery, and tailoring mastery. From the delicate threads of authentic Varanasi Zari to hand-stitched leather mojris, every seam embodies enduring luxury.",
+    heading: "Artisan Craftsmanship",
+    subheading: "Carefully Finished Zari, Textiles & Shringar",
+    body: "Every poshak, mukut, bansuri, and frame in our collection is selected and finished with attention to devotional detail, soft fabrics, and clean presentation suited for daily and festive seva.",
     image_url: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1000&q=80",
     display_order: 2,
     is_active: true,
   },
   {
     id: "about-3",
-    heading: "Ethical & Sustainable Artisanship",
-    subheading: "Empowering Over 400 Weaver Families",
-    body: "We believe true luxury honors the hands that create it. Kanhaiya Collection operates direct, fair-wage partnerships with regional weaver cooperatives across Kanchipuram, Chanderi, and Jaipur, ensuring safe craft environments, organic dyes, and zero-compromise sustainability.",
+    heading: "Personal Care & Assistance",
+    subheading: "Guidance Before Every Order",
+    body: "From choosing the right Gopal Ji size number to cushioned dispatch packaging from our Liluah, Howrah studio, our team supports you directly before and after your order.",
     image_url: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1000&q=80",
     display_order: 3,
     is_active: true,
@@ -304,15 +304,15 @@ export const FALLBACK_FAQS: Faq[] = [
     id: "faq-1",
     category: "Shipping",
     question: "What are your shipping rates and estimated delivery timelines?",
-    answer: "Shipping rates are calculated transparently at checkout from active store delivery settings. Metro cities generally receive delivery within 2–4 business days, while all other locations take 4–6 business days.",
+    answer: "Shipping rates are calculated transparently at checkout from active store delivery settings. Delivery typically takes 2–5 business days across West Bengal and 4–7 business days pan-India.",
     display_order: 1,
     is_active: true,
   },
   {
     id: "faq-2",
     category: "Shipping",
-    question: "Do you ship internationally?",
-    answer: "Yes, we ship to over 45 countries worldwide via express courier. International delivery typically takes 5–8 business days depending on customs clearance.",
+    question: "How do I inquire about orders outside West Bengal or bulk orders?",
+    answer: "Standard pan-India orders can be placed directly online at checkout. For bulk temple orders or special dispatch requests outside West Bengal, reach out directly to our team on WhatsApp (+91 8240262142).",
     display_order: 2,
     is_active: true,
   },
@@ -320,15 +320,15 @@ export const FALLBACK_FAQS: Faq[] = [
     id: "faq-3",
     category: "Returns",
     question: "What is your return and exchange policy?",
-    answer: "We offer a 7-day hassle-free return and exchange policy from the date of delivery for all unworn garments with original security tags and packaging intact. Bespoke and customized items are non-returnable.",
+    answer: "We offer a 7-day return and exchange policy from delivery for unused items in original packaging with tags intact. Customized items made to your specific measurements are non-returnable unless damaged in transit.",
     display_order: 3,
     is_active: true,
   },
   {
     id: "faq-4",
     category: "Products",
-    question: "Are your sarees and kurtas certified authentic handloom?",
-    answer: "Every pure silk, Banarasi, and Chanderi piece is accompanied by our certified Handloom Authenticity Seal, guaranteeing pure natural fibers and genuine artisan craftsmanship.",
+    question: "How do I choose the right size for my Laddu Gopal Ji?",
+    answer: "Every sized poshak page includes our interactive Size Chart (0 No. to 6 No. and deity height reference). If your Thakur Ji falls between two sizes, choose the larger size or message us on WhatsApp before ordering.",
     display_order: 4,
     is_active: true,
   },
@@ -336,7 +336,7 @@ export const FALLBACK_FAQS: Faq[] = [
     id: "faq-5",
     category: "Orders",
     question: "How can I track my shipment after placing an order?",
-    answer: "As soon as your order is dispatched, you will receive real-time SMS and email tracking links. You can also view live status updates directly within your account orders portal.",
+    answer: "You can view live order status and fulfillment milestones directly in your My Orders portal or via the public Track Order page using your order number.",
     display_order: 5,
     is_active: true,
   },
@@ -344,7 +344,7 @@ export const FALLBACK_FAQS: Faq[] = [
     id: "faq-6",
     category: "Payments",
     question: "What payment options are accepted?",
-    answer: "We accept all major domestic and international Credit/Debit cards, UPI (Google Pay, PhonePe, Paytm), Net Banking, and Cash on Delivery (COD) for eligible pin codes across India.",
+    answer: "We accept all major Credit/Debit cards, UPI (Google Pay, PhonePe, Paytm), and Net Banking securely through Razorpay. Cash on Delivery (COD) is currently not available.",
     display_order: 6,
     is_active: true,
   },
@@ -400,20 +400,18 @@ Kanhaiya Collection shall not be liable for any indirect, consequential, or inci
     type: "shipping",
     title: "Shipping & Delivery Policy",
     content: `### 1. Order Processing Time
-- All standard catalog orders are verified and dispatched within **24 to 48 business hours** following confirmation.
-- Bespoke or tailored orders (such as custom blouse stitching or customized sarees) require 5–7 business days of preparation prior to dispatch.
+- Standard catalog orders are verified and dispatched within **24 to 48 business hours** following confirmation.
+- Customized items (where offered on select products) require additional studio preparation time prior to dispatch.
 
 ### 2. Shipping Charges
 - **Domestic Standard Shipping**: Applicable shipping fees (and any active complimentary threshold) are displayed live in your shopping bag and checkout based on current store settings.
-- **Express Shipping**: Available at checkout for select metro pin codes for ₹199.
 
 ### 3. Estimated Delivery Timelines
-- **Metro Cities (Delhi, Mumbai, Bengaluru, Kolkata, Chennai, Hyderabad)**: 2 to 4 business days.
-- **Tier 2 & Tier 3 Cities**: 3 to 6 business days.
-- **Remote / Northeast Regions**: 5 to 8 business days.
+- **West Bengal**: 2 to 5 business days.
+- **Pan-India**: 4 to 7 business days.
 
 ### 4. Tracking Your Package
-A tracking number and SMS notification from our premium logistics partners (Blue Dart, Delhivery) will be sent upon dispatch.`,
+Order dispatch updates and status milestones are visible directly in your **My Orders** account page and public **Track Order** portal.`,
     display_order: 3,
   },
   cancellation: {
@@ -452,7 +450,6 @@ We want you to have complete peace of mind when acquiring sacred brass idols, th
 
 ### 4. Refund Timelines & Payment Channels
 - **Prepaid Orders (UPI, Net Banking, Credit/Debit Cards)**: Credited to the original payment source within **3 to 5 business days** following quality inspection.
-- **Cash on Delivery (COD) Orders**: Refunded securely via instant UPI transfer or direct NEFT bank transfer upon receiving your verified bank details.
 
 ### 5. Damaged or In-Transit Defect Protection
 In the rare event of transit damage to brass idols or glass deepams, please report within 48 hours of delivery with photos on WhatsApp at **+91 8240262142** for an instant priority replacement or full refund.`,
@@ -476,7 +473,6 @@ We want you to have complete peace of mind when acquiring sacred brass idols, th
 
 ### 4. Refund Timelines & Payment Channels
 - **Prepaid Orders (UPI, Net Banking, Credit/Debit Cards)**: Credited to the original payment source within **3 to 5 business days** following quality inspection.
-- **Cash on Delivery (COD) Orders**: Refunded securely via instant UPI transfer or direct NEFT bank transfer upon receiving your verified bank details.
 
 ### 5. Damaged or In-Transit Defect Protection
 In the rare event of transit damage to brass idols or glass deepams, please report within 48 hours of delivery with photos on WhatsApp at **+91 8240262142** for an instant priority replacement or full refund.`,

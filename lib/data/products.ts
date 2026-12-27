@@ -1300,7 +1300,7 @@ export async function checkUserReviewEligibility(
  */
 export async function getStorePdpConfig(): Promise<StorePdpConfig> {
   const defaults: StorePdpConfig = {
-    codAvailable: true,
+    codAvailable: false,
     shippingFlatFee: 99,
     freeShippingThreshold: null,
     returnWindowDays: null,
@@ -1340,7 +1340,8 @@ export async function getStorePdpConfig(): Promise<StorePdpConfig> {
       row.free_delivery_enabled === false ? false : rawThreshold !== null;
 
     return {
-      codAvailable: !codDisabled,
+      // Cash on Delivery is disabled in checkout service; never advertise COD on PDP.
+      codAvailable: false,
       shippingFlatFee:
         typeof row.shipping_flat_fee === "number" && row.shipping_flat_fee >= 0
           ? row.shipping_flat_fee

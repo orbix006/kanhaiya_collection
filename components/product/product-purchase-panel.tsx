@@ -136,13 +136,28 @@ export function ProductPurchasePanel({
     deity: product.deity,
   });
   const hasSizing = sizeType !== null;
-  const hasVariants = hasSizing && product.variants.length > 0;
+  const activeProductVariants = product.variants.filter((v) => v.is_active !== false);
+  const hasVariants = activeProductVariants.length > 0;
   const isPhotoframe = sizeType === "photoframes";
   const showSizeGuide = hasSizing;
-  const showCustomSizeOption = hasSizing;
+
+  // Keep Custom Size strictly tied to whether this exact product has an active, in-stock Custom Size variant
+  const isCustomSizeLabel = (label: string) =>
+    label.trim().toLowerCase() === "custom size";
+  const customSizeVariant =
+    activeProductVariants.find((v) => isCustomSizeLabel(v.variant_name)) || null;
+  const standardVariants = activeProductVariants.filter(
+    (v) => !isCustomSizeLabel(v.variant_name)
+  );
+  const customSizeAvailable = Boolean(
+    customSizeVariant &&
+      (customSizeVariant.in_stock ?? customSizeVariant.stock_quantity > 0) &&
+      Number(customSizeVariant.price ?? 0) > 0
+  );
+  const showCustomSizeOption = customSizeAvailable;
 
   const fallbackSizeLabels: readonly string[] = (() => {
-    if (hasVariants || !showCustomSizeOption) return [];
+    if (hasVariants || !hasSizing) return [];
     if (isPhotoframe) return CHITRAPATT_PRESET_SIZES;
     const haystack = [
       product.name,
@@ -176,20 +191,6 @@ export function ProductPurchasePanel({
     }
     return fallbackSizeLabels[0];
   });
-
-  // Keep Custom Size separate so it renders once at the end of the selector
-  const isCustomSizeLabel = (label: string) =>
-    label.trim().toLowerCase() === "custom size";
-  const customSizeVariant =
-    product.variants.find((v) => isCustomSizeLabel(v.variant_name)) || null;
-  const standardVariants = product.variants.filter(
-    (v) => !isCustomSizeLabel(v.variant_name)
-  );
-  const customSizeAvailable = Boolean(
-    customSizeVariant &&
-      (customSizeVariant.in_stock ?? customSizeVariant.stock_quantity > 0) &&
-      Number(customSizeVariant.price ?? 0) > 0
-  );
 
   // Keep variantCutEntries defined after state for rendering
   const variantCutEntries = standardVariants.map((v) => ({
@@ -421,7 +422,9 @@ export function ProductPurchasePanel({
     if (isCustomSizeSelected) {
       if (!customSizeMeasurement.trim()) {
         setErrorMessage(
-          "Please enter your deity height or custom frame dimensions in inches."
+          isPhotoframe
+            ? `Please enter your custom frame dimensions in inches for ${product.name}.`
+            : `Please enter your custom measurements for ${product.name}.`
         );
         sizeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
         return false;
@@ -557,20 +560,8 @@ export function ProductPurchasePanel({
       }).format(activeComparePrice)
     : null;
 
-  // Genuine trust indicator evaluation
-  const normalizedLocation = (location || "").trim().toLowerCase();
-  const isNonIndiaLocation =
-    normalizedLocation.length > 0 &&
-    !normalizedLocation.includes("india") &&
-    NON_INDIA_LOCATIONS.some((country) => normalizedLocation.includes(country));
-
-  const variantCodFlag = selectedVariant?.attributes?.cod_available;
-  const isCodAvailable =
-    storeConfig.codAvailable &&
-    product.cod_available !== false &&
-    variantCodFlag !== false &&
-    !isOutOfStock &&
-    !isNonIndiaLocation;
+  // COD is currently disabled sitewide in checkout service
+  const isCodAvailable = false;
 
   const isMadeInIndiaVerified = isVerifiedIndiaOrigin(product, selectedVariant);
 
@@ -1077,11 +1068,11 @@ export function ProductPurchasePanel({
               </div>
             )}
 
-            {/* Custom Size Measurement Input & WhatsApp CTA */}
-            {isCustomSizeSelected && (
+            {/* Custom Size Measurement Input & WhatsApp CTA (only when customization is actually available for this product) */}
+            {showCustomSizeOption && isCustomSizeSelected && (
               <div className="rounded-xl border border-[#D49B38]/60 bg-[#FAF4E8] p-3.5 space-y-2.5">
                 <label className="text-xs font-semibold text-[#2C1810] block">
-                  Custom Measurements (Saved with your order)
+                  Custom Measurements for {product.name} (Saved with your order)
                 </label>
                 <input
                   type="text"
@@ -1090,12 +1081,16 @@ export function ProductPurchasePanel({
                     setCustomSizeMeasurement(e.target.value);
                     setErrorMessage(null);
                   }}
-                  placeholder="Enter deity height / frame dimensions in inches"
+                  placeholder={
+                    isPhotoframe
+                      ? "Enter frame dimensions in inches (e.g. 12 × 15)"
+                      : `Enter custom size / measurements for ${product.name}`
+                  }
                   className="w-full h-10 px-3 rounded-lg border border-[#D49B38]/50 bg-white text-xs text-[#2C1810] focus:border-[#2C1810] focus:outline-hidden"
                 />
                 <a
                   href={`${CONTACT_CONFIG.whatsappUrl}?text=${encodeURIComponent(
-                    `Namaste Kanhaiya Collection, I would like to request a custom size for "${product.name}".${
+                    `Namaste Kanhaiya Collection, I would like to customize "${product.name}".${
                       customSizeMeasurement.trim()
                         ? ` Measurements: ${customSizeMeasurement.trim()}`
                         : ""
@@ -1106,16 +1101,16 @@ export function ProductPurchasePanel({
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9E2A47] hover:text-[#2C1810] underline underline-offset-4 transition-colors"
                 >
                   <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Ask for Custom Size on WhatsApp</span>
+                  <span>Confirm Custom Details on WhatsApp</span>
                 </a>
               </div>
             )}
 
-            {/* Subtle Customization Badge / Note */}
+            {/* Product-Specific Customization Availability Note */}
             {showCustomSizeOption && (
               <p className="text-[11px] font-sans text-[#261A14]/80 flex items-center gap-1.5">
                 <Sparkles className="h-3 w-3 text-[#D49B38] shrink-0" aria-hidden="true" />
-                <span>Sizes can be customized as per your deity&apos;s exact measurements.</span>
+                <span>Customization available for {product.name}.</span>
               </p>
             )}
           </div>

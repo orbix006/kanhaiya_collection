@@ -227,13 +227,13 @@ export function ProductDetailView({
 
         <div className="rounded-sm border border-[#E6D8C0] bg-white p-5 space-y-2">
           <h2 className="font-serif text-xl font-medium text-[#2C1810]">
-            Delivery &amp; COD Availability
+            Delivery &amp; Payment
           </h2>
           <p className="text-xs sm:text-sm text-[#261A14] leading-relaxed font-sans">
             Standard dispatch within 24–48 business hours. Delivery takes 2–5 business days across West Bengal and 4–7 business days pan-India.
           </p>
           <p className="text-xs text-[#9E2A47] font-medium font-sans pt-1">
-            Cash on Delivery (COD) is available on eligible pin codes. For orders outside West Bengal, message us directly on WhatsApp (+91 8240262142).
+            Prepaid online orders accepted via UPI, Cards, and Net Banking through Razorpay. For orders outside West Bengal, message us directly on WhatsApp (+91 8240262142).
           </p>
         </div>
 
@@ -242,7 +242,7 @@ export function ProductDetailView({
             Returns &amp; Care
           </h2>
           <p className="text-xs sm:text-sm text-[#261A14] leading-relaxed font-sans">
-            7-day return &amp; exchange on unused items in original packaging. Custom Chitrapatt frames are eligible for replacement in case of transit damage.
+            7-day return &amp; exchange on unused items in original packaging. Items damaged during transit are eligible for replacement when reported within 48 hours of delivery.
           </p>
           <p className="text-xs text-[#261A14]/85 font-sans pt-1">
             Care: Gently wipe delicate zari, stones, and brass surfaces with a dry soft cotton cloth. Store away from moisture.

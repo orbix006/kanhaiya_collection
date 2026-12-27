@@ -89,11 +89,9 @@ export function PincodeChecker() {
           )}
           <div>
             <p className="font-medium">{result.error || result.message}</p>
-            {result.serviceable && typeof result.codAvailable === "boolean" && (
+            {result.serviceable && (
               <p className="text-[11px] text-[#261A14]">
-                {result.codAvailable
-                  ? "Cash on Delivery available at this pincode."
-                  : "Prepaid online delivery recommended for this zone."}
+                Online prepaid checkout (UPI, Cards, Net Banking) available at this pincode.
               </p>
             )}
           </div>

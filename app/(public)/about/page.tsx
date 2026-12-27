@@ -34,7 +34,7 @@ const DIFFERENTIATORS = [
     icon: CreditCard,
     title: "Seamless Checkout",
     description:
-      "Complete purchases with Razorpay online payments or Cash on Delivery, paired with transparent pricing and clear order invoices.",
+      "Complete purchases securely with Razorpay online payments (UPI, Cards, Net Banking), paired with transparent pricing and clear order invoices.",
   },
   {
     icon: Truck,

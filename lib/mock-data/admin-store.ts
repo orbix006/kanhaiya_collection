@@ -1122,8 +1122,8 @@ export const SEED_FAQS: MockFaq[] = [
   },
   {
     id: "faq-6",
-    question: "What payment options and Cash on Delivery terms are available?",
-    answer: "We support UPI (PhonePe, Google Pay, Paytm), all domestic and international Credit/Debit cards, Net Banking, and Cash on Delivery (COD) for eligible pincodes across India on orders up to ₹15,000.",
+    question: "What payment options are available?",
+    answer: "We support UPI (PhonePe, Google Pay, Paytm), domestic and international Credit/Debit cards, and Net Banking securely via Razorpay. Cash on Delivery (COD) is currently unavailable.",
     category: "Payments",
     display_order: 6,
     is_active: true,
@@ -1236,7 +1236,6 @@ We want you to have complete peace of mind when acquiring sacred brass idols, th
 
 ### 3. Refund Timelines & Payment Channels
 - **Prepaid Orders (UPI, Net Banking, Credit/Debit Cards)**: Credited to the original payment source within **3 to 5 business days**.
-- **Cash on Delivery (COD) Orders**: Refunded securely via instant UPI transfer or direct NEFT bank transfer upon receiving your verified bank details.
 
 ### 4. Damaged or In-Transit Defect Protection
 In the rare event of transit damage to brass idols or glass chimneys, report within 48 hours of delivery with photos on WhatsApp at **+91 8240262142** for an instant priority replacement or full refund.`,

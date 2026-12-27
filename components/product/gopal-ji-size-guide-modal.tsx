@@ -438,25 +438,12 @@ export function GopalJiSizeGuideModal({
             </ul>
           </div>
 
-          {/* Important Sizing & Custom Sizing Note */}
+          {/* Important Sizing Guidance Note */}
           <div className="rounded-2xl border border-[#9E2A47]/35 bg-[#FAF4E8] px-4 py-3.5 flex items-start gap-2.5">
             <Info className="h-4 w-4 text-[#9E2A47] shrink-0 mt-0.5" />
             <div className="space-y-1 text-xs sm:text-sm text-[#2C1810] leading-relaxed">
               <p className="font-medium">
                 If your Gopal Ji&apos;s size falls between two sizes, always choose the bigger size.
-              </p>
-              <p className="text-xs text-[#261A14]">
-                Need <strong className="text-[#2C1810]">Custom Sizing</strong>? Share your deity&apos;s exact measurements via the{" "}
-                <strong className="text-[#2C1810]">Custom Size</strong> option or on WhatsApp (
-                <a
-                  href="https://wa.me/918240262142"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-[#9E2A47] underline underline-offset-2"
-                >
-                  +91 8240262142
-                </a>
-                ).
               </p>
             </div>
           </div>

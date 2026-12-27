@@ -376,7 +376,7 @@ export function CartView({ initialCart }: CartViewProps) {
           Your Shopping Bag is Empty
         </h1>
         <p className="mt-3 text-base text-muted-foreground max-w-md mx-auto">
-          Explore our handcrafted textiles, bespoke menswear, and royal sarees to find something extraordinary.
+          Explore handcrafted Laddu Gopal poshaks, sacred shringar, and devotional offerings curated for daily seva.
         </p>
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
           <Link
