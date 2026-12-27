@@ -101,7 +101,9 @@ export function ProductCard<T extends ProductCardItem>({
   const activeVariants = React.useMemo(() => {
     if (!hasSizing) return [];
     const raw = Array.isArray(product.variants) ? product.variants : [];
-    return sortVariantsByPoshakSize(raw.filter((v) => v && v.is_active !== false));
+    return sortVariantsByPoshakSize(
+      raw.filter((v) => v && v.is_active !== false)
+    );
   }, [hasSizing, product.variants]);
 
   const [hasUserSelectedSize, setHasUserSelectedSize] = React.useState<boolean>(

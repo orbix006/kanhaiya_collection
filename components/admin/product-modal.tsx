@@ -562,6 +562,10 @@ export function ProductModal({
           continue;
         }
 
+        if (cleanSize.toLowerCase() === "custom size" && !hasPriceInput && !hasStockInput) {
+          continue;
+        }
+
         if (!cleanSize) {
           setErrorMessage("Please enter a size label for every custom size column.");
           return;
