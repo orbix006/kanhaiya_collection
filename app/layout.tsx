@@ -93,7 +93,7 @@ export default async function RootLayout({
         <CinematicLoader />
         <VisitorTracker />
         <OutsideWbBanner />
-        <div className="relative z-30 flex-1 flex flex-col bg-transparent">
+        <div className="flex-1 flex flex-col bg-transparent">
           {children}
         </div>
       </body>

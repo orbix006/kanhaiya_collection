@@ -477,7 +477,7 @@ export function Header({
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }
                 }}
-                className="group relative z-50 flex items-center gap-2 sm:gap-2.5 min-w-0 cursor-pointer transition-opacity hover:opacity-95 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
+                className="group relative z-10 flex items-center gap-2 sm:gap-2.5 min-w-0 cursor-pointer transition-opacity hover:opacity-95 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
                 aria-label="Go to Kanhaiya Collection homepage"
               >
                 <div className="flex h-8 w-8 md:h-10 md:w-10 items-center justify-center rounded-full bg-white border border-[#E6D8C0] shadow-2xs transition-transform duration-200 group-hover:scale-105 p-1 shrink-0 overflow-hidden">
@@ -912,14 +912,18 @@ export function Header({
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden={!mobileMenuOpen}
               className={`fixed inset-0 z-[80] md:hidden bg-[#2C1810]/45 backdrop-blur-[2px] transition-opacity duration-300 ease-out ${
-                mobileMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+                mobileMenuOpen
+                  ? "opacity-100 pointer-events-auto visible"
+                  : "opacity-0 pointer-events-none invisible"
               }`}
             />
             <aside
               aria-label="Mobile Navigation Drawer"
               aria-hidden={!mobileMenuOpen}
               className={`fixed top-0 left-0 z-[90] md:hidden h-dvh w-[84vw] max-w-[340px] bg-[#FAF4E8] border-r border-[#D49B38]/35 shadow-2xl overflow-y-auto overscroll-contain px-5 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
-                mobileMenuOpen ? "translate-x-0 pointer-events-auto" : "-translate-x-full pointer-events-none"
+                mobileMenuOpen
+                  ? "translate-x-0 pointer-events-auto visible"
+                  : "-translate-x-full pointer-events-none invisible"
               }`}
             >
         <div className="mb-4 flex items-start justify-between border-b border-[#D49B38]/35 pb-3">
@@ -932,7 +936,7 @@ export function Header({
               }
             }}
             aria-label="Go to Kanhaiya Collection homepage"
-            className="group relative z-50 flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
+            className="group relative z-10 flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E2A47]"
           >
             <span className="font-serif text-lg font-bold text-[#2C1810] group-hover:text-[#9E2A47] transition-colors leading-tight">
               {t("brand.name")}

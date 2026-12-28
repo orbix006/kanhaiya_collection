@@ -77,7 +77,7 @@ export function AnnouncementRibbon({ initialAnnouncements }: AnnouncementRibbonP
     <div
       role="region"
       aria-label="Store Announcements"
-      className="relative z-50 w-full bg-gradient-to-r from-[#3E2216] via-[#2C1810] to-[#3E2216] text-[#FAF4E8] border-b border-[#9E2A47]/40 py-1.5 px-3 sm:px-6 transition-all font-sans select-none"
+      className="relative z-10 w-full bg-gradient-to-r from-[#3E2216] via-[#2C1810] to-[#3E2216] text-[#FAF4E8] border-b border-[#9E2A47]/40 py-1.5 px-3 sm:px-6 transition-all font-sans select-none"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
