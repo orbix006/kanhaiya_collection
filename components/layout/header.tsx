@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -902,21 +903,25 @@ export function Header({
         )}
       </header>
 
-      {/* MOBILE NAVIGATION DRAWER (Always mounted, GPU-animated slide-in drawer) */}
-      <div
-        onClick={() => setMobileMenuOpen(false)}
-        aria-hidden={!mobileMenuOpen}
-        className={`fixed inset-0 z-40 md:hidden bg-[#2C1810]/45 backdrop-blur-[2px] transition-opacity duration-300 ease-out ${
-          mobileMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-        }`}
-      />
-      <aside
-        aria-label="Mobile Navigation Drawer"
-        aria-hidden={!mobileMenuOpen}
-        className={`fixed top-0 left-0 z-50 md:hidden h-dvh w-[84vw] max-w-[340px] bg-[#FAF4E8] border-r border-[#D49B38]/35 shadow-2xl overflow-y-auto overscroll-contain px-5 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
-          mobileMenuOpen ? "translate-x-0 pointer-events-auto" : "-translate-x-full pointer-events-none"
-        }`}
-      >
+      {/* MOBILE NAVIGATION DRAWER (Portaled to body so z-index always sits above announcement & notice bars) */}
+      {mounted &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <>
+            <div
+              onClick={() => setMobileMenuOpen(false)}
+              aria-hidden={!mobileMenuOpen}
+              className={`fixed inset-0 z-[80] md:hidden bg-[#2C1810]/45 backdrop-blur-[2px] transition-opacity duration-300 ease-out ${
+                mobileMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+              }`}
+            />
+            <aside
+              aria-label="Mobile Navigation Drawer"
+              aria-hidden={!mobileMenuOpen}
+              className={`fixed top-0 left-0 z-[90] md:hidden h-dvh w-[84vw] max-w-[340px] bg-[#FAF4E8] border-r border-[#D49B38]/35 shadow-2xl overflow-y-auto overscroll-contain px-5 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+                mobileMenuOpen ? "translate-x-0 pointer-events-auto" : "-translate-x-full pointer-events-none"
+              }`}
+            >
         <div className="mb-4 flex items-start justify-between border-b border-[#D49B38]/35 pb-3">
           <Link
             href="/"
@@ -1247,6 +1252,9 @@ export function Header({
               </div>
             </nav>
       </aside>
+          </>,
+          document.body
+        )}
 
     </>
   );
