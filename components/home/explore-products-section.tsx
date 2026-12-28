@@ -8,6 +8,7 @@ import type { Category, Product } from "@/lib/store";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { useCart } from "@/components/cart/cart-context";
 import { isSizedCategory } from "@/lib/sizing";
+import { isCustomizationVariantName } from "@/lib/catalog/poshak-sizes";
 import { useLovedProducts } from "@/components/loved/loved-context";
 
 interface ExploreProductsSectionProps {
@@ -58,13 +59,9 @@ function CarouselProductCard({
   const activeVariants = useMemo(
     () =>
       hasSizing
-        ? (Array.isArray(product.variants) ? product.variants : []).filter((v) => {
-            if (!v || v.is_active === false) return false;
-            if (v.variant_name.trim().toLowerCase() === "custom size") {
-              return Number(v.price ?? 0) > 0 && Number(v.stock_quantity ?? 0) > 0;
-            }
-            return true;
-          })
+        ? (Array.isArray(product.variants) ? product.variants : []).filter(
+            (v) => v && v.is_active !== false
+          )
         : [],
     [hasSizing, product.variants]
   );
@@ -213,13 +210,14 @@ function CarouselProductCard({
             onSelectSizeClick={
               !isOutOfStock &&
               (activeVariants.length > 1 ||
-                activeVariants.some(
-                  (v) => v.variant_name.trim().toLowerCase() === "custom size"
+                activeVariants.some((v) =>
+                  isCustomizationVariantName(v.variant_name)
                 ))
                 ? () =>
                     openQuickAdd({
                       id: product.id,
                       name: product.name,
+                      base_price: Number(product.base_price ?? displayPrice ?? 0),
                       image_url: primaryImg,
                       variants: activeVariants,
                     })
